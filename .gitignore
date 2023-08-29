@@ -1,0 +1,6 @@
+/target/
+.settings
+.idea
+.flattened-pom.xml
+.classpath
+.project
