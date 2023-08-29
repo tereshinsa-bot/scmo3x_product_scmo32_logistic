@@ -1,0 +1,45 @@
+[
+  {
+    "code": "mRoot",
+    "menu_name": "СПМ",
+    "page_url": "/",
+    "order_num": 10,
+    "items": [
+      {
+        "code": "mLogistics",
+        "menu_name": "Логистика",
+        "page_url": "#!",
+        "icon_name": "logistics",
+        "order_num": 65,
+        "items": [
+          {
+            "code": "mLogisticMasterData",
+            "menu_name": "Мастер данные",
+            "page_url": "#!",
+            "order_num": 10,
+            "items": [
+              {
+                "code": "mMVZ",
+                "menu_name": "МВЗ",
+                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
+                "order_num": 30
+              },
+              {
+                "code": "mLogicticsOrderType",
+                "menu_name": "Виды логистической заявки",
+                "page_url": "/vue/crud/scmo_lgstcs/LogicticsOrderType",
+                "order_num": 10
+              },
+              {
+                "code": "mDangerClasses",
+                "menu_name": "Классы опасности",
+                "page_url": "/vue/crud/scmo_lgstcs/DangerClasses",
+                "order_num": 20
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
