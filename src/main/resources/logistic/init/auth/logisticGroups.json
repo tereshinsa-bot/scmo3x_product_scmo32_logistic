@@ -1,0 +1,59 @@
+[
+  {
+    "name": "Логистика. Мастер-данные. Просмотр",
+    "menus": [
+      "mLogistics",
+      "mMasterData",
+      "mMVZ",
+      "mLogicticsOrderType",
+      "mDangerClasses"
+    ],
+    "entities": [
+      {
+        "name": "scmo_lgstcs.MVZ",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LogicticsOrderType",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.DangerClasses",
+        "canView": true
+      }
+    ]
+  },
+  {
+    "name": "Логистика. Мастер-данные. Редактирование",
+    "menus": [
+      "mLogistics",
+      "mMasterData",
+      "mMVZ",
+      "mLogicticsOrderType",
+      "mDangerClasses"
+    ],
+    "entities": [
+      {
+        "name": "scmo_lgstcs.MVZ",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.LogicticsOrderType",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.DangerClasses",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      }
+    ]
+  }
+]
