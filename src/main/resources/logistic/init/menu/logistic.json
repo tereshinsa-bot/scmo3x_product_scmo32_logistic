@@ -19,12 +19,6 @@
             "order_num": 10,
             "items": [
               {
-                "code": "mMVZ",
-                "menu_name": "МВЗ",
-                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
-                "order_num": 30
-              },
-              {
                 "code": "mLogicticsOrderType",
                 "menu_name": "Виды логистической заявки",
                 "page_url": "/vue/crud/scmo_lgstcs/LogicticsOrderType",
@@ -35,6 +29,18 @@
                 "menu_name": "Классы опасности",
                 "page_url": "/vue/crud/scmo_lgstcs/DangerClasses",
                 "order_num": 20
+              },
+              {
+                "code": "mCompanyCodes",
+                "menu_name": "Коды компаний",
+                "page_url": "/vue/crud/scmo_lgstcs/CompanyCodes",
+                "order_num": 30
+              },
+              {
+                "code": "mMVZ",
+                "menu_name": "МВЗ",
+                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
+                "order_num": 40
               }
             ]
           }

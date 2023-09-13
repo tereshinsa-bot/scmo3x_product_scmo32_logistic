@@ -6,7 +6,7 @@ import javax.persistence.Entity;
 import javax.persistence.Table;
 import javax.persistence.UniqueConstraint;
 
-/** Профессии */
+/** МВЗ */
 @Entity
 @Table(name="lgstcs_mvz", uniqueConstraints={
         @UniqueConstraint(name="bk_lgstcs_mvz_name_idx", columnNames={"name"}),
