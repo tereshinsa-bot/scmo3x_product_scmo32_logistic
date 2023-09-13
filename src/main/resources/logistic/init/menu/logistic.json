@@ -41,6 +41,12 @@
                 "menu_name": "МВЗ",
                 "page_url": "/vue/crud/scmo_lgstcs/MVZ",
                 "order_num": 40
+              },
+              {
+                "code": "mSectionBDR",
+                "menu_name": "Статьи БДР",
+                "page_url": "/vue/crud/scmo_lgstcs/SectionBDR",
+                "order_num": 50
               }
             ]
           }

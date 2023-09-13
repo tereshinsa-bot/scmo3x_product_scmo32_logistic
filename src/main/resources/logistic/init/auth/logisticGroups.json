@@ -25,6 +25,10 @@
       {
         "name": "scmo_lgstcs.CompanyCodes",
         "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.SectionBDR",
+        "canView": true
       }
     ]
   },
@@ -62,6 +66,13 @@
       },
       {
         "name": "scmo_lgstcs.CompanyCodes",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.SectionBDR",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
