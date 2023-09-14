@@ -29,6 +29,14 @@
       {
         "name": "scmo_lgstcs.SectionBDR",
         "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.Material",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.Container",
+        "canView": true
       }
     ]
   },
@@ -73,6 +81,20 @@
       },
       {
         "name": "scmo_lgstcs.SectionBDR",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.Material",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.Container",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

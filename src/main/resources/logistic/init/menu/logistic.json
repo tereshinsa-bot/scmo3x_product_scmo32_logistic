@@ -37,16 +37,28 @@
                 "order_num": 30
               },
               {
+                "code": "mMaterials",
+                "menu_name": "Материалы",
+                "page_url": "/vue/crud/scmo_lgstcs/Material",
+                "order_num": 40
+              },
+              {
                 "code": "mMVZ",
                 "menu_name": "МВЗ",
                 "page_url": "/vue/crud/scmo_lgstcs/MVZ",
-                "order_num": 40
+                "order_num": 50
               },
               {
                 "code": "mSectionBDR",
                 "menu_name": "Статьи БДР",
                 "page_url": "/vue/crud/scmo_lgstcs/SectionBDR",
-                "order_num": 50
+                "order_num": 60
+              },
+              {
+                "code": "mContainer",
+                "menu_name": "Тара",
+                "page_url": "/vue/crud/scmo_lgstcs/Container",
+                "order_num": 70
               }
             ]
           }

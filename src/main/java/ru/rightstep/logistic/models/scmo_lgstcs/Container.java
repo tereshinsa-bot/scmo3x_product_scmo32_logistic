@@ -1,0 +1,36 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+import ru.rightstep.logistic.domain.entity.lgstcs.ContainerEntity;
+import ru.rightstep.scmo.models.scmo_mdm.Item;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+
+@StormLang(ru = "Тара", en = "Container")
+public class Container extends StormEntityJPA<ContainerEntity> {
+
+  @StormColumn(orderNum = 10, useOnLookup = true, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Тип тарного места", en = "Container place type")
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
+  public String сontainerPlaceType;
+
+  @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Материал", en = "Material")
+  @StormEntityRef(lazyLinkTo = Material.class)
+  public Long material_id;
+
+  @StormColumn(orderNum = 30, useOnCopy = true, useOnCreate = true)
+  @StormLang(ru = "Многооборотная (да/нет)", en = "Reusable")
+  public Boolean isReusable = false;
+
+  @StormColumn(orderNum = 40, useOnCopy = true, useOnCreate = true)
+  @StormLang(ru = "Складная (да/нет)", en = "Folding")
+  public Boolean isFolding = false;
+
+  @StormColumn(orderNum = 50, useOnCopy = true, useOnCreate = true)
+  @StormLang(ru = "Особые отметки (Запрещено кантовать)", en = "Do not turn over")
+  public Boolean isDoNotTurnOver = false;
+
+  @StormColumn(orderNum = 60, useOnCopy = true, useOnCreate = true)
+  @StormLang(ru = "Особые отметки (Запрещено штабелировать)", en = "Do not stack")
+  public Boolean IsDoNotStack  = false;
+}
