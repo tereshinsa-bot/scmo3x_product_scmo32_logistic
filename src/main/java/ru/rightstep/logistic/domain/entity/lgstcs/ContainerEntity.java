@@ -2,7 +2,6 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
-import ru.rightstep.scmo.domain.entity.hrm.EmployeeGroupEntity;
 
 import javax.persistence.*;
 

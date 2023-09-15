@@ -7,7 +7,9 @@
       "mMVZ",
       "mLogicticsOrderType",
       "mDangerClasses",
-      "mCompanyCodes"
+      "mCompanyCodes",
+      "mDocumentType",
+      "mContainer"
     ],
     "entities": [
       {
@@ -36,6 +38,10 @@
       },
       {
         "name": "scmo_lgstcs.Container",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.DocumentType",
         "canView": true
       }
     ]
@@ -48,7 +54,9 @@
       "mMVZ",
       "mLogicticsOrderType",
       "mDangerClasses",
-      "mCompanyCodes"
+      "mCompanyCodes",
+      "mDocumentType",
+      "mContainer"
     ],
     "entities": [
       {
@@ -95,6 +103,13 @@
       },
       {
         "name": "scmo_lgstcs.Container",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.DocumentType",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

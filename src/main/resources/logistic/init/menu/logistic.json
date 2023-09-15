@@ -59,6 +59,12 @@
                 "menu_name": "Тара",
                 "page_url": "/vue/crud/scmo_lgstcs/Container",
                 "order_num": 70
+              },
+              {
+                "code": "mDocumentType",
+                "menu_name": "Типы документов",
+                "page_url": "/vue/crud/scmo_lgstcs/DocumentType",
+                "order_num": 80
               }
             ]
           }
