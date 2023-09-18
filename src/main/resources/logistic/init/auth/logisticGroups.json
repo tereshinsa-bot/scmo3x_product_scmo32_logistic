@@ -6,7 +6,10 @@
       "mMasterData",
       "mMVZ",
       "mLogicticsOrderType",
-      "mDangerClasses"
+      "mDangerClasses",
+      "mCompanyCodes",
+      "mDocumentType",
+      "mContainer"
     ],
     "entities": [
       {
@@ -19,6 +22,26 @@
       },
       {
         "name": "scmo_lgstcs.DangerClasses",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.CompanyCodes",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.SectionBDR",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.Material",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.Container",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.DocumentType",
         "canView": true
       }
     ]
@@ -30,7 +53,10 @@
       "mMasterData",
       "mMVZ",
       "mLogicticsOrderType",
-      "mDangerClasses"
+      "mDangerClasses",
+      "mCompanyCodes",
+      "mDocumentType",
+      "mContainer"
     ],
     "entities": [
       {
@@ -49,6 +75,41 @@
       },
       {
         "name": "scmo_lgstcs.DangerClasses",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.CompanyCodes",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.SectionBDR",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.Material",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.Container",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.DocumentType",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

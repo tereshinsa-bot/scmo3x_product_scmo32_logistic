@@ -19,12 +19,6 @@
             "order_num": 10,
             "items": [
               {
-                "code": "mMVZ",
-                "menu_name": "МВЗ",
-                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
-                "order_num": 30
-              },
-              {
                 "code": "mLogicticsOrderType",
                 "menu_name": "Виды логистической заявки",
                 "page_url": "/vue/crud/scmo_lgstcs/LogicticsOrderType",
@@ -35,6 +29,42 @@
                 "menu_name": "Классы опасности",
                 "page_url": "/vue/crud/scmo_lgstcs/DangerClasses",
                 "order_num": 20
+              },
+              {
+                "code": "mCompanyCodes",
+                "menu_name": "Коды компаний",
+                "page_url": "/vue/crud/scmo_lgstcs/CompanyCodes",
+                "order_num": 30
+              },
+              {
+                "code": "mMaterials",
+                "menu_name": "Материалы",
+                "page_url": "/vue/crud/scmo_lgstcs/Material",
+                "order_num": 40
+              },
+              {
+                "code": "mMVZ",
+                "menu_name": "МВЗ",
+                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
+                "order_num": 50
+              },
+              {
+                "code": "mSectionBDR",
+                "menu_name": "Статьи БДР",
+                "page_url": "/vue/crud/scmo_lgstcs/SectionBDR",
+                "order_num": 60
+              },
+              {
+                "code": "mContainer",
+                "menu_name": "Тара",
+                "page_url": "/vue/crud/scmo_lgstcs/Container",
+                "order_num": 70
+              },
+              {
+                "code": "mDocumentType",
+                "menu_name": "Типы документов",
+                "page_url": "/vue/crud/scmo_lgstcs/DocumentType",
+                "order_num": 80
               }
             ]
           }

@@ -1,0 +1,26 @@
+package ru.rightstep.logistic.domain.entity.lgstcs;
+
+import ru.rightstep.core.domain.entity.DictEntityBase;
+
+import javax.persistence.Entity;
+import javax.persistence.Table;
+import javax.persistence.UniqueConstraint;
+
+/** Статьи БДР */
+@Entity
+@Table(name="lgstcs_section_bdr", uniqueConstraints={
+        @UniqueConstraint(name="bk_lgstcs_section_bdr_name_idx", columnNames={"name"}),
+        @UniqueConstraint(name="bk_lgstcs_section_bdr_codeBDR_idx", columnNames={"codeBDR"})
+})
+public class SectionBDREntity extends DictEntityBase {
+
+  private Integer codeBDR;
+
+  public Integer getCodeBDR() {
+    return codeBDR;
+  }
+
+  public void setCodeBDR(Integer codeBDR) {
+    this.codeBDR = codeBDR;
+  }
+}
