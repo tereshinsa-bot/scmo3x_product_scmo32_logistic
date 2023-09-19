@@ -9,7 +9,9 @@
       "mDangerClasses",
       "mCompanyCodes",
       "mDocumentType",
-      "mContainer"
+      "mContainer",
+      "mElement",
+      "mStandardRouteConf"
     ],
     "entities": [
       {
@@ -42,6 +44,18 @@
       },
       {
         "name": "scmo_lgstcs.DocumentType",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.Element",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.StandardRouteConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_pdm.RouteRevisionLogistic",
         "canView": true
       }
     ]
@@ -56,7 +70,8 @@
       "mDangerClasses",
       "mCompanyCodes",
       "mDocumentType",
-      "mContainer"
+      "mContainer",
+      "mElement"
     ],
     "entities": [
       {
@@ -110,6 +125,27 @@
       },
       {
         "name": "scmo_lgstcs.DocumentType",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.Element",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.StandardRouteConf",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_pdm.RouteRevisionLogistic",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
