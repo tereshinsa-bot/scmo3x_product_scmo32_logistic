@@ -8,5 +8,5 @@ import javax.persistence.Table;
 /** Виды логистической заявки */
 @Entity
 @Table(name="lgstcs_order_type")
-public class LogicticsOrderTypeEntity extends DictEntityBase {
+public class LogisticsOrderTypeEntity extends DictEntityBase {
 }

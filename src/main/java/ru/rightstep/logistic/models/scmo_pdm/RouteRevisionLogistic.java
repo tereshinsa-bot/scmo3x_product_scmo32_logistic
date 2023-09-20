@@ -2,7 +2,7 @@ package ru.rightstep.logistic.models.scmo_pdm;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogicticsOrderType;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -32,7 +32,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
   @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
   @StormValidator(required = true, screenRequired = true)
-  @StormEntityRef(lazyLinkTo = LogicticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
   @StormLang(ru = "Вид заявки", en = "Order_type")
   public Long logisticOrderType_id;
 

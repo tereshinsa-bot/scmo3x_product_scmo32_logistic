@@ -19,9 +19,9 @@
             "order_num": 10,
             "items": [
               {
-                "code": "mLogicticsOrderType",
+                "code": "mLogisticsOrderType",
                 "menu_name": "Виды логистической заявки",
-                "page_url": "/vue/crud/scmo_lgstcs/LogicticsOrderType",
+                "page_url": "/vue/crud/scmo_lgstcs/LogisticsOrderType",
                 "order_num": 10
               },
               {

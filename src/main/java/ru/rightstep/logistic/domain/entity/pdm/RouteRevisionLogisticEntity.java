@@ -1,7 +1,7 @@
 package ru.rightstep.logistic.domain.entity.pdm;
 
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogicticsOrderTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 
@@ -23,7 +23,7 @@ public class RouteRevisionLogisticEntity extends EntityBase {
   private ContractorEntity receiver;
 
   @ManyToOne(fetch=FetchType.LAZY)
-  private LogicticsOrderTypeEntity logisticOrderType;
+  private LogisticsOrderTypeEntity logisticOrderType;
 
   public String getStr_code() {
     return str_code;
@@ -49,11 +49,11 @@ public class RouteRevisionLogisticEntity extends EntityBase {
     this.receiver = receiver;
   }
 
-  public LogicticsOrderTypeEntity getLogisticOrderType() {
+  public LogisticsOrderTypeEntity getLogisticOrderType() {
     return logisticOrderType;
   }
 
-  public void setLogisticOrderType(LogicticsOrderTypeEntity logisticOrderType) {
+  public void setLogisticOrderType(LogisticsOrderTypeEntity logisticOrderType) {
     this.logisticOrderType = logisticOrderType;
   }
 
