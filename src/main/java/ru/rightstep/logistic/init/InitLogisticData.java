@@ -59,8 +59,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		List<ItemEntity> list = new ArrayList<>();
 		ItemEntity item = new ItemEntity();
 		item.setName("Эталонный маршрут");
-		item.setDescription("ТМЦ дл ведения эталонных логистических маршрутов");
-		ItemTypeEntity itemType = em.createQuery("select e from ItemTypeEntity e where e.name = 'Эталонные маршруты'", ItemTypeEntity.class)
+		item.setCode(ItemTypeEntity.Codes.STANDARD_ROUTES);
+		item.setDescription("ТМЦ для ведения эталонных логистических маршрутов");
+		ItemTypeEntity itemType = em.createQuery("select e from ItemTypeEntity e where e.code = 'STANDARD_ROUTES'", ItemTypeEntity.class)
 						.getResultStream().findAny().orElse(null);
 		item.setItemtype(itemType);
 		list.add(item);
