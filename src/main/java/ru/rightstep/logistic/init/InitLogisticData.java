@@ -65,7 +65,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		item.setItemtype(itemType);
 		list.add(item);
 
-		syncICode(ItemEntity.class, "where e.itemtype.name = 'Эталонные маршруты'", list);
+		syncICode(ItemEntity.class, "where e.itemtype.code = '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "'", list);
 	}
 
 	private void syncItemType() {
