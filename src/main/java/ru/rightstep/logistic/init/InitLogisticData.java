@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.init;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.init.AbstractInitScmoClass;
@@ -27,6 +28,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		syncClassifier();
 
 		syncItemType();
+		syncServiceType();
 
 		syncItem();
 	}
@@ -79,4 +81,14 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(logisticLeverage);
 		stdSyncDict(ItemTypeEntity.class, list);
 	}
+
+	private void syncServiceType() {
+		List<ServiceTypeEntity> list = new ArrayList<>();
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.CUSTOMS_CLEARANCE, "Таможенное оформление", "Таможенное оформление"));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INSURANCE, "Страхование", "Страхование"));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION, "Транспортировка м/н", "Транспортировка м/н"));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.RF_TRANSPORTATION, "Транспортировка РФ", "Транспортировка РФ"));
+		stdSyncDict(ServiceTypeEntity.class, list);
+	}
+
 }
