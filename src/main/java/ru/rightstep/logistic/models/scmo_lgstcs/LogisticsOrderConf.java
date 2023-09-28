@@ -1,0 +1,138 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderConfEntity;
+import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.storm.annotation.*;
+
+import java.time.LocalDateTime;
+
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+
+@StormFieldGroupDef(fieldGroupName = "LogisticsOrders", ru = "Заявки")
+@StormLang(ru = "Логистическая заявка", en = "Logistics order")
+@StormEntityConfig(liteLoadMode = true)
+public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEntity> {
+
+  public enum VIEW_MODE {
+    @StormLang(en = "ALL", ru = "Все")
+    ALL,
+    @StormLang(en = "My", ru = "Мои")
+    MY,
+    @StormLang(en = "My division", ru = "Моего подразделения")
+    MY_DIVISION;
+
+    public static final class CONST {
+      public static final String ALL = "ALL";
+      public static final String MY = "MY";
+      public static final String MY_DIVISION = "MY_DIVISION";
+    }
+  }
+
+  @StormColumn(orderNum = 10, useOnCreate = true)
+  @StormLang(ru = "Заказчик", en = "Customer")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  public Long contractor_id;
+
+  @StormColumn(orderNum = 20, useOnCreate = true)
+  @StormLang(ru = "Грузоотправитель", en = "Shipper")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  public Long shipper_id;
+
+  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormLang(ru = "Грузополучатель", en = "Reciever")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  public Long reciever_id;
+
+  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  public Long supplier_id;
+
+  @StormColumn(orderNum = 50, useOnCreate = true)
+  @StormLang(ru = "Статус заявки", en = "Step")
+  //TODO @StormEntityRef(lazyLinkTo = WorkflowStep.class, isMultiple = true)
+  @StormJPA("stepList_ids")
+  public Long step_ids;
+
+  @StormColumn(orderNum = 60, useOnCreate = true)
+  @StormLang(ru = "Вид заявки", en = "Logistics order type")
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, isMultiple = true)
+  @StormJPA("logisticsOrderTypeList_ids")
+  public String logisticsorder_type_ids;
+
+  @StormColumn(orderNum = 70, useOnCreate = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+  @StormLang(ru = "Период с", en = "Period from")
+  @StormJPA("periodFrom")
+  public LocalDateTime period_from;
+
+  @StormColumn(orderNum = 80, useOnCreate = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.EndOfDate))
+  @StormLang(ru = "Период по", en = "Period to")
+  @StormJPA("periodTo")
+  public LocalDateTime period_to;
+
+  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormLang(ru = "Проект", en = "Project")
+  //TODO @StormEntityRef(lazyLinkTo = .class, isMultiple = true)
+  @StormJPA("projectList_ids")
+  public String project_ids;
+
+  @StormColumn(orderNum = 100, useOnCreate = true)
+  @StormLang(ru = "Ответственный", en = "Employee")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  public Long employee_id;
+
+  @StormColumn(orderNum = 110, useOnCreate = true, widgetType = StormColumn.widget.select)
+  @StormFixedSelect(enumClass = VIEW_MODE.class)
+  @StormLang(ru = "Заявки", en = "Logistics orders")
+  @StormJPA("viewMode")
+  public String view_mode = VIEW_MODE.ALL.name();
+
+  @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = LogisticsOrder.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!shipper_id', O.shipper_id)" +
+            ".eqUnq('!reciever_id', O.reciever_id)" +
+            ".eqUnq('!supplier_id', O.supplier_id)" +
+            ".in('!step_id', O.step_ids)" +
+            ".in('!logisticsorder_type_id', O.logisticsorder_type_ids)" +
+            ".in('!project_id', O.project_ids)" +
+            ".gte('!date_start', O.period_from)" +
+            ".lte('!date_start', O.period_to)" +
+            ".eqUnq('!employee_id', O.employee_id)" +
+            ".eqUnq('!view_mode', O.view_mode)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "LogisticsOrders")
+  @StormLang(ru = "Заявки", en = "Logisticsc orders")
+  public String logisticsOrders;
+
+}

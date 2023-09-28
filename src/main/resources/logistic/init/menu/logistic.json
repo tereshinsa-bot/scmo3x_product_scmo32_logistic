@@ -79,6 +79,12 @@
             "menu_name": "Эталонные маршруты",
             "page_url": "/vue/monitoring/scmo_lgstcs/StandardRouteConf",
             "order_num": 20
+          },
+          {
+            "code": "mLogisticsOrderConf",
+            "menu_name": "Заявки",
+            "page_url": "/vue/monitoring/scmo_lgstcs/LogisticsOrderConf",
+            "order_num": 30
           }
         ]
       }
