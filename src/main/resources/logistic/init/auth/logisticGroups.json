@@ -53,10 +53,6 @@
       {
         "name": "scmo_lgstcs.StandardRouteConf",
         "canView": true
-      },
-      {
-        "name": "scmo_pdm.RouteRevisionLogistic",
-        "canView": true
       }
     ]
   },
@@ -139,13 +135,6 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_pdm.RouteRevisionLogistic",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
