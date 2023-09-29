@@ -12,12 +12,16 @@ public class SectionBDR extends StormEntityJPA<SectionBDREntity> {
 
   @StormColumn(orderNum = 10, useOnLookup = true, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Код", en = "Code")
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvInteger, required = true, screenRequired = true)
-  @StormJPA("codeBDR")
-  public Integer codeBDR;
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, required = true, screenRequired = true)
+  @StormJPA("code")
+  public String code;
 
   @StormColumn(orderNum = 20, useOnLookup = true, useOnCreate = true, useOnCopy = true, useInSingleString = true)
   @StormLang(ru = "Наименование", en = "Name")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
   public String name;
+
+  @StormColumn(orderNum = 30)
+  @StormLang(ru = "Устаревшая", en = "Obsoleted")
+  public Boolean obsoleted = false;
 }
