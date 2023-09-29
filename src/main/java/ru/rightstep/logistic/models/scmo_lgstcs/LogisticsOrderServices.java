@@ -1,0 +1,74 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderServicesEntity;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+
+@StormLang(ru = "Услуги", en = "Services")
+@StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
+public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderServicesEntity> {
+
+  @StormColumn(orderNum = 10, useOnCopy = true, useOnTable = false)
+  @StormLang(ru = "Логистическая заявка", en = "Logistics order")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormJPA("logisticsOrder_id")
+  public Long logisticsorder_id;
+
+  @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true)
+  @StormLang(ru = "№", en = "#")
+  public Integer number;
+
+  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormJPA("serviceType_id")
+  public Long servicetype_id;
+
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Потребность", en = "Need")
+  public Boolean need = true;
+
+
+
+  private Integer getNextNumber() {
+    return 1 + Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+      .createQuery("select e.number from LogisticsOrderServicesEntity e " +
+        "where e.logisticsOrder.id = :id " +
+        "order by e.number desc", Integer.class)
+      .setParameter("id", this.logisticsorder_id)
+      .setMaxResults(1).getResultStream().findFirst().orElse(0), null);
+  }
+
+  @Override
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+    if (this.logisticsorder_id == null) {
+      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+    }
+    if (this.number == null) {
+      this.number = getNextNumber();
+    }
+    return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+}
