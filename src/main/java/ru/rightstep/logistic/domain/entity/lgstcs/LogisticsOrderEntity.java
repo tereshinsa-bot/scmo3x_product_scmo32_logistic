@@ -16,6 +16,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  * #L%
  */
 
+import org.hibernate.annotations.Type;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -160,6 +161,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @Column(name = "prone_to_broke")
   private Boolean proneToBroke; //Подвержен бою
+
+  @Lob
+  @Type(type = "text")
+  private String note; //Особые отметки
 
 
   @Override
@@ -463,6 +468,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setProneToBroke(Boolean proneToBroke) {
     this.proneToBroke = proneToBroke;
+  }
+
+  public String getNote() {
+    return note;
+  }
+
+  public void setNote(String note) {
+    this.note = note;
   }
 
 }

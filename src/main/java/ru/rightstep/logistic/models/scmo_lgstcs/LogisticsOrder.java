@@ -32,13 +32,16 @@ import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 //TODO вынести в LogisticsOrderVisible расчетные поля
 @StormFieldGroupDef(fieldGroupName = SUPPLIER, ru = "Поставщик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, isCollapsed = true)
@@ -48,6 +51,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, isCollapsed = true)
 @StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, isCollapsed = true)
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Информация о грузе/Специальные требования")
+@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION_NOTES, ru = "Особые отметки", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007, parent = SHIPMENT_INFORMATION)
 @StormFieldGroupDef(fieldGroupName = INVOICES, ru = "Товарные накладные/инвойсы")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Перечень услуг")
@@ -67,6 +71,7 @@ public class LogisticsOrder extends PrimaryDemand {
   public static final String PLANNER = "Planner";
   public static final String ANALYTICS = "Analytics";
   public static final String SHIPMENT_INFORMATION = "Shipment information";
+  public static final String SHIPMENT_INFORMATION_NOTES = "Special notes";
   public static final String INVOICES = "Invoices";
   public static final String PACKAGES = "Packages";
   public static final String SERVICES = "Services";
@@ -89,25 +94,27 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormJPA("dateReceive")
   public LocalDateTime date_receive; //Дата перевода заявки в статус «Обработка»
 
-  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
+  //TODO кандидат на перенос в LogisticsOrderVisible
+  @StormColumn(orderNum = 40, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Задачи", en = "Tasks")
+//TODO
+//  @StormCrudLookup(
+//    hasRecordGetter = "hasTasks",
+//    links = @StormEntityRef(
+//      lazyLinkTo = Tasks.class,
+//      backFilterJS = "bf().in('id', O.бла-бла.endBf",
+//      tabLang = @StormLang(ru = "Список документов", en = "Documents List")
+//    )
+//  )
+//  @StormJPA("parentPrimaryDemandList_ids") //TODO сделать select count(*) from ... ?
+  public Integer tasks_count; // Системный счетчик на выполненных комментариев-заданий по заявке
+
+  @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Вид", en = "Order type")
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
   @StormJPA("logisticsOrderType_id")
   @StormValidator(screenRequired = true)
   public Long logisticsorder_type_id; //TODO значение по умолчанию
-
-  @StormColumn(orderNum = 40)
-  @StormLang(ru = "Готовность груза", en = "Ready to ship date")
-  @StormJPA("dateReadyToShip")
-  @StormValidator(screenRequired = true)
-  public LocalDateTime date_ready_to_ship; //TODO валидация: не может быть ранее даты создания заявки
-
-//TODO
-//  @StormColumn(orderNum = 50, useOnEdit = false)
-//  @StormLang(ru = "Шаг", en = "Step")
-//  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-//  @StormValidator(screenRequired = true)
-//  public Long bprocessstep_id;
 
   @StormColumn(orderNum = 70, useOnEdit = false)
   @StormLang(ru = "Связанная заявка", en = "Parent logistics order")
@@ -127,35 +134,33 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormJPA("parentPrimaryDemand_id")
   public Long parent_primarydemand_id;
 
-  @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Корректировка", en = "Is changed")
 //  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
   public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
 
-  @StormColumn(orderNum = 110, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Перевыставление", en = "Cost Reclaim")
-//  @StormJPA("isNeedReissue") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
-  public Boolean cost_reclaim;  // Индикатор, что по заявке необходимо выполнить процедуру перевыставления затрат
+  @StormColumn(orderNum = 90)
+  @StormLang(ru = "Готовность груза", en = "Ready to ship date")
+  @StormJPA("dateReadyToShip")
+  @StormValidator(screenRequired = true)
+  public LocalDateTime date_ready_to_ship; //TODO валидация: не может быть ранее даты создания заявки
 
-  @StormColumn(orderNum = 120, useOnEdit = false)
+//TODO
+//  @StormColumn(orderNum = 50, useOnEdit = false)
+//  @StormLang(ru = "Шаг", en = "Step")
+//  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+//  @StormValidator(screenRequired = true)
+//  public Long bprocessstep_id;
+
+  @StormColumn(orderNum = 110, useOnEdit = false)
   @StormLang(ru = "Расчетная дата доставки", en = "Calc Delivery Date")
 //  @StormJPA("view_dateCalcEnd") //TODO сделать view, кандидат на перенос в LogisticsOrderVisible?
   public LocalDateTime date_calc_end;
 
-  //TODO кандидат на перенос в LogisticsOrderVisible
-  @StormColumn(orderNum = 130, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Задачи", en = "Tasks")
-//TODO
-//  @StormCrudLookup(
-//    hasRecordGetter = "hasTasks",
-//    links = @StormEntityRef(
-//      lazyLinkTo = Tasks.class,
-//      backFilterJS = "bf().in('id', O.бла-бла.endBf",
-//      tabLang = @StormLang(ru = "Список документов", en = "Documents List")
-//    )
-//  )
-//  @StormJPA("parentPrimaryDemandList_ids") //TODO сделать select count(*) from ... ?
-  public Integer tasks_count; // Системный счетчик на выполненных комментариев-заданий по заявке
+  @StormColumn(orderNum = 120, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Перевыставление", en = "Cost Reclaim")
+//  @StormJPA("isNeedReissue") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
+  public Boolean cost_reclaim;  // Индикатор, что по заявке необходимо выполнить процедуру перевыставления затрат
 
   /* Поставщик */
   @StormColumn(orderNum = 140)
@@ -436,6 +441,8 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormValidator(screenRequired = true)
   public String company_str;
 
+
+  /* Информация о грузе */
   @StormColumn(orderNum = 430)
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
@@ -448,7 +455,7 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormJPA("shipmentNameEng")
   public String shipment_name_eng;
 
-  @StormColumn(orderNum = 450)
+  @StormColumn(orderNum = 450, refreshFormOnChange = true)
   @StormLang(ru = "Опасный", en = "Hazardous")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public Boolean hazardous;
@@ -460,45 +467,50 @@ public class LogisticsOrder extends PrimaryDemand {
   public Integer hazard_class;
 
   @StormColumn(orderNum = 470)
+  @StormLang(ru = "Хрупкий", en = "Fragile")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  public Boolean fragile;
+
+  @StormColumn(orderNum = 480)
+  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("proneToBroke")
+  public Boolean prone_to_broke;
+
+  @StormColumn(orderNum = 490, refreshFormOnChange = true)
   @StormLang(ru = "Контроль штабелирования", en = "Stacking control")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("stackingControl")
   public Boolean stacking_control;
 
-  @StormColumn(orderNum = 480)
+  @StormColumn(orderNum = 500)
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("numberStackingTiers")
   public Integer number_stacking_tiers;
 
-  @StormColumn(orderNum = 490)
+  @StormColumn(orderNum = 510, refreshFormOnChange = true)
   @StormLang(ru = "Температурный контроль", en = "Temperature control")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureControl")
   public Boolean temperature_control;
 
-  @StormColumn(orderNum = 500)
+  @StormColumn(orderNum = 520)
   @StormLang(ru = "Минимальная температура", en = "Minimum temperature")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureMin")
   public BigDecimal temperature_min;
 
-  @StormColumn(orderNum = 510)
+  @StormColumn(orderNum = 530)
   @StormLang(ru = "Максимальная температура", en = "Maximum temperature")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureMax")
   public BigDecimal temperature_max;
 
-  @StormColumn(orderNum = 520)
-  @StormLang(ru = "Хрупкий", en = "Fragile")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Boolean fragile;
-
-  @StormColumn(orderNum = 530)
-  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormJPA("proneToBroke")
-  public Boolean prone_to_broke;
+  @StormColumn(orderNum = 540, widgetType = textArea)
+  @StormLang(ru = "Особые отметки", en = "Special notes")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION_NOTES)
+  public String note;
 
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,
@@ -553,6 +565,48 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormLang(ru = "Дополнительные заявки", en = "Additional orders")
   public String children;
 
+  @StormColumn(orderNum = 2050, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable
+//TODO
+//    , widgetParms = @StormWidgetParams(
+//      links = @StormEntityRef(
+//        lazyLinkTo = .class,
+//        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
+//      )
+//    )
+  )
+  @StormFieldGroup(fieldGroupName = ROUTE)
+  @StormLang(ru = "Маршрут", en = "Order route")
+  public String order_route;
+
+//  @StormColumn(orderNum = 2060, showOnTable = false, isPersisted = false, useOnEdit = false,
+//    widgetType = extTable
+////TODO
+////    , widgetParms = @StormWidgetParams(
+////      links = @StormEntityRef(
+////        lazyLinkTo = .class,
+////        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
+////      )
+////    )
+//  )
+//  @StormFieldGroup(fieldGroupName = ATTACHMENTS)
+//  @StormLang(ru = "Вложения", en = "Attachments")
+//  public String attachments;
+
+  @StormColumn(orderNum = 2070, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable
+//TODO
+//    , widgetParms = @StormWidgetParams(
+//      links = @StormEntityRef(
+//        lazyLinkTo = .class,
+//        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
+//      )
+//    )
+  )
+  @StormFieldGroup(fieldGroupName = COMMENTS)
+  @StormLang(ru = "Комментарии", en = "Comments")
+  public String comments;
+
   @StormColumn(orderNum = 2080, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -577,9 +631,11 @@ public class LogisticsOrder extends PrimaryDemand {
       case "logisticsorder_type_id":
       case "date_readiness":
       case "parent_primarydemand_id":
-      case "is_changed = false":
+      case "is_changed":
+      case "date_ready_to_ship":
       case "is_need_reissue":
       case "date_calc_end":
+      case "cost_reclaim":
       case "tasks_count":
       case "supplier_id":
       case "supplier_contract_id":
@@ -621,14 +677,18 @@ public class LogisticsOrder extends PrimaryDemand {
       case "temperature_max":
       case "fragile":
       case "prone_to_broke":
+      case "note":
       case "invoices":
       case "packages":
       case "services":
       case "children":
+      case "order_route":
+      case "attachments":
+      case "comments":
       case "log_fields":
         break;
       case "status_id":
-        mef.order_num = 60;
+        mef.order_num = 30;
         mef.use_on_create = false;
         mef.use_on_edit = false;
         mef.use_on_copy = false;
@@ -636,7 +696,7 @@ public class LogisticsOrder extends PrimaryDemand {
         mef.use_on_table = true;
         break;
       case "routerevision_id":
-        mef.order_num = 80;
+        mef.order_num = 60;
         mef.use_on_create = false;
         mef.use_on_edit = true;
         mef.use_on_copy = false;
@@ -650,7 +710,7 @@ public class LogisticsOrder extends PrimaryDemand {
         //TODO Не может быть ранее даты готовности груза.
         // При заполнении в статусе «Новый», не может быть ранее, чем дата готовности груза плюс одни календарные сутки.
         // Но Плановик может выставить равной
-        mef.order_num = 90;
+        mef.order_num = 100;
         mef.use_on_create = true;
         mef.use_on_edit = true;
         mef.use_on_copy = true;
@@ -685,6 +745,27 @@ public class LogisticsOrder extends PrimaryDemand {
         .setMaxResults(1).getResultStream().findAny().orElse(null), null);
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
+    cols.stream()
+      .forEach(col -> {
+        switch (col.field_name) {
+          case "hazard_class":
+            col.is_screen_required = this.hazardous != null && this.hazardous;
+            break;
+          case "number_stacking_tiers":
+            col.is_screen_required = this.stacking_control != null && this.stacking_control;
+            break;
+          case "temperature_min":
+          case "temperature_max":
+            col.is_screen_required = this.temperature_control != null && this.temperature_control;
+            break;
+        }
+      });
+    return cols;
   }
 
   @Override
