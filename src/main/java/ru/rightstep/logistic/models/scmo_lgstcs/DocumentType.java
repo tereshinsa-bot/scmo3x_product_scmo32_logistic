@@ -1,11 +1,16 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import ru.rightstep.logistic.domain.entity.lgstcs.DocumentTypeEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
-import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.base.StormEntityJPADict;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 @StormLang(ru = "Типы документов", en = "Document types")
-public class DocumentType extends StormEntityJPA<DocumentTypeEntity> {
+public class DocumentType extends StormEntityJPADict<DocumentTypeEntity> {
 
   public enum Format {
     @StormLang(ru = "PDF")
@@ -22,14 +27,37 @@ public class DocumentType extends StormEntityJPA<DocumentTypeEntity> {
     XLSX;
   }
 
-  @StormColumn(orderNum = 10, useOnLookup = true, useOnCreate = true, useOnCopy = true)
-  @StormLang(ru = "Наименование", en = "Name")
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
-  public String name;
-
-  @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Форматы", en = "Format")
   @StormFixedSelect(enumClass = Format.class)
   @StormJPA("format")
   public String format = Format.PDF.name();
+
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "ТН", en = "Invoice")
+  public Boolean invoice = false;
+
+
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+
+    switch (mef.field_name) {
+      case "str_code":
+        mef.use_on_create = false;
+        mef.use_on_edit = false;
+        mef.use_on_copy = false;
+        break;
+    }
+
+  }
+
+  @Override
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    if (str_code == null) {
+      str_code = LastFieldKey.createLastFieldKey(usr, DocumentType.class, "str_code", "", null);
+    }
+    return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
 }

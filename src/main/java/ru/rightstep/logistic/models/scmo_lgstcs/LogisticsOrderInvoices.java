@@ -48,6 +48,8 @@ import java.util.Map;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
 public class LogisticsOrderInvoices extends StormEntityJPA<LogisticsOrderInvoicesEntity> implements IHaveTableFooter {
 
+  public static final String CURRENCY_LOOKUP_FIELDS = "str_code,name,code_en";
+
   @StormColumn(orderNum = 10, useOnCopy = true, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
@@ -60,7 +62,7 @@ public class LogisticsOrderInvoices extends StormEntityJPA<LogisticsOrderInvoice
 
   @StormColumn(orderNum = 30, useOnCreate = true)
   @StormLang(ru = "Тип документа", en = "Document type")
-  @StormEntityRef(lazyLinkTo = DocumentType.class)
+  @StormEntityRef(lazyLinkTo = DocumentType.class, backFilterJS = "bf().eqUnq('!invoice', true).endBf")
   @StormJPA("documentType_id")
   @StormValidator(screenRequired = true)
   public Long documenttype_id;
@@ -72,7 +74,7 @@ public class LogisticsOrderInvoices extends StormEntityJPA<LogisticsOrderInvoice
 
   @StormColumn(orderNum = 60, useOnCreate = true)
   @StormLang(ru = "Валюта", en = "Currency")
-  @StormEntityRef(lazyLinkTo = Currency.class)
+  @StormEntityRef(lazyLinkTo = Currency.class, lookupShowColumns = CURRENCY_LOOKUP_FIELDS)
   @StormValidator(screenRequired = true)
   public Long currency_id;
 

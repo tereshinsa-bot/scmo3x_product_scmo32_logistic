@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.logistic.models.scmo_lgstcs.DocumentType;
 import ru.rightstep.scmo.models.scmo_mlm.ResourceType;
@@ -17,6 +18,11 @@ public class DocumentTypeEntity extends DictEntityBase {
   @Column(name="format")
   private DocumentType.Format format;
 
+  @Column
+  @ColumnDefault("false")
+  private Boolean invoice = false;
+
+
   public DocumentType.Format getFormat() {
     return format;
   }
@@ -24,4 +30,13 @@ public class DocumentTypeEntity extends DictEntityBase {
   public void setFormat(DocumentType.Format format) {
     this.format = format;
   }
+
+  public Boolean getInvoice() {
+    return invoice;
+  }
+
+  public void setInvoice(Boolean invoice) {
+    this.invoice = invoice;
+  }
+
 }
