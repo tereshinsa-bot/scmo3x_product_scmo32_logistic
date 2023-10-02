@@ -626,6 +626,7 @@ public class LogisticsOrder extends PrimaryDemand {
       case "services":
       case "children":
       case "log_fields":
+      case "stepRoute":
         break;
       case "status_id":
         mef.order_num = 60;

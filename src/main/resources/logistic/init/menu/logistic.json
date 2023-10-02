@@ -85,6 +85,12 @@
             "menu_name": "Заявки",
             "page_url": "/vue/monitoring/scmo_lgstcs/LogisticsOrderConf",
             "order_num": 30
+          },
+          {
+            "code": "mLogisticsOrderWorkflow",
+            "menu_name": "Рабочий процесс для логистической заявки",
+            "page_url": "/vue/crud/scmo_lgstcs/LogisticsOrderWorkflow",
+            "order_num": 40
           }
         ]
       }
