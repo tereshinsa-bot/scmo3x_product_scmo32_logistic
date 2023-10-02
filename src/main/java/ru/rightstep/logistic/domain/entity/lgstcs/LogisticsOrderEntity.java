@@ -138,8 +138,13 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column
   private Boolean hazardous; //Опасный
 
-  @Column(name = "hazard_class")
-  private Integer hazardClass; //Класс опасности
+//TODO удалить из базы
+//  @Column(name = "hazard_class")
+//  private Integer hazardClass; //Класс опасности
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "hazard_class_id")
+  private DangerClassesEntity hazardClass; //Класс опасности
 
   @Column(name = "stacking_control")
   private Boolean stackingControl; //Контроль штабелирования
@@ -406,11 +411,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.hazardous = hazardous;
   }
 
-  public Integer getHazardClass() {
+  public DangerClassesEntity getHazardClass() {
     return hazardClass;
   }
 
-  public void setHazardClass(Integer hazardClass) {
+  public void setHazardClass(DangerClassesEntity hazardClass) {
     this.hazardClass = hazardClass;
   }
 
