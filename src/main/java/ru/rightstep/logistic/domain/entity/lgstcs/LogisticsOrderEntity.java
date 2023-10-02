@@ -16,6 +16,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  * #L%
  */
 
+import org.hibernate.annotations.Type;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -137,8 +138,13 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column
   private Boolean hazardous; //Опасный
 
-  @Column(name = "hazard_class")
-  private Integer hazardClass; //Класс опасности
+//TODO удалить из базы
+//  @Column(name = "hazard_class")
+//  private Integer hazardClass; //Класс опасности
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "hazard_class_id")
+  private DangerClassesEntity hazardClass; //Класс опасности
 
   @Column(name = "stacking_control")
   private Boolean stackingControl; //Контроль штабелирования
@@ -160,6 +166,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @Column(name = "prone_to_broke")
   private Boolean proneToBroke; //Подвержен бою
+
+  @Lob
+  @Type(type = "text")
+  private String note; //Особые отметки
 
 
   @Override
@@ -401,11 +411,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.hazardous = hazardous;
   }
 
-  public Integer getHazardClass() {
+  public DangerClassesEntity getHazardClass() {
     return hazardClass;
   }
 
-  public void setHazardClass(Integer hazardClass) {
+  public void setHazardClass(DangerClassesEntity hazardClass) {
     this.hazardClass = hazardClass;
   }
 
@@ -463,6 +473,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setProneToBroke(Boolean proneToBroke) {
     this.proneToBroke = proneToBroke;
+  }
+
+  public String getNote() {
+    return note;
+  }
+
+  public void setNote(String note) {
+    this.note = note;
   }
 
 }
