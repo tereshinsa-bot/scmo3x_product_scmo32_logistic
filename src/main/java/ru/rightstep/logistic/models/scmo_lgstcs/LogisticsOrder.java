@@ -81,8 +81,6 @@ public class LogisticsOrder extends PrimaryDemand {
   public static final String COMMENTS = "Comments";
   public static final String HISTORY = "History";
 
-  public static final String JS_VALIDATOR_EMAIL = "function (x,o,oo) { return o.email == null || o.email == undefined || o.email == '' || /^(([^<>()[\\]\\\\.,;:\\s@\\\"]+(\\.[^<>()[\\]\\\\.,;:\\s@\\\"]+)*)|(\\\".+\\\"))@((\\[[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\])|(([a-zA-Z\\-0-9]+\\.)+[a-zA-Z]{2,}))$/.test(o.email) ? true : \"@{Not valid e-mail_@@_Некорректный e-mail}@\";}";
-
   @StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, screenRequired = true)
@@ -249,7 +247,7 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormLang(ru = "E-mail", en = "E-mail")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormJPA("shipperContact_email")
-  @StormValidator(js = JS_VALIDATOR_EMAIL)
+  @StormValidator(js = Contractor.JS_EMAIL)
   public String shipper_email;
 
   @StormColumn(orderNum = 230, useOnEdit = false)
@@ -294,7 +292,7 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormLang(ru = "E-mail", en = "Reciever e-mail")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormJPA("recieverEmail")
-  @StormValidator(js = JS_VALIDATOR_EMAIL)
+  @StormValidator(js = Contractor.JS_EMAIL)
   public String reciever_email;
 
   @StormColumn(orderNum = 280, useOnEdit = false)
@@ -338,7 +336,7 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormLang(ru = "E-mail", en = "Customer e-mail")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormJPA("customerEmail")
-  @StormValidator(js = JS_VALIDATOR_EMAIL)
+  @StormValidator(js = Contractor.JS_EMAIL)
   public String customer_email;
 
   @StormColumn(orderNum = 330, useOnEdit = false)
@@ -383,7 +381,7 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormLang(ru = "E-mail", en = "Planner e-mail")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormJPA("plannerEmail")
-  @StormValidator(js = JS_VALIDATOR_EMAIL)
+  @StormValidator(js = Contractor.JS_EMAIL)
   public String planner_email;
 
   @StormColumn(orderNum = 380, useOnEdit = false)
