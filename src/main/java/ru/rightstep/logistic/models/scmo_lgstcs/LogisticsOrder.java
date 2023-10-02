@@ -463,8 +463,9 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormColumn(orderNum = 460)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormJPA("hazardClass")
-  public Integer hazard_class;
+  @StormEntityRef(lazyLinkTo = DangerClasses.class)
+  @StormJPA("hazardClass_id")
+  public Long hazard_class_id;
 
   @StormColumn(orderNum = 470)
   @StormLang(ru = "Хрупкий", en = "Fragile")
@@ -669,7 +670,7 @@ public class LogisticsOrder extends PrimaryDemand {
       case "shipment_name":
       case "shipment_name_eng":
       case "hazardous":
-      case "hazard_class":
+      case "hazard_class_id":
       case "stacking_control":
       case "number_stacking_tiers":
       case "temperature_control":

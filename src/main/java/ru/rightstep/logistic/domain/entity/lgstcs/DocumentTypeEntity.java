@@ -10,7 +10,8 @@ import javax.persistence.*;
 /** Типы документов */
 @Entity
 @Table(name="lgstcs_document_type", uniqueConstraints={
-        @UniqueConstraint(name="bk_lgstcs_document_type_name_idx", columnNames={"name"})
+  @UniqueConstraint(name="bk_lgstcs_document_type_code_idx", columnNames="str_code"),
+  @UniqueConstraint(name="bk_lgstcs_document_type_name_idx", columnNames="name")
 })
 public class DocumentTypeEntity extends DictEntityBase {
 
