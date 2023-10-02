@@ -14,7 +14,7 @@ import java.util.*;
 
 @StormLang(ru = "Элементы", en = "Elements")
 @StormCachedEntity
-@StormEntityConfig(disableDelete = true)
+@StormEntityConfig(disableDelete = true, disableCreate = true, disableCopy = true, disableEdit = true, disableSave = true)
 public class Element extends Item {
 
   @Override

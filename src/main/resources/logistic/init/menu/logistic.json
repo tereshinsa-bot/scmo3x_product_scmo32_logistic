@@ -37,6 +37,12 @@
                 "order_num": 30
               },
               {
+                "code": "mPropertyCodes",
+                "menu_name": "Коды имущества",
+                "page_url": "/vue/crud/scmo_lgstcs/PropertyCodes",
+                "order_num": 35
+              },
+              {
                 "code": "mMaterials",
                 "menu_name": "Материалы",
                 "page_url": "/vue/crud/scmo_lgstcs/Material",
@@ -49,28 +55,34 @@
                 "order_num": 50
               },
               {
+                "code": "mSectionBDDS",
+                "menu_name": "Статьи БДДС",
+                "page_url": "/vue/crud/scmo_lgstcs/SectionBDDS",
+                "order_num": 60
+              },
+              {
                 "code": "mSectionBDR",
                 "menu_name": "Статьи БДР",
                 "page_url": "/vue/crud/scmo_lgstcs/SectionBDR",
-                "order_num": 60
+                "order_num": 70
               },
               {
                 "code": "mContainer",
                 "menu_name": "Тара",
                 "page_url": "/vue/crud/scmo_lgstcs/Container",
-                "order_num": 70
+                "order_num": 80
               },
               {
                 "code": "mDocumentType",
                 "menu_name": "Типы документов",
                 "page_url": "/vue/crud/scmo_lgstcs/DocumentType",
-                "order_num": 80
+                "order_num": 90
               },
               {
                 "code": "mElement",
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
-                "order_num": 90
+                "order_num": 100
               }
             ]
           },

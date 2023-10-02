@@ -11,7 +11,9 @@
       "mDocumentType",
       "mContainer",
       "mElement",
-      "mStandardRouteConf"
+      "mStandardRouteConf",
+      "mSectionBDDS",
+      "mPropertyCodes"
     ],
     "entities": [
       {
@@ -52,6 +54,14 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.SectionBDDS",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.PropertyCodes",
         "canView": true
       }
     ]
@@ -67,7 +77,9 @@
       "mCompanyCodes",
       "mDocumentType",
       "mContainer",
-      "mElement"
+      "mElement",
+      "mSectionBDDS",
+      "mPropertyCodes"
     ],
     "entities": [
       {
@@ -135,6 +147,20 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.SectionBDDS",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.PropertyCodes",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

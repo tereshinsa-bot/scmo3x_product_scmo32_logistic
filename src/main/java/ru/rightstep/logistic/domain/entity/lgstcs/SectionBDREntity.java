@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
 import javax.persistence.Entity;
@@ -10,17 +11,17 @@ import javax.persistence.UniqueConstraint;
 @Entity
 @Table(name="lgstcs_section_bdr", uniqueConstraints={
         @UniqueConstraint(name="bk_lgstcs_section_bdr_name_idx", columnNames={"name"}),
-        @UniqueConstraint(name="bk_lgstcs_section_bdr_codeBDR_idx", columnNames={"codeBDR"})
+        @UniqueConstraint(name="bk_lgstcs_section_bdr_code_idx", columnNames={"str_code"})
 })
 public class SectionBDREntity extends DictEntityBase {
+  @ColumnDefault("false")
+  private boolean obsoleted = false;  //Устаревшая
 
-  private Integer codeBDR;
-
-  public Integer getCodeBDR() {
-    return codeBDR;
+  public boolean isObsoleted() {
+    return obsoleted;
   }
 
-  public void setCodeBDR(Integer codeBDR) {
-    this.codeBDR = codeBDR;
+  public void setObsoleted(boolean obsoleted) {
+    this.obsoleted = obsoleted;
   }
 }
