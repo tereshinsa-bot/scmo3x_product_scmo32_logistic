@@ -6,14 +6,15 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
+import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
+import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormEntityRef;
-import ru.rightstep.scmo.storm.annotation.StormLang;
-import ru.rightstep.scmo.storm.annotation.StormValidator;
+import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
@@ -72,11 +73,47 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 //  @StormLang(ru = "Страна", en = "Receiving country")
 //  public Long receiving_country_id;
 
+  @StormColumn(orderNum = 110, showOnTable = false, widgetType = StormColumn.widget.treeselect,
+          widgetParms = @StormWidgetParams(
+                  iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
+          )
+  )
+  @StormCrudLookup(
+          hasRecord = true,
+          titleGetter = "logisticClassification_name",
+          links = {
+                  @StormEntityRef(
+                          lazyLinkTo = ClassifierAttrEntityValueComplex.class,
+                          backFilterJS = "bf().eqUnq('!classifier_id', O.logisticClassification_id).eqUnq('!entity_id', O.id).endBf",
+                          showDetailedView = true,
+                          tabLang = @StormLang(ru = "Значения параметров", en = "Value of parameters")
+                  )
+          }
+  )
+  @StormEntityRef(lazyLinkTo = Classifier.class, backFilterJS = "bf().eq('!parent_code', 'LOGISTIC_ROUTE').endBf")
+  @StormLang(ru = "Конфигуратор логистических маршрутов", en = "Logistic route conf")
+  public Long logisticClassification_id;
+
+  public boolean getHasLogisticClassificationAttributes() {
+    if (this.id == null) {
+      return false;
+    }
+    return hasClassifierAttributes(this.logisticClassification_id);
+  }
+
+  private boolean hasClassifierAttributes(Long classifierId) {
+    if (classifierId == null) return false;
+
+    IClassifierService service = Storm.getBean(IClassifierService.class);
+    return service.hasAttributes(classifierId);
+  }
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     Set<String> overrideColsSet = new HashSet<>(Arrays.asList("logisticOrderType_id", "shipper_id", "receiver_id", "name", "created_at", "status_id"));
     if (mef.field_name.equals("name")) {
       mef.columnNameRU = "Наименование маршрута";
+      mef.use_on_edit = true;
     }
 
     if (!overrideColsSet.contains(mef.field_name)) {
@@ -112,9 +149,10 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
     Long route_id = ds.executeInCommonTransaction((entityManager, local) -> entityManager.createQuery(
                     "select r.id from ItemEntity i join i.routes r where i.name = 'Эталонный маршрут'", Long.class)
             .getResultStream().findAny().orElse(null), null);
+    Route route = Route.findByID(Route.class, route_id);
 
     RouteRevision revision = (RouteRevision) model;
     revision.route_id = route_id;
-    revision.name = "Наименование";
+    revision.name = "Наименование " + Route.nextRevisionName(route);
   }
 }
