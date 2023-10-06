@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoicesEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -46,7 +47,7 @@ import java.util.Map;
 
 @StormLang(ru = "Товарные накладные/инвойсы", en = "Invoices")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
-public class LogisticsOrderInvoices extends StormEntityJPA<LogisticsOrderInvoicesEntity> implements IHaveTableFooter {
+public class LogisticsOrderInvoices extends StormEntityJPA<LogisticsOrderInvoicesEntity> implements IHaveTableFooter, IWorkflowObjectLine {
 
   public static final String CURRENCY_LOOKUP_FIELDS = "str_code,name,code_en";
 
@@ -92,6 +93,15 @@ public class LogisticsOrderInvoices extends StormEntityJPA<LogisticsOrderInvoice
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
   public BigDecimal total_amount;
 
+  @Override
+	public Long getWorkflowStep_id(Search colSearch) {
+		Long parentId = this.logisticsorder_id;
+		if (parentId==null && colSearch!=null) {
+			parentId = colSearch.getSearchElementLongValue("!logisticsorder_id");
+		}
+		LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
+		return (parent==null) ? null : parent.getWorkflowStep_id();
+	}
 
   @Override
   public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, Contexts contextWp) {

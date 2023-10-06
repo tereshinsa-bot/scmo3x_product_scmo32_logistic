@@ -21,6 +21,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoicesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -37,7 +38,7 @@ import java.util.stream.Collectors;
 @StormLang(ru = "Дополнительные заявки", en = "Additional orders")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "str_code")},
   disableBulkUpdate = true, disableCopy = true, disableCreate = true, disableDelete = true, disableEdit = true, disableSave = true)
-public class LogisticsOrderChildren extends LogisticsOrder {
+public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowObjectLine{
 
   @StormColumn(orderNum = 610, isPersisted = false)
   @StormLang(ru = "Кол-во мест", en = "Number of units")
@@ -58,6 +59,16 @@ public class LogisticsOrderChildren extends LogisticsOrder {
   @StormValidator(screenRequired = true)
   public Long currency_id;
 
+
+  @Override
+	public Long getWorkflowStep_id(Search colSearch) {
+		Long parentId = this.parent_primarydemand_id;
+		if (parentId==null && colSearch!=null) {
+			parentId = colSearch.getSearchElementLongValue("!parent_primarydemand_id");
+		}
+		LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
+		return (parent==null) ? null : parent.getWorkflowStep_id();
+	}
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
