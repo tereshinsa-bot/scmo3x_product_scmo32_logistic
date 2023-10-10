@@ -13,7 +13,8 @@
       "mElement",
       "mStandardRouteConf",
       "mSectionBDDS",
-      "mPropertyCodes"
+      "mPropertyCodes",
+      "mCFO"
     ],
     "entities": [
       {
@@ -62,6 +63,10 @@
       },
       {
         "name": "scmo_lgstcs.PropertyCodes",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.CFO",
         "canView": true
       }
     ]
@@ -79,7 +84,8 @@
       "mContainer",
       "mElement",
       "mSectionBDDS",
-      "mPropertyCodes"
+      "mPropertyCodes",
+      "mCFO"
     ],
     "entities": [
       {
@@ -161,6 +167,13 @@
       },
       {
         "name": "scmo_lgstcs.PropertyCodes",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.CFO",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

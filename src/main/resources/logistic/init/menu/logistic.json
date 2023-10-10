@@ -79,6 +79,12 @@
                 "order_num": 90
               },
               {
+                "code": "mCFO",
+                "menu_name": "ЦФО",
+                "page_url": "/vue/crud/scmo_lgstcs/CFO",
+                "order_num": 95
+              },
+              {
                 "code": "mElement",
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
