@@ -27,8 +27,6 @@ public class ContractorLogisticEntity extends EntityBase {
   @Column(name="supplier_code")
   private String supplierCode;  //Идентификационный код поставщика
 
-  private String isc;  //Индивидуальный код поставщика
-
 
   public ContractorEntity getContractor() {
     return contractor;
@@ -68,14 +66,6 @@ public class ContractorLogisticEntity extends EntityBase {
 
   public void setSupplierCode(String supplierCode) {
     this.supplierCode = supplierCode;
-  }
-
-  public String getIsc() {
-    return isc;
-  }
-
-  public void setIsc(String isc) {
-    this.isc = isc;
   }
 
 }
