@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_pdm;
 
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -73,7 +74,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 //  @StormLang(ru = "Страна", en = "Receiving country")
 //  public Long receiving_country_id;
 
-  @StormColumn(orderNum = 110, showOnTable = false, widgetType = StormColumn.widget.treeselect,
+  @StormColumn(orderNum = 110, widgetType = StormColumn.widget.treeselect,
           widgetParms = @StormWidgetParams(
                   iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
           )
@@ -110,7 +111,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
-    Set<String> overrideColsSet = new HashSet<>(Arrays.asList("logisticOrderType_id", "shipper_id", "receiver_id", "name", "created_at", "status_id"));
+    Set<String> overrideColsSet = new HashSet<>(Arrays.asList("logisticOrderType_id", "shipper_id", "receiver_id", "name", "created_at", "status_id", "logisticClassification_id"));
     if (mef.field_name.equals("name")) {
       mef.columnNameRU = "Наименование маршрута";
       mef.use_on_edit = true;
