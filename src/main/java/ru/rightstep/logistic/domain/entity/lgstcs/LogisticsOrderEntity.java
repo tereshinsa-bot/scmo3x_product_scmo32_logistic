@@ -17,6 +17,8 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import org.hibernate.annotations.Type;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -62,9 +64,8 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "delivery_terms_str")
   private String deliveryTerms_str; //Условия поставки
 
-  @Deprecated
-  @Column(name = "basis_str")
-  private String basis_str; //Основание
+  @Enumerated(EnumType.STRING)
+  private LogisticsOrder.BASIS basis; //Основание
 
   @Column
   private String sdo; //ГОЗ
@@ -118,9 +119,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "program_str")
   private String program_str; //Программа
 
-  @Deprecated
-  @Column(name = "project_str")
-  private String project_str; //Проект
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "logistics_project_id")
+  private ClassifierEntity logisticsProject; //Проект
 
   @ManyToOne(fetch = FetchType.LAZY)
   private MVZEntity mvz; //МВЗ
@@ -166,6 +167,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @Column(name = "prone_to_broke")
   private Boolean proneToBroke; //Подвержен бою
+
+  @Column(name = "do_not_tilt")
+  private Boolean doNotTilt; //Запрещено кантовать
 
   @Lob
   @Type(type = "text")
@@ -243,12 +247,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.deliveryTerms_str = deliveryTerms_str;
   }
 
-  public String getBasis_str() {
-    return basis_str;
+  public LogisticsOrder.BASIS getBasis() {
+    return basis;
   }
 
-  public void setBasis_str(String basis_str) {
-    this.basis_str = basis_str;
+  public void setBasis(LogisticsOrder.BASIS basis) {
+    this.basis = basis;
   }
 
   public String getSdo() {
@@ -363,12 +367,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.program_str = program_str;
   }
 
-  public String getProject_str() {
-    return project_str;
+  public ClassifierEntity getLogisticsProject() {
+    return logisticsProject;
   }
 
-  public void setProject_str(String project_str) {
-    this.project_str = project_str;
+  public void setLogisticsProject(ClassifierEntity logisticsProject) {
+    this.logisticsProject = logisticsProject;
   }
 
   public MVZEntity getMvz() {
@@ -473,6 +477,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setProneToBroke(Boolean proneToBroke) {
     this.proneToBroke = proneToBroke;
+  }
+
+  public Boolean getDoNotTilt() {
+    return doNotTilt;
+  }
+
+  public void setDoNotTilt(Boolean doNotTilt) {
+    this.doNotTilt = doNotTilt;
   }
 
   public String getNote() {

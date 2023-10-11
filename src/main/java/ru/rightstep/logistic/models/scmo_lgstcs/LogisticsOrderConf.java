@@ -16,9 +16,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderConfEntity;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.storm.annotation.*;
 
@@ -94,7 +96,7 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
 
   @StormColumn(orderNum = 90, useOnCreate = true)
   @StormLang(ru = "Проект", en = "Project")
-  //TODO @StormEntityRef(lazyLinkTo = .class, isMultiple = true)
+  @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true, backFilterJS = "bf().eq('!parent_code', 'PR_CL').endBf") //TODO  ClassifierEntity.Codes.PR_CL ???
   @StormJPA("projectList_ids")
   public String project_ids;
 
@@ -123,7 +125,7 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
             ".eqUnq('!supplier_id', O.supplier_id)" +
             ".in('!step_id', O.step_ids)" +
             ".in('!logisticsorder_type_id', O.logisticsorder_type_ids)" +
-            ".in('!project_id', O.project_ids)" +
+            ".in('!logistics_project_id', O.project_ids)" +
             ".gte('!date_start', O.period_from)" +
             ".lte('!date_start', O.period_to)" +
             ".eqUnq('!employee_id', O.employee_id)" +

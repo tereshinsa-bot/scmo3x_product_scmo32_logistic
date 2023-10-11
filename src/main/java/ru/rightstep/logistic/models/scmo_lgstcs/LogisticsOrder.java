@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
@@ -24,6 +25,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
@@ -33,11 +35,14 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.ICopyable;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
@@ -62,7 +67,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = HISTORY, ru = "История")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "str_code")})
-public class LogisticsOrder extends PrimaryDemand {
+public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   public static final String SUPPLIER = "Supplier";
   public static final String SHIPPER = "Shipper";
@@ -80,6 +85,34 @@ public class LogisticsOrder extends PrimaryDemand {
   public static final String ATTACHMENTS = "Attachments";
   public static final String COMMENTS = "Comments";
   public static final String HISTORY = "History";
+
+  //Условие-предикат для определения полей для создания объектов на основе донора
+  public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
+    if (mef == null || Stream.of("status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code")
+      .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
+      return false;
+    } else {
+      return !mef.useOnCopy() && mef.isPersisted();
+    }
+  };
+
+  public enum BASIS {
+    @StormLang(en = "Series", ru = "Серия")
+    SERIES,
+    @StormLang(en = "PPO", ru = "ППО")
+    PPO,
+    @StormLang(en = "Sending for repair", ru = "Отправка в ремонт")
+    REPAIR_SEND,
+    @StormLang(en = "Return from repair", ru = "Возврат из ремонта")
+    REPAIR_RETURN;
+
+    public static class CONST {
+      public final static String SERIES = "SERIES";
+      public final static String PPO = "PPO";
+      public final static String REPAIR_SEND = "REPAIR_SEND";
+      public final static String REPAIR_RETURN = "REPAIR_RETURN";
+    }
+  }
 
   @StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
@@ -162,7 +195,7 @@ public class LogisticsOrder extends PrimaryDemand {
 
   /* Поставщик */
   @StormColumn(orderNum = 140)
-  @StormLang(ru = "Контрагент", en = "Supplier")
+  @StormLang(ru = "Поставщик", en = "Supplier")
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
@@ -192,19 +225,12 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormValidator(screenRequired = true)
   public String delivery_terms_str;
 
-//TODO
-//  @StormColumn(orderNum = 170)
-//  @StormLang(ru = "Основание", en = "Basis")
-//  @StormFieldGroup(fieldGroupName = SUPPLIER)
-////TODO  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormValidator(screenRequired = true)
-//  public Long basis_id;
-  @Deprecated
   @StormColumn(orderNum = 170)
   @StormLang(ru = "Основание", en = "Basis")
+  @StormFixedSelect(enumClass = BASIS.class)
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   @StormValidator(screenRequired = true)
-  public String basis_str;
+  public String basis;
 
   @StormColumn(orderNum = 180)
   @StormLang(ru = "ГОЗ", en = "SDO")
@@ -214,7 +240,7 @@ public class LogisticsOrder extends PrimaryDemand {
 
   /* Грузоотправитель */
   @StormColumn(orderNum = 190)
-  @StormLang(ru = "Контрагент", en = "Shipper")
+  @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
@@ -259,7 +285,7 @@ public class LogisticsOrder extends PrimaryDemand {
 
   /* Грузополучатель */
   @StormColumn(orderNum = 240)
-  @StormLang(ru = "Контрагент", en = "Reciever")
+  @StormLang(ru = "Грузополучатель", en = "Reciever")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
@@ -304,7 +330,7 @@ public class LogisticsOrder extends PrimaryDemand {
 
   /* Заказчик */
   @StormColumn(orderNum = 290)
-  @StormLang(ru = "Контрагент", en = "Customer")
+  @StormLang(ru = "Заказчик", en = "Customer")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
@@ -404,19 +430,13 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   public String program_str;
 
-//TODO
-//  @StormColumn(orderNum = 400)
-//  @StormLang(ru = "Проект", en = "Project")
-//  @StormFieldGroup(fieldGroupName = ANALYTICS)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormValidator(screenRequired = true)
-//  public Long project_id;
-  @Deprecated
   @StormColumn(orderNum = 400)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = Classifier.class, backFilterJS = "bf().eq('!parent_code', 'PR_CL').endBf") //TODO  ClassifierEntity.Codes.PR_CL ???
+  @StormJPA("logisticsProject_id")
   @StormValidator(screenRequired = true)
-  public String project_str;
+  public Long logistics_project_id;
 
   @StormColumn(orderNum = 410)
   @StormLang(ru = "МВЗ", en = "MVZ")
@@ -506,7 +526,13 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormJPA("temperatureMax")
   public BigDecimal temperature_max;
 
-  @StormColumn(orderNum = 540, widgetType = textArea)
+  @StormColumn(orderNum = 540)
+  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("doNotTilt")
+  public Boolean do_not_tilt;
+
+  @StormColumn(orderNum = 550, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION_NOTES)
   public String note;
@@ -619,6 +645,28 @@ public class LogisticsOrder extends PrimaryDemand {
   @StormLang(ru = "История", en = "History")
   public String log_fields;
 
+  @StormColumn(orderNum = 900, isPersisted = false, useOnTable = false, useOnCopy = true)
+  @StormLang(ru = "Копировать строку", en = "Copy line")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormValidator(screenRequired = true)
+  public Long copyFrom_id;
+
+  @Override
+  public Long getCopyFrom_id() {
+    return copyFrom_id;
+  }
+
+  @Override
+  public void setCopyFrom_id(Long copyFrom_id) {
+    this.copyFrom_id = copyFrom_id;
+  }
+
+  @JsonIgnore
+  @Override
+  public Predicate<MetaEntityField> getFieldsFilter() {
+    return COPY_FILTER_WITHOUT_USEONCOPY_CONDITION;
+  }
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -639,7 +687,7 @@ public class LogisticsOrder extends PrimaryDemand {
       case "supplier_id":
       case "supplier_contract_id":
       case "delivery_terms_id":
-      case "basis_id":
+      case "basis":
       case "sdo":
       case "shipper_id":
       case "shipment_address_id":
@@ -662,7 +710,7 @@ public class LogisticsOrder extends PrimaryDemand {
       case "planner_email":
       case "planner_phone":
       case "program_id":
-      case "project_id":
+      case "logistics_project_id":
       case "mvz_id":
       case "company_id":
       case "shipment_name":
@@ -676,6 +724,7 @@ public class LogisticsOrder extends PrimaryDemand {
       case "temperature_max":
       case "fragile":
       case "prone_to_broke":
+      case "do_not_tilt":
       case "note":
       case "invoices":
       case "packages":

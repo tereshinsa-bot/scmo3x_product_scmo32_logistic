@@ -17,6 +17,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import ru.rightstep.core.annotations.ReferenceSearchIgnored;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
@@ -76,16 +77,15 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 	@Column(name = "period_to")
 	private LocalDateTime periodTo; // Период по
 
-//TODO
-//	@ManyToMany
-//	@ReferenceSearchIgnored
-//	@JoinTable(
-//		joinColumns=@JoinColumn(name="conf_id"),
-//		foreignKey=@ForeignKey(foreignKeyDefinition="foreign key (conf_id) references lgstcs_logisticsorder_conf (id) on delete cascade"),
-//		inverseJoinColumns=@JoinColumn(name="project_id"),
-//		inverseForeignKey=@ForeignKey(foreignKeyDefinition="foreign key (project_id) references lgstcs_logisticsproject (id) on delete cascade")
-//	)
-//	private Set<LogisticsProjectEntity> projectList; // Проект (множественный выбор)
+	@ManyToMany
+	@ReferenceSearchIgnored
+	@JoinTable(
+		joinColumns=@JoinColumn(name="conf_id"),
+		foreignKey=@ForeignKey(foreignKeyDefinition="foreign key (conf_id) references lgstcs_logisticsorder_conf (id) on delete cascade"),
+		inverseJoinColumns=@JoinColumn(name="project_id"),
+		inverseForeignKey=@ForeignKey(foreignKeyDefinition="foreign key (project_id) references mdm_classifier (id) on delete cascade")
+	)
+	private Set<ClassifierEntity> projectList; // Проект (множественный выбор)
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
@@ -161,14 +161,13 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 		this.periodTo = periodTo;
 	}
 
-//TODO
-//	public Set<LogisticsProjectEntity> getProjectList() {
-//		return projectList;
-//	}
-//
-//	public void setProjectList(Set<LogisticsProjectEntity> projectList) {
-//		this.projectList = projectList;
-//	}
+	public Set<ClassifierEntity> getProjectList() {
+		return projectList;
+	}
+
+	public void setProjectList(Set<ClassifierEntity> projectList) {
+		this.projectList = projectList;
+	}
 
 	public EmployeeEntity getEmployee() {
 		return employee;
