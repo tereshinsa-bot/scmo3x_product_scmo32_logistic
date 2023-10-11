@@ -194,14 +194,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Boolean cost_reclaim;  // Индикатор, что по заявке необходимо выполнить процедуру перевыставления затрат
 
   /* Поставщик */
-  @StormColumn(orderNum = 140)
+  @StormColumn(orderNum = 200)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
   public Long supplier_id;
 
-  @StormColumn(orderNum = 150)
+  @StormColumn(orderNum = 210)
   @StormLang(ru = "Договор", en = "Contract")
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
@@ -210,7 +210,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long supplier_contract_id;
 
 //TODO
-//  @StormColumn(orderNum = 160)
+//  @StormColumn(orderNum = 220)
 //  @StormLang(ru = "Условия поставки", en = "Delivery terms")
 //  @StormFieldGroup(fieldGroupName = SUPPLIER)
 ////TODO  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
@@ -218,28 +218,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormJPA("!!!")
 //  public Long delivery_terms_id;
   @Deprecated
-  @StormColumn(orderNum = 160)
+  @StormColumn(orderNum = 220)
   @StormLang(ru = "Условия поставки", en = "Delivery terms")
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   @StormJPA("deliveryTerms_str")
   @StormValidator(screenRequired = true)
   public String delivery_terms_str;
 
-  @StormColumn(orderNum = 170)
+  @StormColumn(orderNum = 230)
   @StormLang(ru = "Основание", en = "Basis")
   @StormFixedSelect(enumClass = BASIS.class)
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   @StormValidator(screenRequired = true)
   public String basis;
 
-  @StormColumn(orderNum = 180)
+  @StormColumn(orderNum = 240)
   @StormLang(ru = "ГОЗ", en = "SDO")
   @StormFieldGroup(fieldGroupName = SUPPLIER)
   public String sdo;
 
 
   /* Грузоотправитель */
-  @StormColumn(orderNum = 190)
+  @StormColumn(orderNum = 300)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
@@ -255,28 +255,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormValidator(screenRequired = true)
 //  public Long shipment_address_id;
   @Deprecated
-  @StormColumn(orderNum = 200)
+  @StormColumn(orderNum = 310)
   @StormLang(ru = "Адрес", en = "Address")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormJPA("shipmentAddress_str")
   @StormValidator(screenRequired = true)
   public String shipment_address_str;
 
-  @StormColumn(orderNum = 210)
+  @StormColumn(orderNum = 320)
   @StormLang(ru = "Контакт", en = "Shipper contact")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormEntityRef(lazyLinkTo = Employee.class)
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
-  @StormColumn(orderNum = 220, useOnEdit = false)
+  @StormColumn(orderNum = 330, useOnEdit = false)
   @StormLang(ru = "E-mail", en = "E-mail")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormJPA("shipperContact_email")
   @StormValidator(js = Contractor.JS_EMAIL)
   public String shipper_email;
 
-  @StormColumn(orderNum = 230, useOnEdit = false)
+  @StormColumn(orderNum = 340, useOnEdit = false)
   @StormLang(ru = "Телефон", en = "Phone")
   @StormJPA("shipperContact_phone")
   @StormFieldGroup(fieldGroupName = SHIPPER)
@@ -284,7 +284,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Грузополучатель */
-  @StormColumn(orderNum = 240)
+  @StormColumn(orderNum = 400)
   @StormLang(ru = "Грузополучатель", en = "Reciever")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
@@ -292,7 +292,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long reciever_id;
 
 //TODO
-//  @StormColumn(orderNum = 250)
+//  @StormColumn(orderNum = 410)
 //  @StormLang(ru = "Адрес", en = "Address")
 //  @StormFieldGroup(fieldGroupName = RECIEVER)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
@@ -300,28 +300,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormValidator(screenRequired = true)
 //  public Long delivery_address_id;
   @Deprecated
-  @StormColumn(orderNum = 250)
+  @StormColumn(orderNum = 410)
   @StormLang(ru = "Адрес", en = "Address")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormJPA("deliveryAddress_str")
   @StormValidator(screenRequired = true)
   public String delivery_address_str;
 
-  @StormColumn(orderNum = 260)
+  @StormColumn(orderNum = 420)
   @StormLang(ru = "Контакт", en = "Reciever contact")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormEntityRef(lazyLinkTo = Employee.class)
   @StormJPA("recieverContact_id")
   public Long reciever_contact_id;
 
-  @StormColumn(orderNum = 270, useOnEdit = false)
+  @StormColumn(orderNum = 430, useOnEdit = false)
   @StormLang(ru = "E-mail", en = "Reciever e-mail")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormJPA("recieverEmail")
   @StormValidator(js = Contractor.JS_EMAIL)
   public String reciever_email;
 
-  @StormColumn(orderNum = 280, useOnEdit = false)
+  @StormColumn(orderNum = 440, useOnEdit = false)
   @StormLang(ru = "Телефон", en = "Reciever phone")
   @StormFieldGroup(fieldGroupName = RECIEVER)
   @StormJPA("recieverPhone")
@@ -329,14 +329,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Заказчик */
-  @StormColumn(orderNum = 290)
+  @StormColumn(orderNum = 500)
   @StormLang(ru = "Заказчик", en = "Customer")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
   public Long customer_id;
 //TODO
-//  @StormColumn(orderNum = 300)
+//  @StormColumn(orderNum = 510)
 //  @StormLang(ru = "Подразделение", en = "Customer department")
 //  @StormFieldGroup(fieldGroupName = CUSTOMER)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
@@ -344,28 +344,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormValidator(screenRequired = true)
 //  public Long customer_department_id;
   @Deprecated
-  @StormColumn(orderNum = 300)
+  @StormColumn(orderNum = 510)
   @StormLang(ru = "Подразделение", en = "Customer department")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormJPA("customerDepartment_str")
   @StormValidator(screenRequired = true)
   public String customer_department_str;
 
-  @StormColumn(orderNum = 310)
+  @StormColumn(orderNum = 520)
   @StormLang(ru = "Контакт", en = "Customer contact")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = Employee.class)
   @StormJPA("customerContact_id")
   public Long customer_contact_id;
 
-  @StormColumn(orderNum = 320, useOnEdit = false)
+  @StormColumn(orderNum = 530, useOnEdit = false)
   @StormLang(ru = "E-mail", en = "Customer e-mail")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormJPA("customerEmail")
   @StormValidator(js = Contractor.JS_EMAIL)
   public String customer_email;
 
-  @StormColumn(orderNum = 330, useOnEdit = false)
+  @StormColumn(orderNum = 540, useOnEdit = false)
   @StormLang(ru = "Телефон", en = "Customer phone")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormJPA("customerPhone")
@@ -373,7 +373,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Ответственный за планирование */
-  @StormColumn(orderNum = 340)
+  @StormColumn(orderNum = 600)
   @StormLang(ru = "Контрагент", en = "Planner company")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
@@ -381,7 +381,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long planner_company_id;
 //TODO
-//  @StormColumn(orderNum = 350)
+//  @StormColumn(orderNum = 610)
 //  @StormLang(ru = "Подразделение", en = "Planner department")
 //  @StormFieldGroup(fieldGroupName = PLANNER)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
@@ -389,28 +389,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormValidator(screenRequired = true)
 //  public Long planner_department_id;
   @Deprecated
-  @StormColumn(orderNum = 350)
+  @StormColumn(orderNum = 610)
   @StormLang(ru = "Подразделение", en = "Planner department")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormJPA("plannerDepartment_str")
   @StormValidator(screenRequired = true)
   public String planner_department_str;
 
-  @StormColumn(orderNum = 360)
+  @StormColumn(orderNum = 620)
   @StormLang(ru = "Контакт", en = "Planner contact")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormEntityRef(lazyLinkTo = Employee.class)
   @StormJPA("plannerContact_id")
   public Long planner_contact_id;
 
-  @StormColumn(orderNum = 370, useOnEdit = false)
+  @StormColumn(orderNum = 630, useOnEdit = false)
   @StormLang(ru = "E-mail", en = "Planner e-mail")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormJPA("plannerEmail")
   @StormValidator(js = Contractor.JS_EMAIL)
   public String planner_email;
 
-  @StormColumn(orderNum = 380, useOnEdit = false)
+  @StormColumn(orderNum = 640, useOnEdit = false)
   @StormLang(ru = "Телефон", en = "Planner phone")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormJPA("plannerPhone")
@@ -419,18 +419,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   /* Коды аналитического учета */
 //TODO
-//  @StormColumn(orderNum = 390, useOnEdit = false)
+//  @StormColumn(orderNum = 700, useOnEdit = false)
 //  @StormLang(ru = "Программа", en = "Program")
 //  @StormFieldGroup(fieldGroupName = ANALYTICS)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
 //  public Long program_id;
   @Deprecated
-  @StormColumn(orderNum = 390, useOnEdit = false)
+  @StormColumn(orderNum = 700, useOnEdit = false)
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   public String program_str;
 
-  @StormColumn(orderNum = 400)
+  @StormColumn(orderNum = 710)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class, backFilterJS = "bf().eq('!parent_code', 'PR_CL').endBf") //TODO  ClassifierEntity.Codes.PR_CL ???
@@ -438,7 +438,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long logistics_project_id;
 
-  @StormColumn(orderNum = 410)
+  @StormColumn(orderNum = 720)
   @StormLang(ru = "МВЗ", en = "MVZ")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = MVZ.class)
@@ -446,93 +446,107 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long mvz_id;
 
 //TODO
-//  @StormColumn(orderNum = 420)
+//  @StormColumn(orderNum = 730)
 //  @StormLang(ru = "Компания", en = "Company")
 //  @StormFieldGroup(fieldGroupName = ANALYTICS)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
 //  @StormValidator(screenRequired = true)
 //  public Long company_id;
   @Deprecated
-  @StormColumn(orderNum = 420)
+  @StormColumn(orderNum = 730)
   @StormLang(ru = "Компания", en = "Company")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormValidator(screenRequired = true)
+//  @StormValidator(screenRequired = true)
   public String company_str;
+
+  @StormColumn(orderNum = 740)
+  @StormLang(ru = "Статьи БДДС", en = "Section BDDS")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = SectionBDDS.class)
+//  @StormValidator(screenRequired = true)
+  public Long sectionBDDS_id;
+
+  @StormColumn(orderNum = 750)
+  @StormLang(ru = "Статьи БДР", en = "Section BDR")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = SectionBDR.class)
+//  @StormValidator(screenRequired = true)
+  public Long sectionBDR_id;
 
 
   /* Информация о грузе */
-  @StormColumn(orderNum = 430)
+  @StormColumn(orderNum = 800)
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("shipmentName")
   public String shipment_name;
 
-  @StormColumn(orderNum = 440)
+  @StormColumn(orderNum = 810)
   @StormLang(ru = "Наименование груза (eng)", en = "Shipment name (eng)")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("shipmentNameEng")
   public String shipment_name_eng;
 
-  @StormColumn(orderNum = 450, refreshFormOnChange = true)
+  @StormColumn(orderNum = 820, refreshFormOnChange = true)
   @StormLang(ru = "Опасный", en = "Hazardous")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public Boolean hazardous;
 
-  @StormColumn(orderNum = 460)
+  @StormColumn(orderNum = 830)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormEntityRef(lazyLinkTo = DangerClasses.class)
   @StormJPA("hazardClass_id")
   public Long hazard_class_id;
 
-  @StormColumn(orderNum = 470)
+  @StormColumn(orderNum = 840)
   @StormLang(ru = "Хрупкий", en = "Fragile")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public Boolean fragile;
 
-  @StormColumn(orderNum = 480)
+  @StormColumn(orderNum = 850)
   @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("proneToBroke")
   public Boolean prone_to_broke;
 
-  @StormColumn(orderNum = 490, refreshFormOnChange = true)
+  @StormColumn(orderNum = 860, refreshFormOnChange = true)
   @StormLang(ru = "Контроль штабелирования", en = "Stacking control")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("stackingControl")
   public Boolean stacking_control;
 
-  @StormColumn(orderNum = 500)
+  @StormColumn(orderNum = 870)
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("numberStackingTiers")
   public Integer number_stacking_tiers;
 
-  @StormColumn(orderNum = 510, refreshFormOnChange = true)
+  @StormColumn(orderNum = 880, refreshFormOnChange = true)
   @StormLang(ru = "Температурный контроль", en = "Temperature control")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureControl")
   public Boolean temperature_control;
 
-  @StormColumn(orderNum = 520)
+  @StormColumn(orderNum = 890)
   @StormLang(ru = "Минимальная температура", en = "Minimum temperature")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureMin")
   public BigDecimal temperature_min;
 
-  @StormColumn(orderNum = 530)
+  @StormColumn(orderNum = 900)
   @StormLang(ru = "Максимальная температура", en = "Maximum temperature")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureMax")
   public BigDecimal temperature_max;
 
-  @StormColumn(orderNum = 540)
+  @StormColumn(orderNum = 910)
   @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("doNotTilt")
   public Boolean do_not_tilt;
 
-  @StormColumn(orderNum = 550, widgetType = textArea)
+  @StormColumn(orderNum = 920, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION_NOTES)
   public String note;
@@ -645,7 +659,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "История", en = "History")
   public String log_fields;
 
-  @StormColumn(orderNum = 900, isPersisted = false, useOnTable = false, useOnCopy = true)
+  @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
   @StormValidator(screenRequired = true)
@@ -710,9 +724,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       case "planner_email":
       case "planner_phone":
       case "program_id":
+      case "program_str": //TODO удалить после замены на program_id
       case "logistics_project_id":
       case "mvz_id":
       case "company_id":
+      case "company_str": //TODO удалить после замены на company_id
+      case "sectionBDDS_id":
+      case "sectionBDR_id":
       case "shipment_name":
       case "shipment_name_eng":
       case "hazardous":

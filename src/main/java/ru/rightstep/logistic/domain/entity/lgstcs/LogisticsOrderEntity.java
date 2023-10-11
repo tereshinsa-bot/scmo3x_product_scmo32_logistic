@@ -130,6 +130,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "company_str")
   private String company_str; //Компания
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "section_bdds_id")
+  private SectionBDDSEntity sectionBDDS; //Статьи БДДС
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "section_bdr_id")
+  private SectionBDREntity sectionBDR; //Статьи БДР
+
   @Column(name = "shipment_name")
   private String shipmentName; //Наименование груза
 
@@ -389,6 +397,22 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setCompany_str(String company_str) {
     this.company_str = company_str;
+  }
+
+  public SectionBDDSEntity getSectionBDDS() {
+    return sectionBDDS;
+  }
+
+  public void setSectionBDDS(SectionBDDSEntity sectionBDDS) {
+    this.sectionBDDS = sectionBDDS;
+  }
+
+  public SectionBDREntity getSectionBDR() {
+    return sectionBDR;
+  }
+
+  public void setSectionBDR(SectionBDREntity sectionBDR) {
+    this.sectionBDR = sectionBDR;
   }
 
   public String getShipmentName() {
