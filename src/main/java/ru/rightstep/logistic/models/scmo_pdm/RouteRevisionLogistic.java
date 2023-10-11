@@ -1,14 +1,13 @@
 package ru.rightstep.logistic.models.scmo_pdm;
 
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_mdm.Classifier;
-import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
@@ -20,10 +19,8 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Set;
+import javax.persistence.EntityManager;
+import java.util.*;
 
 public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision> {
 
@@ -73,7 +70,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 //  @StormLang(ru = "Страна", en = "Receiving country")
 //  public Long receiving_country_id;
 
-  @StormColumn(orderNum = 110, showOnTable = false, widgetType = StormColumn.widget.treeselect,
+  @StormColumn(orderNum = 110, widgetType = StormColumn.widget.treeselect,
           widgetParms = @StormWidgetParams(
                   iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
           )
@@ -110,7 +107,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
-    Set<String> overrideColsSet = new HashSet<>(Arrays.asList("logisticOrderType_id", "shipper_id", "receiver_id", "name", "created_at", "status_id"));
+    Set<String> overrideColsSet = new HashSet<>(Arrays.asList("logisticOrderType_id", "shipper_id", "receiver_id", "name", "created_at", "status_id", "logisticClassification_id"));
     if (mef.field_name.equals("name")) {
       mef.columnNameRU = "Наименование маршрута";
       mef.use_on_edit = true;
@@ -154,5 +151,24 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
     RouteRevision revision = (RouteRevision) model;
     revision.route_id = route_id;
     revision.name = "Наименование " + Route.nextRevisionName(route);
+  }
+
+  @Override
+  public void afterFillModelList(EntityManager em, List<? extends EntityBase> entities, List<?> models, StormWidgetParamsMeta.Contexts context) {
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+
+    ClassifierEntity classifierEntity = em.createQuery("select cl from ClassifierEntity cl where cl.code = 'LOGISTIC_ROUTE'", ClassifierEntity.class).getSingleResult();
+
+    for (EntityBase ent : entities) {
+      RouteRevisionLogisticEntity entity = em.createQuery("select rrl from RouteRevisionLogisticEntity rrl where rrl.revision.id =: rrId", RouteRevisionLogisticEntity.class)
+              .setParameter("rrId", ent.getId())
+              .getSingleResult();
+      if (entity.getLogisticClassification() == null) {
+        entity.setLogisticClassification(classifierEntity);
+        em.persist(entity);
+      }
+    }
   }
 }
