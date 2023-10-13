@@ -44,7 +44,7 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
-	private ContractorEntity reciever; // Грузополучатель
+	private ContractorEntity receiver; // Грузополучатель
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
@@ -112,12 +112,12 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 		this.shipper = shipper;
 	}
 
-	public ContractorEntity getReciever() {
-		return reciever;
+	public ContractorEntity getReceiver() {
+		return receiver;
 	}
 
-	public void setReciever(ContractorEntity reciever) {
-		this.reciever = reciever;
+	public void setReceiver(ContractorEntity receiver) {
+		this.receiver = receiver;
 	}
 
 	public ContractorEntity getSupplier() {

@@ -16,7 +16,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
-import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderConfEntity;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -59,9 +58,9 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
   public Long shipper_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true)
-  @StormLang(ru = "Грузополучатель", en = "Reciever")
+  @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormEntityRef(lazyLinkTo = Contractor.class)
-  public Long reciever_id;
+  public Long receiver_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
@@ -121,7 +120,7 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
           backFilterJS = "bf()" +
             ".eqUnq('!contractor_id', O.contractor_id)" +
             ".eqUnq('!shipper_id', O.shipper_id)" +
-            ".eqUnq('!reciever_id', O.reciever_id)" +
+            ".eqUnq('!receiver_id', O.receiver_id)" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
             ".in('!step_id', O.step_ids)" +
             ".in('!logisticsorder_type_id', O.logisticsorder_type_ids)" +

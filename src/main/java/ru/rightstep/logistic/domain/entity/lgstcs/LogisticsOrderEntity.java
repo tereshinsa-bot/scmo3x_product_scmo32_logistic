@@ -82,15 +82,15 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   private EmployeeEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private ContractorEntity reciever; //Грузополучатель
+  private ContractorEntity receiver; //Грузополучатель
 
   @Deprecated
   @Column(name = "delivery_address_str")
   private String deliveryAddress_str; //Адрес места доставки груза
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "reciever_contact_id")
-  private EmployeeEntity recieverContact; //Контактное лицо юридического лица-получателя груза
+  @JoinColumn(name = "receiver_contact_id")
+  private EmployeeEntity receiverContact; //Контактное лицо юридического лица-получателя груза
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity customer; //Заказчик
@@ -295,12 +295,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.shipperContact = shipperContact;
   }
 
-  public ContractorEntity getReciever() {
-    return reciever;
+  public ContractorEntity getReceiver() {
+    return receiver;
   }
 
-  public void setReciever(ContractorEntity reciever) {
-    this.reciever = reciever;
+  public void setReceiver(ContractorEntity receiver) {
+    this.receiver = receiver;
   }
 
   public String getDeliveryAddress_str() {
@@ -311,12 +311,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.deliveryAddress_str = deliveryAddress_str;
   }
 
-  public EmployeeEntity getRecieverContact() {
-    return recieverContact;
+  public EmployeeEntity getReceiverContact() {
+    return receiverContact;
   }
 
-  public void setRecieverContact(EmployeeEntity recieverContact) {
-    this.recieverContact = recieverContact;
+  public void setReceiverContact(EmployeeEntity receiverContact) {
+    this.receiverContact = receiverContact;
   }
 
   public ContractorEntity getCustomer() {

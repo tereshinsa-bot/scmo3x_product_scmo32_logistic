@@ -80,7 +80,7 @@ public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowO
       case "planner_contact_id":
       case "status_id":
       case "shipper_id":
-      case "reciever_id":
+      case "receiver_id":
       case "date_calc_end":
       case "date_ready_to_ship":
       case "qty_packages":

@@ -17,8 +17,10 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -32,14 +34,19 @@ import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.ICopyable;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -51,7 +58,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 //TODO вынести в LogisticsOrderVisible расчетные поля
 @StormFieldGroupDef(fieldGroupName = SUPPLIER, ru = "Поставщик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, isCollapsed = true)
 @StormFieldGroupDef(fieldGroupName = SHIPPER, ru = "Грузоотправитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, isCollapsed = true)
-@StormFieldGroupDef(fieldGroupName = RECIEVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, isCollapsed = true)
+@StormFieldGroupDef(fieldGroupName = RECEIVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, isCollapsed = true)
 @StormFieldGroupDef(fieldGroupName = CUSTOMER, ru = "Заказчик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, isCollapsed = true)
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, isCollapsed = true)
 @StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, isCollapsed = true)
@@ -71,7 +78,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   public static final String SUPPLIER = "Supplier";
   public static final String SHIPPER = "Shipper";
-  public static final String RECIEVER = "Reciever";
+  public static final String RECEIVER = "Receiver";
   public static final String CUSTOMER = "Customer";
   public static final String PLANNER = "Planner";
   public static final String ANALYTICS = "Analytics";
@@ -85,6 +92,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public static final String ATTACHMENTS = "Attachments";
   public static final String COMMENTS = "Comments";
   public static final String HISTORY = "History";
+
+  public static final String ROUTE_SELECTION_ACTION = "routeSelection";
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
@@ -113,6 +122,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       public final static String REPAIR_RETURN = "REPAIR_RETURN";
     }
   }
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
+  }
+
 
   @StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
@@ -285,16 +301,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   /* Грузополучатель */
   @StormColumn(orderNum = 400)
-  @StormLang(ru = "Грузополучатель", en = "Reciever")
-  @StormFieldGroup(fieldGroupName = RECIEVER)
+  @StormLang(ru = "Грузополучатель", en = "Receiver")
+  @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
-  public Long reciever_id;
+  public Long receiver_id;
 
 //TODO
 //  @StormColumn(orderNum = 410)
 //  @StormLang(ru = "Адрес", en = "Address")
-//  @StormFieldGroup(fieldGroupName = RECIEVER)
+//  @StormFieldGroup(fieldGroupName = RECEIVER)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
 //  @StormJPA("deliveryAddress_id")
 //  @StormValidator(screenRequired = true)
@@ -302,30 +318,30 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @Deprecated
   @StormColumn(orderNum = 410)
   @StormLang(ru = "Адрес", en = "Address")
-  @StormFieldGroup(fieldGroupName = RECIEVER)
+  @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormJPA("deliveryAddress_str")
   @StormValidator(screenRequired = true)
   public String delivery_address_str;
 
   @StormColumn(orderNum = 420)
-  @StormLang(ru = "Контакт", en = "Reciever contact")
-  @StormFieldGroup(fieldGroupName = RECIEVER)
+  @StormLang(ru = "Контакт", en = "Receiver contact")
+  @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormEntityRef(lazyLinkTo = Employee.class)
-  @StormJPA("recieverContact_id")
-  public Long reciever_contact_id;
+  @StormJPA("receiverContact_id")
+  public Long receiver_contact_id;
 
   @StormColumn(orderNum = 430, useOnEdit = false)
-  @StormLang(ru = "E-mail", en = "Reciever e-mail")
-  @StormFieldGroup(fieldGroupName = RECIEVER)
-  @StormJPA("recieverEmail")
+  @StormLang(ru = "E-mail", en = "Receiver e-mail")
+  @StormFieldGroup(fieldGroupName = RECEIVER)
+  @StormJPA("receiverEmail")
   @StormValidator(js = Contractor.JS_EMAIL)
-  public String reciever_email;
+  public String receiver_email;
 
   @StormColumn(orderNum = 440, useOnEdit = false)
-  @StormLang(ru = "Телефон", en = "Reciever phone")
-  @StormFieldGroup(fieldGroupName = RECIEVER)
-  @StormJPA("recieverPhone")
-  public String reciever_phone;
+  @StormLang(ru = "Телефон", en = "Receiver phone")
+  @StormFieldGroup(fieldGroupName = RECEIVER)
+  @StormJPA("receiverPhone")
+  public String receiver_phone;
 
 
   /* Заказчик */
@@ -708,11 +724,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       case "shipper_contact_id":
       case "shipper_email":
       case "shipper_phone":
-      case "reciever_id":
+      case "receiver_id":
       case "delivery_address_id":
-      case "reciever_contact_id":
-      case "reciever_email":
-      case "reciever_phone":
+      case "receiver_contact_id":
+      case "receiver_email":
+      case "receiver_phone":
       case "customer_id":
       case "customer_department_id":
       case "customer_contact_id":
@@ -817,22 +833,30 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @Override
   public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
-    cols.stream()
-      .forEach(col -> {
-        switch (col.field_name) {
-          case "hazard_class":
-            col.is_screen_required = this.hazardous != null && this.hazardous;
-            break;
-          case "number_stacking_tiers":
-            col.is_screen_required = this.stacking_control != null && this.stacking_control;
-            break;
-          case "temperature_min":
-          case "temperature_max":
-            col.is_screen_required = this.temperature_control != null && this.temperature_control;
-            break;
-        }
-      });
+    cols.forEach(col -> {
+      switch (col.field_name) {
+        case "hazard_class":
+          col.is_screen_required = this.hazardous != null && this.hazardous;
+          break;
+        case "number_stacking_tiers":
+          col.is_screen_required = this.stacking_control != null && this.stacking_control;
+          break;
+        case "temperature_min":
+        case "temperature_max":
+          col.is_screen_required = this.temperature_control != null && this.temperature_control;
+          break;
+      }
+    });
     return cols;
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    StormModalAction createSiteAction = new StormModalAction(
+      ROUTE_SELECTION_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION)),
+      LogisticsRouteSelectModal.class);
+    return Arrays.asList(createSiteAction);
   }
 
   @Override
