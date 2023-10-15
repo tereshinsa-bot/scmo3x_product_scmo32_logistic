@@ -9,5 +9,7 @@ $$
     alter table if exists lgstcs_logisticsorder_conf drop column if exists reciever_id cascade;
     alter table if exists lgstcs_logisticsorder drop column if exists reciever_id cascade;
     alter table if exists lgstcs_logisticsorder drop column if exists reciever_contact_id cascade;
+    exception
+        when undefined_column then
  end;
 $$;
