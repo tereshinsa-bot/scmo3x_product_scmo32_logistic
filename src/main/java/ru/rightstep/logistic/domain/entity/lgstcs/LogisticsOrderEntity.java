@@ -115,6 +115,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @JoinColumn(name = "planner_contact_id")
   private EmployeeEntity plannerContact; //Плановик, отвечающий за согласование, маршрутизацию и исполнение заявки
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "analytical_object_id")
+  private AnalyticalObjectEntity analyticalObject; //Код объекта аналитического учета
+
   @Deprecated
   @Column(name = "program_str")
   private String program_str; //Программа
@@ -365,6 +369,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setPlannerContact(EmployeeEntity plannerContact) {
     this.plannerContact = plannerContact;
+  }
+
+  public AnalyticalObjectEntity getAnalyticalObject() {
+    return analyticalObject;
+  }
+
+  public void setAnalyticalObject(AnalyticalObjectEntity analyticalObject) {
+    this.analyticalObject = analyticalObject;
   }
 
   public String getProgram_str() {

@@ -49,6 +49,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
@@ -434,19 +435,27 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Коды аналитического учета */
-//TODO
-//  @StormColumn(orderNum = 700, useOnEdit = false)
+  @StormColumn(orderNum = 700)
+  @StormLang(ru = "Коды ОАУ", en = "Analytical objects")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = AnalyticalObject.class)
+  @StormJPA("analyticalObject_id")
+  @StormValidator(screenRequired = true)
+  public Long analytical_object_id;
+
+  //TODO
+//  @StormColumn(orderNum = 710, useOnEdit = false)
 //  @StormLang(ru = "Программа", en = "Program")
 //  @StormFieldGroup(fieldGroupName = ANALYTICS)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
 //  public Long program_id;
   @Deprecated
-  @StormColumn(orderNum = 700, useOnEdit = false)
+  @StormColumn(orderNum = 710, useOnEdit = false)
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   public String program_str;
 
-  @StormColumn(orderNum = 710)
+  @StormColumn(orderNum = 720)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class, backFilterJS = "bf().eq('!parent_code', 'PR_CL').endBf") //TODO  ClassifierEntity.Codes.PR_CL ???
@@ -454,7 +463,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long logistics_project_id;
 
-  @StormColumn(orderNum = 720)
+  @StormColumn(orderNum = 730)
   @StormLang(ru = "МВЗ", en = "MVZ")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = MVZ.class)
@@ -462,27 +471,27 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long mvz_id;
 
 //TODO
-//  @StormColumn(orderNum = 730)
+//  @StormColumn(orderNum = 740)
 //  @StormLang(ru = "Компания", en = "Company")
 //  @StormFieldGroup(fieldGroupName = ANALYTICS)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
 //  @StormValidator(screenRequired = true)
 //  public Long company_id;
   @Deprecated
-  @StormColumn(orderNum = 730)
+  @StormColumn(orderNum = 740)
   @StormLang(ru = "Компания", en = "Company")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
 //  @StormValidator(screenRequired = true)
   public String company_str;
 
-  @StormColumn(orderNum = 740)
+  @StormColumn(orderNum = 750)
   @StormLang(ru = "Статьи БДДС", en = "Section BDDS")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = SectionBDDS.class)
 //  @StormValidator(screenRequired = true)
   public Long sectionBDDS_id;
 
-  @StormColumn(orderNum = 750)
+  @StormColumn(orderNum = 760)
   @StormLang(ru = "Статьи БДР", en = "Section BDR")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = SectionBDR.class)
@@ -699,116 +708,58 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   @Override
-  public void overrideColEach(MetaEntityField mef) {
-    super.overrideColEach(mef);
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
-    switch (mef.field_name) {
-      case "str_code":
-      case "date_receive":
-      case "logisticsorder_type_id":
-      case "date_readiness":
-      case "parent_primarydemand_id":
-      case "is_changed":
-      case "date_ready_to_ship":
-      case "is_need_reissue":
-      case "date_calc_end":
-      case "cost_reclaim":
-      case "tasks_count":
-      case "supplier_id":
-      case "supplier_contract_id":
-      case "delivery_terms_id":
-      case "basis":
-      case "sdo":
-      case "shipper_id":
-      case "shipment_address_id":
-      case "shipper_contact_id":
-      case "shipper_email":
-      case "shipper_phone":
-      case "receiver_id":
-      case "delivery_address_id":
-      case "receiver_contact_id":
-      case "receiver_email":
-      case "receiver_phone":
-      case "customer_id":
-      case "customer_department_id":
-      case "customer_contact_id":
-      case "customer_email":
-      case "customer_phone":
-      case "planner_company_id":
-      case "planner_department_id":
-      case "planner_contact_id":
-      case "planner_email":
-      case "planner_phone":
-      case "program_id":
-      case "program_str": //TODO удалить после замены на program_id
-      case "logistics_project_id":
-      case "mvz_id":
-      case "company_id":
-      case "company_str": //TODO удалить после замены на company_id
-      case "sectionBDDS_id":
-      case "sectionBDR_id":
-      case "shipment_name":
-      case "shipment_name_eng":
-      case "hazardous":
-      case "hazard_class_id":
-      case "stacking_control":
-      case "number_stacking_tiers":
-      case "temperature_control":
-      case "temperature_min":
-      case "temperature_max":
-      case "fragile":
-      case "prone_to_broke":
-      case "do_not_tilt":
-      case "note":
-      case "invoices":
-      case "packages":
-      case "services":
-      case "children":
-      case "order_route":
-      case "attachments":
-      case "comments":
-      case "log_fields":
-      case "stepRoute":
-        break;
-      case "status_id":
-        mef.order_num = 30;
-        mef.use_on_create = false;
-        mef.use_on_edit = false;
-        mef.use_on_copy = false;
-        mef.show_on_table = true;
-        mef.use_on_table = true;
-        break;
-      case "routerevision_id":
-        mef.order_num = 60;
-        mef.use_on_create = false;
-        mef.use_on_edit = true;
-        mef.use_on_copy = false;
-        mef.show_on_table = true;
-        mef.use_on_table = true;
-        mef.back_filter_js = "bf().eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "').endBf";
+    List<String> pdMefs = MetaEntityField.getEntityBaseColumns(PrimaryDemand.class).stream()
+      .map(mef -> mef.field_name).collect(Collectors.toList());
+    mefs.forEach(mef -> {
+      switch (mef.field_name) {
+        case "stepRoute":
+          break;
+        case "status_id":
+          mef.order_num = 30;
+          mef.use_on_create = false;
+          mef.use_on_edit = false;
+          mef.use_on_copy = false;
+          mef.show_on_table = true;
+          mef.use_on_table = true;
+          break;
+        case "routerevision_id":
+          mef.order_num = 60;
+          mef.use_on_create = false;
+          mef.use_on_edit = true;
+          mef.use_on_copy = false;
+          mef.show_on_table = true;
+          mef.use_on_table = true;
+          mef.back_filter_js = "bf().eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "').endBf";
 //        mef.screen_validator_js = "" //TODO Обязательный=Да, кроме статусов «Новый» и «Обработка»
-        mef.columnNameRU = "Маршрут";
-        break;
-      case "date_due":
-        //TODO Не может быть ранее даты готовности груза.
-        // При заполнении в статусе «Новый», не может быть ранее, чем дата готовности груза плюс одни календарные сутки.
-        // Но Плановик может выставить равной
-        mef.order_num = 100;
-        mef.use_on_create = true;
-        mef.use_on_edit = true;
-        mef.use_on_copy = true;
-        mef.show_on_table = true;
-        mef.use_on_table = true;
-        mef.is_screen_required = true;
-        mef.columnNameRU = "Доставка с учетом ТО";
-        break;
-      default:
-        mef.use_on_create = false;
-        mef.use_on_edit = false;
-        mef.use_on_table = false;
-        mef.use_on_lookup = false;
-        break;
-    }
+          mef.columnNameRU = "Маршрут";
+          break;
+        case "date_due":
+          //TODO Не может быть ранее даты готовности груза.
+          // При заполнении в статусе «Новый», не может быть ранее, чем дата готовности груза плюс одни календарные сутки.
+          // Но Плановик может выставить равной
+          mef.order_num = 100;
+          mef.use_on_create = true;
+          mef.use_on_edit = true;
+          mef.use_on_copy = true;
+          mef.show_on_table = true;
+          mef.use_on_table = true;
+          mef.is_screen_required = true;
+          mef.columnNameRU = "Доставка с учетом ТО";
+          break;
+        default:
+          if (pdMefs.contains(mef.field_name)) {
+            mef.use_on_create = false;
+            mef.use_on_edit = false;
+            mef.use_on_table = false;
+            mef.use_on_lookup = false;
+          }
+          break;
+      }
+    });
+    return mefs;
   }
 
   @Override

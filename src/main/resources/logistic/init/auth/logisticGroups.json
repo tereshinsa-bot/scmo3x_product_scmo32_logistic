@@ -4,6 +4,7 @@
     "menus": [
       "mLogistics",
       "mMasterData",
+      "mAnalyticalObject",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -17,6 +18,10 @@
       "mCFO"
     ],
     "entities": [
+      {
+        "name": "scmo_lgstcs.AnalyticalObject",
+        "canView": true
+      },
       {
         "name": "scmo_lgstcs.MVZ",
         "canView": true
@@ -76,6 +81,7 @@
     "menus": [
       "mLogistics",
       "mMasterData",
+      "mAnalyticalObject",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -88,6 +94,13 @@
       "mCFO"
     ],
     "entities": [
+      {
+        "name": "scmo_lgstcs.AnalyticalObject",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
       {
         "name": "scmo_lgstcs.MVZ",
         "canCreate": true,
