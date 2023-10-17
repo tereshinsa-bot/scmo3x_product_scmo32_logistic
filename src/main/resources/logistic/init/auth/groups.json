@@ -1,0 +1,32 @@
+[
+  {
+    "name": "НСИ. Просмотр",
+    "entities": [
+      {
+        "name": "scmo_lgstcs.Сountries",
+        "canView": true
+      }
+    ]
+  },
+  {
+    "name": "Администрирование. Просмотр",
+    "entities": [
+      {
+        "name": "scmo_lgstcs.Сountries",
+        "canView": true
+      }
+    ]
+  },
+  {
+    "name": "Справочники. Редактирование",
+    "entities": [
+      {
+        "name": "scmo_lgstcs.Сountries",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      }
+    ]
+  }
+]
