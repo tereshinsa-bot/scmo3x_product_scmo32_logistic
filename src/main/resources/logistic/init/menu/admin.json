@@ -1,0 +1,23 @@
+[
+  {
+    "code": "mRoot",
+    "items": [
+      {
+        "code": "mAdminFolder",
+        "items": [
+          {
+            "code": "mMasterDataFolder",
+            "items": [
+              {
+                "code": "mСountries",
+                "menu_name": "Страны",
+                "page_url": "/vue/crud/scmo_lgstcs/Сountries",
+                "order_num": 178
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
