@@ -2,6 +2,7 @@ package ru.rightstep.logistic.models.scmo_mdm;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.mdm.ContractorLogisticEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
@@ -36,11 +37,30 @@ public class ContractorLogistic extends AbstractStormExtension<Contractor> {
   @StormJPA("supplierCode")
   public String supplier_code;
 
-  @StormColumn(orderNum = 174)
-  @StormFieldGroup(fieldGroupName = FIELD_GROUP_NAME_PROPS)
-  @StormLang(ru = "ИКП", en = "Individual supplier code")
-  public String isc;
 
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+
+    switch (mef.field_name) {
+      case "active":
+        mef.use_on_edit = true;
+        break;
+      case "description":
+        mef.columnNameRU = "Наименование полное";
+        break;
+      case "is_customer":
+        mef.columnNameRU = "Покупатель";
+        break;
+      case "str_code":
+        mef.use_on_edit = false;
+        break;
+      case "iec":
+      case "taxpayer_number":
+        mef.is_screen_required = true;
+        break;
+    }
+  }
 
   @Override
   public Class<? extends EntityBase> getJPAEntityClass() {

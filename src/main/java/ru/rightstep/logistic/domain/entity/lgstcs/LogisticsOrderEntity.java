@@ -17,6 +17,8 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import org.hibernate.annotations.Type;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -62,9 +64,8 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "delivery_terms_str")
   private String deliveryTerms_str; //Условия поставки
 
-  @Deprecated
-  @Column(name = "basis_str")
-  private String basis_str; //Основание
+  @Enumerated(EnumType.STRING)
+  private LogisticsOrder.BASIS basis; //Основание
 
   @Column
   private String sdo; //ГОЗ
@@ -81,15 +82,15 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   private EmployeeEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private ContractorEntity reciever; //Грузополучатель
+  private ContractorEntity receiver; //Грузополучатель
 
   @Deprecated
   @Column(name = "delivery_address_str")
   private String deliveryAddress_str; //Адрес места доставки груза
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "reciever_contact_id")
-  private EmployeeEntity recieverContact; //Контактное лицо юридического лица-получателя груза
+  @JoinColumn(name = "receiver_contact_id")
+  private EmployeeEntity receiverContact; //Контактное лицо юридического лица-получателя груза
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity customer; //Заказчик
@@ -114,13 +115,17 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @JoinColumn(name = "planner_contact_id")
   private EmployeeEntity plannerContact; //Плановик, отвечающий за согласование, маршрутизацию и исполнение заявки
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "analytical_object_id")
+  private AnalyticalObjectEntity analyticalObject; //Код объекта аналитического учета
+
   @Deprecated
   @Column(name = "program_str")
   private String program_str; //Программа
 
-  @Deprecated
-  @Column(name = "project_str")
-  private String project_str; //Проект
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "logistics_project_id")
+  private ClassifierEntity logisticsProject; //Проект
 
   @ManyToOne(fetch = FetchType.LAZY)
   private MVZEntity mvz; //МВЗ
@@ -128,6 +133,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Deprecated
   @Column(name = "company_str")
   private String company_str; //Компания
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "section_bdds_id")
+  private SectionBDDSEntity sectionBDDS; //Статьи БДДС
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "section_bdr_id")
+  private SectionBDREntity sectionBDR; //Статьи БДР
 
   @Column(name = "shipment_name")
   private String shipmentName; //Наименование груза
@@ -166,6 +179,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @Column(name = "prone_to_broke")
   private Boolean proneToBroke; //Подвержен бою
+
+  @Column(name = "do_not_tilt")
+  private Boolean doNotTilt; //Запрещено кантовать
 
   @Lob
   @Type(type = "text")
@@ -243,12 +259,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.deliveryTerms_str = deliveryTerms_str;
   }
 
-  public String getBasis_str() {
-    return basis_str;
+  public LogisticsOrder.BASIS getBasis() {
+    return basis;
   }
 
-  public void setBasis_str(String basis_str) {
-    this.basis_str = basis_str;
+  public void setBasis(LogisticsOrder.BASIS basis) {
+    this.basis = basis;
   }
 
   public String getSdo() {
@@ -283,12 +299,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.shipperContact = shipperContact;
   }
 
-  public ContractorEntity getReciever() {
-    return reciever;
+  public ContractorEntity getReceiver() {
+    return receiver;
   }
 
-  public void setReciever(ContractorEntity reciever) {
-    this.reciever = reciever;
+  public void setReceiver(ContractorEntity receiver) {
+    this.receiver = receiver;
   }
 
   public String getDeliveryAddress_str() {
@@ -299,12 +315,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.deliveryAddress_str = deliveryAddress_str;
   }
 
-  public EmployeeEntity getRecieverContact() {
-    return recieverContact;
+  public EmployeeEntity getReceiverContact() {
+    return receiverContact;
   }
 
-  public void setRecieverContact(EmployeeEntity recieverContact) {
-    this.recieverContact = recieverContact;
+  public void setReceiverContact(EmployeeEntity receiverContact) {
+    this.receiverContact = receiverContact;
   }
 
   public ContractorEntity getCustomer() {
@@ -355,6 +371,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.plannerContact = plannerContact;
   }
 
+  public AnalyticalObjectEntity getAnalyticalObject() {
+    return analyticalObject;
+  }
+
+  public void setAnalyticalObject(AnalyticalObjectEntity analyticalObject) {
+    this.analyticalObject = analyticalObject;
+  }
+
   public String getProgram_str() {
     return program_str;
   }
@@ -363,12 +387,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.program_str = program_str;
   }
 
-  public String getProject_str() {
-    return project_str;
+  public ClassifierEntity getLogisticsProject() {
+    return logisticsProject;
   }
 
-  public void setProject_str(String project_str) {
-    this.project_str = project_str;
+  public void setLogisticsProject(ClassifierEntity logisticsProject) {
+    this.logisticsProject = logisticsProject;
   }
 
   public MVZEntity getMvz() {
@@ -385,6 +409,22 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setCompany_str(String company_str) {
     this.company_str = company_str;
+  }
+
+  public SectionBDDSEntity getSectionBDDS() {
+    return sectionBDDS;
+  }
+
+  public void setSectionBDDS(SectionBDDSEntity sectionBDDS) {
+    this.sectionBDDS = sectionBDDS;
+  }
+
+  public SectionBDREntity getSectionBDR() {
+    return sectionBDR;
+  }
+
+  public void setSectionBDR(SectionBDREntity sectionBDR) {
+    this.sectionBDR = sectionBDR;
   }
 
   public String getShipmentName() {
@@ -473,6 +513,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setProneToBroke(Boolean proneToBroke) {
     this.proneToBroke = proneToBroke;
+  }
+
+  public Boolean getDoNotTilt() {
+    return doNotTilt;
+  }
+
+  public void setDoNotTilt(Boolean doNotTilt) {
+    this.doNotTilt = doNotTilt;
   }
 
   public String getNote() {
