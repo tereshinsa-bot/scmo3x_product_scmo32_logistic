@@ -85,7 +85,7 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 		inverseJoinColumns=@JoinColumn(name="project_id"),
 		inverseForeignKey=@ForeignKey(foreignKeyDefinition="foreign key (project_id) references mdm_classifier (id) on delete cascade")
 	)
-	private Set<ClassifierEntity> projectList; // Проект (множественный выбор)
+	private Set<ClassifierEntity> projectClassificationList; // Проект (множественный выбор)
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
@@ -161,12 +161,12 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 		this.periodTo = periodTo;
 	}
 
-	public Set<ClassifierEntity> getProjectList() {
-		return projectList;
+	public Set<ClassifierEntity> getProjectClassificationList() {
+		return projectClassificationList;
 	}
 
-	public void setProjectList(Set<ClassifierEntity> projectList) {
-		this.projectList = projectList;
+	public void setProjectClassificationList(Set<ClassifierEntity> projectClassificationList) {
+		this.projectClassificationList = projectClassificationList;
 	}
 
 	public EmployeeEntity getEmployee() {

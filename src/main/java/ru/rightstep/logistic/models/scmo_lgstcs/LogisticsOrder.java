@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -444,24 +445,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long analytical_object_id;
 
   //TODO
-//  @StormColumn(orderNum = 710, useOnEdit = false)
-//  @StormLang(ru = "Программа", en = "Program")
-//  @StormFieldGroup(fieldGroupName = ANALYTICS)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  public Long program_id;
-  @Deprecated
-  @StormColumn(orderNum = 710, useOnEdit = false)
+  @StormColumn(orderNum = 710)
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  public String program_str;
+  @StormEntityRef(lazyLinkTo = Classifier.class,
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+  @StormValidator(screenRequired = true)
+  public Long programClassification_id;
 
-  @StormColumn(orderNum = 720)
+  @StormColumn(orderNum = 720, refreshFormOnChange = true)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = Classifier.class, backFilterJS = "bf().eq('!parent_code', 'PR_CL').endBf") //TODO  ClassifierEntity.Codes.PR_CL ???
-  @StormJPA("logisticsProject_id")
+  @StormEntityRef(lazyLinkTo = Classifier.class,
+    backFilterJS = "bf()" +
+      ".eqUnq('!top_id', O.programClassification_id)" +
+      ".eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "')" +
+      ".endBf")
   @StormValidator(screenRequired = true)
-  public Long logistics_project_id;
+  public Long projectClassification_id;
 
   @StormColumn(orderNum = 730)
   @StormLang(ru = "МВЗ", en = "MVZ")
@@ -786,6 +787,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
     cols.forEach(col -> {
       switch (col.field_name) {
+        case "programClassification_id":
+          if (this.programClassification_id == null && this.projectClassification_id != null) {
+            Classifier project = StormEntity.findByIDRO(Classifier.class, this.projectClassification_id);
+            if (project != null) {
+              this.programClassification_id = project.top_id;
+            }
+          }
+          break;
         case "hazard_class":
           col.is_screen_required = this.hazardous != null && this.hazardous;
           break;

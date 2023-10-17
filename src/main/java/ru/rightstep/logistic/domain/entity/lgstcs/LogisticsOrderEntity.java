@@ -119,13 +119,13 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @JoinColumn(name = "analytical_object_id")
   private AnalyticalObjectEntity analyticalObject; //Код объекта аналитического учета
 
-  @Deprecated
-  @Column(name = "program_str")
-  private String program_str; //Программа
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "program_classification_id")
+  private ClassifierEntity programClassification; //Программа
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "logistics_project_id")
-  private ClassifierEntity logisticsProject; //Проект
+  @JoinColumn(name = "project_classification_id")
+  private ClassifierEntity projectClassification; //Проект
 
   @ManyToOne(fetch = FetchType.LAZY)
   private MVZEntity mvz; //МВЗ
@@ -379,20 +379,20 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.analyticalObject = analyticalObject;
   }
 
-  public String getProgram_str() {
-    return program_str;
+  public ClassifierEntity getProgramClassification() {
+    return programClassification;
   }
 
-  public void setProgram_str(String program_str) {
-    this.program_str = program_str;
+  public void setProgramClassification(ClassifierEntity programClassification) {
+    this.programClassification = programClassification;
   }
 
-  public ClassifierEntity getLogisticsProject() {
-    return logisticsProject;
+  public ClassifierEntity getProjectClassification() {
+    return projectClassification;
   }
 
-  public void setLogisticsProject(ClassifierEntity logisticsProject) {
-    this.logisticsProject = logisticsProject;
+  public void setProjectClassification(ClassifierEntity projectClassification) {
+    this.projectClassification = projectClassification;
   }
 
   public MVZEntity getMvz() {
