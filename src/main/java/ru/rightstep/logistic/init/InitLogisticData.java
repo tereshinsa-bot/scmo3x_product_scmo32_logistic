@@ -2,11 +2,16 @@ package ru.rightstep.logistic.init;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.GoodsOwnerEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
+import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.init.AbstractInitScmoClass;
 import ru.rightstep.scmo.models.scmo_mdm.ItemType;
+import ru.rightstep.scmo.storm.Storm;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,8 +36,14 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		syncItemType();
 		syncServiceType();
 		syncFundingSource();
+		syncGoodsOwner();
 
 		syncItem();
+
+		// Заполнить SingleString для системных записей
+		runOnce("#15003", (em)-> Storm.sysRepareSingleString(ServiceType.class, true));
+		runOnce("#15162", (em)-> Storm.sysRepareSingleString(FundingSource.class, true));
+		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
 	}
 
 	private void syncClassifier() {
@@ -101,6 +112,13 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.BUYER_EXPENSE, "За счет покупателя (контрагента)"));
 		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.OTHER, "Иное (указать)"));
 		stdSyncDict(FundingSourceEntity.class, list);
+	}
+
+	private void syncGoodsOwner() {
+		List<GoodsOwnerEntity> list = new ArrayList<>();
+		list.add(new GoodsOwnerEntity(GoodsOwnerEntity.Codes.OWN, "Собственное имущество"));
+		list.add(new GoodsOwnerEntity(GoodsOwnerEntity.Codes.OTHER, "Иное (указать)"));
+		stdSyncDict(GoodsOwnerEntity.class, list);
 	}
 
 }

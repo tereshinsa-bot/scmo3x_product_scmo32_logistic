@@ -20,6 +20,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.GoodsOwnerEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -446,7 +447,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long analytical_object_id;
 
   //TODO
-  @StormColumn(orderNum = 710)
+  @StormColumn(orderNum = 705)
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
@@ -454,7 +455,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
 
-  @StormColumn(orderNum = 720, refreshFormOnChange = true)
+  @StormColumn(orderNum = 710, refreshFormOnChange = true)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
@@ -465,7 +466,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long projectClassification_id;
 
-  @StormColumn(orderNum = 730)
+  @StormColumn(orderNum = 715)
   @StormLang(ru = "МВЗ", en = "MVZ")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = MVZ.class)
@@ -473,34 +474,34 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public Long mvz_id;
 
 //TODO
-//  @StormColumn(orderNum = 740)
+//  @StormColumn(orderNum = 720)
 //  @StormLang(ru = "Компания", en = "Company")
 //  @StormFieldGroup(fieldGroupName = ANALYTICS)
 ////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
 //  @StormValidator(screenRequired = true)
 //  public Long company_id;
   @Deprecated
-  @StormColumn(orderNum = 740)
+  @StormColumn(orderNum = 720)
   @StormLang(ru = "Компания", en = "Company")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
 //  @StormValidator(screenRequired = true)
   public String company_str;
 
-  @StormColumn(orderNum = 750)
+  @StormColumn(orderNum = 725)
   @StormLang(ru = "Статьи БДДС", en = "Section BDDS")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = SectionBDDS.class)
 //  @StormValidator(screenRequired = true)
   public Long sectionBDDS_id;
 
-  @StormColumn(orderNum = 760)
+  @StormColumn(orderNum = 730)
   @StormLang(ru = "Статьи БДР", en = "Section BDR")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = SectionBDR.class)
 //  @StormValidator(screenRequired = true)
   public Long sectionBDR_id;
 
-  @StormColumn(orderNum = 770)
+  @StormColumn(orderNum = 735)
   @StormLang(ru = "Цели поставок", en = "Delivery objectives")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = DeliveryObjective.class)
@@ -508,7 +509,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long delivery_objective_id;
 
-  @StormColumn(orderNum = 780, refreshFormOnChange = true)
+  @StormColumn(orderNum = 740, refreshFormOnChange = true)
   @StormLang(ru = "Источники финансирования", en = "Funding sources")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = FundingSource.class)
@@ -516,11 +517,25 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long funding_source_id;
 
-  @StormColumn(orderNum = 790)
+  @StormColumn(orderNum = 745)
   @StormLang(ru = "Иной источник финансирования", en = "Other funding source")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormJPA("fundingSourceOther")
   public String funding_source_other;
+
+  @StormColumn(orderNum = 750, refreshFormOnChange = true)
+  @StormLang(ru = "Собственник имущества", en = "Goods owner")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = GoodsOwner.class)
+  @StormJPA("goodsOwner_id")
+  @StormValidator(screenRequired = true)
+  public Long goods_owner_id;
+
+  @StormColumn(orderNum = 755)
+  @StormLang(ru = "Иной собственник имущества", en = "Other goods owner")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormJPA("goodsOwnerOther")
+  public String goods_owner_other;
 
 
   /* Информация о грузе */
@@ -822,6 +837,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           if (this.funding_source_id != null) {
             FundingSource fundingSource = StormEntity.findByIDRO(FundingSource.class, this.funding_source_id);
             col.is_screen_required = fundingSource != null && FundingSourceEntity.Codes.OTHER.equals(fundingSource.str_code);
+          }
+          break;
+        case "goods_owner_other":
+          if (this.goods_owner_id != null) {
+            GoodsOwner goodsOwner = StormEntity.findByIDRO(GoodsOwner.class, this.goods_owner_id);
+            col.is_screen_required = goodsOwner != null && GoodsOwnerEntity.Codes.OTHER.equals(goodsOwner.str_code);
           }
           break;
         case "hazard_class":

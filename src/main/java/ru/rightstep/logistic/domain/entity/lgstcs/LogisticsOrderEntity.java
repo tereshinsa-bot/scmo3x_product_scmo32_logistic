@@ -153,6 +153,13 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "funding_source_other")
   private String fundingSourceOther; //Иной источник финансирования
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "goods_owner_id")
+  private GoodsOwnerEntity goodsOwner; //Собственник имущества
+
+  @Column(name = "goods_owner_other")
+  private String goodsOwnerOther; //Иной собственник имущества
+
   @Column(name = "shipment_name")
   private String shipmentName; //Наименование груза
 
@@ -460,6 +467,22 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setFundingSourceOther(String fundingSourceOther) {
     this.fundingSourceOther = fundingSourceOther;
+  }
+
+  public GoodsOwnerEntity getGoodsOwner() {
+    return goodsOwner;
+  }
+
+  public void setGoodsOwner(GoodsOwnerEntity goodsOwner) {
+    this.goodsOwner = goodsOwner;
+  }
+
+  public String getGoodsOwnerOther() {
+    return goodsOwnerOther;
+  }
+
+  public void setGoodsOwnerOther(String goodsOwnerOther) {
+    this.goodsOwnerOther = goodsOwnerOther;
   }
 
   public String getShipmentName() {

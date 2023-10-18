@@ -7,6 +7,7 @@
       "mAnalyticalObject",
       "mDeliveryObjective",
       "mFundingSource",
+      "mGoodsOwner",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -30,6 +31,10 @@
       },
       {
         "name": "scmo_lgstcs.FundingSource",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.GoodsOwner",
         "canView": true
       },
       {
@@ -94,6 +99,7 @@
       "mAnalyticalObject",
       "mDeliveryObjective",
       "mFundingSource",
+      "mGoodsOwner",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -122,6 +128,13 @@
       },
       {
         "name": "scmo_lgstcs.FundingSource",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.GoodsOwner",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
