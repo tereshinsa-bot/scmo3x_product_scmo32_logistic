@@ -6,6 +6,7 @@
       "mMasterData",
       "mAnalyticalObject",
       "mDeliveryObjective",
+      "mFundingSource",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -25,6 +26,10 @@
       },
       {
         "name": "scmo_lgstcs.DeliveryObjective",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.FundingSource",
         "canView": true
       },
       {
@@ -88,6 +93,7 @@
       "mMasterData",
       "mAnalyticalObject",
       "mDeliveryObjective",
+      "mFundingSource",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -109,6 +115,13 @@
       },
       {
         "name": "scmo_lgstcs.DeliveryObjective",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.FundingSource",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

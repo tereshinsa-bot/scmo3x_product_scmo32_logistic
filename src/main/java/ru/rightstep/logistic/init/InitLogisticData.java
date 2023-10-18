@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.init;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
@@ -29,6 +30,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		syncItemType();
 		syncServiceType();
+		syncFundingSource();
 
 		syncItem();
 	}
@@ -89,6 +91,16 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION, "Транспортировка м/н", "Транспортировка м/н"));
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.RF_TRANSPORTATION, "Транспортировка РФ", "Транспортировка РФ"));
 		stdSyncDict(ServiceTypeEntity.class, list);
+	}
+
+	private void syncFundingSource() {
+		List<FundingSourceEntity> list = new ArrayList<>();
+		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.OWN_FUNDS, "Собственные средства"));
+		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.STATE_CONTRACT, "Госконтракт"));
+		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.ASSET_CONTRIBUTION, "Имущественный взнос"));
+		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.BUYER_EXPENSE, "За счет покупателя (контрагента)"));
+		list.add(new FundingSourceEntity(FundingSourceEntity.Codes.OTHER, "Иное (указать)"));
+		stdSyncDict(FundingSourceEntity.class, list);
 	}
 
 }

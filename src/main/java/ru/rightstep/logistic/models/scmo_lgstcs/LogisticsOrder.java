@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -507,6 +508,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long delivery_objective_id;
 
+  @StormColumn(orderNum = 780, refreshFormOnChange = true)
+  @StormLang(ru = "Источники финансирования", en = "Funding sources")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = FundingSource.class)
+  @StormJPA("fundingSource_id")
+  @StormValidator(screenRequired = true)
+  public Long funding_source_id;
+
+  @StormColumn(orderNum = 790)
+  @StormLang(ru = "Иной источник финансирования", en = "Other funding source")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormJPA("fundingSourceOther")
+  public String funding_source_other;
+
 
   /* Информация о грузе */
   @StormColumn(orderNum = 800)
@@ -801,6 +816,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             if (project != null) {
               this.programClassification_id = project.top_id;
             }
+          }
+          break;
+        case "funding_source_other":
+          if (this.funding_source_id != null) {
+            FundingSource fundingSource = StormEntity.findByIDRO(FundingSource.class, this.funding_source_id);
+            col.is_screen_required = fundingSource != null && FundingSourceEntity.Codes.OTHER.equals(fundingSource.str_code);
           }
           break;
         case "hazard_class":

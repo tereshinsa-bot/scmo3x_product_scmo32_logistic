@@ -146,6 +146,13 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @JoinColumn(name = "delivery_objective_id")
   private DeliveryObjectiveEntity deliveryObjective; //Цели поставок
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "funding_source_id")
+  private FundingSourceEntity fundingSource; //Источники финансирования
+
+  @Column(name = "funding_source_other")
+  private String fundingSourceOther; //Иной источник финансирования
+
   @Column(name = "shipment_name")
   private String shipmentName; //Наименование груза
 
@@ -437,6 +444,22 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setDeliveryObjective(DeliveryObjectiveEntity deliveryObjective) {
     this.deliveryObjective = deliveryObjective;
+  }
+
+  public FundingSourceEntity getFundingSource() {
+    return fundingSource;
+  }
+
+  public void setFundingSource(FundingSourceEntity fundingSource) {
+    this.fundingSource = fundingSource;
+  }
+
+  public String getFundingSourceOther() {
+    return fundingSourceOther;
+  }
+
+  public void setFundingSourceOther(String fundingSourceOther) {
+    this.fundingSourceOther = fundingSourceOther;
   }
 
   public String getShipmentName() {
