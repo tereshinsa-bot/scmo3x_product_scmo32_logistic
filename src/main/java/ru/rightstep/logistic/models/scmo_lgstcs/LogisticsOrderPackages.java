@@ -53,18 +53,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormLang(ru = "№", en = "#")
   public Integer number;
 
-//TODO
-//  @StormColumn(orderNum = 30, useOnCreate = true)
-//  @StormLang(ru = "Тип тарного места", en = "Package type")
-//  @StormEntityRef(lazyLinkTo = PackageType.class)
-//  @StormJPA("packageType_id")
-//  public Long packagetype_id;
-
-  //TODO удалить
   @StormColumn(orderNum = 30, useOnCreate = true)
-  @StormLang(ru = "Тип тарного места", en = "Package type")
-  @StormJPA("packageTypeStr")
-  public String packagetype_str;
+  @StormLang(ru = "Тип тарного места", en = "Container")
+  @StormEntityRef(lazyLinkTo = Container.class)
+  public Long container_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
   @StormLang(ru = "Длина (cм)", en = "Length (sm)")

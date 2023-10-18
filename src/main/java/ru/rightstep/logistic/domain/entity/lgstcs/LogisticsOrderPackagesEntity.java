@@ -38,14 +38,8 @@ public class LogisticsOrderPackagesEntity extends EntityBase {
 
   private Integer number; //Номер
 
-//TODO
-//  @ManyToOne(fetch = FetchType.LAZY)
-//  @JoinColumn(name = "packagetype_id")
-//  private PackageTypeEntity packageType; //Тип тарного места
-
-  //TODO удалить
-  @Column(name="packagetype_str")
-  private String packageTypeStr;  //Тип тарного места
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContainerEntity container; //Тип тарного места
 
   @Column(name="dim_length", length=22, precision=20, scale=8)
   private BigDecimal dimLength; //Длина (см)
@@ -88,12 +82,12 @@ public class LogisticsOrderPackagesEntity extends EntityBase {
     this.number = number;
   }
 
-  public String getPackageTypeStr() {
-    return packageTypeStr;
+  public ContainerEntity getContainer() {
+    return container;
   }
 
-  public void setPackageTypeStr(String packageTypeStr) {
-    this.packageTypeStr = packageTypeStr;
+  public void setContainer(ContainerEntity container) {
+    this.container = container;
   }
 
   public BigDecimal getDimLength() {

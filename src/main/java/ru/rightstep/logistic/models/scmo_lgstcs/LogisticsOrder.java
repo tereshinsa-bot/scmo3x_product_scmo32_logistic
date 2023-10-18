@@ -18,22 +18,26 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.GoodsOwnerEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressesEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_mdm.Classifier;
-import ru.rightstep.scmo.models.scmo_mdm.Contract;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
-import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
+import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.Storm;
@@ -45,12 +49,17 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.ICopyable;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
+import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -259,33 +268,25 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Грузоотправитель */
-  @StormColumn(orderNum = 300)
+  @StormColumn(orderNum = 300, refreshFormOnChange = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
   public Long shipper_id;
 
-//TODO
-//  @StormColumn(orderNum = 200)
-//  @StormLang(ru = "Адрес", en = "Address")
-//  @StormFieldGroup(fieldGroupName = SHIPPER)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormJPA("shipmentAddress_id")
-//  @StormValidator(screenRequired = true)
-//  public Long shipment_address_id;
-  @Deprecated
   @StormColumn(orderNum = 310)
   @StormLang(ru = "Адрес", en = "Address")
   @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormJPA("shipmentAddress_str")
-  @StormValidator(screenRequired = true)
-  public String shipment_address_str;
+  @StormEntityRef(lazyLinkTo = ContractorAddresses.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressesEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormJPA("shipperAddress_id")
+  public Long shipper_address_id;
 
   @StormColumn(orderNum = 320)
   @StormLang(ru = "Контакт", en = "Shipper contact")
   @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormEntityRef(lazyLinkTo = ContractorContacts.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
@@ -304,136 +305,100 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Грузополучатель */
-  @StormColumn(orderNum = 400)
+  @StormColumn(orderNum = 400, refreshFormOnChange = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
   public Long receiver_id;
 
-//TODO
-//  @StormColumn(orderNum = 410)
-//  @StormLang(ru = "Адрес", en = "Address")
-//  @StormFieldGroup(fieldGroupName = RECEIVER)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormJPA("deliveryAddress_id")
-//  @StormValidator(screenRequired = true)
-//  public Long delivery_address_id;
-  @Deprecated
   @StormColumn(orderNum = 410)
   @StormLang(ru = "Адрес", en = "Address")
   @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormJPA("deliveryAddress_str")
-  @StormValidator(screenRequired = true)
-  public String delivery_address_str;
+  @StormEntityRef(lazyLinkTo = ContractorAddresses.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressesEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormJPA("receiverAddress_id")
+  public Long receiver_address_id;
 
   @StormColumn(orderNum = 420)
   @StormLang(ru = "Контакт", en = "Receiver contact")
   @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormEntityRef(lazyLinkTo = ContractorContacts.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
   @StormJPA("receiverContact_id")
   public Long receiver_contact_id;
 
   @StormColumn(orderNum = 430, useOnEdit = false)
   @StormLang(ru = "E-mail", en = "Receiver e-mail")
   @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormJPA("receiverEmail")
+  @StormJPA("receiverContact_email")
   @StormValidator(js = Contractor.JS_EMAIL)
   public String receiver_email;
 
   @StormColumn(orderNum = 440, useOnEdit = false)
   @StormLang(ru = "Телефон", en = "Receiver phone")
   @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormJPA("receiverPhone")
+  @StormJPA("receiverContact_phone")
   public String receiver_phone;
 
 
   /* Заказчик */
-  @StormColumn(orderNum = 500)
+  @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Заказчик", en = "Customer")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
-  @StormValidator(screenRequired = true)
   public Long customer_id;
-//TODO
-//  @StormColumn(orderNum = 510)
-//  @StormLang(ru = "Подразделение", en = "Customer department")
-//  @StormFieldGroup(fieldGroupName = CUSTOMER)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormJPA("customerDepartment_id")
-//  @StormValidator(screenRequired = true)
-//  public Long customer_department_id;
-  @Deprecated
-  @StormColumn(orderNum = 510)
+
+  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Подразделение", en = "Customer department")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
-  @StormJPA("customerDepartment_str")
-  @StormValidator(screenRequired = true)
-  public String customer_department_str;
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  public Long customer_mlmnode_id;
 
-  @StormColumn(orderNum = 520)
+  @StormColumn(orderNum = 520, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Контакт", en = "Customer contact")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = Employee.class)
-  @StormJPA("customerContact_id")
   public Long customer_contact_id;
 
-  @StormColumn(orderNum = 530, useOnEdit = false)
+  @StormColumn(orderNum = 530, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "E-mail", en = "Customer e-mail")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
-  @StormJPA("customerEmail")
-  @StormValidator(js = Contractor.JS_EMAIL)
   public String customer_email;
 
-  @StormColumn(orderNum = 540, useOnEdit = false)
+  @StormColumn(orderNum = 540, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Телефон", en = "Customer phone")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
-  @StormJPA("customerPhone")
   public String customer_phone;
 
 
   /* Ответственный за планирование */
-  @StormColumn(orderNum = 600)
-  @StormLang(ru = "Контрагент", en = "Planner company")
+  @StormColumn(orderNum = 600, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Контрагент", en = "Planner contractor")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormEntityRef(lazyLinkTo = Contractor.class)
-  @StormJPA("plannerCompany_id")
-  @StormValidator(screenRequired = true)
-  public Long planner_company_id;
-//TODO
-//  @StormColumn(orderNum = 610)
-//  @StormLang(ru = "Подразделение", en = "Planner department")
-//  @StormFieldGroup(fieldGroupName = PLANNER)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormJPA("plannerDepartment_id")
-//  @StormValidator(screenRequired = true)
-//  public Long planner_department_id;
-  @Deprecated
-  @StormColumn(orderNum = 610)
+  public Long planner_contractor_id;
+
+  @StormColumn(orderNum = 610, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Подразделение", en = "Planner department")
   @StormFieldGroup(fieldGroupName = PLANNER)
-  @StormJPA("plannerDepartment_str")
-  @StormValidator(screenRequired = true)
-  public String planner_department_str;
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  public Long planner_mlmnode_id;
 
-  @StormColumn(orderNum = 620)
+  @StormColumn(orderNum = 620, refreshFormOnChange = true)
   @StormLang(ru = "Контакт", en = "Planner contact")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormEntityRef(lazyLinkTo = Employee.class)
   @StormJPA("plannerContact_id")
   public Long planner_contact_id;
 
-  @StormColumn(orderNum = 630, useOnEdit = false)
+  @StormColumn(orderNum = 630, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "E-mail", en = "Planner e-mail")
   @StormFieldGroup(fieldGroupName = PLANNER)
-  @StormJPA("plannerEmail")
-  @StormValidator(js = Contractor.JS_EMAIL)
   public String planner_email;
 
-  @StormColumn(orderNum = 640, useOnEdit = false)
+  @StormColumn(orderNum = 640, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Телефон", en = "Planner phone")
   @StormFieldGroup(fieldGroupName = PLANNER)
-  @StormJPA("plannerPhone")
   public String planner_phone;
 
 
@@ -788,6 +753,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.is_screen_required = true;
           mef.columnNameRU = "Доставка с учетом ТО";
           break;
+        case "shipper_address_id":
+        case "shipper_contact_id":
+          if (!ScmoTools.isEmptyId(entId)) {
+            mef.use_on_edit = this.shipper_id != null;
+          }
+          break;
+        case "receiver_address_id":
+        case "receiver_contact_id":
+          if (!ScmoTools.isEmptyId(entId)) {
+            mef.use_on_edit = this.receiver_id != null;
+          }
+          break;
         default:
           if (pdMefs.contains(mef.field_name)) {
             mef.use_on_create = false;
@@ -802,36 +779,53 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    if (this.isJustCreated) {
-      if (this.demand_type == null) {
-        this.demand_type = DEMAND_TYPE.LOG.name();
-      }
-    }
-    if (this.str_code == null) {
-      this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
-    }
-    if (this.item_id == null) {
-      this.item_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from ItemEntity e where e.itemtype.code = :typeCode", Long.class)
-        .setParameter("typeCode", ItemTypeEntity.Codes.STANDARD_ROUTES)
-        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
-    }
-    return super.validateBeforeSave(usr, isSilent, contextWp);
-  }
-
-  @Override
   public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
+
+    if (this.programClassification_id == null && this.projectClassification_id != null) {
+      Classifier project = StormEntity.findByIDRO(Classifier.class, this.projectClassification_id);
+      if (project != null) {
+        this.programClassification_id = project.top_id;
+      }
+    }
+    if (this.planner_contact_id != null) {
+      UserEntity userEn = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select e from UserEntity e " +
+          "join fetch e.employee empl " +
+          "where empl.id = :id " +
+          "order by e.id desc", UserEntity.class)
+        .setParameter("id", planner_contact_id)
+        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+      if (userEn != null) {
+        this.planner_email = userEn.getEmail();
+        this.planner_phone = userEn.getPhone();
+      }
+      Employee empl = StormEntity.findByIDRO(Employee.class, this.planner_contact_id);
+      if (empl != null) {
+        this.planner_mlmnode_id = empl.mlm_node_id;
+        if (empl.mlm_node_id != null) {
+          MlmNode mlmNode = StormEntity.findByIDRO(MlmNode.class, empl.mlm_node_id);
+          Site site = StormEntity.findByIDRO(Site.class, mlmNode.site_id);
+          if (site != null) {
+            this.planner_contractor_id = site.contractor_id;
+          }
+        }
+      }
+    } else {
+      this.planner_email = null;
+      this.planner_phone = null;
+      this.planner_mlmnode_id = null;
+      this.planner_contractor_id = null;
+    }
     cols.forEach(col -> {
       switch (col.field_name) {
-        case "programClassification_id":
-          if (this.programClassification_id == null && this.projectClassification_id != null) {
-            Classifier project = StormEntity.findByIDRO(Classifier.class, this.projectClassification_id);
-            if (project != null) {
-              this.programClassification_id = project.top_id;
-            }
-          }
+        case "shipper_address_id":
+        case "shipper_contact_id":
+          col.use_on_edit = this.shipper_id != null;
+          break;
+        case "receiver_address_id":
+        case "receiver_contact_id":
+          col.use_on_edit = this.receiver_id != null;
           break;
         case "funding_source_other":
           if (this.funding_source_id != null) {
@@ -858,6 +852,94 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       }
     });
     return cols;
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends PrimaryDemandEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+
+    if (entities == null || entities.size() == 0) {
+      return;
+    }
+
+    List<Long> customerUserIds = entities.stream().map(EntityBase::getCreatedById).distinct().collect(Collectors.toList());
+    Map<Long, EmployeeEntity> customerEmployeeMap = em
+      .createQuery("select e from UserEntity e " +
+        "join fetch e.employee empl " +
+        "where e.id in (:ids)", UserEntity.class)
+      .setParameter("ids", customerUserIds)
+      .getResultStream()
+      .collect(Collectors.toMap(EntityBase::getId, UserEntity::getEmployee, (f, s) -> f.getId() > s.getId() ? f : s));
+    Map<Long, UserEntityBase> customerUserMap = entities.stream()
+      .map(EntityBase::getCreatedBy).filter(Objects::nonNull)
+      .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
+
+    List<Long> plannerIds = models.stream().map(m -> ((LogisticsOrder) m).planner_contact_id).distinct().collect(Collectors.toList());
+    // Для сотрудника берем первого попавшегося пользователя, связанного с ним
+    Map<Long, UserEntity> plannerUserMap = em
+      .createQuery("select e from UserEntity e " +
+        "join fetch e.employee empl " +
+        "where empl.id in (:ids)", UserEntity.class)
+      .setParameter("ids", plannerIds)
+      .getResultStream()
+      .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
+    Map<Long, EmployeeEntity> plannerMap = entities.stream()
+      .map(e -> ((LogisticsOrderEntity)e).getPlannerContact()).filter(Objects::nonNull)
+      .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
+
+    for (StormEntity model : models) {
+      LogisticsOrder m = (LogisticsOrder) model;
+      if (m.created_by != null && customerUserMap.containsKey(m.created_by)) {
+        UserEntityBase user = customerUserMap.get(m.created_by);
+        m.customer_email = user.getEmail();
+        m.customer_phone = user.getPhone();
+      }
+      if (m.created_by != null && customerEmployeeMap.containsKey(m.created_by)) {
+        EmployeeEntity empl = customerEmployeeMap.get(m.created_by);
+        m.customer_contact_id = empl.getId();
+        m.customer_mlmnode_id = empl.getMlmNode() != null ? empl.getMlmNode().getId() : null;
+        m.customer_id = empl.getMlmNode() != null && empl.getMlmNode().getSite() != null && empl.getMlmNode().getSite().getContractor() != null
+          ? empl.getMlmNode().getSite().getContractor().getId() : null;
+      }
+      if (m.planner_contact_id != null && plannerUserMap.containsKey(m.planner_contact_id)) {
+        UserEntityBase user = plannerUserMap.get(m.planner_contact_id);
+        m.planner_email = user.getEmail();
+        m.planner_phone = user.getPhone();
+      }
+      if (m.planner_contact_id != null && plannerMap.containsKey(m.planner_contact_id)) {
+        EmployeeEntity empl = plannerMap.get(m.planner_contact_id);
+        m.planner_mlmnode_id = empl.getMlmNode() != null ? empl.getMlmNode().getId() : null;
+        m.planner_contractor_id = empl.getMlmNode() != null && empl.getMlmNode().getSite() != null && empl.getMlmNode().getSite().getContractor() != null
+          ? empl.getMlmNode().getSite().getContractor().getId() : null;
+      }
+    }
+  }
+
+  @Override
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    if (this.isJustCreated) {
+      if (this.demand_type == null) {
+        this.demand_type = DEMAND_TYPE.LOG.name();
+      }
+    }
+    if (this.str_code == null) {
+      this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
+    }
+    if (this.item_id == null) {
+      this.item_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.id from ItemEntity e where e.itemtype.code = :typeCode", Long.class)
+        .setParameter("typeCode", ItemTypeEntity.Codes.STANDARD_ROUTES)
+        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    }
+    if (this.shipper_id == null) {
+      this.shipper_address_id = null;
+      this.shipper_contact_id = null;
+    }
+    if (this.receiver_id == null) {
+      this.receiver_address_id = null;
+      this.receiver_contact_id = null;
+    }
+    return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
   @Override
