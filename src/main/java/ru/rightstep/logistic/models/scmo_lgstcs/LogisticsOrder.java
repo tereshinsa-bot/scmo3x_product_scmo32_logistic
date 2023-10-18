@@ -499,6 +499,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormValidator(screenRequired = true)
   public Long sectionBDR_id;
 
+  @StormColumn(orderNum = 770)
+  @StormLang(ru = "Цели поставок", en = "Delivery objectives")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = DeliveryObjective.class)
+  @StormJPA("deliveryObjective_id")
+  @StormValidator(screenRequired = true)
+  public Long delivery_objective_id;
+
 
   /* Информация о грузе */
   @StormColumn(orderNum = 800)

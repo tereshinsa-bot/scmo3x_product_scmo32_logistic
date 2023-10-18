@@ -5,6 +5,7 @@
       "mLogistics",
       "mMasterData",
       "mAnalyticalObject",
+      "mDeliveryObjective",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -20,6 +21,10 @@
     "entities": [
       {
         "name": "scmo_lgstcs.AnalyticalObject",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.DeliveryObjective",
         "canView": true
       },
       {
@@ -82,6 +87,7 @@
       "mLogistics",
       "mMasterData",
       "mAnalyticalObject",
+      "mDeliveryObjective",
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
@@ -96,6 +102,13 @@
     "entities": [
       {
         "name": "scmo_lgstcs.AnalyticalObject",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.DeliveryObjective",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

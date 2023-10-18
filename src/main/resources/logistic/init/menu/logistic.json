@@ -85,16 +85,22 @@
                 "order_num": 110
               },
               {
+                "code": "mDeliveryObjective",
+                "menu_name": "Цели поставок",
+                "page_url": "/vue/crud/scmo_lgstcs/DeliveryObjective",
+                "order_num": 120
+              },
+              {
                 "code": "mCFO",
                 "menu_name": "ЦФО",
                 "page_url": "/vue/crud/scmo_lgstcs/CFO",
-                "order_num": 12
+                "order_num": 130
               },
               {
                 "code": "mElement",
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
-                "order_num": 130
+                "order_num": 140
               }
             ]
           },

@@ -142,6 +142,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @JoinColumn(name = "section_bdr_id")
   private SectionBDREntity sectionBDR; //Статьи БДР
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "delivery_objective_id")
+  private DeliveryObjectiveEntity deliveryObjective; //Цели поставок
+
   @Column(name = "shipment_name")
   private String shipmentName; //Наименование груза
 
@@ -425,6 +429,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setSectionBDR(SectionBDREntity sectionBDR) {
     this.sectionBDR = sectionBDR;
+  }
+
+  public DeliveryObjectiveEntity getDeliveryObjective() {
+    return deliveryObjective;
+  }
+
+  public void setDeliveryObjective(DeliveryObjectiveEntity deliveryObjective) {
+    this.deliveryObjective = deliveryObjective;
   }
 
   public String getShipmentName() {
