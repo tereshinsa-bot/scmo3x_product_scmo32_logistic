@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
@@ -32,6 +33,7 @@ import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressesEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -39,6 +41,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
+import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -47,6 +50,8 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.ICopyable;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
@@ -378,10 +383,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormEntityRef(lazyLinkTo = Contractor.class)
   public Long planner_contractor_id;
 
-  @StormColumn(orderNum = 610, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 610, useOnEdit = false)
   @StormLang(ru = "Подразделение", en = "Planner department")
   @StormFieldGroup(fieldGroupName = PLANNER)
   @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("plannerContact_mlmNode_id")
   public Long planner_mlmnode_id;
 
   @StormColumn(orderNum = 620, refreshFormOnChange = true)
@@ -698,6 +704,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     this.copyFrom_id = copyFrom_id;
   }
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean isMyDivision;
+
   @JsonIgnore
   @Override
   public Predicate<MetaEntityField> getFieldsFilter() {
@@ -768,6 +777,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           if (!ScmoTools.isEmptyId(entId)) {
             mef.use_on_edit = this.receiver_id != null;
           }
+          break;
+        case "isMyDivision":
           break;
         default:
           if (pdMefs.contains(mef.field_name)) {
@@ -875,11 +886,37 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   }
 
   @Override
+  public Search prepareSearch(UserBase usr, Search colSearch) {
+    colSearch = super.prepareSearch(usr, colSearch);
+    if (colSearch == null) {
+      colSearch = new Search();
+    }
+
+    SearchElement elMode = colSearch.deleteSearchElement("!view_mode", Eq.class);
+    if (elMode != null) {
+      switch (elMode.readFilterValFS(PurchasePlanConf.class)) {
+        case LogisticsOrderConf.VIEW_MODE.CONST.MY:
+          colSearch.eqUnquoted("!created_by", usr.id);
+          break;
+        case LogisticsOrderConf.VIEW_MODE.CONST.MY_DIVISION:
+          Employee employee = ((User)usr).findEmployee();
+          colSearch.eqUnquoted("!isMyDivision", true);
+          break;
+      }
+    }
+    return colSearch;
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends PrimaryDemandEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
-
     if (entities == null || entities.size() == 0) {
       return;
+    }
+    User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+    Long userMlmNodeId = null;
+    if (usr != null && usr.findEmployee() != null) {
+      userMlmNodeId = usr.findEmployee().mlm_node_id;
     }
 
     List<Long> customerUserIds = entities.stream().map(EntityBase::getCreatedById).distinct().collect(Collectors.toList());
@@ -928,10 +965,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       }
       if (m.planner_contact_id != null && plannerMap.containsKey(m.planner_contact_id)) {
         EmployeeEntity empl = plannerMap.get(m.planner_contact_id);
-        m.planner_mlmnode_id = empl.getMlmNode() != null ? empl.getMlmNode().getId() : null;
         m.planner_contractor_id = empl.getMlmNode() != null && empl.getMlmNode().getSite() != null && empl.getMlmNode().getSite().getContractor() != null
           ? empl.getMlmNode().getSite().getContractor().getId() : null;
       }
+      m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
     }
   }
 

@@ -18,10 +18,11 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.core.annotations.ReferenceSearchIgnored;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderConf;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
-import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
@@ -50,16 +51,15 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
 	private ContractorEntity supplier; // Поставщик
 
-//TODO
-//	@ManyToMany
-//	@ReferenceSearchIgnored
-//	@JoinTable(
-//		joinColumns=@JoinColumn(name="conf_id"),
-//		foreignKey=@ForeignKey(foreignKeyDefinition="foreign key (conf_id) references lgstcs_logisticsorder_conf (id) on delete cascade"),
-//		inverseJoinColumns=@JoinColumn(name="step_id"),
-//		inverseForeignKey=@ForeignKey(foreignKeyDefinition="foreign key (step_id) references bpm_workflow_step (id) on delete cascade")
-//	)
-//	private Set<WorkflowStepEntity> stepList; // Шаг (множественный выбор)
+	@ManyToMany
+	@ReferenceSearchIgnored
+	@JoinTable(
+		joinColumns=@JoinColumn(name="conf_id"),
+		foreignKey=@ForeignKey(foreignKeyDefinition="foreign key (conf_id) references lgstcs_logisticsorder_conf (id) on delete cascade"),
+		inverseJoinColumns=@JoinColumn(name="status_id"),
+		inverseForeignKey=@ForeignKey(foreignKeyDefinition="foreign key (status_id) references mdm_status (id) on delete cascade")
+	)
+	private Set<StatusEntity> statusList; // Статус (множественный выбор)
 
 	@ManyToMany
 	@ReferenceSearchIgnored
@@ -93,7 +93,7 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "view_mode")
-	private PurchasePlanConf.VIEW_MODE viewMode; // Режим отбора заявок
+	private LogisticsOrderConf.VIEW_MODE viewMode; // Режим отбора заявок
 
 
 	public ContractorEntity getContractor() {
@@ -128,14 +128,13 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 		this.supplier = supplier;
 	}
 
-//TODO
-//	public Set<WorkflowStepEntity> getStepList() {
-//		return stepList;
-//	}
-//
-//	public void setStepList(Set<WorkflowStepEntity> stepList) {
-//		this.stepList = stepList;
-//	}
+	public Set<StatusEntity> getStatusList() {
+		return statusList;
+	}
+
+	public void setStatusList(Set<StatusEntity> statusList) {
+		this.statusList = statusList;
+	}
 
 	public Set<LogisticsOrderTypeEntity> getLogisticsOrderTypeList() {
 		return logisticsOrderTypeList;
@@ -177,11 +176,11 @@ public class LogisticsOrderConfEntity extends AbstractMonitoringConfEntity {
 		this.employee = employee;
 	}
 
-	public PurchasePlanConf.VIEW_MODE getViewMode() {
+	public LogisticsOrderConf.VIEW_MODE getViewMode() {
 		return viewMode;
 	}
 
-	public void setViewMode(PurchasePlanConf.VIEW_MODE viewMode) {
+	public void setViewMode(LogisticsOrderConf.VIEW_MODE viewMode) {
 		this.viewMode = viewMode;
 	}
 

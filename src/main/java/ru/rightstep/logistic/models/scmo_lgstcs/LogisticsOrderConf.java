@@ -22,6 +22,7 @@ import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.annotation.*;
 
 import java.time.LocalDateTime;
@@ -70,9 +71,9 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
 
   @StormColumn(orderNum = 50, useOnCreate = true)
   @StormLang(ru = "Статус заявки", en = "Step")
-  //TODO @StormEntityRef(lazyLinkTo = WorkflowStep.class, isMultiple = true)
-  @StormJPA("stepList_ids")
-  public Long step_ids;
+  @StormEntityRef(lazyLinkTo = Status.class, isMultiple = true)
+  @StormJPA("statusList_ids")
+  public String status_ids;
 
   @StormColumn(orderNum = 60, useOnCreate = true)
   @StormLang(ru = "Вид заявки", en = "Logistics order type")
@@ -94,7 +95,7 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
   @StormJPA("periodTo")
   public LocalDateTime period_to;
 
-  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormColumn(orderNum = 90, useOnCreate = true, widgetType = StormColumn.widget.treeselect)
   @StormLang(ru = "Проект", en = "Project")
   @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true, backFilterJS = "bf().eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
   @StormJPA("projectClassificationList_ids")
@@ -119,16 +120,16 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
         @StormEntityRef(
           lazyLinkTo = LogisticsOrder.class,
           backFilterJS = "bf()" +
-            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!customer_id', O.contractor_id)" +
             ".eqUnq('!shipper_id', O.shipper_id)" +
             ".eqUnq('!receiver_id', O.receiver_id)" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
-            ".in('!step_id', O.step_ids)" +
+            ".in('!status_id', O.status_ids)" +
             ".in('!logisticsorder_type_id', O.logisticsorder_type_ids)" +
             ".in('!projectClassification_id', O.projectClassification_ids)" +
-            ".gte('!date_start', O.period_from)" +
-            ".lte('!date_start', O.period_to)" +
-            ".eqUnq('!employee_id', O.employee_id)" +
+            ".gte('!date_due', O.period_from)" +
+            ".lte('!date_due', O.period_to)" +
+            ".eqUnq('!planner_contact_id', O.employee_id)" +
             ".eqUnq('!view_mode', O.view_mode)" +
             ".endBf")
       }
