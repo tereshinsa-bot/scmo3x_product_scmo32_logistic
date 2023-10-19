@@ -113,9 +113,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   private MVZEntity mvz; //МВЗ
 
-  @Deprecated
-  @Column(name = "company_str")
-  private String company_str; //Компания
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "company_code_id")
+  private CompanyCodesEntity companyCode; //Компания
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "section_bdds_id")
@@ -364,12 +364,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.mvz = mvz;
   }
 
-  public String getCompany_str() {
-    return company_str;
+  public CompanyCodesEntity getCompanyCode() {
+    return companyCode;
   }
 
-  public void setCompany_str(String company_str) {
-    this.company_str = company_str;
+  public void setCompanyCode(CompanyCodesEntity companyCode) {
+    this.companyCode = companyCode;
   }
 
   public SectionBDDSEntity getSectionBDDS() {

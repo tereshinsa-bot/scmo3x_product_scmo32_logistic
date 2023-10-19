@@ -438,19 +438,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long mvz_id;
 
-//TODO
-//  @StormColumn(orderNum = 720)
-//  @StormLang(ru = "Компания", en = "Company")
-//  @StormFieldGroup(fieldGroupName = ANALYTICS)
-////TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormValidator(screenRequired = true)
-//  public Long company_id;
-  @Deprecated
   @StormColumn(orderNum = 720)
   @StormLang(ru = "Компания", en = "Company")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = CompanyCodes.class)
+  @StormJPA("companyCode_id")
 //  @StormValidator(screenRequired = true)
-  public String company_str;
+  public Long company_code_id;
 
   @StormColumn(orderNum = 725)
   @StormLang(ru = "Статьи БДДС", en = "Section BDDS")
@@ -514,6 +508,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Наименование груза (eng)", en = "Shipment name (eng)")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("shipmentNameEng")
+  @StormValidator(js = "function(x,o,oo) {return scrvDoValidate(x, o, oo, \"shipment_name_eng\", \"^[^а-яА-ЯёЁ]*$\", false, scrvName, null, null, null, null, null, null, null, null, null);}")
   public String shipment_name_eng;
 
   @StormColumn(orderNum = 820, refreshFormOnChange = true)
@@ -753,6 +748,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.is_screen_required = true;
           mef.columnNameRU = "Доставка с учетом ТО";
           break;
+        case "funding_source_other":
+          if (!ScmoTools.isEmptyId(entId)) {
+            mef.use_on_edit = mef.is_screen_required = isEditableFSO();
+          }
+          break;
+        case "goods_owner_other":
+          if (!ScmoTools.isEmptyId(entId)) {
+            mef.use_on_edit = mef.is_screen_required = isEditableGOO();
+          }
+          break;
         case "shipper_address_id":
         case "shipper_contact_id":
           if (!ScmoTools.isEmptyId(entId)) {
@@ -828,15 +833,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           col.use_on_edit = this.receiver_id != null;
           break;
         case "funding_source_other":
-          if (this.funding_source_id != null) {
-            FundingSource fundingSource = StormEntity.findByIDRO(FundingSource.class, this.funding_source_id);
-            col.is_screen_required = fundingSource != null && FundingSourceEntity.Codes.OTHER.equals(fundingSource.str_code);
+          col.use_on_edit = col.is_screen_required = isEditableFSO();
+          if (!col.use_on_edit) {
+            this.funding_source_other = null;
           }
           break;
         case "goods_owner_other":
-          if (this.goods_owner_id != null) {
-            GoodsOwner goodsOwner = StormEntity.findByIDRO(GoodsOwner.class, this.goods_owner_id);
-            col.is_screen_required = goodsOwner != null && GoodsOwnerEntity.Codes.OTHER.equals(goodsOwner.str_code);
+          col.use_on_edit = col.is_screen_required = isEditableGOO();
+          if (!col.use_on_edit) {
+            this.goods_owner_other = null;
           }
           break;
         case "hazard_class":
@@ -852,6 +857,22 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       }
     });
     return cols;
+  }
+
+  private boolean isEditableFSO() {
+    FundingSource fundingSource = null;
+    if (this.funding_source_id != null) {
+      fundingSource = StormEntity.findByIDRO(FundingSource.class, this.funding_source_id);
+    }
+    return fundingSource != null && FundingSourceEntity.Codes.OTHER.equals(fundingSource.str_code);
+  }
+
+  private boolean isEditableGOO() {
+    GoodsOwner goodsOwner = null;
+    if (this.goods_owner_id != null) {
+      goodsOwner = StormEntity.findByIDRO(GoodsOwner.class, this.goods_owner_id);
+    }
+    return goodsOwner != null && GoodsOwnerEntity.Codes.OTHER.equals(goodsOwner.str_code);
   }
 
   @Override
