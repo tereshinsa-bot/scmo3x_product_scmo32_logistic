@@ -59,6 +59,13 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			0);
 		addClassifierIfNotExist(logistic, existCodes);
 
+		ClassifierEntity pr_cl = new ClassifierEntity(
+			ClassifierEntity.Codes.PR_CL,
+			"Классификатор проектов",
+			"Классификатор проектов",
+			0);
+		addClassifierIfNotExist(pr_cl, existCodes);
+
 		em.getTransaction().commit();
 	}
 

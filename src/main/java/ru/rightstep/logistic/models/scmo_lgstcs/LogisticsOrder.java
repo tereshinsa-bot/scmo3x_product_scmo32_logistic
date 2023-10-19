@@ -411,7 +411,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long analytical_object_id;
 
-  //TODO
   @StormColumn(orderNum = 705)
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
@@ -420,7 +419,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
 
-  @StormColumn(orderNum = 710, refreshFormOnChange = true)
+  @StormColumn(orderNum = 710, refreshFormOnChange = true, widgetType = StormColumn.widget.treeselect)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
