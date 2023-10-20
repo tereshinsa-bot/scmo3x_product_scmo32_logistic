@@ -5,7 +5,7 @@ import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 
-@StormLang(ru = "Цели поставок", en = "Delivery objectives")
+@StormLang(ru = "Цели перевозок", en = "Delivery objectives")
 public class DeliveryObjective extends StormEntityJPADict<DeliveryObjectiveEntity> {
 
   @StormColumn(orderNum = 30, showOnTable = false)

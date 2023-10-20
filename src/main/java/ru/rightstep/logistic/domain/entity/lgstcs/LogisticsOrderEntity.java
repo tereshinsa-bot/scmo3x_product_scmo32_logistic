@@ -127,7 +127,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "delivery_objective_id")
-  private DeliveryObjectiveEntity deliveryObjective; //Цели поставок
+  private DeliveryObjectiveEntity deliveryObjective; //Цели перевозок
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "funding_source_id")

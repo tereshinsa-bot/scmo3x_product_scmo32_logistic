@@ -98,7 +98,7 @@
               },
               {
                 "code": "mDeliveryObjective",
-                "menu_name": "Цели поставок",
+                "menu_name": "Цели перевозок",
                 "page_url": "/vue/crud/scmo_lgstcs/DeliveryObjective",
                 "order_num": 140
               },
