@@ -754,7 +754,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.show_on_table = true;
           mef.use_on_table = true;
           mef.is_screen_required = true;
-          mef.columnNameRU = "Доставка с учетом ТО";
+          mef.columnNameRU = "Требуемая дата доставки";
           break;
         case "projectClassification_id":
           if (!ScmoTools.isEmptyId(entId)) {
