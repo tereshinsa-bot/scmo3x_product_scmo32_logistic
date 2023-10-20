@@ -33,4 +33,8 @@ public class Container extends StormEntityJPA<ContainerEntity> {
   @StormColumn(orderNum = 60, useOnCopy = true, useOnCreate = true)
   @StormLang(ru = "Особые отметки (Запрещено штабелировать)", en = "Do not stack")
   public Boolean IsDoNotStack  = false;
+
+  @StormColumn(orderNum = 70)
+  @StormLang(ru = "Устаревшая", en = "Obsoleted")
+  public Boolean obsoleted = true;
 }
