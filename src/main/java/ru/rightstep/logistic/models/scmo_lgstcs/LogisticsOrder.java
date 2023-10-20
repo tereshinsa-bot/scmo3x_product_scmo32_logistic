@@ -417,7 +417,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long analytical_object_id;
 
-  @StormColumn(orderNum = 705)
+  @StormColumn(orderNum = 705, refreshFormOnChange = true)
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
@@ -425,7 +425,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
 
-  @StormColumn(orderNum = 710, refreshFormOnChange = true, widgetType = StormColumn.widget.treeselect)
+  @StormColumn(orderNum = 710, widgetType = StormColumn.widget.treeselect)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
@@ -756,6 +756,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.is_screen_required = true;
           mef.columnNameRU = "Доставка с учетом ТО";
           break;
+        case "projectClassification_id":
+          if (!ScmoTools.isEmptyId(entId)) {
+            mef.use_on_edit = mef.is_screen_required = this.programClassification_id != null;
+          }
+          break;
         case "funding_source_other":
           if (!ScmoTools.isEmptyId(entId)) {
             mef.use_on_edit = mef.is_screen_required = isEditableFSO();
@@ -797,12 +802,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
 
-    if (this.programClassification_id == null && this.projectClassification_id != null) {
-      Classifier project = StormEntity.findByIDRO(Classifier.class, this.projectClassification_id);
-      if (project != null) {
-        this.programClassification_id = project.top_id;
-      }
-    }
     if (this.planner_contact_id != null) {
       UserEntity userEn = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
         .createQuery("select e from UserEntity e " +
@@ -834,6 +833,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     }
     cols.forEach(col -> {
       switch (col.field_name) {
+        case "projectClassification_id":
+          col.use_on_edit = col.is_screen_required = this.programClassification_id != null;
+          if (this.programClassification_id == null) {
+            this.projectClassification_id = null;
+          }
+          break;
         case "shipper_address_id":
         case "shipper_contact_id":
           col.use_on_edit = this.shipper_id != null;
@@ -987,6 +992,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         .createQuery("select e.id from ItemEntity e where e.itemtype.code = :typeCode", Long.class)
         .setParameter("typeCode", ItemTypeEntity.Codes.STANDARD_ROUTES)
         .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    }
+    if (this.programClassification_id == null) {
+      this.projectClassification_id = null;
     }
     if (this.shipper_id == null) {
       this.shipper_address_id = null;
