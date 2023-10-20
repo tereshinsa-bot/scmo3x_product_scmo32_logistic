@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
 import javax.persistence.Entity;
@@ -14,6 +15,17 @@ import javax.persistence.UniqueConstraint;
 public class MaterialEntity extends DictEntityBase {
 
   private Integer codeMaterial;
+
+  @ColumnDefault("true")
+  private boolean obsoleted = true;
+
+  public boolean getObsoleted() {
+    return obsoleted;
+  }
+
+  public void setObsoleted(boolean obsoleted) {
+    this.obsoleted = obsoleted;
+  }
 
   public Integer getCodeMaterial() {
     return codeMaterial;

@@ -28,6 +28,10 @@ public class Material extends StormEntityJPA<MaterialEntity> {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
   public String name;
 
+  @StormColumn(orderNum = 70)
+  @StormLang(ru = "Устаревшая", en = "Obsoleted")
+  public Boolean obsoleted = true;
+
   @Override
   public void validateBeforeSave(MaterialEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
