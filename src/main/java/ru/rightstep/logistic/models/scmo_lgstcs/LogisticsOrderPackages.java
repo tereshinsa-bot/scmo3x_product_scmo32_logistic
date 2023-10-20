@@ -93,31 +93,21 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormValidator(valGE = 0)
   public Integer qty = 1;
 
-  @StormColumn(orderNum = 100, useOnCreate = true, useOnEdit = false)
+  @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Общий вес НЕТТО (кг)", en = "Total net weight (kg)")
-  @StormValidator(valGE = 0)
-  @StormJPA("totalNetWeight")
+  @StormJPA(value = "totalNetWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"netWeight", "qty"}))
   public BigDecimal total_net_weight;
 
-  @StormColumn(orderNum = 110, useOnCreate = true, useOnEdit = false)
+  @StormColumn(orderNum = 110, useOnEdit = false)
   @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
-  @StormValidator(valGE = 0)
-  @StormJPA("totalGrossWeight")
+  @StormJPA(value = "totalGrossWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"grossWeight", "qty"}))
   public BigDecimal total_gross_weight;
 
-  @StormColumn(orderNum = 120, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 120)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
+  @StormValidator(valGE = 0)
+  @StormJPA("paidWeight")
   public BigDecimal paid_weight;
-
-  public BigDecimal getPaid_weight() {
-    if (this.gross_weight == null || this.qty == null) {
-      return this.total_gross_weight;
-    }
-    if (this.total_gross_weight == null) {
-      return this.gross_weight.multiply(BigDecimal.valueOf(this.qty));
-    }
-    return this.gross_weight.multiply(BigDecimal.valueOf(this.qty)).max(this.total_gross_weight);
-  }
 
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {
@@ -162,8 +152,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         if (model.total_gross_weight != null) {
           sumTotalGrossWeight = sumTotalGrossWeight.add(model.total_gross_weight);
         }
-        if (model.getPaid_weight() != null) {
-          sumPaidWeight = sumPaidWeight.add(model.getPaid_weight());
+        if (model.paid_weight != null) {
+          sumPaidWeight = sumPaidWeight.add(model.paid_weight);
         }
       }
     }

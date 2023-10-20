@@ -59,11 +59,25 @@ public class LogisticsOrderPackagesEntity extends EntityBase {
   @Column(name="qty")
   private Integer qty; //Кол-во мест
 
-  @Column(name="total_net_weight", length=22, precision=20, scale=8)
-  private BigDecimal totalNetWeight; //Общий вес НЕТТО (кг)
+  @Column(name="paid_weight", length=22, precision=20, scale=8)
+  private BigDecimal paidWeight; //Платный вес (кг)
 
-  @Column(name="total_gross_weight", length=22, precision=20, scale=8)
-  private BigDecimal totalGrossWeight; //Общий вес БРУТТО (кг)
+
+  @Transient
+  public BigDecimal getTotalNetWeight() {
+    if (this.getNetWeight() == null || this.getQty() == null) {
+      return null;
+    }
+    return this.getNetWeight().multiply(BigDecimal.valueOf(this.getQty()));
+  }
+
+  @Transient
+  public BigDecimal getTotalGrossWeight() {
+    if (this.getGrossWeight() == null || this.getQty() == null) {
+      return null;
+    }
+    return this.getGrossWeight().multiply(BigDecimal.valueOf(this.getQty()));
+  }
 
 
   public LogisticsOrderEntity getLogisticsOrder() {
@@ -138,20 +152,12 @@ public class LogisticsOrderPackagesEntity extends EntityBase {
     this.qty = qty;
   }
 
-  public BigDecimal getTotalNetWeight() {
-    return totalNetWeight;
+  public BigDecimal getPaidWeight() {
+    return paidWeight;
   }
 
-  public void setTotalNetWeight(BigDecimal totalNetWeight) {
-    this.totalNetWeight = totalNetWeight;
-  }
-
-  public BigDecimal getTotalGrossWeight() {
-    return totalGrossWeight;
-  }
-
-  public void setTotalGrossWeight(BigDecimal totalGrossWeight) {
-    this.totalGrossWeight = totalGrossWeight;
+  public void setPaidWeight(BigDecimal paidWeight) {
+    this.paidWeight = paidWeight;
   }
 
 }

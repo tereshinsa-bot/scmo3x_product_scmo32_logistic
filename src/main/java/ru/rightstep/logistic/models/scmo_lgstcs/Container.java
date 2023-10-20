@@ -1,14 +1,13 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import ru.rightstep.logistic.domain.entity.lgstcs.ContainerEntity;
-import ru.rightstep.scmo.models.scmo_mdm.Item;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 
 @StormLang(ru = "Тара", en = "Container")
 public class Container extends StormEntityJPA<ContainerEntity> {
 
-  @StormColumn(orderNum = 10, useOnLookup = true, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 10, useOnLookup = true, useOnCreate = true, useOnCopy = true, useInSingleString = true)
   @StormLang(ru = "Тип тарного места", en = "Container place type")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
   public String сontainerPlaceType;
