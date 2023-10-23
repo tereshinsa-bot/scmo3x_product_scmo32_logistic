@@ -16,15 +16,15 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  * #L%
  */
 
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.scmo.domain.entity.dm.CustomerOrderEntity;
+import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressesEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorContactsEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 
 import javax.persistence.*;
@@ -122,10 +122,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   private SectionBDDSEntity sectionBDDS; //Статьи БДДС
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "section_bdr_id")
-  private SectionBDREntity sectionBDR; //Статьи БДР
-
-  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "delivery_objective_id")
   private DeliveryObjectiveEntity deliveryObjective; //Цели перевозок
 
@@ -183,6 +179,32 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @Column(name = "do_not_tilt")
   private Boolean doNotTilt; //Запрещено кантовать
+
+  @Column(name = "cost_of_goods")
+  private BigDecimal costOfGoods; //Стоимость груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private CurrencyEntity currency; //Валюта
+
+  @Column(length = 4000)
+  private String customerorder; //Номер заказа
+
+  @Column(length = 4000)
+  private String customerorderline; //№ ВС
+
+  @Column(name = "shipment_rf")
+  @ColumnDefault("false")
+  private Boolean shipmentRF = false; //Транспортировка РФ
+
+  @Column(name = "shipment_abroad")
+  @ColumnDefault("false")
+  private Boolean shipmentAbroad = false; //Транспортировка м/н
+
+  @ColumnDefault("false")
+  private Boolean customs = false; //Таможенное оформление
+
+  @ColumnDefault("false")
+  private Boolean insurance = false; //Страхование
 
   @Lob
   @Type(type = "text")
@@ -380,14 +402,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.sectionBDDS = sectionBDDS;
   }
 
-  public SectionBDREntity getSectionBDR() {
-    return sectionBDR;
-  }
-
-  public void setSectionBDR(SectionBDREntity sectionBDR) {
-    this.sectionBDR = sectionBDR;
-  }
-
   public DeliveryObjectiveEntity getDeliveryObjective() {
     return deliveryObjective;
   }
@@ -522,6 +536,70 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setDoNotTilt(Boolean doNotTilt) {
     this.doNotTilt = doNotTilt;
+  }
+
+  public BigDecimal getCostOfGoods() {
+    return costOfGoods;
+  }
+
+  public void setCostOfGoods(BigDecimal costOfGoods) {
+    this.costOfGoods = costOfGoods;
+  }
+
+  public CurrencyEntity getCurrency() {
+    return currency;
+  }
+
+  public void setCurrency(CurrencyEntity currency) {
+    this.currency = currency;
+  }
+
+  public String getCustomerorder() {
+    return customerorder;
+  }
+
+  public void setCustomerorder(String customerorder) {
+    this.customerorder = customerorder;
+  }
+
+  public String getCustomerorderline() {
+    return customerorderline;
+  }
+
+  public void setCustomerorderline(String customerorderline) {
+    this.customerorderline = customerorderline;
+  }
+
+  public Boolean getShipmentRF() {
+    return shipmentRF;
+  }
+
+  public void setShipmentRF(Boolean shipmentRF) {
+    this.shipmentRF = shipmentRF;
+  }
+
+  public Boolean getShipmentAbroad() {
+    return shipmentAbroad;
+  }
+
+  public void setShipmentAbroad(Boolean shipmentAbroad) {
+    this.shipmentAbroad = shipmentAbroad;
+  }
+
+  public Boolean getCustoms() {
+    return customs;
+  }
+
+  public void setCustoms(Boolean customs) {
+    this.customs = customs;
+  }
+
+  public Boolean getInsurance() {
+    return insurance;
+  }
+
+  public void setInsurance(Boolean insurance) {
+    this.insurance = insurance;
   }
 
   public String getNote() {

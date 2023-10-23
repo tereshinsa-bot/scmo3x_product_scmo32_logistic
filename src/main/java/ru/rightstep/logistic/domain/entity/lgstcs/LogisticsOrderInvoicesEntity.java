@@ -58,6 +58,9 @@ public class LogisticsOrderInvoicesEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   private TaxEntity tax; //Налог
 
+  @Column(name = "document_number", length = 4000)
+  private String documentNumber; //Номер документа
+
 
   @Transient
   public BigDecimal getTotalAmount() {
@@ -124,6 +127,14 @@ public class LogisticsOrderInvoicesEntity extends EntityBase {
 
   public void setTax(TaxEntity tax) {
     this.tax = tax;
+  }
+
+  public String getDocumentNumber() {
+    return documentNumber;
+  }
+
+  public void setDocumentNumber(String documentNumber) {
+    this.documentNumber = documentNumber;
   }
 
 }
