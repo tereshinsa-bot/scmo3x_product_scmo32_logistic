@@ -35,5 +35,5 @@ public class Container extends StormEntityJPA<ContainerEntity> {
 
   @StormColumn(orderNum = 70)
   @StormLang(ru = "Устаревшая", en = "Obsoleted")
-  public Boolean obsoleted = true;
+  public Boolean obsoleted = false;
 }

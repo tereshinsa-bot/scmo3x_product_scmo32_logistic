@@ -16,8 +16,8 @@ public class MaterialEntity extends DictEntityBase {
 
   private Integer codeMaterial;
 
-  @ColumnDefault("true")
-  private boolean obsoleted = true;
+  @ColumnDefault("false")
+  private boolean obsoleted = false;
 
   public boolean getObsoleted() {
     return obsoleted;
