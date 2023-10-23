@@ -30,7 +30,7 @@ public class Material extends StormEntityJPA<MaterialEntity> {
 
   @StormColumn(orderNum = 70)
   @StormLang(ru = "Устаревшая", en = "Obsoleted")
-  public Boolean obsoleted = true;
+  public Boolean obsoleted = false;
 
   @Override
   public void validateBeforeSave(MaterialEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
