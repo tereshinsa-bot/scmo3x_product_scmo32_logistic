@@ -97,22 +97,28 @@
                 "order_num": 130
               },
               {
+                "code": "mIncoterm",
+                "menu_name": "Условия поставки",
+                "page_url": "/vue/crud/scmo_lgstcs/Incoterm",
+                "order_num": 140
+              },
+              {
                 "code": "mDeliveryObjective",
                 "menu_name": "Цели перевозок",
                 "page_url": "/vue/crud/scmo_lgstcs/DeliveryObjective",
-                "order_num": 140
+                "order_num": 150
               },
               {
                 "code": "mCFO",
                 "menu_name": "ЦФО",
                 "page_url": "/vue/crud/scmo_lgstcs/CFO",
-                "order_num": 150
+                "order_num": 160
               },
               {
                 "code": "mElement",
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
-                "order_num": 160
+                "order_num": 170
               }
             ]
           },

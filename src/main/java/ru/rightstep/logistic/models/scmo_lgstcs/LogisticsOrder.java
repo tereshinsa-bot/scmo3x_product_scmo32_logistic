@@ -236,21 +236,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long supplier_contract_id;
 
-//TODO
-//  @StormColumn(orderNum = 220)
-//  @StormLang(ru = "Условия поставки", en = "Delivery terms")
-//  @StormFieldGroup(fieldGroupName = SUPPLIER)
-////TODO  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
-//  @StormValidator(screenRequired = true)
-//  @StormJPA("!!!")
-//  public Long delivery_terms_id;
-  @Deprecated
   @StormColumn(orderNum = 220)
   @StormLang(ru = "Условия поставки", en = "Delivery terms")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormJPA("deliveryTerms_str")
+  @StormEntityRef(lazyLinkTo = Incoterm.class)
   @StormValidator(screenRequired = true)
-  public String delivery_terms_str;
+  public Long incoterm_id;
 
   @StormColumn(orderNum = 230)
   @StormLang(ru = "Назначение груза", en = "Destination of the shipment")

@@ -3,6 +3,7 @@ package ru.rightstep.logistic.init;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.GoodsOwnerEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.IncotermEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
 import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
@@ -34,6 +35,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		syncClassifier();
 
 		syncItemType();
+		syncIncoterms();
 		syncServiceType();
 		syncFundingSource();
 		syncGoodsOwner();
@@ -100,6 +102,22 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		logisticLeverage.setManufactoryType(ItemType.MANUFACTORY_TYPE.JOB);
 		list.add(logisticLeverage);
 		stdSyncDict(ItemTypeEntity.class, list);
+	}
+
+	private void syncIncoterms() {
+		List<IncotermEntity> list = new ArrayList<>();
+		list.add(new IncotermEntity("EXW", "Ex works", "Франко завод"));
+		list.add(new IncotermEntity("FCA", "Free Carrier", "Франко перевозчик"));
+		list.add(new IncotermEntity("FAS", "Free alongside ship", "Свободно вдоль борта"));
+		list.add(new IncotermEntity("FOB", "Free on board", "Свободно на борту"));
+		list.add(new IncotermEntity("CFR", "Cost & Freight", "Стоимость и фрахт"));
+		list.add(new IncotermEntity("CIF", "Cost Insurance and Freight", "Страхование и фрахт"));
+		list.add(new IncotermEntity("CIP", "Carriage and Insurance Paid to", "Перевозка и страхование оплачены до"));
+		list.add(new IncotermEntity("CPT", "Carriage Paid To", "Перевозка оплачена до"));
+		list.add(new IncotermEntity("DAP", "Delivered At Point", "Поставка в пункте"));
+		list.add(new IncotermEntity("DPU", "Delivered Named Place Unloaded", "Поставка на место выгрузки"));
+		list.add(new IncotermEntity("DDP", "Delivered Duty Paid", "Поставка с уплатой пошлин"));
+		stdSyncDict(IncotermEntity.class, list);
 	}
 
 	private void syncServiceType() {

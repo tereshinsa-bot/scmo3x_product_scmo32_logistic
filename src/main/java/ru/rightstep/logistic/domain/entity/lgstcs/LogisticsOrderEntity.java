@@ -20,8 +20,6 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
-import ru.rightstep.scmo.domain.entity.dm.CustomerOrderEntity;
-import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -62,9 +60,8 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @JoinColumn(name = "supplier_contract_id")
   private ContractEntity supplierContract; //Договор с поставщиком
 
-  @Deprecated
-  @Column(name = "delivery_terms_str")
-  private String deliveryTerms_str; //Условия поставки
+  @ManyToOne(fetch = FetchType.LAZY)
+  private IncotermEntity incoterm; //Условия поставки
 
   @Enumerated(EnumType.STRING)
   private LogisticsOrder.BASIS basis; //Основание
@@ -274,12 +271,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.supplierContract = supplierContract;
   }
 
-  public String getDeliveryTerms_str() {
-    return deliveryTerms_str;
+  public IncotermEntity getIncoterm() {
+    return incoterm;
   }
 
-  public void setDeliveryTerms_str(String deliveryTerms_str) {
-    this.deliveryTerms_str = deliveryTerms_str;
+  public void setIncoterm(IncotermEntity incoterm) {
+    this.incoterm = incoterm;
   }
 
   public LogisticsOrder.BASIS getBasis() {
