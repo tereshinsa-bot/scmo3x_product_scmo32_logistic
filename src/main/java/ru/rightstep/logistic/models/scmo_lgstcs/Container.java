@@ -1,7 +1,10 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import ru.rightstep.logistic.domain.entity.lgstcs.ContainerEntity;
-import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.annotation.StormColumn;
+import ru.rightstep.scmo.storm.annotation.StormEntityRef;
+import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.annotation.StormValidator;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 
 @StormLang(ru = "Тара", en = "Container")
@@ -14,7 +17,7 @@ public class Container extends StormEntityJPA<ContainerEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Материал", en = "Material")
-  @StormEntityRef(lazyLinkTo = Material.class)
+  @StormEntityRef(lazyLinkTo = Material.class, lookupShowColumns = {"name", "codeMaterial"})
   public Long material_id;
 
   @StormColumn(orderNum = 30, useOnCopy = true, useOnCreate = true)
