@@ -104,7 +104,7 @@
               },
               {
                 "code": "mDeliveryObjective",
-                "menu_name": "Цели перевозок",
+                "menu_name": "Типы потребности",
                 "page_url": "/vue/crud/scmo_lgstcs/DeliveryObjective",
                 "order_num": 150
               },

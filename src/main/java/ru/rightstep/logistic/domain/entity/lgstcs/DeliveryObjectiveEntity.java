@@ -7,7 +7,7 @@ import javax.persistence.Entity;
 import javax.persistence.Table;
 import javax.persistence.UniqueConstraint;
 
-/** Цели перевозок */
+/** Типы потребности */
 @Entity
 @Table(name = "lgstcs_delivery_objective",
   uniqueConstraints = {

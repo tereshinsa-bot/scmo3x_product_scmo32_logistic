@@ -66,9 +66,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Enumerated(EnumType.STRING)
   private LogisticsOrder.BASIS basis; //Основание
 
-  @Column
-  private String sdo; //ГОЗ
-
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity shipper; //Грузоотправитель
 
@@ -120,7 +117,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "delivery_objective_id")
-  private DeliveryObjectiveEntity deliveryObjective; //Цели перевозок
+  private DeliveryObjectiveEntity deliveryObjective; //Типы потребности
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "funding_source_id")
@@ -132,9 +129,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "goods_owner_id")
   private GoodsOwnerEntity goodsOwner; //Собственник имущества
-
-  @Column(name = "goods_owner_other")
-  private String goodsOwnerOther; //Иной собственник имущества
 
   @Column(name = "shipment_name")
   private String shipmentName; //Наименование груза
@@ -206,6 +200,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Lob
   @Type(type = "text")
   private String note; //Особые отметки
+
+  @Column(name = "cost_reclaim")
+  @ColumnDefault("false")
+  private Boolean costReclaim = false; //Перевыставить затраты
 
 
   @Override
@@ -285,14 +283,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setBasis(LogisticsOrder.BASIS basis) {
     this.basis = basis;
-  }
-
-  public String getSdo() {
-    return sdo;
-  }
-
-  public void setSdo(String sdo) {
-    this.sdo = sdo;
   }
 
   public ContractorEntity getShipper() {
@@ -429,14 +419,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setGoodsOwner(GoodsOwnerEntity goodsOwner) {
     this.goodsOwner = goodsOwner;
-  }
-
-  public String getGoodsOwnerOther() {
-    return goodsOwnerOther;
-  }
-
-  public void setGoodsOwnerOther(String goodsOwnerOther) {
-    this.goodsOwnerOther = goodsOwnerOther;
   }
 
   public String getShipmentName() {
@@ -605,6 +587,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setNote(String note) {
     this.note = note;
+  }
+
+  public Boolean getCostReclaim() {
+    return costReclaim;
+  }
+
+  public void setCostReclaim(Boolean costReclaim) {
+    this.costReclaim = costReclaim;
   }
 
 }
