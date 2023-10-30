@@ -688,8 +688,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isMyDivision;
 
-  @StormColumn(useOnTable = false, isPersisted = false)
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public LocalDateTime currDate = LocalDateTime.now().truncatedTo(ChronoUnit.DAYS);
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean isNew = true;
 
   @JsonIgnore
   @Override
@@ -747,7 +750,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.show_on_table = true;
           mef.use_on_table = true;
           mef.is_screen_required = true;
-          mef.screen_validator_js = "function (x,o,oo) { return (Date.parse(x.date_due) - Date.parse(x.currDate)) >= 0 ? true :" +
+          mef.screen_validator_js = "function (x,o,oo) { return (!x.isNew || Date.parse(x.date_due) >= Date.parse(x.currDate)                 ) ? true : " +
             "\"@{Due date must be greater than or equal to the current date_@@_Требуемая дата доставки не может быть меньше текущей даты}@\";}";
           mef.columnNameRU = "Требуемая дата доставки";
           break;
@@ -953,6 +956,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         EmployeeEntity empl = plannerMap.get(m.planner_contact_id);
       }
       m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
+      m.isNew = false;
     }
   }
 
