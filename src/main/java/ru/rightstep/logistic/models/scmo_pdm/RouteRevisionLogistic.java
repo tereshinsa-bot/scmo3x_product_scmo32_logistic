@@ -49,7 +49,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 //  @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true)
 //  @StormValidator(required = true, screenRequired = true)
 //  @StormEntityRef(lazyLinkTo = .class)
-//  @StormLang(ru = "Страна", en = "Сountry of dispatch")
+//  @StormLang(ru = "Страна", en = "Country of dispatch")
 //  public Long country_of_dispatch_id;
 
   @StormColumn(orderNum = 100, useOnCreate = true, useOnCopy = true)
