@@ -71,22 +71,22 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "shipper_address_id")
-  private ContractorAddressesEntity shipperAddress; //Адрес места отправки груза
+  private ContractorAddressEntity shipperAddress; //Адрес места отправки груза
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "shippercontact_id")
-  private ContractorContactsEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
+  private ContractorContactEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity receiver; //Грузополучатель
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "receiver_address_id")
-  private ContractorAddressesEntity receiverAddress; //Адрес места доставки груза
+  private ContractorAddressEntity receiverAddress; //Адрес места доставки груза
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "receivercontact_id")
-  private ContractorContactsEntity receiverContact; //Контактное лицо юридического лица-получателя груза
+  private ContractorContactEntity receiverContact; //Контактное лицо юридического лица-получателя груза
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "planner_contact_id")
@@ -293,19 +293,19 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.shipper = shipper;
   }
 
-  public ContractorAddressesEntity getShipperAddress() {
+  public ContractorAddressEntity getShipperAddress() {
     return shipperAddress;
   }
 
-  public void setShipperAddress(ContractorAddressesEntity shipperAddress) {
+  public void setShipperAddress(ContractorAddressEntity shipperAddress) {
     this.shipperAddress = shipperAddress;
   }
 
-  public ContractorContactsEntity getShipperContact() {
+  public ContractorContactEntity getShipperContact() {
     return shipperContact;
   }
 
-  public void setShipperContact(ContractorContactsEntity shipperContact) {
+  public void setShipperContact(ContractorContactEntity shipperContact) {
     this.shipperContact = shipperContact;
   }
 
@@ -317,19 +317,19 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.receiver = receiver;
   }
 
-  public ContractorAddressesEntity getReceiverAddress() {
+  public ContractorAddressEntity getReceiverAddress() {
     return receiverAddress;
   }
 
-  public void setReceiverAddress(ContractorAddressesEntity receiverAddress) {
+  public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
     this.receiverAddress = receiverAddress;
   }
 
-  public ContractorContactsEntity getReceiverContact() {
+  public ContractorContactEntity getReceiverContact() {
     return receiverContact;
   }
 
-  public void setReceiverContact(ContractorContactsEntity receiverContact) {
+  public void setReceiverContact(ContractorContactEntity receiverContact) {
     this.receiverContact = receiverContact;
   }
 

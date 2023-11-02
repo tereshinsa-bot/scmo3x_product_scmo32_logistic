@@ -29,7 +29,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressesEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -284,15 +284,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 310)
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorAddresses.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressesEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormJPA("shipperAddress_id")
   public Long shipper_address_id;
 
   @StormColumn(orderNum = 320)
   @StormLang(ru = "Контакт грузоотправителя", en = "Shipper contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorContacts.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
@@ -321,15 +321,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 410)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorAddresses.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressesEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormJPA("receiverAddress_id")
   public Long receiver_address_id;
 
   @StormColumn(orderNum = 420)
   @StormLang(ru = "Контакт грузополучателя", en = "Receiver contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorContacts.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
   @StormJPA("receiverContact_id")
   public Long receiver_contact_id;
 
