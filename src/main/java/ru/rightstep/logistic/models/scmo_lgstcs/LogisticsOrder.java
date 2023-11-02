@@ -24,12 +24,14 @@ import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -41,6 +43,7 @@ import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -473,14 +476,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(js = "function(x,o,oo) {return scrvDoValidate(x, o, oo, \"shipment_name_eng\", \"^[^а-яА-ЯёЁ]*$\", false, scrvName, null, null, null, null, null, null, null, null, null);}")
   public String shipment_name_eng;
 
-  @StormColumn(orderNum = 820)
+  @StormColumn(orderNum = 820, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза без НДС", en = "Cost of goods without VAT")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormJPA("costOfGoods")
   @StormValidator(valGE = 0)
   public BigDecimal cost_of_goods;
 
-  @StormColumn(orderNum = 830, showOnTable = false)
+  @StormColumn(orderNum = 830, showOnTable = false, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Валюта", en = "Currency")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormEntityRef(lazyLinkTo = Currency.class)
@@ -579,7 +581,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
-        lazyLinkTo = LogisticsOrderInvoices.class,
+        lazyLinkTo = LogisticsOrderInvoice.class,
         backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf"
       )
     )
@@ -901,7 +903,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends PrimaryDemandEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
-    if (entities == null || entities.size() == 0) {
+    if (entities == null || entities.isEmpty()) {
       return;
     }
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
@@ -935,6 +937,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       .map(e -> ((LogisticsOrderEntity)e).getPlannerContact()).filter(Objects::nonNull)
       .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
 
+    SystemParams systemParams = SystemParams.obtainRO();
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoicerMap = em
+      .createQuery("select e from LogisticsOrderInvoiceEntity e " +
+        "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
+
     for (StormEntity model : models) {
       LogisticsOrder m = (LogisticsOrder) model;
       if (m.created_by != null && customerUserMap.containsKey(m.created_by)) {
@@ -957,6 +968,21 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       }
       m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
       m.isNew = false;
+      if (invoicerMap.containsKey(m.id)) {
+        List<Long> currs = invoicerMap.get(m.id).stream()
+          .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+          .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+        if (currs.size() == 1) {
+          m.currency_id = currs.get(0);
+          m.cost_of_goods = invoicerMap.get(m.id).stream()
+            .map(LogisticsOrderInvoiceEntity::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        } else {
+          m.currency_id = systemParams.currency_id;
+          m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
+            new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
+            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);;
+        }
+      }
     }
   }
 

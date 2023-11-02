@@ -17,7 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoicesEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
@@ -104,9 +104,9 @@ public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowO
     }
 
     // Выбор Товарных накладных/инвойсов
-    Map<Long, List<LogisticsOrderInvoicesEntity>> mapInvoices = em
-      .createQuery("select e from LogisticsOrderInvoicesEntity e " +
-        "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoicesEntity.class)
+    Map<Long, List<LogisticsOrderInvoiceEntity>> mapInvoices = em
+      .createQuery("select e from LogisticsOrderInvoiceEntity e " +
+        "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
       .setParameter("ids", pdIds)
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
@@ -127,7 +127,7 @@ public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowO
           logisticsOrder.currency_id = currency.getId();
         }
         logisticsOrder.total_amount = mapInvoices.get(model.getId()).parallelStream()
-          .map(LogisticsOrderInvoicesEntity::getTotalAmount).filter(Objects::nonNull)
+          .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull)
           .reduce(BigDecimal.ZERO, BigDecimal::add);
       }
       if (mapPackages.containsKey(model.getId())) {

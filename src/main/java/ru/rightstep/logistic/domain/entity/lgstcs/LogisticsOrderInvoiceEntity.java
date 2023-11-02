@@ -28,13 +28,13 @@ import java.time.LocalDateTime;
 /** Товарная накладная/инвойс */
 @Entity
 @Table(
-  name = "lgstcs_logisticsorder_invoices",
+  name = "lgstcs_logisticsorder_invoice",
   uniqueConstraints = @UniqueConstraint(
-    name = "bk_lgstcs_logisticsorder_invoices_logisticsorder_id_number_idx",
+    name = "bk_lgstcs_logisticsorder_invoice_logisticsorder_id_number_idx",
     columnNames = {"logisticsorder_id", "number"}
   )
 )
-public class LogisticsOrderInvoicesEntity extends EntityBase {
+public class LogisticsOrderInvoiceEntity extends EntityBase {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "logisticsorder_id")
@@ -66,7 +66,7 @@ public class LogisticsOrderInvoicesEntity extends EntityBase {
   public BigDecimal getTotalAmount() {
     if (this.getCurrency() != null && this.getTax() != null) {
       return this.getAmount().add(
-        FinanceHelper.calcTax(this.amount, true, this.getTax().getTaxRate(), BigDecimal.ONE, this.getCurrency().getPlacesStore())); //TODO уточнить правильность расчета
+        FinanceHelper.calcTax(this.getAmount(), false, this.getTax().getTaxRate(), BigDecimal.ONE, this.getCurrency().getPlacesStore()));
     } else {
       return this.getAmount();
     }

@@ -171,12 +171,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "do_not_tilt")
   private Boolean doNotTilt; //Запрещено кантовать
 
-  @Column(name = "cost_of_goods")
-  private BigDecimal costOfGoods; //Стоимость груза
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private CurrencyEntity currency; //Валюта
-
   @Column(length = 4000)
   private String customerorder; //Номер заказа
 
@@ -515,22 +509,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setDoNotTilt(Boolean doNotTilt) {
     this.doNotTilt = doNotTilt;
-  }
-
-  public BigDecimal getCostOfGoods() {
-    return costOfGoods;
-  }
-
-  public void setCostOfGoods(BigDecimal costOfGoods) {
-    this.costOfGoods = costOfGoods;
-  }
-
-  public CurrencyEntity getCurrency() {
-    return currency;
-  }
-
-  public void setCurrency(CurrencyEntity currency) {
-    this.currency = currency;
   }
 
   public String getCustomerorder() {
