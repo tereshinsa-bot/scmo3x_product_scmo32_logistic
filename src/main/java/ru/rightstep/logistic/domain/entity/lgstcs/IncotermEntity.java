@@ -40,6 +40,7 @@ public class IncotermEntity extends DictEntityBase {
     setName(name);
     setDescription(description);
     setDescriptionEn(descriptionEn);
+    setStormSingleString(name);
     setSystem(true);
   }
 
