@@ -109,6 +109,12 @@
                 "order_num": 150
               },
               {
+                "code": "mOwnTransport",
+                "menu_name": "Транспорт собственный",
+                "page_url": "/vue/crud/scmo_lgstcs/OwnTransport",
+                "order_num": 155
+              },
+              {
                 "code": "mCFO",
                 "menu_name": "ЦФО",
                 "page_url": "/vue/crud/scmo_lgstcs/CFO",

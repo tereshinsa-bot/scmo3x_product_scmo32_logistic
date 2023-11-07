@@ -19,7 +19,8 @@
       "mStandardRouteConf",
       "mSectionBDDS",
       "mPropertyCodes",
-      "mCFO"
+      "mCFO",
+      "mOwnTransport"
     ],
     "entities": [
       {
@@ -92,6 +93,10 @@
       },
       {
         "name": "scmo_lgstcs.CFO",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.OwnTransport",
         "canView": true
       }
     ]
@@ -115,7 +120,8 @@
       "mElement",
       "mSectionBDDS",
       "mPropertyCodes",
-      "mCFO"
+      "mCFO",
+      "mOwnTransport"
     ],
     "entities": [
       {
@@ -239,6 +245,13 @@
       },
       {
         "name": "scmo_lgstcs.CFO",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.OwnTransport",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
