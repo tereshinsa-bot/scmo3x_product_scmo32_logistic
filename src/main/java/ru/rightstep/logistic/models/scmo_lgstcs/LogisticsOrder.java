@@ -284,7 +284,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long shipper_id;
 
-  @StormColumn(orderNum = 310)
+  @StormColumn(orderNum = 310, widgetParms=@StormWidgetParams(create=true))
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
@@ -321,7 +321,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long receiver_id;
 
-  @StormColumn(orderNum = 410)
+  @StormColumn(orderNum = 410, widgetParms=@StormWidgetParams(create=true))
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
