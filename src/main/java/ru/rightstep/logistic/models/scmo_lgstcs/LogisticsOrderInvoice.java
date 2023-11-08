@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
@@ -254,6 +255,34 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
       this.number = getNextNumber();
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  @Override
+  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+    StormResult res = updateOrderInsurance(usr, isSilent);
+    if (!res.wasSuccessful()) {
+      return res;
+    }
+    return super.checkDelete(usr, isSilent);
+  }
+
+  @Override
+  public StormResult checkSave(UserBase usr, boolean isSilent) {
+    StormResult res = updateOrderInsurance(usr, isSilent);
+    if (!res.wasSuccessful()) {
+      return res;
+    }
+    return super.checkSave(usr, isSilent);
+  }
+
+  public StormResult updateOrderInsurance(UserBase usr, boolean isSilent) {
+    LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
+    try {
+      logisticsOrderService.updateInsurance(this.logisticsorder_id, usr);
+    } catch (Exception e) {
+      return StormResult.processError(StormResult.Action.EXEC, usr, isSilent, e.getLocalizedMessage());
+    }
+    return StormResult.emptySuccess();
   }
 
 }

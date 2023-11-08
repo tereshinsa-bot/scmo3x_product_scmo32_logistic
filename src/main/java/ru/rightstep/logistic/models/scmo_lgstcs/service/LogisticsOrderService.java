@@ -16,6 +16,8 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  * #L%
  */
 
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
 public interface LogisticsOrderService {
@@ -27,8 +29,15 @@ public interface LogisticsOrderService {
    *
    * @param logisticsorderId ID логистической заявки
    * @param routerevisionId  ID ревизии маршрута для сахранения в заявке
-   * @param usr              польщователь
+   * @param usr              пользователь
    */
   void updateRouteRevision(Long logisticsorderId, Long routerevisionId, UserBase usr);
 
+  /**
+   * Обновление "страхования" в логистической заявке
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  void updateInsurance(Long logisticsorderId, UserBase usr);
 }

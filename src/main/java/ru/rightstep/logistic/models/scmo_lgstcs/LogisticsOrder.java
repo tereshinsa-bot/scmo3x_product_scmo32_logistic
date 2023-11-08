@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -39,6 +40,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
@@ -59,10 +61,7 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -89,6 +88,17 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "str_code")})
 public class LogisticsOrder extends PrimaryDemand implements ICopyable {
+
+  public enum INSURANCE {
+    @StormLang(en = "Bordereau", ru = "Бордеро")
+    BORDEREAU,
+    @StormLang(en = "Policy 100%", ru = "Полис 100%")
+    POLICY_100,
+    @StormLang(en = "Policy 110%", ru = "Полис 110%")
+    POLICY_110,
+    @StormLang(en = "Not", ru = "Не страховать")
+    NOT
+  }
 
   public static final String CONTRACTORS = "Supplier";
   public static final String CUSTOMER = "Customer";
@@ -155,8 +165,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 30)
   @StormLang(ru = "Дата готовности груза", en = "Ready to ship date")
   @StormJPA("dateReadyToShip")
-  @StormValidator(screenRequired = true)
-  public LocalDateTime date_ready_to_ship; //TODO валидация: не может быть ранее даты создания заявки
+  @StormValidator(screenRequired = true,
+    js = "function (x,o,oo) { return " +
+      "!isNaN(Date.parse(oo.date_ready_to_ship)) || (Date.parse(x.date_ready_to_ship) >= Date.parse(x.currDate) && Date.parse(x.date_ready_to_ship) < Date.parse(x.date_due)) ? true : " +
+      "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
+  public LocalDateTime date_ready_to_ship;
 
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Связанная заявка", en = "Parent logistics order")
@@ -176,20 +189,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormJPA("view_dateCalcEnd") //TODO сделать view, кандидат на перенос в LogisticsOrderVisible?
   public LocalDateTime date_calc_end;
 
-  //TODO кандидат на перенос в LogisticsOrderVisible
-  @StormColumn(orderNum = 100, useOnEdit = false, showOnTable = false, isPersisted = false)
-  @StormLang(ru = "Задачи", en = "Tasks")
-//TODO
-//  @StormCrudLookup(
-//    hasRecordGetter = "hasTasks",
-//    links = @StormEntityRef(
-//      lazyLinkTo = Tasks.class,
-//      backFilterJS = "bf().in('id', O.бла-бла.endBf",
-//      tabLang = @StormLang(ru = "Список документов", en = "Documents List")
-//    )
-//  )
-//  @StormJPA("parentPrimaryDemandList_ids") //TODO сделать select count(*) from ... ?
-  public Integer tasks_count; // Системный счетчик на выполненных комментариев-заданий по заявке
+  @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Заявка скорректирована", en = "Is changed")
+//  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
+  public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
 
   @StormColumn(orderNum = 101)
   @StormLang(ru = "Транспортировка РФ", en = "Shipment RF")
@@ -207,12 +210,23 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   @StormColumn(orderNum = 104)
   @StormLang(ru = "Страхование", en = "Insurance")
-  public Boolean insurance = false;
+  @StormFixedSelect(enumClass = INSURANCE.class)
+  public String insurance = INSURANCE.NOT.name();
 
-  @StormColumn(orderNum = 110, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Заявка скорректирована", en = "Is changed")
-//  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
-  public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
+  //TODO кандидат на перенос в LogisticsOrderVisible
+  @StormColumn(orderNum = 110, useOnTable = false, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormLang(ru = "Задачи", en = "Tasks")
+//TODO
+//  @StormCrudLookup(
+//    hasRecordGetter = "hasTasks",
+//    links = @StormEntityRef(
+//      lazyLinkTo = Tasks.class,
+//      backFilterJS = "bf().in('id', O.бла-бла.endBf",
+//      tabLang = @StormLang(ru = "Список документов", en = "Documents List")
+//    )
+//  )
+//  @StormJPA("parentPrimaryDemandList_ids") //TODO сделать select count(*) from ... ?
+  public Integer tasks_count; // Системный счетчик на выполненных комментариев-заданий по заявке
 
   @StormColumn(orderNum = 120)
   @StormLang(ru = "Перевыставить затраты", en = "Cost Reclaim")
@@ -239,19 +253,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(useOnTable = false)
   @StormJPA("supplierContract_topContract_id")
   public Long supplier_topContract_id;
-
-  @StormColumn(orderNum = 215, useOnEdit = false)
-  @StormLang(ru = "Идентификатор ГОЗ/ГГЗ", en = "Government contract")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = GovernmentContract.class)
-  @StormJPA(value = "supplier_governmentContract_id",
-    fieldExpression = @StormJPAFunction(
-      expression = "coalesce({0}, {1})",
-      fields = {"supplierContract_governmentContract_id", "supplierContract_topContract_governmentContract_id"}))
-  public StormInhV<Long, LogisticsOrder> supplier_governmentContract_id = StormInhV.useInhV(Long.class, LogisticsOrder.class, Arrays.asList(
-    (o) -> StormInhV.byLinkInhV(o.supplier_contract_id, Contract.class, sf -> sf.government_contract_id),
-    (o) -> StormInhV.byLink(o.supplier_topContract_id, Contract.class, sf -> sf.government_contract_id.getValLocal())
-  ));
 
   @StormColumn(orderNum = 220)
   @StormLang(ru = "Условия поставки", en = "Delivery terms")
@@ -441,6 +442,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("numberStackingTiers")
+  @StormValidator(valGE = 0, valLE = 100)
   public Integer number_stacking_tiers;
 
   @StormColumn(orderNum = 770, refreshFormOnChange = true)
@@ -518,19 +520,19 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
   public String customerorder;
 
-  @StormColumn(orderNum = 880, refreshFormOnChange = true)
-  @StormLang(ru = "Источник финансирования", en = "Funding source")
+  @StormColumn(orderNum = 875)
+  @StormLang(ru = "№ ВС", en = "Customer order line")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = FundingSource.class)
-  @StormJPA("fundingSource_id")
-  @StormValidator(screenRequired = true)
-  public Long funding_source_id;
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
+  public String customerorderline;
 
-  @StormColumn(orderNum = 890)
-  @StormLang(ru = "Иной источник финансирования", en = "Other funding source")
+  @StormColumn(orderNum = 878)
+  @StormLang(ru = "Тип потребности", en = "Type of need")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormJPA("fundingSourceOther")
-  public String funding_source_other;
+  @StormEntityRef(lazyLinkTo = DeliveryObjective.class)
+  @StormJPA("deliveryObjective_id")
+  @StormValidator(screenRequired = true)
+  public Long delivery_objective_id;
 
   @StormColumn(orderNum = 900)
   @StormLang(ru = "Компания", en = "Company")
@@ -547,12 +549,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long mvz_id;
 
-  @StormColumn(orderNum = 930)
-  @StormLang(ru = "№ ВС", en = "Customer order line")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
-  public String customerorderline;
-
   @StormColumn(orderNum = 940)
   @StormLang(ru = "ОАУ", en = "Analytical object")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
@@ -568,13 +564,32 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormValidator(screenRequired = true)
   public Long sectionBDDS_id;
 
-  @StormColumn(orderNum = 960)
-  @StormLang(ru = "Тип потребности", en = "Type of need")
+  @StormColumn(orderNum = 970, refreshFormOnChange = true)
+  @StormLang(ru = "Источник финансирования", en = "Funding source")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = DeliveryObjective.class)
-  @StormJPA("deliveryObjective_id")
+  @StormEntityRef(lazyLinkTo = FundingSource.class)
+  @StormJPA("fundingSource_id")
   @StormValidator(screenRequired = true)
-  public Long delivery_objective_id;
+  public Long funding_source_id;
+
+  @StormColumn(orderNum = 975)
+  @StormLang(ru = "Иной источник финансирования", en = "Other funding source")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormJPA("fundingSourceOther")
+  public String funding_source_other;
+
+  @StormColumn(orderNum = 980, useOnEdit = false)
+  @StormLang(ru = "Идентификатор ГОЗ/ГГЗ", en = "Government contract")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = GovernmentContract.class)
+  @StormJPA(value = "supplier_governmentContract_id",
+    fieldExpression = @StormJPAFunction(
+      expression = "coalesce({0}, {1})",
+      fields = {"supplierContract_governmentContract_id", "supplierContract_topContract_governmentContract_id"}))
+  public StormInhV<Long, LogisticsOrder> supplier_governmentContract_id = StormInhV.useInhV(Long.class, LogisticsOrder.class, Arrays.asList(
+    (o) -> StormInhV.byLinkInhV(o.supplier_contract_id, Contract.class, sf -> sf.government_contract_id),
+    (o) -> StormInhV.byLink(o.supplier_topContract_id, Contract.class, sf -> sf.government_contract_id.getValLocal())
+  ));
 
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,
@@ -693,8 +708,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public LocalDateTime currDate = LocalDateTime.now().truncatedTo(ChronoUnit.DAYS);
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean isNew = true;
+  public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
 
   @JsonIgnore
   @Override
@@ -752,7 +766,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.show_on_table = true;
           mef.use_on_table = true;
           mef.is_screen_required = true;
-          mef.screen_validator_js = "function (x,o,oo) { return (!x.isNew || Date.parse(x.date_due) >= Date.parse(x.currDate)                 ) ? true : " +
+          mef.screen_validator_js = "function (x,o,oo) { return (!isNaN(Date.parse(oo.date_due)) || Date.parse(x.date_due) >= Date.parse(x.currDate)                 ) ? true : " +
             "\"@{Due date must be greater than or equal to the current date_@@_Требуемая дата доставки не может быть меньше текущей даты}@\";}";
           mef.columnNameRU = "Требуемая дата доставки";
           break;
@@ -783,10 +797,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             mef.use_on_edit = mef.is_screen_required = this.hazardous != null && this.hazardous;
           }
           break;
+        case "number_stacking_tiers":
+          if (ScmoTools.isNotEmptyId(entId)) {
+            mef.use_on_edit = mef.is_screen_required = this.stacking_control != null && this.stacking_control;
+          }
+          break;
         case "temperature_min":
         case "temperature_max":
           if (ScmoTools.isNotEmptyId(entId)) {
             mef.use_on_edit = mef.is_screen_required = this.temperature_control != null && this.temperature_control;
+          }
+          break;
+        case "insurance":
+          if (ScmoTools.isNotEmptyId(entId)) {
+            mef.use_on_edit = this.hasCost;
           }
           break;
         default:
@@ -856,7 +880,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           }
           break;
         case "number_stacking_tiers":
-          col.is_screen_required = this.stacking_control != null && this.stacking_control;
+          col.use_on_edit = col.is_screen_required = this.stacking_control != null && this.stacking_control;
+          if (!col.use_on_edit) {
+            this.number_stacking_tiers = null;
+          }
           break;
         case "temperature_min":
         case "temperature_max":
@@ -901,6 +928,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   }
 
   @Override
+  public void entity2Model(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    this.hasCost = em //TODO если будет сильно тормозить, то возможно стоит сделать персистентным cost_of_goods
+      .createQuery("select e.id from LogisticsOrderInvoiceEntity e " +
+        "where e.logisticsOrder.id = :id and e.amount > 0", Long.class)
+      .setParameter("id", entity.getId())
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends PrimaryDemandEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (entities == null || entities.isEmpty()) {
@@ -939,7 +976,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
     SystemParams systemParams = SystemParams.obtainRO();
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
-    Map<Long, List<LogisticsOrderInvoiceEntity>> invoicerMap = em
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
       .createQuery("select e from LogisticsOrderInvoiceEntity e " +
         "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
       .setParameter("ids", ids)
@@ -967,20 +1004,19 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         EmployeeEntity empl = plannerMap.get(m.planner_contact_id);
       }
       m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
-      m.isNew = false;
-      if (invoicerMap.containsKey(m.id)) {
-        List<Long> currs = invoicerMap.get(m.id).stream()
+      if (invoiceMap.containsKey(m.id)) {
+        List<Long> currs = invoiceMap.get(m.id).stream()
           .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
           .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
         if (currs.size() == 1) {
           m.currency_id = currs.get(0);
-          m.cost_of_goods = invoicerMap.get(m.id).stream()
+          m.cost_of_goods = invoiceMap.get(m.id).stream()
             .map(LogisticsOrderInvoiceEntity::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
           m.currency_id = systemParams.currency_id;
           m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
             new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
-            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);;
+            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
       }
     }
@@ -1012,6 +1048,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     if (this.receiver_id == null) {
       this.receiver_address_id = null;
       this.receiver_contact_id = null;
+    }
+    if (this.temperature_control == null || !this.temperature_control) {
+      this.temperature_min = null;
+      this.temperature_max = null;
+    }
+    if (this.stacking_control == null || !this.stacking_control) {
+      this.number_stacking_tiers = null;
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }

@@ -188,8 +188,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @ColumnDefault("false")
   private Boolean customs = false; //Таможенное оформление
 
-  @ColumnDefault("false")
-  private Boolean insurance = false; //Страхование
+  @Column(name = "insurance_str")
+  @Enumerated(EnumType.STRING)
+  private LogisticsOrder.INSURANCE insurance = LogisticsOrder.INSURANCE.NOT; //Страхование
 
   @Lob
   @Type(type = "text")
@@ -551,11 +552,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.customs = customs;
   }
 
-  public Boolean getInsurance() {
+  public LogisticsOrder.INSURANCE getInsurance() {
     return insurance;
   }
 
-  public void setInsurance(Boolean insurance) {
+  public void setInsurance(LogisticsOrder.INSURANCE insurance) {
     this.insurance = insurance;
   }
 
