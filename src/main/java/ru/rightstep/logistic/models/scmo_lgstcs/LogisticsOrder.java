@@ -503,7 +503,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
 
-  @StormColumn(orderNum = 860, widgetType = StormColumn.widget.treeselect)
+  @StormColumn(orderNum = 860, refreshFormOnChange = true, widgetType = StormColumn.widget.treeselect)
   @StormLang(ru = "Проект", en = "Project")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
@@ -770,11 +770,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             "\"@{Due date must be greater than or equal to the current date_@@_Требуемая дата доставки не может быть меньше текущей даты}@\";}";
           mef.columnNameRU = "Требуемая дата доставки";
           break;
-        case "projectClassification_id":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = mef.is_screen_required = this.programClassification_id != null;
-          }
-          break;
         case "funding_source_other":
           if (ScmoTools.isNotEmptyId(entId)) {
             mef.use_on_edit = mef.is_screen_required = isEditableFSO();
@@ -830,8 +825,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
 
+    IDataSource ds = Storm.getBean(IDataSource.class);
     if (this.planner_contact_id != null) {
-      UserEntity userEn = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+      UserEntity userEn = ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select e from UserEntity e " +
           "join fetch e.employee empl " +
           "where empl.id = :id " +
@@ -853,10 +849,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     }
     cols.forEach(col -> {
       switch (col.field_name) {
-        case "projectClassification_id":
-          col.use_on_edit = col.is_screen_required = this.programClassification_id != null;
-          if (this.programClassification_id == null) {
-            this.projectClassification_id = null;
+        case "programClassification_id":
+          if (this.programClassification_id == null && this.projectClassification_id != null) {
+            this.programClassification_id = ds.executeInCommonTransaction((em, l) -> Optional
+              .ofNullable(em.find(ClassifierEntity.class, this.projectClassification_id))
+              .map(ClassifierEntity::getTop).filter(Objects::nonNull)
+              .map(EntityBase::getId).orElse(null), null);
           }
           break;
         case "shipper_address_id":

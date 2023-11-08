@@ -33,12 +33,14 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
-import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static java.math.BigDecimal.ZERO;
+import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места", en = "Packages")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
@@ -104,7 +106,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA(value = "totalGrossWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"grossWeight", "qty"}))
   public BigDecimal total_gross_weight;
 
-  @StormColumn(orderNum = 120)
+  @StormColumn(orderNum = 120, useOnEdit = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   @StormValidator(valGE = 0)
   @StormJPA("paidWeight")
@@ -137,9 +139,9 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, Contexts contextWp, List<? extends StormEntity> data) {
     Map<String, Object> res = new HashMap<>();
     Integer sumQty = 0;
-    BigDecimal sumTotalNetWeight = BigDecimal.ZERO;
-    BigDecimal sumTotalGrossWeight = BigDecimal.ZERO;
-    BigDecimal sumPaidWeight = BigDecimal.ZERO;
+    BigDecimal sumTotalNetWeight = ZERO;
+    BigDecimal sumTotalGrossWeight = ZERO;
+    BigDecimal sumPaidWeight = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
       for (StormEntity rec : data) {
@@ -182,8 +184,14 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     if (this.number == null) {
       this.number = getNextNumber();
     }
-    this.net_weight = ScmoTools.coalesce(this.net_weight, this.gross_weight);
-    this.gross_weight = ScmoTools.coalesce(this.gross_weight, this.net_weight);
+    this.net_weight = coalesce(this.net_weight, this.gross_weight);
+    this.gross_weight = coalesce(this.gross_weight, this.net_weight);
+    this.paid_weight = coalesce(this.dim_length, ZERO)
+      .multiply(coalesce(this.dim_width, ZERO))
+      .multiply(coalesce(this.dim_height, ZERO))
+      .multiply(BigDecimal.valueOf(167))
+      .divide(BigDecimal.valueOf(1_000_000_000))
+      .max(coalesce(this.gross_weight, ZERO));
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
