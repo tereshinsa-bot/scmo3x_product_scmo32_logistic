@@ -33,6 +33,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -59,19 +60,19 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   public Long container_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
-  @StormLang(ru = "Длина (cм)", en = "Length (sm)")
+  @StormLang(ru = "Длина (мм)", en = "Length (mm)")
   @StormValidator(valGE = 0)
   @StormJPA("dimLength")
   public BigDecimal dim_length;
 
   @StormColumn(orderNum = 50, useOnCreate = true)
-  @StormLang(ru = "Ширина (cм)", en = "Width (sm)")
+  @StormLang(ru = "Ширина (мм)", en = "Width (mm)")
   @StormValidator(valGE = 0)
   @StormJPA("dimWidth")
   public BigDecimal dim_width;
 
   @StormColumn(orderNum = 60, useOnCreate = true)
-  @StormLang(ru = "Высота (cм)", en = "Height (sm)")
+  @StormLang(ru = "Высота (мм)", en = "Height (mm)")
   @StormValidator(valGE = 0)
   @StormJPA("dimHeight")
   public BigDecimal dim_height;
@@ -84,7 +85,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
 
   @StormColumn(orderNum = 80)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
-  @StormValidator(valGE = 0)
+  @StormValidator(valGE = 0, js = "function (x,o,oo) { return x.gross_weight >= x.net_weight || !x.gross_weight || !x.net_weight ? true : \"@{order min <= order max_@@_Вес БРУТТО должен быть не меньше веса НЕТТО}@\";}")
   @StormJPA("grossWeight")
   public BigDecimal gross_weight;
 
@@ -181,6 +182,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     if (this.number == null) {
       this.number = getNextNumber();
     }
+    this.net_weight = ScmoTools.coalesce(this.net_weight, this.gross_weight);
+    this.gross_weight = ScmoTools.coalesce(this.gross_weight, this.net_weight);
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
