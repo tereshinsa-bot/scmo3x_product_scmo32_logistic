@@ -34,6 +34,7 @@ import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
+import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -1022,6 +1023,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   @Override
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    IDataSource ds = Storm.getBean(IDataSource.class);
+
     if (this.isJustCreated) {
       if (this.demand_type == null) {
         this.demand_type = DEMAND_TYPE.LOG.name();
@@ -1031,7 +1034,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
     }
     if (this.item_id == null) {
-      this.item_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+      this.item_id = ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select e.id from ItemEntity e where e.itemtype.code = :typeCode", Long.class)
         .setParameter("typeCode", ItemTypeEntity.Codes.STANDARD_ROUTES)
         .setMaxResults(1).getResultStream().findAny().orElse(null), null);
@@ -1053,6 +1056,22 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     }
     if (this.stacking_control == null || !this.stacking_control) {
       this.number_stacking_tiers = null;
+    }
+    if (this.mlm_node_id == null) {
+      Long mlmnodeId = this.customer_mlmnode_id; //TODO выяснить причину почему this.customer_mlmnode_id == null
+      if (mlmnodeId == null && this.created_by != null) {
+        User createdByUser = StormEntity.findByIDRO(User.class, this.created_by);
+        if (createdByUser != null) {
+          Employee empl = createdByUser.findEmployee();
+          mlmnodeId = empl != null ? empl.mlm_node_id : null;
+        }
+      }
+      if (mlmnodeId != null) {
+        Long finalMlmNodeId = mlmnodeId;
+        this.mlm_node_id = ds.executeInCommonTransaction((em, l) -> Optional
+          .ofNullable(em.find(MlmNodeEntity.class, finalMlmNodeId))
+          .map(MlmNodeEntity::getSite).filter(Objects::nonNull).map(EntityBase::getId).orElse(null), null);
+      }
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
