@@ -1,0 +1,104 @@
+drop view if exists logistic_leverage_view;
+
+create view logistic_leverage_view as
+with recursive
+cte as (
+  select
+    cast(1 as int) as bom_level,
+    cast(i.str_code as int) as sn,
+    i.id as top_item_id,
+    r.id as top_route_id,
+    rr.id as top_routerevision_id,
+    i.id as item_id,
+    r.id as route_id,
+    rr.id as routerevision_id,
+    s.id as step_id,
+    c.id as component_id,
+    c.component_item_id,
+    cr.id as component_route_id,
+    crr.id as component_routerevision_id,
+    c.number as component_number
+  from mdm_item i
+  join mdm_itemtype it on it.id = i.itemtype_id
+  join pdm_route r on r.item_id = i.id and r.is_primary and r.route_type = 'LOGISTIC_ROUTE'
+  join lateral (select m.id from mdm_itemmodel m where m.str_code = 'BR' limit 1) model on true
+  join lateral (
+    select
+      rr.id
+    from pdm_routerevision rr
+    where rr.route_id = r.id
+      and exists (select 1 from pdm_routerevision_restriction_model rm
+                  where rm.routerevision_id = rr.id
+                    and rm.model_id = model.id
+                    and cast(i.str_code as int) between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
+    limit 1
+  ) rr on true
+  join pdm_step s on s.routerevision_id = rr.id
+  join pdm_component c on c.step_id = s.id
+  join pdm_route cr on cr.item_id = c.component_item_id and cr.is_primary and cr.route_type = 'LOGISTIC_ROUTE'
+  join lateral (
+    select
+      crr.id
+    from pdm_routerevision crr
+    where crr.route_id = cr.id
+      and exists (select 1 from pdm_routerevision_restriction_model rm
+                  where rm.routerevision_id = crr.id
+                    and rm.model_id = model.id
+                    and cast(i.str_code as int) between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
+    limit 1
+  ) crr on true
+  where it.str_code = 'STANDARD_ROUTES'
+    and i.str_code ~ '^\d+$'
+  union all
+  select
+    cte.bom_level + 1 as bom_level,
+    cte.sn,
+    cte.top_item_id,
+    cte.top_route_id,
+    cte.top_routerevision_id,
+    cte.component_item_id as item_id,
+    cte.component_route_id as route_id,
+    cte.component_routerevision_id as routerevision_id,
+    s.id as step_id,
+    c.id as component_id,
+    c.component_item_id,
+    cr.id as component_route_id,
+    crr.id as component_routerevision_id,
+    c.number as component_number
+  from cte
+  join pdm_step s on s.routerevision_id = cte.component_routerevision_id
+  join pdm_component c on c.step_id = s.id
+  join pdm_route cr on cr.item_id = c.component_item_id and cr.is_primary and cr.route_type = 'LOGISTIC_ROUTE'
+  join lateral (select m.id from mdm_itemmodel m where m.str_code = 'BR' limit 1) model on true
+  join lateral (
+    select
+      crr.id
+    from pdm_routerevision crr
+    where crr.route_id = cr.id
+      and exists (select 1 from pdm_routerevision_restriction_model rm
+                  where rm.routerevision_id = crr.id
+                    and rm.model_id = model.id
+                    and cte.sn between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
+    limit 1
+  ) crr on true
+--  where cte.bom_level < 100 -- Ограничили глубину в случае возникновения цикла
+)
+select
+  crr.id,
+  crr.storm_single_string,
+  crr.mdm_code,
+  crr.created_at,
+  crr.changed_at,
+  crr.created_by,
+  crr.changed_by,
+  crr.version,
+  cast(row_number() over (partition by cte.top_routerevision_id order by cte.bom_level, cte.component_number) as int) as number,
+  cte.*,
+  crrl.id as component_revisionlogistic_id,
+  s.id as component_step_id
+from cte
+join pdm_routerevision crr on crr.id = cte.component_routerevision_id
+left join pdm_routerevisionlogistic crrl on crrl.revision_id = cte.component_routerevision_id
+left join lateral (select s.id from pdm_step s where s.routerevision_id = cte.component_routerevision_id order by s.number limit 1) s on true
+left join lgstcs_servicetype st on st.id = crrl.servicetype_id
+;

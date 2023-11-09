@@ -1,0 +1,476 @@
+package ru.rightstep.logistic.models.scmo_pdm.service.impl;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import ru.rightstep.core.annotations.OverrideBean;
+import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
+import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
+import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
+import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
+import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
+import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
+import ru.rightstep.scmo.models.scmo_mdm.service.IItemBOMService;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
+import ru.rightstep.scmo.models.scmo_mlm.SiteType;
+import ru.rightstep.scmo.models.scmo_pdm.*;
+import ru.rightstep.scmo.models.scmo_pdm.service.impl.RouteRevisionServiceImpl;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service(RouteRevisionServiceImplLogistic.BEAN_NAME)
+@OverrideBean(RouteRevisionServiceImpl.BEAN_NAME)
+public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl implements IRouteRevisionServiceLogistic {
+
+  public final static String BEAN_NAME = "RouteRevisionServiceImplLogistic";
+
+  @Autowired
+  private IRouteRevisionServiceLogistic self;
+
+  @Autowired
+  private IDataSource dataSource;
+
+  @Autowired
+  private IClassifierService classifierService;
+
+  @Autowired
+  private StatusTransitionService stService;
+
+  @Autowired
+  private IItemBOMService itemBOMService;
+
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public Long findOrCreateRoute(RouteRevision routeRevision, UserBase usr) {
+    if (routeRevision == null ||
+      StringUtils.isBlank(routeRevision.name) ||
+      routeRevision.externalCols.get("logisticOrderType_id") == null ||
+      routeRevision.externalCols.get("shipper_id") == null ||
+      routeRevision.externalCols.get("receiver_id") == null) {
+      return null;
+    }
+    StormResult res;
+    Long routeId = self.findRoute(routeRevision);
+    if (routeId != null) {
+      // Если маршрут найден, то аннулируем другие ревизии
+      Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowedRouteRevision.class, usr);
+      if (stoppedStatusId != null) {
+        List<RouteRevision> rrList = entityManager
+          .createQuery("select e from RouteRevisionEntity e " +
+            "where e.route.id = :routeId " +
+            " and e.status.isStopped = false", RouteRevisionEntity.class)
+          .setParameter("routeId", routeId)
+          .getResultStream()
+          .map(rr -> dataSource.entity2Model(rr, RouteRevision.class, null, null, entityManager))
+          .collect(Collectors.toList());
+        for (RouteRevision rr : rrList) {
+          rr.status_id = stoppedStatusId;
+          res = rr.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
+        Item item = entityManager
+          .createQuery("select e.item from RouteEntity e " +
+            "where e.id = :id" +
+            " and e.item.status.isStopped = true", ItemEntity.class)
+          .setParameter("id", routeId)
+          .getResultStream().findAny()
+          .map(i -> dataSource.entity2Model(i, Item.class, null, null, entityManager))
+          .orElse(null);
+        if (item != null) {
+          item.status_id = stService.getInitStatusId(StatusAllowedItem.class, usr);
+          res = item.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
+      }
+      return routeId;
+    }
+    // Маршрут не найден. Создаем новую ТМЦ.
+    Long itemtypeId = entityManager
+      .createQuery("select e.id from ItemTypeEntity e where e.code = :code", Long.class)
+      .setParameter("code", ItemTypeEntity.Codes.STANDARD_ROUTES)
+      .getResultStream().findAny().orElse(null);
+    Long itemplanninggroupId = entityManager
+      .createQuery("select e.id from ItemPlanningGroupEntity e where e.code = :code", Long.class)
+      .setParameter("code", ItemPlanningGroup.SYSTEM_LOGISTIC_CODE)
+      .getResultStream().findAny().orElse(null);
+    Long iteminventorygroupId = entityManager
+      .createQuery("select e.id from ItemInventoryGroupEntity e where e.code = :code", Long.class)
+      .setParameter("code", ItemInventoryGroup.SYSTEM_PROJECT_CODE)
+      .getResultStream().findAny().orElse(null);
+    Long umId = entityManager
+      .createQuery("select e.id from UnitMeasureEntity e where e.code = '796'", Long.class)
+      .getResultStream().findAny().orElse(null);
+    Long logisticClassificationId = entityManager
+      .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
+      .setParameter("code", ClassifierCodes.ROUTE_ITEM)
+      .getResultStream().findAny().orElse(null);
+
+    Item item = new Item();
+    item.name = routeRevision.name;
+    item.itemtype_id = itemtypeId;
+    item.itemplanninggroup_id = itemplanninggroupId;
+    item.iteminventorygroup_id = iteminventorygroupId;
+    item.unitmeasure_id = umId;
+    MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
+    mefItem.fld(item, logisticClassificationId);
+    res = item.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+    // Заполняем значения атрибутов классификатора в ТМЦ
+    setClassifierAttrValues(routeRevision, logisticClassificationId, item.id);
+    // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
+    SiteEntity siteEn = getLogisticSite();
+    RouteEntity routeEn = new RouteEntity();
+    routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
+    routeEn.setName(Route.ROUTE_TYPE.LOGISTIC_ROUTE.getRuName());
+    routeEn.setRouteType(Route.ROUTE_TYPE.LOGISTIC_ROUTE);
+    routeEn.setSite(siteEn);
+    routeEn.setIsPrimary(true);
+    routeEn.setStormSingleString(routeEn.getName());
+    entityManager.persist(routeEn);
+    return routeEn.getId();
+  }
+
+  /** Заполнение значений атрибутов классификатора.<br>
+   *  <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevision !!!</b> */
+  private void setClassifierAttrValues(RouteRevision routeRevision, Long logisticClassificationId, Long entityId) {
+    if (logisticClassificationId != null && entityId != null &&
+      routeRevision.externalCols != null && !routeRevision.externalCols.isEmpty()) {
+      Map<String, String> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+        .filter(mef -> routeRevision.externalCols.keySet().contains(mef.field_name))
+        .collect(Collectors.toMap(mef -> mef.columnNameRU, mef -> mef.field_name, (f, s) -> f));
+      Map<String, ClassifierAttributeEntity> attributes = classifierService.getMapClassifierAttr(logisticClassificationId);
+
+      ClassifierAttrEntityValueComplex rec = new ClassifierAttrEntityValueComplex();
+      rec.classifier_id = logisticClassificationId;
+      rec.entityId = entityId;
+      rec.entityClass = ItemEntity.class.getSimpleName();
+      for (String fldName : attributes.keySet()) {
+        if (rrevCols.containsKey(fldName) && routeRevision.externalCols.containsKey(rrevCols.get(fldName))) {
+          rec.setDynamicFieldValue(fldName, routeRevision.externalCols.get(rrevCols.get(fldName)));
+        }
+      }
+      try {
+        classifierService.saveClassifierAttrEntityValues(rec);
+      } catch (Exception ex) {
+        log.error(ex.getLocalizedMessage(), ex);
+        throw new ApplicationException(ex.getLocalizedMessage());
+      }
+    }
+  }
+
+  private SiteEntity getLogisticSite() {
+    SiteEntity siteEn = entityManager
+      .createQuery("select e from SiteEntity e " +
+        "where e.siteType.siteType = :siteType", SiteEntity.class)
+      .setParameter("siteType", SiteType.SITE_TYPE.LOGISTIC_SITE)
+      .getResultStream().findAny().orElse(null);
+    return siteEn;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public Long findRoute(RouteRevision routeRevision) {
+    if (routeRevision == null) {
+      return null;
+    }
+    Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
+    Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
+    Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
+    Long routeId = null;
+    if (logisticOrderTypeId != null || shipperId != null || receiverId != null) {
+      routeId = entityManager
+        .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
+            "where e.logisticOrderType.id = :loTypeId " +
+            "  and e.shipper.id = :shipperId " +
+            "  and e.receiver.id = :receiverId"
+          //TODO добавить проверку по адресам отгрузки и доставки
+          , Long.class)
+        .setParameter("loTypeId", logisticOrderTypeId)
+        .setParameter("shipperId", shipperId)
+        .setParameter("receiverId", receiverId)
+        .setMaxResults(1).getResultStream().findAny().orElse(null);
+    }
+    if (routeId == null && StringUtils.isNotBlank(routeRevision.name)) {
+      routeId = entityManager
+        .createQuery("select e.id from RouteEntity e " +
+          "where e.item.name = :name " +
+          "  and e.routeType = :type", Long.class)
+        .setParameter("name", routeRevision.name)
+        .setParameter("type", Route.ROUTE_TYPE.LOGISTIC_ROUTE)
+        .setMaxResults(1).getResultStream().findAny().orElse(null);
+    }
+    return routeId;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void createStepAndRestriction(RouteRevision routeRevision, UserBase usr) {
+    if (routeRevision == null) {
+      return;
+    }
+    // Заход
+    BigDecimal productionTime = (BigDecimal) routeRevision.externalCols.get("production_time");
+    Long foremanId = (Long) routeRevision.externalCols.get("foreman_id");
+    MlmNodeEntity mlmNode = null;
+    if (ScmoTools.isNotEmptyId(foremanId)) {
+      EmployeeEntity foreman = entityManager.find(EmployeeEntity.class, foremanId);
+      if (foreman != null) {
+        mlmNode = foreman.getMlmNode();
+      }
+    }
+    if (mlmNode == null) {
+      mlmNode = getLogisticSite();
+    }
+
+    Step step = new Step();
+    step.routerevision_id = routeRevision.id;
+    step.number = 10;
+    step.production_time = ScmoTools.coalesce(productionTime, BigDecimal.ZERO);
+    step.mlm_node_id = mlmNode != null ? mlmNode.getId() : null;
+    StormResult res = step.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    // Ограничение по модели
+    Long modelId = entityManager
+      .createQuery("select e.id from ItemModelEntity e where e.code = 'BR'", Long.class)
+      .getResultStream().findAny().orElse(null);
+    if (modelId == null) {
+      ItemModel model = new ItemModel();
+      model.str_code = "BR";
+      model.name = "BASIC_ROUTE";
+      model.obsoleted = false;
+      res = model.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+      modelId = model.id;
+    }
+    Integer sn = (Integer) routeRevision.externalCols.get("sn");
+    if (sn == null) {
+      String itemCode = entityManager
+        .createQuery("select i.code from RouteRevisionEntity e " +
+          "join e.route.item i " +
+          "where e.id = :id", String.class)
+        .setParameter("id", routeRevision.id)
+        .getResultStream().findAny().orElse(null);
+      try {
+        sn = Integer.parseInt(itemCode);
+      } catch (NumberFormatException e) {
+      }
+    }
+    if (sn == null) {
+      throw new ApplicationException("Пустой или недопустимый З/Н. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
+    }
+    RouteRevisionRestrictionModel routeRevisionRestrictionModel = new RouteRevisionRestrictionModel();
+    routeRevisionRestrictionModel.routerevision_id = routeRevision.id;
+    routeRevisionRestrictionModel.model_id = modelId;
+    routeRevisionRestrictionModel.sn_from = sn;
+    routeRevisionRestrictionModel.sn_to = sn;
+    res = routeRevisionRestrictionModel.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public Long createLeverage(LogisticLeverage leverage, UserBase usr) {
+    if (leverage == null) {
+      return 0L;
+    }
+    if (ScmoTools.isEmptyId(leverage.serviceType_id) ||
+      ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
+      ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
+      throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
+    }
+
+    StormResult res;
+    Long itemId;
+    Route route;
+    Long vertexItemClassificationId = null;
+
+    RouteRevisionEntity revision = entityManager
+      .createQuery("select e.revision from RouteRevisionLogisticEntity e " +
+        "join e.revision.route.item i " +
+        "where e.serviceType.id = :serviceTypeId " +
+        "  and e.shipper.id = :shipperId " +
+        "  and e.shipperAddress.id = :shipperAddressId " +
+        "  and e.receiver.id = :receiverId " +
+        "  and e.receiver.id = :receiverId " +
+        "  and e.receiverAddress.id = :receiverAddressId " +
+        "  and i.itemtype.code = :itemType", RouteRevisionEntity.class)
+      .setParameter("serviceTypeId", leverage.serviceType_id)
+      .setParameter("shipperId", leverage.shipper_id)
+      .setParameter("shipperAddressId", leverage.shipperAddress_id)
+      .setParameter("receiverId", leverage.receiver_id)
+      .setParameter("receiverAddressId", leverage.receiverAddress_id)
+      .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+      .getResultStream().findAny().orElse(null);
+    if (revision != null) {
+      itemId = revision.getItem().getId();
+      route = dataSource.entity2Model(revision.getRoute(), Route.class, null, null, entityManager);
+    } else {
+      // Аналогичного плеча нет. Создаем новую ТМЦ.
+      ServiceTypeEntity serviceType = entityManager.find(ServiceTypeEntity.class, leverage.serviceType_id);
+      ContractorEntity shipper = entityManager.find(ContractorEntity.class, leverage.shipper_id);
+      ContractorAddressEntity shipperAddress = entityManager.find(ContractorAddressEntity.class, leverage.shipperAddress_id);
+      ContractorEntity receiver = entityManager.find(ContractorEntity.class, leverage.receiver_id);
+      ContractorAddressEntity receiverAddress = entityManager.find(ContractorAddressEntity.class, leverage.receiverAddress_id);
+      Long itemtypeId = entityManager
+        .createQuery("select e.id from ItemTypeEntity e where e.code = :code", Long.class)
+        .setParameter("code", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+        .getResultStream().findAny().orElse(null);
+      Long itemplanninggroupId = entityManager
+        .createQuery("select e.id from ItemPlanningGroupEntity e where e.code = :code", Long.class)
+        .setParameter("code", ItemPlanningGroup.SYSTEM_LOGISTIC_CODE)
+        .getResultStream().findAny().orElse(null);
+      Long iteminventorygroupId = entityManager
+        .createQuery("select e.id from ItemInventoryGroupEntity e where e.code = :code", Long.class)
+        .setParameter("code", ItemInventoryGroup.SYSTEM_PROJECT_CODE)
+        .getResultStream().findAny().orElse(null);
+      Long umId = entityManager
+        .createQuery("select e.id from UnitMeasureEntity e where e.code = '796'", Long.class)
+        .getResultStream().findAny().orElse(null);
+      vertexItemClassificationId = entityManager
+        .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
+        .setParameter("code", ClassifierCodes.VERTEX_ITEM)
+        .getResultStream().findAny().orElse(null);
+
+      Item item = new Item();
+      item.name = String.format("Плечо %s %s %s - %s %s", serviceType.getName(),
+        shipper.getName(), shipperAddress.getFullAddress(), receiver.getName(), receiverAddress.getFullAddress());
+      item.itemtype_id = itemtypeId;
+      item.itemplanninggroup_id = itemplanninggroupId;
+      item.iteminventorygroup_id = iteminventorygroupId;
+      item.unitmeasure_id = umId;
+      MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
+      mefItem.fld(item, vertexItemClassificationId);
+      res = item.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+      itemId = item.id;
+
+      // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
+      SiteEntity siteEn = null;
+      if (ScmoTools.isNotEmptyId(leverage.foreman_id)) {
+        EmployeeEntity foreman = entityManager.find(EmployeeEntity.class, leverage.foreman_id);
+        if (foreman != null && foreman.getMlmNode() != null) {
+          siteEn = foreman.getMlmNode().getSite();
+        }
+      }
+      if (siteEn == null) {
+        siteEn = getLogisticSite();
+      }
+      RouteEntity routeEn = new RouteEntity();
+      routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
+      routeEn.setName(Route.ROUTE_TYPE.LOGISTIC_ROUTE.getRuName());
+      routeEn.setRouteType(Route.ROUTE_TYPE.LOGISTIC_ROUTE);
+      routeEn.setSite(siteEn);
+      routeEn.setIsPrimary(true);
+      routeEn.setStormSingleString(routeEn.getName());
+      entityManager.persist(routeEn);
+      route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
+    }
+
+    // Ревизия (плечо маршрута)
+    RouteRevision routeRevision = new RouteRevision();
+    routeRevision.route_id = route.id;
+    routeRevision.name = Route.nextRevisionName(route);
+    routeRevision.description = leverage.leverage_name;
+    routeRevision.routerevision_version = 0L;
+/*TODO убедиться что это действительно надо
+    Long vertexRevisionClassificationId = entityManager
+      .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
+      .setParameter("code", ClassifierCodes.VERTEX_REVISION)
+      .getResultStream().findAny().orElse(null);
+    MetaEntityField mefRrev = MetaEntityField.getFieldMeta(routeRevision.class, "logisticClassification_id");
+    mefRrev.fld(routeRevision, vertexRevisionClassificationId);
+*/
+    // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
+    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+      .filter(mef -> RouteRevisionLogistic.class.getName().equals(mef.extensionClass))
+      .collect(Collectors.toList());
+    for (MetaEntityField mefRrev : rrevCols) {
+      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(LogisticLeverage.class, mefRrev.field_name);
+      if (mefLeverage != null) {
+        mefRrev.fld(routeRevision, mefLeverage.fld(leverage));
+      }
+    }
+    res = routeRevision.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    // Заполним значения атрибутов классификаторов
+    setClassifierAttrValues(routeRevision, vertexItemClassificationId, itemId); //ТМЦ
+//TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
+
+    // Созданное плечо добавим компонентом в ТСИ эталонного маршрута
+    Component component = new Component();
+    component.routerevision_id = leverage.routerevision_id;
+    component.step_id = leverage.step_id;
+    component.number = itemBOMService.getMaxNumber(component.step_id);
+    component.component_item_id = itemId;
+    component.qty = BigDecimal.ONE;
+    res = component.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    return routeRevision.id;
+  }
+
+}

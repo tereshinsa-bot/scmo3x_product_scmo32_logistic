@@ -1,0 +1,331 @@
+package ru.rightstep.logistic.models.scmo_pdm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
+import ru.rightstep.scmo.models.scmo_mdm.Item;
+import ru.rightstep.scmo.models.scmo_pdm.Route;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.Step;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import javax.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@StormLang(ru = "Плечи маршрута", en = "Logistic leverages")
+@StormEntityConfig(defaultOrder = @StormDefaultOrder(column = "number"))
+public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
+
+  public final static String ERR_STANDARD_ROUTE = "Standard route not set.";
+  public final static String ERR_STANDARD_ROUTE_STEP = "Standard route does not have a step.";
+  public final static String ERR_STANDARD_ROUTE_SN = "Empty or invalid S/N. Check the standard route item code.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_STANDARD_ROUTE, "Не задан эталонный маршрут.");
+    LangRU.put(ERR_STANDARD_ROUTE_STEP, "У эталонного маршрута отсутствует заход.");
+    LangRU.put(ERR_STANDARD_ROUTE_SN, "Пустой или недопустимый З/Н. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
+  }
+
+  @StormColumn(orderNum = 10, useOnEdit = false, useOnCopy = true, useOnLookup = true)
+  @StormLang(ru = " № п/п", en = "#")
+  public Integer number;
+
+  @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useOnLookup = true)
+  @StormLang(ru = "Тип услуги", en = "Service type")
+  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormValidator(screenRequired = true)
+  @StormJPA("componentRevisionLogistic_serviceType_id")
+  public Long serviceType_id;
+
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
+  @StormLang(ru = "Грузоотправитель", en = "Shipper")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormValidator(screenRequired = true)
+  @StormJPA("componentRevisionLogistic_shipper_id")
+  public Long shipper_id;
+
+  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormValidator(screenRequired = true)
+  @StormJPA("componentRevisionLogistic_shipperAddress_id")
+  public Long shipperAddress_id;
+
+  @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
+  @StormLang(ru = "Грузополучатель", en = "Receiver")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormValidator(screenRequired = true)
+  @StormJPA("componentRevisionLogistic_receiver_id")
+  public Long receiver_id;
+
+  @StormColumn(orderNum = 60, useOnCreate = true)
+  @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormValidator(screenRequired = true)
+  @StormJPA("componentRevisionLogistic_receiverAddress_id")
+  public Long receiverAddress_id;
+
+  @StormColumn(orderNum = 70, useOnCreate = true)
+  @StormLang(ru = "Наименование плеча", en = "Leverage name")
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
+  @StormJPA("componentRevision_description")
+  public String leverage_name;
+
+  @StormColumn(orderNum = 80, useOnCreate = true)
+  @StormLang(ru = "Исполнитель", en = "Contractor")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormJPA("componentRevisionLogistic_contractor_id")
+  public Long contractor_id;
+
+  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormLang(ru = "Договор", en = "Contract")
+  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  @StormJPA("componentRevisionLogistic_contract_id")
+  public Long contract_id;
+
+  //TODO transport_mode
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormJPA("componentStep_productionTime")
+  public BigDecimal production_time;
+
+  @StormColumn(orderNum = 110, useOnCreate = true, isPersisted = false)
+  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormValidator(screenRequired = true, valGE = 0)
+  public BigDecimal production_time_edit;
+
+  public BigDecimal getProduction_time_edit() {
+    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, BigDecimal.ROUND_HALF_UP) : null;
+  }
+
+  @StormColumn(orderNum = 120, useOnCreate = true)
+  @StormLang(ru = "Ответственный", en = "Foreman")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormJPA("componentRevisionLogistic_foreman_id")
+  public Long foreman_id;
+
+  @StormColumn(orderNum = 130, useOnCreate = true)
+  @StormLang(ru = "Следующее плечо", en = "Next vertex")
+  @StormEntityRef(backFilterJS = "bf().eqUnq('!top_revision_id', O.top_revision_id).endBf")
+  public Long next_vertex_id;
+
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Уровень вложенности", en = "Bom level")
+  @StormJPA("bomLevel")
+  public Integer bom_level;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "З/Н", en = "SN")
+  public Integer sn;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Item.class)
+  @StormJPA("topItem_id")
+  public Long top_item_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Route.class)
+  @StormJPA("topRoute_id")
+  public Long top_route_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = RouteRevision.class)
+  @StormJPA("topRevision_id")
+  public Long top_revision_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Item.class)
+  public Long item_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Route.class)
+  public Long route_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = RouteRevision.class)
+  public Long routerevision_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Step.class)
+  public Long step_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Item.class)
+  @StormJPA("componentItem_id")
+  public Long component_item_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Route.class)
+  @StormJPA("componentRoute_id")
+  public Long component_route_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = RouteRevision.class)
+  @StormJPA("componentRevision_id")
+  public Long component_revision_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Step.class)
+  @StormJPA("componentStep_id")
+  public Long component_step_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("componentRevisionLogistic_serviceType_stormSingleString")
+  public String serviceType_sss;
+
+  private List<Long> createdIDs; //ID Созданных записей для корректного отображения в GUI
+
+  @Override
+  public List<Long> getCreatedIDs() {
+    return this.createdIDs;
+  }
+
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LogisticLeverageEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (entities == null || entities.isEmpty()) {
+      return;
+    }
+    Map<Long, List<LogisticLeverageEntity>> mapByStep = entities.stream()
+      .map(e -> (LogisticLeverageEntity) e).collect(Collectors.groupingBy(e -> e.getComponentStep().getId()));
+    for (StormEntity model : models) {
+      LogisticLeverage m = (LogisticLeverage) model;
+      if (m.bom_level != null && m.bom_level > 1 && mapByStep.containsKey(m.step_id)) {
+        m.next_vertex_id = mapByStep.get(m.step_id).get(0).getId();
+      }
+    }
+  }
+
+  @Override
+  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
+    StormResult stormResult = this.validateBeforeSave(usr, isSilent, contextWp);
+    if (!stormResult.wasSuccessful()) {
+      return stormResult;
+    }
+    IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
+    try {
+      if (this.isJustCreated) {
+        this.id = revisionService.createLeverage(this, usr);
+        // ID созданной записи для корректного отображения в GUI
+        if (this.createdIDs == null) {
+          this.createdIDs = Arrays.asList(this.id);
+        } else {
+          this.createdIDs.add(this.id);
+        }
+//TODO      } else {
+//        revisionService.updateLeverage(this, usr);
+      }
+    } catch (Exception ex) {
+      log.error(ex.getLocalizedMessage(), ex);
+      return StormResult.validationError(usr, isSilent, ex);
+    }
+    return StormResult.emptySuccess();
+  }
+
+  @Override
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    IDataSource ds = Storm.getBean(IDataSource.class);
+
+    if (this.isJustCreated) {
+      if (ScmoTools.isEmptyId(this.next_vertex_id)) {
+        if (ScmoTools.isEmptyId(this.top_revision_id)) {
+          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+            ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        }
+        RouteRevision topRevision = StormEntity.findByIDRO(RouteRevision.class, this.top_revision_id);
+        if (topRevision == null) {
+          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+            ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        }
+        if (topRevision.findFirstStep() == null) {
+          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+            ERR_STANDARD_ROUTE_STEP, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        }
+        this.routerevision_id = topRevision.id;
+        this.step_id = topRevision.findFirstStep().id;
+
+        Item topItem = StormEntity.findByIDRO(Item.class, topRevision.item_id);
+        if (topItem != null) {
+          try {
+            this.sn = Integer.parseInt(topItem.str_code);
+          } catch (NumberFormatException e) {
+          }
+        }
+      } else {
+        LogisticLeverage nextVertex = StormEntity.findByIDRO(LogisticLeverage.class, this.next_vertex_id);
+        if (nextVertex != null) {
+          this.routerevision_id = nextVertex.component_revision_id;
+          this.step_id = nextVertex.component_step_id;
+          this.sn = nextVertex.sn;
+        }
+      }
+    }
+    if (this.sn == null) {
+      return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+        ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+    }
+    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
+
+    return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  @Override
+  public StormResult delete(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
+    //TODO
+    return StormResult.emptySuccess();
+  }
+
+  @Override
+  public StormResult validateBeforeDelete(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    //TODO
+    return super.validateBeforeDelete(usr, isSilent, contextWp);
+  }
+
+  @Override
+  public String presentAsSingleString() {
+    return String.format("%s: %s", this.number, this.serviceType_sss);
+  }
+
+}

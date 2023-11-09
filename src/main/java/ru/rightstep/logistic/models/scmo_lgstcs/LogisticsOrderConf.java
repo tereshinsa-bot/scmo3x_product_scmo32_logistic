@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderConfEntity;
+import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
@@ -97,7 +98,8 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
 
   @StormColumn(orderNum = 90, useOnCreate = true, widgetType = StormColumn.widget.treeselect)
   @StormLang(ru = "Проект", en = "Project")
-  @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true, backFilterJS = "bf().eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+  @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true,
+    backFilterJS = "bf().eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
   @StormJPA("projectClassificationList_ids")
   public String projectClassification_ids;
 

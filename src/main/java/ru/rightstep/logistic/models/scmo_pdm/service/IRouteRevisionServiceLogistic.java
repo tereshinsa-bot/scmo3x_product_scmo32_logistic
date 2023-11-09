@@ -1,0 +1,60 @@
+package ru.rightstep.logistic.models.scmo_pdm.service;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+
+public interface IRouteRevisionServiceLogistic {
+
+  /**
+   * Поиск Route по атрибутам RouteRevision ("эталонного маршрута") shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id.
+   *
+   * @param routeRevision эталонный маршрут (ревизия маршрута)
+   * @return ID маршрута ТМЦ
+   */
+  Long findRoute(RouteRevision routeRevision);
+
+  /**
+   * Поиск Route по атрибутам RouteRevision ("эталонного маршрута"): shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id.
+   * Если такой ревизии нет, то создается новая ТМЦ с технологическим маршрутом типа "Логистический маршрут".
+   *
+   * @param routeRevision эталонный маршрут (ревизия маршрута)
+   * @param usr           пользователь
+   * @return ID найденного/созданного маршрута ТМЦ
+   */
+  Long findOrCreateRoute(RouteRevision routeRevision, UserBase usr);
+
+  /**
+   * Создание захода и ограничения ревизии "эталонного маршрута"/"плеча маршрута"
+   *
+   * @param routeRevision ревизия "эталонного маршрута"/"плеча маршрута"
+   * @param usr           пользователь
+   */
+  void createStepAndRestriction(RouteRevision routeRevision, UserBase usr);
+
+  /**
+   * Создание плеча эталонного маршрута
+   *
+   * @param leverage модель плеча
+   * @param usr      пользователь
+   * @return ID созданной ревизии (плеча эталонного маршрута)
+   */
+  Long createLeverage(LogisticLeverage leverage, UserBase usr);
+
+}
