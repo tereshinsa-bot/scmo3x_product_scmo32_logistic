@@ -130,7 +130,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     } else {
       params = JsonHelper.jsonNodeToObject(JsonHelper.parse(mef.wdg_pars), StormWidgetParamsMeta.class);
     }
-    params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.font_red));
+    params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.total));
 
     mef.wdg_pars = params.toJson();
   }
