@@ -26,7 +26,6 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -41,8 +40,8 @@ import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
@@ -718,16 +717,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     return COPY_FILTER_WITHOUT_USEONCOPY_CONDITION;
   }
 
-
-  @Override
-  public void overrideColEach(MetaEntityField mef) {
-    super.overrideColEach(mef);
-    switch (mef.field_name) {
-      case "stepRoute":
-        mef.use_on_table = false;
-        break;
-    }
-  }
 
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
