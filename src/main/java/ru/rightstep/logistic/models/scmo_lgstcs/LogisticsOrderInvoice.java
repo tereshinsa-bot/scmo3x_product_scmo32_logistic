@@ -105,7 +105,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   public BigDecimal total_amount;
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Сумма в рублях", en = "Amount in basic currency")
+  @StormLang(ru = "Сумма в рублях без НДС", en = "Amount in basic currency without tax")
   public BigDecimal amount_basic_currency;
 
 
@@ -228,23 +228,14 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
       return;
     }
     ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
-    Map<LocalDateTime, List<ExchangeRatesEntity>> exchangeRatesMap = entities.stream()
-      .map(i -> i.getCurrency()).filter(Objects::nonNull)
-      .map(EntityBase::getId).distinct()
-      .flatMap(id -> exchRatesService.getListExchangeRates(id).stream())
-      .collect(Collectors.groupingBy(ExchangeRatesEntity::getExchangeRateDate));
     for (StormEntity model : models) {
       LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) model;
       if (invoice.currency_id != null && invoice.currency_id.equals(systemParams.currency_id)) {
         invoice.amount_basic_currency = invoice.amount;
-      } else if (invoice.date_document != null && exchangeRatesMap.containsKey(exchRatesService.getEndOfDay(invoice.date_document))) {
-        BigDecimal exchangeRate = exchangeRatesMap.get(exchRatesService.getEndOfDay(invoice.date_document)).stream()
-          .filter(er -> er.getCurrencybase() != null && er.getCurrency() != null &&
-            er.getCurrencybase().getId().equals(systemParams.currency_id) &&
-            er.getCurrency().getId().equals(invoice.currency_id))
-          .map(ExchangeRatesEntity::getExchangeRate)
-          .findAny().orElse(null);
-        invoice.amount_basic_currency = exchangeRate!= null ? invoice.amount.multiply(exchangeRate) : null;
+      } else {
+        ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(invoice.currency_id, invoice.date_document);
+        invoice.amount_basic_currency = exchangeRate != null && exchangeRate.getExchangeRate() != null
+          ? invoice.amount.multiply(exchangeRate.getExchangeRate()) : null;
       }
     }
   }
