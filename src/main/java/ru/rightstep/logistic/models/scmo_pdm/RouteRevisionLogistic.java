@@ -247,6 +247,16 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   }
 
   @Override
+  public void beforeDelete(StormEntity model, HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    try {
+      getRevisionService().deleteLeverages(model.id, usr);
+    } catch (Exception ex) {
+      throw new ApplicationException(ex.getLocalizedMessage(), ex);
+    }
+    super.beforeDelete(model, request, context, entityManager, appContext, usr);
+  }
+
+  @Override
   public void preValidateBeforeSave(StormEntity model, EntityBase entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.preValidateBeforeSave(model, entity, locale, context, em, appContext, usr);
     RouteRevision routeRevision = (RouteRevision) model;

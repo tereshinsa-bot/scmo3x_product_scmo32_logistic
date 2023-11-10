@@ -26,6 +26,7 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
@@ -50,11 +51,13 @@ import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.*;
 import ru.rightstep.scmo.models.scmo_pdm.service.impl.RouteRevisionServiceImpl;
 import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service(RouteRevisionServiceImplLogistic.BEAN_NAME)
@@ -428,7 +431,7 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     // Ревизия (плечо маршрута)
     RouteRevision routeRevision = new RouteRevision();
     routeRevision.route_id = route.id;
-    routeRevision.name = Route.nextRevisionName(route);
+    routeRevision.name = nextRevisionName(route);
     routeRevision.description = leverage.leverage_name;
     routeRevision.routerevision_version = 0L;
 /*TODO убедиться что это действительно надо
@@ -439,16 +442,7 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     MetaEntityField mefRrev = MetaEntityField.getFieldMeta(routeRevision.class, "logisticClassification_id");
     mefRrev.fld(routeRevision, vertexRevisionClassificationId);
 */
-    // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
-    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
-      .filter(mef -> RouteRevisionLogistic.class.getName().equals(mef.extensionClass))
-      .collect(Collectors.toList());
-    for (MetaEntityField mefRrev : rrevCols) {
-      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(LogisticLeverage.class, mefRrev.field_name);
-      if (mefLeverage != null) {
-        mefRrev.fld(routeRevision, mefLeverage.fld(leverage));
-      }
-    }
+    setExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
@@ -471,6 +465,158 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     }
 
     return routeRevision.id;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public Long updateLeverage(LogisticLeverage leverage, UserBase usr) {
+    if (leverage == null) {
+      return 0L;
+    }
+    if (ScmoTools.isEmptyId(leverage.serviceType_id) ||
+      ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
+      ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
+      throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
+    }
+    StormResult res;
+    RouteRevision routeRevision = StormEntity.findByID(RouteRevision.class, leverage.id);
+    if (routeRevision == null) {
+      // Если вдруг пришло плечо которого нет, надо его создать
+      return self.createLeverage(leverage, usr);
+    }
+    // Если изменились ключевые атрибуты, надо плечо заменить новым
+    RouteRevision dbRouteRevision = StormEntity.findByIDInNewTransRO(RouteRevision.class, leverage.id);
+    Component dbComponent = StormEntity.findByIDInNewTransRO(Component.class, leverage.component_id);
+    if (dbRouteRevision != null && ((dbComponent != null && !Objects.equals(leverage.step_id, dbComponent.step_id)) ||
+      !Objects.equals(leverage.serviceType_id, dbRouteRevision.externalCols.get("serviceType_id")) ||
+      !Objects.equals(leverage.shipper_id, dbRouteRevision.externalCols.get("shipper_id")) ||
+//??    !Objects.equals(leverage.shipperAddress_id, dbRouteRevision.externalCols.get("shipperAddress_id")) ||
+      !Objects.equals(leverage.receiver_id, dbRouteRevision.externalCols.get("receiver_id")) ||
+      !Objects.equals(leverage.receiverAddress_id, dbRouteRevision.externalCols.get("receiverAddress_id"))
+    )) {
+      self.deleteLeverage(leverage, usr);
+      return self.createLeverage(leverage, usr);
+    }
+
+    routeRevision.description = leverage.leverage_name;
+    setExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
+    res = routeRevision.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+    return routeRevision.id;
+  }
+
+  /** Копирование значений атрибутов из LogisticLeverage в RouteRevisionLogistic по совпадению наименования атрибута */
+  private static void setExternalCols(LogisticLeverage leverage, RouteRevision routeRevision) {
+    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+      .filter(mef -> RouteRevisionLogistic.class.getName().equals(mef.extensionClass))
+      .collect(Collectors.toList());
+    for (MetaEntityField mefRrev : rrevCols) {
+      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(LogisticLeverage.class, mefRrev.field_name);
+      if (mefLeverage != null) {
+        mefRrev.fld(routeRevision, mefLeverage.fld(leverage));
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void deleteLeverage(LogisticLeverage leverage, UserBase usr) {
+    if (leverage == null) {
+      return;
+    }
+    StormResult res;
+    RouteRevision routeRevision = StormEntity.findByID(RouteRevision.class, leverage.id);
+    if (routeRevision == null) {
+      return;
+    }
+    // Удаление дочерних плеч
+    List<LogisticLeverageEntity> subLeverages = entityManager
+      .createQuery("select e from LogisticLeverageEntity e " +
+        "where e.routerevision.id = :rrevId" +
+        "  and e.topRevision.id = :topRrevId", LogisticLeverageEntity.class)
+      .setParameter("rrevId", leverage.id)
+      .setParameter("topRrevId", leverage.top_revision_id)
+      .getResultList();
+    subLeverages.forEach(subLeverageEn -> {
+      LogisticLeverage subLeverage = dataSource.entity2Model(subLeverageEn, LogisticLeverage.class, null, null, entityManager);
+      self.deleteLeverage(subLeverage, usr);
+    });
+    // Исключение из эталонного маршрута
+    Component component = StormEntity.findByID(Component.class, leverage.component_id);
+    if (component != null) {
+      res = component.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowedRouteRevision.class, usr);
+    boolean isLastRevision = entityManager
+      .createQuery("select e.id from RouteRevisionEntity e " +
+        "where e.route.id = :routeId and e.id != :id", Long.class)
+      .setParameter("routeId", routeRevision.route_id)
+      .setParameter("id", routeRevision.id)
+      .getResultList().isEmpty();
+    if (isLastRevision && obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
+      // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
+      routeRevision.status_id = obsoleteStatusId;
+      res = routeRevision.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+      List<RouteRevisionRestrictionModel> restrictionModels = routeRevision.listRouteRevisionRestrictionModel();
+      for (RouteRevisionRestrictionModel rm : restrictionModels) {
+        res = rm.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    } else {
+      // Удаление плеча
+      res = routeRevision.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+      //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void deleteLeverages(Long routeRevisionId, UserBase usr) {
+    List<LogisticLeverageEntity> leverages = entityManager
+      .createQuery("select e from LogisticLeverageEntity e " +
+        "where e.routerevision.id = :id", LogisticLeverageEntity.class)
+      .setParameter("id", routeRevisionId)
+      .getResultList();
+    leverages.forEach(leverageEn -> {
+      LogisticLeverage leverage = dataSource.entity2Model(leverageEn, LogisticLeverage.class, null, null, entityManager);
+      self.deleteLeverage(leverage, usr);
+    });
+  }
+
+  @Override
+  public void afterDelete(RouteRevision routeRevision, UserBase usr) {
+    if (routeRevision == null) {
+      return;
+    }
+    boolean isStandardRoute = entityManager
+      .createQuery("select e.id from RouteRevisionEntity e " +
+        "where id = :id and e.route.item.itemtype.code = :itemType", Long.class)
+      .setParameter("id", routeRevision.id)
+      .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    if (isStandardRoute) {
+      Item item = StormEntity.findByID(Item.class, routeRevision.item_id);
+      StormResult res = item.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
   }
 
 }

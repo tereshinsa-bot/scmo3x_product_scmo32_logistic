@@ -57,4 +57,31 @@ public interface IRouteRevisionServiceLogistic {
    */
   Long createLeverage(LogisticLeverage leverage, UserBase usr);
 
+  /**
+   * Обновление/создание плеча эталонного маршрута.<br>
+   * Если изменились ключевые атрибуты (shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id),
+   * то вместо исходного будет создано новое плечо.
+   *
+   * @param leverage модель плеча
+   * @param usr      пользователь
+   * @return ID измененно/созданной ревизии (плеча эталонного маршрута)
+   */
+  Long updateLeverage(LogisticLeverage leverage, UserBase usr);
+
+  /**
+   * Удаление плеча эталонного маршрута
+   *
+   * @param leverage модель плеча
+   * @param usr      пользователь
+   */
+  void deleteLeverage(LogisticLeverage leverage, UserBase usr);
+
+  /**
+   * Удаление плеч эталонного маршрута
+   *
+   * @param routeRevisionId ID эталонного маршрута (ревизии)
+   * @param usr             пользователь
+   */
+  void deleteLeverages(Long routeRevisionId, UserBase usr);
+
 }

@@ -24,18 +24,14 @@ import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
 import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
-import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ItemPlanningGroupEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.init.AbstractInitScmoClass;
-import ru.rightstep.scmo.models.scmo_mdm.Item;
-import ru.rightstep.scmo.models.scmo_mdm.ItemPlanningGroup;
-import ru.rightstep.scmo.models.scmo_mdm.ItemType;
+import ru.rightstep.scmo.init.InitScmoData;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.base.StormEntity;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /** Инициализация данных модуля Логистика */
@@ -64,6 +60,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 	protected void init(String appName) throws Exception {
 		log.info("InitLogisticData");
 
+		// Добавим дополнительные статусы в матрицу переходов
+		createDefaultStatusTransition();
+
 		// Добавляем классификаторы
 		syncClassifier();
 
@@ -80,6 +79,85 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("#15003", (em)-> Storm.sysRepareSingleString(ServiceType.class, true));
 		runOnce("#15162", (em)-> Storm.sysRepareSingleString(FundingSource.class, true));
 		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
+	}
+
+	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.
+	private static class CreateTransitionByNames {
+
+		private String entityName;
+		private String statusFromName;
+		private String statusToName;
+
+		private CreateTransitionByNames(String entityName, String statusFromName, String statusToName) {
+			this.entityName = entityName;
+			this.statusFromName = statusFromName;
+			this.statusToName = statusToName;
+		}
+	}
+
+	private void createDefaultStatusTransition() {
+
+		List<CreateTransitionByNames> lst = new ArrayList<>();
+
+		String[] entityNamesBOM = {
+			StatusTransition.ENTITIES.ROUTEREVISION.name()
+		};
+		for (String entityName : entityNamesBOM) {
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, Status.REJECTED, Status.OBSOLETE));
+		}
+
+		Map<String, StatusEntity> statusMap = new HashMap<>();
+		List<StatusEntity> statuses = em.createQuery("select e from StatusEntity e where e.code IS NOT NULL", StatusEntity.class).getResultList();
+		for (StatusEntity s:statuses) {
+			statusMap.put(s.getCode(), s);
+		}
+
+		em.getTransaction().begin();
+
+		List<StatusTransitionEntity> statusTransitions = em.createQuery("select e from StatusTransitionEntity e", StatusTransitionEntity.class).getResultList();
+		Map<String,StatusTransitionEntity> mapExistsStatusTransitionsCodes = new HashMap<String, StatusTransitionEntity>();
+		for (StatusTransitionEntity st:statusTransitions) {
+			if (st.getEntityName()==null || st.getStatusTo() == null)
+				continue;
+
+			String code = String.join("_", st.getEntityName().name().toUpperCase(), (st.getStatusFrom() == null ? StormEntity.STR_EMPTY : st.getStatusFrom().getId().toString()), st.getStatusTo().getId().toString());
+			mapExistsStatusTransitionsCodes.put(code, st);
+		}
+
+		for (CreateTransitionByNames entry : lst) {
+			StatusEntity statusFrom = null;
+			if (entry.statusFromName != null) {
+				statusFrom = statusMap.get(entry.statusFromName);
+			}
+			StatusEntity statusTo = statusMap.get(entry.statusToName);
+
+			if (statusTo==null)
+				continue;
+
+			String code = String.join("_", entry.entityName.toUpperCase(), (statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getId().toString()) , statusTo.getId().toString());
+
+			if (mapExistsStatusTransitionsCodes.containsKey(code)) {
+				StatusTransitionEntity st = mapExistsStatusTransitionsCodes.get(code);
+				if (!st.isSystem()) {
+					st.setSystem(true); // Теперь переход стал системным
+				}
+				continue;
+			}
+
+			StatusTransitionEntity newStatusTransition = new StatusTransitionEntity();
+			newStatusTransition.setEntityName(StatusTransition.ENTITIES.valueOf(entry.entityName));
+			newStatusTransition.setStatusFrom(statusFrom);
+			newStatusTransition.setStatusTo(statusTo);
+			newStatusTransition.setSystem(true);
+
+			em.persist(newStatusTransition);
+
+			mapExistsStatusTransitionsCodes.put(code, newStatusTransition);
+		}
+
+		em.getTransaction().commit();
 	}
 
 	private void syncClassifier() {

@@ -16,18 +16,23 @@ package ru.rightstep.logistic.models.scmo_pdm;
  * #L%
  */
 
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_mdm.Item;
+import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.models.scmo_pdm.Step;
@@ -146,7 +151,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 130, useOnCreate = true)
   @StormLang(ru = "Следующее плечо", en = "Next vertex")
-  @StormEntityRef(backFilterJS = "bf().eqUnq('!top_revision_id', O.top_revision_id).endBf")
+  @StormEntityRef(backFilterJS = "bf().eqUnq('!top_revision_id', O.top_revision_id).ne('id', O.id).endBf")
   public Long next_vertex_id;
 
 
@@ -191,6 +196,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long step_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Component.class)
+  public Long component_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormEntityRef(lazyLinkTo = Item.class)
   @StormJPA("componentItem_id")
   public Long component_item_id;
@@ -222,6 +231,17 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   }
 
 
+  public Long getNext_vertex_id() {
+    if (this.next_vertex_id != null) {
+      return next_vertex_id;
+    }
+    if (this.bom_level != null && this.bom_level == 1) {
+      return null;
+    }
+    Step step = StormEntity.findByIDRO(Step.class, this.step_id);;
+    return step != null ? step.routerevision_id : null;
+  }
+
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends LogisticLeverageEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
@@ -248,17 +268,16 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     try {
       if (this.isJustCreated) {
         this.id = revisionService.createLeverage(this, usr);
-        // ID созданной записи для корректного отображения в GUI
-        if (this.createdIDs == null) {
-          this.createdIDs = Arrays.asList(this.id);
-        } else {
-          this.createdIDs.add(this.id);
-        }
-//TODO      } else {
-//        revisionService.updateLeverage(this, usr);
+      } else {
+        this.id = revisionService.updateLeverage(this, usr);
+      }
+      // ID созданной записи для корректного отображения в GUI
+      if (this.createdIDs == null) {
+        this.createdIDs = Arrays.asList(this.id);
+      } else {
+        this.createdIDs.add(this.id);
       }
     } catch (Exception ex) {
-      log.error(ex.getLocalizedMessage(), ex);
       return StormResult.validationError(usr, isSilent, ex);
     }
     return StormResult.emptySuccess();
@@ -266,8 +285,6 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @Override
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    IDataSource ds = Storm.getBean(IDataSource.class);
-
     if (this.isJustCreated) {
       if (ScmoTools.isEmptyId(this.next_vertex_id)) {
         if (ScmoTools.isEmptyId(this.top_revision_id)) {
@@ -312,15 +329,15 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   }
 
   @Override
-  public StormResult delete(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    //TODO
-    return StormResult.emptySuccess();
-  }
-
-  @Override
-  public StormResult validateBeforeDelete(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    //TODO
-    return super.validateBeforeDelete(usr, isSilent, contextWp);
+  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
+    try {
+      UserBase usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+      revisionService.deleteLeverage(this, usr);
+    } catch (Exception ex) {
+      throw new ApplicationException(ex.getLocalizedMessage(), ex);
+    }
+    return true; //!!! Означает не вызывать стандартную операцию удаления
   }
 
   @Override
