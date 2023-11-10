@@ -90,7 +90,9 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
       StringUtils.isBlank(routeRevision.name) ||
       routeRevision.externalCols.get("logisticOrderType_id") == null ||
       routeRevision.externalCols.get("shipper_id") == null ||
-      routeRevision.externalCols.get("receiver_id") == null) {
+      routeRevision.externalCols.get("shipperAddress_id") == null ||
+      routeRevision.externalCols.get("receiver_id") == null ||
+      routeRevision.externalCols.get("receiverAddress_id") == null) {
       return null;
     }
     StormResult res;
@@ -226,19 +228,24 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     }
     Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
     Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
+    Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
     Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
+    Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
     Long routeId = null;
     if (logisticOrderTypeId != null || shipperId != null || receiverId != null) {
       routeId = entityManager
         .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
             "where e.logisticOrderType.id = :loTypeId " +
             "  and e.shipper.id = :shipperId " +
-            "  and e.receiver.id = :receiverId"
-          //TODO добавить проверку по адресам отгрузки и доставки
+            "  and e.shipperAddress.id = :shipperAddressId " +
+            "  and e.receiver.id = :receiverId" +
+            "  and e.receiverAddress.id = :receiverAddressId"
           , Long.class)
         .setParameter("loTypeId", logisticOrderTypeId)
         .setParameter("shipperId", shipperId)
+        .setParameter("shipperAddressId", shipperAddressId)
         .setParameter("receiverId", receiverId)
+        .setParameter("receiverAddressId", receiverAddressId)
         .setMaxResults(1).getResultStream().findAny().orElse(null);
     }
     if (routeId == null && StringUtils.isNotBlank(routeRevision.name)) {

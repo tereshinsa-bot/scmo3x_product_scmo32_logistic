@@ -73,7 +73,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   public Long shipper_id;
 
   @StormColumn(orderNum = 80)
-  @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
+  @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   public Long shipperAddress_id;
@@ -85,7 +85,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   public Long receiver_id;
 
   @StormColumn(orderNum = 110)
-  @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
+  @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   public Long receiverAddress_id;
@@ -170,9 +170,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
     switch (mef.field_name) {
       case "logisticOrderType_id":
       case "shipper_id":
-      case "shipper_address_id":
+      case "shipperAddress_id":
       case "receiver_id":
-      case "receiver_address_id":
+      case "receiverAddress_id":
       case "created_at":
       case "status_id":
       case "logisticClassification_id":
@@ -202,12 +202,19 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
     super.overrideCols(usr, cols, colSearch, model, contextWp);
 
     if (ScmoTools.isNotEmptyId(model.id)) {
+      boolean standardRoute = isStandardRoute(model.id);
       cols.forEach(mef -> {
         switch (mef.field_name) {
           case "logisticClassification_id":
-            mef.back_filter_js = isStandardRoute(model.id)
+            mef.back_filter_js = standardRoute
               ? "bf().eq('!parent_code', '" + ClassifierCodes.LOGISTIC_ROUTE + "').endBf"
               : "bf().eq('!parent_code', '" + ClassifierCodes.VERTEX_REVISION + "').endBf";
+            break;
+          case "shipperAddress_id":
+            mef.columnNameRU = standardRoute ? "Адрес отгрузки" : "Адрес грузоотправителя";
+            break;
+          case "receiverAddress_id":
+            mef.columnNameRU = standardRoute ? "Адрес доставки" : "Адрес грузополучателя";
             break;
         }
       });
