@@ -72,7 +72,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   public Long shipper_id;
 
-  @StormColumn(orderNum = 80)
+  @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
@@ -84,7 +84,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   public Long receiver_id;
 
-  @StormColumn(orderNum = 110)
+  @StormColumn(orderNum = 110, useOnCreate = true)
   @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
