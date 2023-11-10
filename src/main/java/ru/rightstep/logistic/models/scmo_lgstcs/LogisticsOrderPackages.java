@@ -79,15 +79,18 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("dimHeight")
   public BigDecimal dim_height;
 
-  @StormColumn(orderNum = 70)
+  @StormColumn(orderNum = 70, useOnCreate = true)
   @StormLang(ru = "Вес НЕТТО (кг)", en = "Net weight (kg)")
   @StormValidator(valGE = 0)
   @StormJPA("netWeight")
   public BigDecimal net_weight;
 
-  @StormColumn(orderNum = 80)
+  @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
-  @StormValidator(valGE = 0, js = "function (x,o,oo) { return x.gross_weight >= x.net_weight || !x.gross_weight || !x.net_weight ? true : \"@{order min <= order max_@@_Вес БРУТТО должен быть не меньше веса НЕТТО}@\";}")
+  @StormValidator(valGE = 0,
+    js = "function (x,o,oo) { return " +
+      "Number(x.gross_weight) >= Number(x.net_weight) || !x.gross_weight || !x.net_weight ? true " +
+      ": \"@{order min <= order max_@@_Вес БРУТТО должен быть не меньше веса НЕТТО}@\";}")
   @StormJPA("grossWeight")
   public BigDecimal gross_weight;
 

@@ -580,7 +580,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public String funding_source_other;
 
   @StormColumn(orderNum = 980, useOnEdit = false)
-  @StormLang(ru = "Идентификатор ГОЗ/ГГЗ", en = "Government contract")
+  @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = GovernmentContract.class)
   @StormJPA(value = "supplier_governmentContract_id",
