@@ -191,7 +191,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .multiply(coalesce(this.dim_height, ZERO))
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
-      .max(coalesce(this.gross_weight, ZERO));
+      .max(coalesce(this.gross_weight, ZERO))
+      .multiply(BigDecimal.valueOf(this.qty));
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
