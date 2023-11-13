@@ -799,6 +799,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             mef.use_on_edit = this.hasCost;
           }
           break;
+        case "stepRoute":
+          break;
         default:
           if (pdMefs.contains(mef.field_name)) {
             mef.use_on_create = false;
