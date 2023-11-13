@@ -20,7 +20,6 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
-import ru.rightstep.scmo.domain.entity.dm.CustomerOrderEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
