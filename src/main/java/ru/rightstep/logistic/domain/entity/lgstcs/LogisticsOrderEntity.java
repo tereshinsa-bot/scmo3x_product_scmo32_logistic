@@ -20,6 +20,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.scmo.domain.entity.dm.CustomerOrderEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -170,9 +171,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   @Column(name = "do_not_tilt")
   private Boolean doNotTilt; //Запрещено кантовать
-
-  @Column(length = 4000)
-  private String customerorder; //Номер заказа
 
   @Column(length = 4000)
   private String customerorderline; //№ ВС
@@ -510,14 +508,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setDoNotTilt(Boolean doNotTilt) {
     this.doNotTilt = doNotTilt;
-  }
-
-  public String getCustomerorder() {
-    return customerorder;
-  }
-
-  public void setCustomerorder(String customerorder) {
-    this.customerorder = customerorder;
   }
 
   public String getCustomerorderline() {
