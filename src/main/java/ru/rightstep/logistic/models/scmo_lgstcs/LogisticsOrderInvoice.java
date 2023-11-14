@@ -16,7 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.utils.JsonHelper;

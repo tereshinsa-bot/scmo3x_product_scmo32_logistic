@@ -16,7 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
