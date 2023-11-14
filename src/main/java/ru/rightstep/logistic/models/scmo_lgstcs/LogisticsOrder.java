@@ -38,6 +38,7 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
@@ -515,12 +516,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long projectClassification_id;
 
-  @StormColumn(orderNum = 870)
-  @StormLang(ru = "Номер заказа", en = "Customer order")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
-  public String customerorder;
-
   @StormColumn(orderNum = 875)
   @StormLang(ru = "№ ВС", en = "Customer order line")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
@@ -761,6 +756,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             "\"@{Due date must be greater than or equal to the current date_@@_Требуемая дата доставки не может быть меньше текущей даты}@\";}";
           mef.columnNameRU = "Требуемая дата доставки";
           break;
+        case "customerorder_id":
+          mef.order_num = 870;
+          mef.use_on_edit = true;
+          mef.group_name = ANALYTICS;
+          mef.columnNameRU = "Номер заказа";
+          break;
         case "funding_source_other":
           if (ScmoTools.isNotEmptyId(entId)) {
             mef.use_on_edit = mef.is_screen_required = isEditableFSO();
@@ -799,6 +800,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             mef.use_on_edit = this.hasCost;
           }
           break;
+        case "workflowStep_id":
+          mef.order_num = 25;
         case "stepRoute":
           break;
         default:

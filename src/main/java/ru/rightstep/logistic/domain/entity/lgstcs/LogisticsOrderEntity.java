@@ -172,9 +172,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   private Boolean doNotTilt; //Запрещено кантовать
 
   @Column(length = 4000)
-  private String customerorder; //Номер заказа
-
-  @Column(length = 4000)
   private String customerorderline; //№ ВС
 
   @Column(name = "shipment_rf")
@@ -510,14 +507,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
 
   public void setDoNotTilt(Boolean doNotTilt) {
     this.doNotTilt = doNotTilt;
-  }
-
-  public String getCustomerorder() {
-    return customerorder;
-  }
-
-  public void setCustomerorder(String customerorder) {
-    this.customerorder = customerorder;
   }
 
   public String getCustomerorderline() {
