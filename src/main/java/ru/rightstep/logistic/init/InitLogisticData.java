@@ -246,6 +246,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INSURANCE, "Страхование", "Страхование"));
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION, "Транспортировка м/н", "Транспортировка м/н"));
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.RF_TRANSPORTATION, "Транспортировка РФ", "Транспортировка РФ"));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.STORING, "Хранение", "Хранение"));
 		stdSyncDict(ServiceTypeEntity.class, list);
 	}
 

@@ -49,7 +49,9 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @StormLang(ru = "Плечи маршрута", en = "Logistic leverages")
@@ -59,6 +61,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public final static String ERR_STANDARD_ROUTE = "Standard route not set.";
   public final static String ERR_STANDARD_ROUTE_STEP = "Standard route does not have a step.";
   public final static String ERR_STANDARD_ROUTE_SN = "Empty or invalid S/N. Check the standard route item code.";
+  public final static String ERR_NUMBER = "Empty number is not allowed.";
 
   @Override
   public void checkEntityStructure() {
@@ -66,10 +69,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     LangRU.put(ERR_STANDARD_ROUTE, "Не задан эталонный маршрут.");
     LangRU.put(ERR_STANDARD_ROUTE_STEP, "У эталонного маршрута отсутствует заход.");
     LangRU.put(ERR_STANDARD_ROUTE_SN, "Пустой или недопустимый З/Н. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
+    LangRU.put(ERR_NUMBER, "Пустой № п/п не допустим.");
   }
 
-  @StormColumn(orderNum = 10, useOnEdit = false, useOnCopy = true, useOnLookup = true)
-  @StormLang(ru = " № п/п", en = "#")
+  @StormColumn(orderNum = 10, useOnLookup = true)
+  @StormLang(ru = "№ п/п", en = "#")
+  @StormValidator(screenRequired = true, valGT = 0)
   public Integer number;
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useOnLookup = true)
@@ -86,7 +91,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentRevisionLogistic_shipper_id")
   public Long shipper_id;
 
-  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
@@ -101,7 +106,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentRevisionLogistic_receiver_id")
   public Long receiver_id;
 
-  @StormColumn(orderNum = 60, useOnCreate = true)
+  @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
@@ -134,7 +139,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentStep_productionTime")
   public BigDecimal production_time;
 
-  @StormColumn(orderNum = 110, useOnCreate = true, isPersisted = false)
+  @StormColumn(orderNum = 110, useOnCreate = true, useOnCopy = true, isPersisted = false)
   @StormLang(ru = "Срок исполнения", en = "Production time")
   @StormValidator(screenRequired = true, valGE = 0)
   public BigDecimal production_time_edit;
@@ -149,7 +154,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentRevisionLogistic_foreman_id")
   public Long foreman_id;
 
-  @StormColumn(orderNum = 130, useOnCreate = true)
+  @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "Следующее плечо", en = "Next vertex")
   @StormEntityRef(backFilterJS = "bf().eqUnq('!top_revision_id', O.top_revision_id).ne('id', O.id).endBf")
   public Long next_vertex_id;
@@ -223,6 +228,9 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentRevisionLogistic_serviceType_stormSingleString")
   public String serviceType_sss;
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Integer oldNumber;
+
   private List<Long> createdIDs; //ID Созданных записей для корректного отображения в GUI
 
   @Override
@@ -238,8 +246,14 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     if (this.bom_level != null && this.bom_level == 1) {
       return null;
     }
-    Step step = StormEntity.findByIDRO(Step.class, this.step_id);;
+    Step step = StormEntity.findByIDRO(Step.class, this.step_id);
     return step != null ? step.routerevision_id : null;
+  }
+
+  @Override
+  public void entity2Model(LogisticLeverageEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    this.oldNumber = entity.getNumber();
   }
 
   @Override
@@ -284,39 +298,80 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    if (this.isJustCreated) {
-      if (ScmoTools.isEmptyId(this.next_vertex_id)) {
-        if (ScmoTools.isEmptyId(this.top_revision_id)) {
+  public StormResult validateAllBeforeSave(List<? extends StormEntity> models, UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    Map<Integer, LogisticLeverage> leverageByNumber = models.stream()
+      .map(m -> (LogisticLeverage) m).collect(Collectors.toMap(m -> m.number, Function.identity(), (f, s) -> f));
+    for (StormEntity m : models) {
+      LogisticLeverage leverage = (LogisticLeverage) m;
+      if (!leverage.isJustCreated) {
+        leverage.number = leverage.number == null ? leverage.oldNumber : leverage.number;
+        if (leverage.number == null) { //почему так???
           return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+            ERR_NUMBER, StormResult.STR_CHECK_AND_REPLY, leverage.presentAsSingleString());
         }
-        RouteRevision topRevision = StormEntity.findByIDRO(RouteRevision.class, this.top_revision_id);
-        if (topRevision == null) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
-        }
-        if (topRevision.findFirstStep() == null) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_STANDARD_ROUTE_STEP, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
-        }
-        this.routerevision_id = topRevision.id;
-        this.step_id = topRevision.findFirstStep().id;
-
-        Item topItem = StormEntity.findByIDRO(Item.class, topRevision.item_id);
-        if (topItem != null) {
-          try {
-            this.sn = Integer.parseInt(topItem.str_code);
-          } catch (NumberFormatException e) {
+        if (leverage.number == 1) {
+          leverage.next_vertex_id = null;
+        } else {
+          if (leverageByNumber.containsKey(leverage.number - 1)) {
+            // Следующее плечо тоже могли перенумеровать
+            leverage.next_vertex_id = leverageByNumber.get(leverage.number - 1).id;
+          } else if (leverage.number != leverage.oldNumber) {
+            // если изменили №пп, то заменим Следующее плечо
+            leverage.next_vertex_id = ds.executeInCommonTransaction((em, l) -> em
+              .createQuery("select e.id from LogisticLeverageEntity e " +
+                "where e.topRevision.id = :topRevisionId " +
+                "  and e.number = :number", Long.class)
+              .setParameter("topRevisionId", leverage.top_revision_id)
+              .setParameter("number", leverage.number - 1)
+              .getResultStream().findFirst().orElse(null), null);
           }
         }
-      } else {
-        LogisticLeverage nextVertex = StormEntity.findByIDRO(LogisticLeverage.class, this.next_vertex_id);
-        if (nextVertex != null) {
-          this.routerevision_id = nextVertex.component_revision_id;
-          this.step_id = nextVertex.component_step_id;
-          this.sn = nextVertex.sn;
+      } else if (leverage.top_revision_id != null) {
+        // Новое плечо добавляем в конец
+        leverage.next_vertex_id = ds.executeInCommonTransaction((em, l) -> em
+          .createQuery("select e.id from LogisticLeverageEntity e " +
+            "where e.topRevision.id = :topRevisionId " +
+            "order by number desc", Long.class)
+          .setParameter("topRevisionId", leverage.top_revision_id)
+          .getResultStream().findFirst().orElse(null), null);
+      }
+    }
+    return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
+  }
+
+  @Override
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    if (ScmoTools.isEmptyId(this.next_vertex_id)) {
+      if (ScmoTools.isEmptyId(this.top_revision_id)) {
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      }
+      RouteRevision topRevision = StormEntity.findByIDRO(RouteRevision.class, this.top_revision_id);
+      if (topRevision == null) {
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      }
+      if (topRevision.findFirstStep() == null) {
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_STANDARD_ROUTE_STEP, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      }
+      this.routerevision_id = topRevision.id;
+      this.step_id = topRevision.findFirstStep().id;
+
+      Item topItem = StormEntity.findByIDRO(Item.class, topRevision.item_id);
+      if (topItem != null) {
+        try {
+          this.sn = Integer.parseInt(topItem.str_code);
+        } catch (NumberFormatException e) {
         }
+      }
+    } else {
+      LogisticLeverage nextVertex = StormEntity.findByIDRO(LogisticLeverage.class, this.next_vertex_id);
+      if (nextVertex != null) {
+        this.routerevision_id = nextVertex.component_revision_id;
+        this.step_id = nextVertex.component_step_id;
+        this.sn = nextVertex.sn;
       }
     }
     if (this.sn == null) {

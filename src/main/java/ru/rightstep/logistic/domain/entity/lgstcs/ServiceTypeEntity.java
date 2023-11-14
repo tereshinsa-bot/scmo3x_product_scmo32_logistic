@@ -41,6 +41,8 @@ public class ServiceTypeEntity extends DictEntityBase {
     public static final String INTERNATIONAL_TRANSPORTATION = "INTERNATIONAL_TRANSPORTATION";
     /** Страхование */
     public static final String INSURANCE = "INSURANCE";
+    /** Страхование */
+    public static final String STORING = "STORING";
   }
 
   @Column(length = DESCRIPTION_LENGTH)
@@ -55,6 +57,7 @@ public class ServiceTypeEntity extends DictEntityBase {
     setCode(code);
     setName(name);
     setDescription(description);
+    setStormSingleString(name);
     setSystem(true);
   }
 

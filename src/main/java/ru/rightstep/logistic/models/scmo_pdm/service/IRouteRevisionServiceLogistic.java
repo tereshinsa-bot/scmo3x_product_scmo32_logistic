@@ -64,7 +64,7 @@ public interface IRouteRevisionServiceLogistic {
    *
    * @param leverage модель плеча
    * @param usr      пользователь
-   * @return ID измененно/созданной ревизии (плеча эталонного маршрута)
+   * @return ID измененной/созданной ревизии (плеча эталонного маршрута)
    */
   Long updateLeverage(LogisticLeverage leverage, UserBase usr);
 
