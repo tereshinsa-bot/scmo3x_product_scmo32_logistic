@@ -25,6 +25,7 @@ import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogist
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -314,7 +315,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
           leverage.next_vertex_id = null;
         } else {
           if (leverageByNumber.containsKey(leverage.number - 1)) {
-            // Следующее плечо тоже могли перенумеровать
+            // Следующее плечо тоже могли изменить/перенумеровать
             leverage.next_vertex_id = leverageByNumber.get(leverage.number - 1).id;
           } else if (leverage.number != leverage.oldNumber) {
             // если изменили №пп, то заменим Следующее плечо
@@ -393,6 +394,13 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    this.shipperAddress_id = null;
+    this.receiverAddress_id = null;
+    return super.refreshOnDataChange(usr, search, contextWp);
   }
 
   @Override
