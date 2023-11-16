@@ -32,6 +32,7 @@ import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
@@ -347,8 +348,12 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
       ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
       throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
     }
-
     StormResult res;
+    if (ScmoTools.isEmptyId(leverage.top_revision_id)) {
+      res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
+      throw new ApplicationException(res.getLastMessage());
+    }
+
     Long itemId;
     Route route;
     Long vertexItemClassificationId = null;
@@ -443,6 +448,7 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     routeRevision.name = nextRevisionName(route);
     routeRevision.description = leverage.leverage_name;
     routeRevision.routerevision_version = 0L;
+    routeRevision.copyBOM = false; //иначе при создании будет копироваться ТСИ последней ревизии
 /*TODO убедиться что это действительно надо
     Long vertexRevisionClassificationId = entityManager
       .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
@@ -462,16 +468,7 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
 //TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
 
     // Созданное плечо добавим компонентом в ТСИ эталонного маршрута
-    Component component = new Component();
-    component.routerevision_id = leverage.routerevision_id;
-    component.step_id = leverage.step_id;
-    component.number = itemBOMService.getMaxNumber(component.step_id);
-    component.component_item_id = itemId;
-    component.qty = BigDecimal.ONE;
-    res = component.save(usr, true, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res.getLastMessage());
-    }
+    createComponent(leverage, itemId, usr);
 
     return routeRevision.id;
   }
@@ -496,72 +493,56 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
       return self.createLeverage(leverage, usr);
     }
 
-    RouteRevision dbRouteRevision = StormEntity.findByIDInNewTransRO(RouteRevision.class, routeRevisionId);
-    Component dbComponent = StormEntity.findByIDInNewTransRO(Component.class, leverage.component_id);
-    boolean numberChanged = dbComponent != null && !Objects.equals(leverage.step_id, dbComponent.step_id); //изменился порядок следования плеча
-    boolean keyChanged = dbRouteRevision != null && //изменились ключевые атрибуты плеча
+    LogisticLeverage dbLeverage = StormEntity.findByIDInNewTransRO(LogisticLeverage.class, routeRevisionId);
+    boolean numberChanged = dbLeverage != null && !Objects.equals(leverage.number, dbLeverage.number); //изменился порядок следования плеча
+    boolean keyChanged = dbLeverage != null && //изменились ключевые атрибуты плеча
       (
-        !Objects.equals(leverage.serviceType_id, dbRouteRevision.externalCols.get("serviceType_id")) ||
-        !Objects.equals(leverage.shipper_id, dbRouteRevision.externalCols.get("shipper_id")) ||
-//??    !Objects.equals(leverage.shipperAddress_id, dbRouteRevision.externalCols.get("shipperAddress_id")) ||
-        !Objects.equals(leverage.receiver_id, dbRouteRevision.externalCols.get("receiver_id")) ||
-        !Objects.equals(leverage.receiverAddress_id, dbRouteRevision.externalCols.get("receiverAddress_id"))
+        !Objects.equals(leverage.serviceType_id, dbLeverage.serviceType_id) ||
+        !Objects.equals(leverage.shipper_id, dbLeverage.shipper_id) ||
+//??    !Objects.equals(leverage.shipperAddress_id, dbLeverage.shipperAddress_id) ||
+        !Objects.equals(leverage.receiver_id, dbLeverage.receiver_id) ||
+        !Objects.equals(leverage.receiverAddress_id, dbLeverage.receiverAddress_id)
       );
 
-    if (numberChanged) { //изменился порядок следования плеча
+    if (numberChanged) {
+      // Если одновременно меняется несколько плеч, то плечо уже могли переподвесить
+      //TODO убедиться, что поиск обновленного плеча работает
+      StormCache.remove(LogisticLeverage.class, routeRevisionId);
+      LogisticLeverage currLeverage = StormEntity.findByID(LogisticLeverage.class, routeRevisionId);
       // Перевесить дочерние плечи на родительское плечо
-      moveChildrenToParent(leverage.component_step_id, dbComponent.step_id, dbComponent.routerevision_id, usr);
+      moveLeverages(currLeverage.component_step_id, currLeverage.step_id, currLeverage.routerevision_id, null, usr);
       // Исключить плечо из ТСИ
-      Component component = StormEntity.findByID(Component.class, leverage.component_id);
+      Component component = StormEntity.findByID(Component.class, currLeverage.component_id);
       res = component.delete(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
       }
     }
-    if (keyChanged) { //изменились ключевые атрибуты плеча
+    if (keyChanged) {
       // Необходимо пересоздать плечо, т.к это уже новая ТМЦ
       self.deleteLeverage(leverage, usr);
       routeRevisionId = self.createLeverage(leverage, usr);
     }
-    if (numberChanged) { //изменился порядок следования плеча
-      // Добавить плечо в ТСИ на новое место
-      if (!keyChanged) { //если keyChanged=TRUE, то плечо уже добавлено в ТСИ
-        Component component = new Component();
-        component.routerevision_id = leverage.routerevision_id;
-        component.step_id = leverage.step_id;
-        component.number = itemBOMService.getMaxNumber(component.step_id);
-        component.component_item_id = routeRevision.item_id;
-        component.qty = BigDecimal.ONE;
-        res = component.save(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
-        }
+    if (numberChanged) {
+      Long oldStepId;
+      Long newStepId;
+      Long exclCompId = null;
+      if (keyChanged) {
+        //TODO убедиться, что так работает, иначе определять заходы и компонент через ревизии, компоненты...
+        StormCache.remove(LogisticLeverage.class, routeRevisionId);
+        LogisticLeverageEntity newLeverage = entityManager.find(LogisticLeverageEntity.class, routeRevisionId);
+        oldStepId = newLeverage.getStep().getId();
+        newStepId = newLeverage.getComponentStep().getId();
+        exclCompId = newLeverage.getComponent().getId();
+      } else {
+        // Добавить плечо в ТСИ на новое место
+        Component component = createComponent(leverage, routeRevision.item_id, usr);
+        oldStepId = component.step_id;
+        newStepId = leverage.component_step_id; //???
+        exclCompId = component.id;
       }
-      // Подвесить новые входящие плечи (перевесить на это плечо)
-      LogisticLeverageEntity newLeverage = entityManager.find(LogisticLeverageEntity.class, routeRevisionId);
-      List<ComponentEntity> lst = entityManager
-        .createQuery("select e from ComponentEntity e " +
-          "where e.step.id = :stepId and e.id != :compId", ComponentEntity.class)
-        .setParameter("stepId", newLeverage.getStep().getId())
-        .setParameter("compId", newLeverage.getComponent().getId())
-        .getResultList();
-      for (ComponentEntity compEn : lst) {
-        Component oldComp = dataSource.entity2Model(compEn, Component.class, null, null, entityManager);
-        res = oldComp.delete(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
-        }
-        Component newComp = new Component();
-        newComp.routerevision_id = routeRevisionId;
-        newComp.step_id = newLeverage.getComponentStep().getId();
-        newComp.number = itemBOMService.getMaxNumber(newComp.step_id);
-        newComp.component_item_id = compEn.getComponentItem().getId();
-        newComp.qty = BigDecimal.ONE;
-        res = newComp.save(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
-        }
-      }
+      // Перевесить дочерние плечи родителя на это плечо
+      moveLeverages(oldStepId, newStepId, routeRevisionId, exclCompId, usr);
     }
     if (keyChanged) {
       return routeRevisionId;
@@ -578,12 +559,78 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     return routeRevision.id;
   }
 
-  private void moveChildrenToParent(Long oldStepId, Long newStepId, Long newRrevId, UserBase usr) {
+  /**
+   * Добавление плеча в эталонный маршрут (создание компонента)
+   *
+   * @param leverage        плечо
+   * @param componentItemId ID ТМЦ плеча
+   * @param usr             пользователь
+   * @return созданный компонент
+   */
+  private Component createComponent(LogisticLeverage leverage, Long componentItemId, UserBase usr) {
     StormResult res;
+    Long stepId;
+    Long routerevisionId;
+    LogisticLeverageEntity parentLeverage = entityManager
+      .createQuery("select e from LogisticLeverageEntity e " +
+        "where e.topRevision.id = :topRevisionId " +
+        "  and e.number < :number " +
+        "order by e.number desc", LogisticLeverageEntity.class)
+      .setParameter("topRevisionId", leverage.top_revision_id)
+      .setParameter("number", leverage.number)
+      .getResultStream().findFirst().orElse(null);
+    if (parentLeverage != null) {
+      routerevisionId = parentLeverage.getComponentRevision().getId();
+      stepId = parentLeverage.getComponentStep().getId();
+    } else {
+      //самое верхнее плечо
+      RouteRevisionEntity parentRevision = entityManager.find(RouteRevisionEntity.class, leverage.top_revision_id);
+      if (parentRevision == null) {
+        res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
+        throw new ApplicationException(res.getLastMessage());
+      }
+      if (parentRevision.getFirstStep() == null) {
+        res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE_STEP), leverage.presentAsSingleString()));
+        throw new ApplicationException(res.getLastMessage());
+      }
+      routerevisionId = parentRevision.getId();
+      stepId = parentRevision.getFirstStep().getId();
+    }
+    Component component = new Component();
+    component.routerevision_id = routerevisionId;
+    component.step_id = stepId;
+    component.number = itemBOMService.getMaxNumber(component.step_id);
+    component.component_item_id = componentItemId;
+    component.qty = BigDecimal.ONE;
+    res = component.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+    return component;
+  }
+
+  /**
+   * Перемещение плеч с одного родителя на другого
+   *
+   * @param oldStepId  ID старого родительского захода
+   * @param newStepId  ID нового родительского захода
+   * @param newRrevId  ID новой родительского ревизии
+   * @param exclCompId ID компонента, который не надо перемещать
+   * @param usr        пользователь
+   */
+  private void moveLeverages(Long oldStepId, Long newStepId, Long newRrevId, Long exclCompId, UserBase usr) {
+    if (oldStepId == null || newStepId == null || newRrevId == null) {
+      return;
+    }
+    StormResult res;
+    if (exclCompId == null) {
+      exclCompId = StormEntity.EMPTY_ID;
+    }
     List<ComponentEntity> lst = entityManager
       .createQuery("select e from ComponentEntity e " +
-        "where e.step.id = :stepId", ComponentEntity.class)
+        "where e.step.id = :stepId and e.id != :exclCompId", ComponentEntity.class)
       .setParameter("stepId", oldStepId)
+      .setParameter("exclCompId", exclCompId)
       .getResultList();
     for (ComponentEntity compEn : lst) {
       Component oldComp = dataSource.entity2Model(compEn, Component.class, null, null, entityManager);
@@ -629,25 +676,12 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
     if (routeRevision == null) {
       return;
     }
-//    // Удаление дочерних плеч
-//    List<LogisticLeverageEntity> subLeverages = entityManager
-//      .createQuery("select e from LogisticLeverageEntity e " +
-//        "where e.routerevision.id = :rrevId" +
-//        "  and e.topRevision.id = :topRrevId", LogisticLeverageEntity.class)
-//      .setParameter("rrevId", leverage.id)
-//      .setParameter("topRrevId", leverage.top_revision_id)
-//      .getResultList();
-//    subLeverages.forEach(subLeverageEn -> {
-//      LogisticLeverage subLeverage = dataSource.entity2Model(subLeverageEn, LogisticLeverage.class, null, null, entityManager);
-//      self.deleteLeverage(subLeverage, usr);
-//    });
+    // Если одновременно меняется/удаляется несколько плеч, то плечо уже могли переподвесить. Поэтому перечитаем его.
+    LogisticLeverage currLeverage = StormEntity.findByID(LogisticLeverage.class, leverage.id);
     // Перевесить дочерние плечи на родительское плечо
-    if (leverage.component_id != null) {
-      ComponentEntity compEn = entityManager.find(ComponentEntity.class, leverage.component_id);
-      moveChildrenToParent(leverage.component_step_id, compEn.getStep().getId(), compEn.getRouterevision().getId(), usr);
-    }
+    moveLeverages(currLeverage.component_step_id, currLeverage.step_id, currLeverage.routerevision_id, null, usr);
     // Исключение из эталонного маршрута
-    Component component = StormEntity.findByID(Component.class, leverage.component_id);
+    Component component = StormEntity.findByID(Component.class, currLeverage.component_id);
     if (component != null) {
       res = component.delete(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -655,13 +689,22 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
       }
     }
     Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowedRouteRevision.class, usr);
-    boolean isLastRevision = entityManager
-      .createQuery("select e.id from RouteRevisionEntity e " +
-        "where e.route.id = :routeId and e.id != :id", Long.class)
-      .setParameter("routeId", routeRevision.route_id)
-      .setParameter("id", routeRevision.id)
-      .getResultList().isEmpty();
-    if (isLastRevision && obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
+//TODO решить проблему удаления "Unable to locate persister: ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity$HibernateProxy$sk1jABtb", а пока только смена статуса
+//    boolean isLastRevision = entityManager
+//      .createQuery("select e.id from RouteRevisionEntity e " +
+//        "where e.route.id = :routeId and e.id != :id", Long.class)
+//      .setParameter("routeId", routeRevision.route_id)
+//      .setParameter("id", routeRevision.id)
+//      .getResultList().isEmpty();
+//    if (!isLastRevision) {
+//      // Удаление плеча
+//      res = routeRevision.delete(usr, true, false, null);
+//      if (!res.wasSuccessful()) {
+//        throw new ApplicationException(res.getLastMessage());
+//      }
+//      //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
+//    } else
+    if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
       // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
       StormCache.remove(RouteRevision.class, routeRevision.id);
       routeRevision = StormEntity.findByID(RouteRevision.class, routeRevision.id); //запись могла измениться
@@ -677,13 +720,6 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
           throw new ApplicationException(res.getLastMessage());
         }
       }
-    } else {
-      // Удаление плеча
-      res = routeRevision.delete(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
-      }
-      //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
     }
   }
 
