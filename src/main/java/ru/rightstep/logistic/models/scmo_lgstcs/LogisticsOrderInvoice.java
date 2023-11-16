@@ -18,7 +18,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -48,7 +47,6 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @StormLang(ru = "Товарные накладные/инвойсы", en = "Invoices")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
@@ -91,7 +89,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   public Long currency_id;
 
   @StormColumn(orderNum = 70, useOnCreate = true)
-  @StormLang(ru = "Сумма", en = "Amount")
+  @StormLang(ru = "Сумма без НДС", en = "Amount")
   @StormValidator(valGE = 0, screenRequired = true)
   public BigDecimal amount;
 
@@ -234,8 +232,11 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
         invoice.amount_basic_currency = invoice.amount;
       } else {
         ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(invoice.currency_id, invoice.date_document);
-        invoice.amount_basic_currency = exchangeRate != null && exchangeRate.getExchangeRate() != null
-          ? invoice.amount.multiply(exchangeRate.getExchangeRate()) : null;
+        BigDecimal ratio = exchangeRate != null && exchangeRate.getRatio() != null
+          ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
+        BigDecimal exchangeRateValue = exchangeRate != null ? exchangeRate.getExchangeRate() : null;
+        invoice.amount_basic_currency = exchangeRateValue != null
+          ? invoice.amount.multiply(exchangeRateValue).divide(ratio, 2, BigDecimal.ROUND_HALF_UP) : null;
       }
     }
   }
