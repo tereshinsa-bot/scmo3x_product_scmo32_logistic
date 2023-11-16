@@ -18,8 +18,10 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
+import ru.rightstep.core.annotations.ReferenceSearchIgnored;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -28,6 +30,7 @@ import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /** Логистическая заявка */
 @Entity
@@ -171,8 +174,13 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
   @Column(name = "do_not_tilt")
   private Boolean doNotTilt; //Запрещено кантовать
 
-  @Column(length = 4000)
-  private String customerorderline; //№ ВС
+  @ManyToMany
+  @ReferenceSearchIgnored
+  @JoinTable(name = "lgstcs_logisticsorder_coline",
+    joinColumns = @JoinColumn(name = "logisticsorder_id"),
+    inverseJoinColumns = @JoinColumn(name = "customerorderline_id")
+  )
+  private Set<CustomerOrderLineEntity> colList;  //№ ВС множественный выбор
 
   @Column(name = "shipment_rf")
   @ColumnDefault("false")
@@ -509,12 +517,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     this.doNotTilt = doNotTilt;
   }
 
-  public String getCustomerorderline() {
-    return customerorderline;
+  public Set<CustomerOrderLineEntity> getColList() {
+    return colList;
   }
 
-  public void setCustomerorderline(String customerorderline) {
-    this.customerorderline = customerorderline;
+  public void setColList(Set<CustomerOrderLineEntity> colList) {
+    this.colList = colList;
   }
 
   public Boolean getShipmentRF() {

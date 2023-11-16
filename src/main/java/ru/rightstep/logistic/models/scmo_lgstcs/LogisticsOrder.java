@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
@@ -38,7 +39,7 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
@@ -519,8 +520,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 875)
   @StormLang(ru = "№ ВС", en = "Customer order line")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
-  public String customerorderline;
+  @StormEntityRef(lazyLinkTo = CustomerOrderLine.class,
+    lookupShowColumns = {"co_id", "number", "item_id", "sn"},
+    backFilterJS = "bf().eqUnq('!co_id', O.customerorder_id).endBf",
+    isMultiple = true)
+  public String colList_ids;
 
   @StormColumn(orderNum = 878)
   @StormLang(ru = "Тип потребности", en = "Type of need")
@@ -1033,6 +1037,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         .createQuery("select e.id from ItemEntity e where e.itemtype.code = :typeCode", Long.class)
         .setParameter("typeCode", ItemTypeEntity.Codes.STANDARD_ROUTES)
         .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    }
+    if (this.customerorder_id != null && StringUtils.isNotBlank(this.colList_ids)) {
+      Boolean mismatch = ds.executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.id from CustomerOrderLineEntity e " +
+          "where e.customerorder.id != :coId " +
+          "  and e.id in (:ids)", Long.class)
+        .setParameter("coId", this.customerorder_id)
+        .setParameter("ids", ScmoTools.StringToIds(this.colList_ids))
+        .getResultStream().findAny().isPresent(), null);
+      if (mismatch) {
+        this.colList_ids = null;
+      }
+    }
+    if (this.customerorder_id == null && StringUtils.isNotBlank(this.colList_ids)) {
+      List<Long> coIds = ds.executeInCommonTransaction((em, l) -> em
+        .createQuery("select distinct e.customerorder.id from CustomerOrderLineEntity e " +
+          "where e.id in (:ids)", Long.class)
+        .setParameter("ids", ScmoTools.StringToIds(this.colList_ids))
+        .getResultList(), null);
+      if (coIds.size() == 1) {
+        this.customerorder_id = coIds.get(0);
+      }
     }
     if (this.programClassification_id == null) {
       this.projectClassification_id = null;
