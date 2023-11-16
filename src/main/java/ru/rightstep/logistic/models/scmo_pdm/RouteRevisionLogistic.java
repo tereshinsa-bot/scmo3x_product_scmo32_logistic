@@ -56,6 +56,11 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
   public static final String LEVERAGES = "Leverages";
 
+  public static final String JS_VALID_ADDRESS_BY_SHIPPER = "function(x,o,oo){ return !isNumeric(o.shipperAddress_id) " +
+    "|| o.shipper_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
+  public static final String JS_VALID_ADDRESS_BY_RECEIVER = "function(x,o,oo){ return !isNumeric(o.receiverAddress_id) " +
+    "|| o.receiver_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
+
   @StormColumn(orderNum = 30, useOnTable = false)
   @StormLang(ru = "Номер маршрута", en = "Route number")
   public String str_code;
@@ -67,27 +72,29 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   public Long logisticOrderType_id;
 
   @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
-  @StormValidator(required = true, screenRequired = true)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
+  @StormValidator(screenRequired = true)
   public Long shipper_id;
 
   @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 100, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
-  @StormValidator(required = true, screenRequired = true)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
+  @StormValidator(screenRequired = true)
   public Long receiver_id;
 
   @StormColumn(orderNum = 110, useOnCreate = true)
   @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 120, widgetType = StormColumn.widget.treeselect,
