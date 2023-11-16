@@ -46,7 +46,7 @@ import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
 public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackagesEntity> implements IHaveTableFooter, IWorkflowObjectLine {
 
-  @StormColumn(orderNum = 10, useOnCopy = true, useOnTable = false)
+  @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
   @StormJPA("logisticsOrder_id")
@@ -56,36 +56,36 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormLang(ru = "№", en = "#")
   public Integer number;
 
-  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Тип тарного места", en = "Container")
   @StormEntityRef(lazyLinkTo = Container.class)
   public Long container_id;
 
-  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Длина (мм)", en = "Length (mm)")
   @StormValidator(valGE = 0)
   @StormJPA("dimLength")
   public BigDecimal dim_length;
 
-  @StormColumn(orderNum = 50, useOnCreate = true)
+  @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Ширина (мм)", en = "Width (mm)")
   @StormValidator(valGE = 0)
   @StormJPA("dimWidth")
   public BigDecimal dim_width;
 
-  @StormColumn(orderNum = 60, useOnCreate = true)
+  @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Высота (мм)", en = "Height (mm)")
   @StormValidator(valGE = 0)
   @StormJPA("dimHeight")
   public BigDecimal dim_height;
 
-  @StormColumn(orderNum = 70, useOnCreate = true)
+  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Вес НЕТТО (кг)", en = "Net weight (kg)")
   @StormValidator(valGE = 0)
   @StormJPA("netWeight")
   public BigDecimal net_weight;
 
-  @StormColumn(orderNum = 80, useOnCreate = true)
+  @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
   @StormValidator(valGE = 0,
     js = "function (x,o,oo) { return " +
@@ -94,7 +94,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("grossWeight")
   public BigDecimal gross_weight;
 
-  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormColumn(orderNum = 90, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Кол-во мест", en = "Number of units")
   @StormValidator(valGE = 0)
   public Integer qty = 1;

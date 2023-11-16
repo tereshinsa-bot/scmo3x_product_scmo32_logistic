@@ -41,6 +41,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+import ru.rightstep.scmo.utils.FinanceHelper;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
@@ -54,7 +55,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
 
   public static final String CURRENCY_LOOKUP_FIELDS = "str_code,name,code_en";
 
-  @StormColumn(orderNum = 10, useOnCopy = true, useOnTable = false)
+  @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
   @StormJPA("logisticsOrder_id")
@@ -64,7 +65,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "№", en = "#")
   public Integer number;
 
-  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Тип документа", en = "Document type")
   @StormEntityRef(lazyLinkTo = DocumentType.class, backFilterJS = "bf().eqUnq('!invoice', true).endBf")
   @StormJPA("documentType_id")
@@ -82,23 +83,23 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormJPA("dateDocument")
   public LocalDateTime date_document;
 
-  @StormColumn(orderNum = 60, useOnCreate = true, refreshFormOnChange = true)
+  @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Валюта", en = "Currency")
   @StormEntityRef(lazyLinkTo = Currency.class, lookupShowColumns = CURRENCY_LOOKUP_FIELDS)
   @StormValidator(screenRequired = true)
   public Long currency_id;
 
-  @StormColumn(orderNum = 70, useOnCreate = true)
+  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Сумма без НДС", en = "Amount")
   @StormValidator(valGE = 0, screenRequired = true)
   public BigDecimal amount;
 
-  @StormColumn(orderNum = 80, useOnCreate = true)
+  @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true)
   @StormEntityRef(lazyLinkTo = Tax.class)
   @StormLang(ru = "НДС, %", en = "Tax")
   public Long tax_id;
 
-  @StormColumn(orderNum = 90, isPersisted = false)
+  @StormColumn(orderNum = 90, useOnCopy = true, isPersisted = false)
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
   public BigDecimal total_amount;
 
@@ -232,11 +233,14 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
         invoice.amount_basic_currency = invoice.amount;
       } else {
         ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(invoice.currency_id, invoice.date_document);
-        BigDecimal ratio = exchangeRate != null && exchangeRate.getRatio() != null
-          ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
-        BigDecimal exchangeRateValue = exchangeRate != null ? exchangeRate.getExchangeRate() : null;
-        invoice.amount_basic_currency = exchangeRateValue != null
-          ? invoice.amount.multiply(exchangeRateValue).divide(ratio, 2, BigDecimal.ROUND_HALF_UP) : null;
+        if (exchangeRate != null) {
+          BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
+          BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+          int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+            ? exchangeRate.getCurrencybase().getPlacesStore() : 2;
+          invoice.amount_basic_currency = exchangeRateValue != null
+            ? invoice.amount.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP) : null;
+        }
       }
     }
   }
@@ -257,6 +261,21 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     }
     if (this.number == null) {
       this.number = getNextNumber();
+    }
+    boolean caclAmount = this.amount == null && this.total_amount != null;
+    if (!caclAmount && !this.isJustCreated) {
+      LogisticsOrderInvoice dbInvoice = StormEntity.findByIDInNewTransRO(LogisticsOrderInvoice.class, this.id);
+      caclAmount = dbInvoice != null &&
+        this.total_amount != null && dbInvoice.total_amount != null &&
+        this.total_amount.compareTo(dbInvoice.total_amount) != 0;
+    }
+    if (caclAmount) {
+      Tax tax = StormEntity.findByIDRO(Tax.class, this.tax_id);
+      if (tax != null) {
+        Currency currency = StormEntity.findByIDRO(Currency.class, this.currency_id);
+        int places = currency != null ? currency.places_store : 2;
+        this.amount = FinanceHelper.getPriceWOTax(this.total_amount, true, tax.tax_rate, places);
+      }
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
