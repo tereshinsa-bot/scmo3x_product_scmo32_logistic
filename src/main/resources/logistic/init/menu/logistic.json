@@ -37,12 +37,6 @@
                 "order_num": 30
               },
               {
-                "code": "mCompanyCodes",
-                "menu_name": "Коды компаний",
-                "page_url": "/vue/crud/scmo_lgstcs/CompanyCodes",
-                "order_num": 40
-              },
-              {
                 "code": "mPropertyCodes",
                 "menu_name": "Коды имущества",
                 "page_url": "/vue/crud/scmo_lgstcs/PropertyCodes",
@@ -113,12 +107,6 @@
                 "menu_name": "Транспорт собственный",
                 "page_url": "/vue/crud/scmo_lgstcs/OwnTransport",
                 "order_num": 155
-              },
-              {
-                "code": "mCFO",
-                "menu_name": "ЦФО",
-                "page_url": "/vue/crud/scmo_lgstcs/CFO",
-                "order_num": 160
               },
               {
                 "code": "mElement",

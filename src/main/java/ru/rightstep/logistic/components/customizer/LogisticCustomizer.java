@@ -5,6 +5,7 @@ import ru.rightstep.core.annotations.OverrideBean;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.customizer.BaseCustomizer;
 import ru.rightstep.scmo.components.customizer.ICustomizer;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_mdm.Item;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -25,4 +26,13 @@ public class LogisticCustomizer extends BaseCustomizer {
     return order != null ? order.str_code : StormEntity.STR_EMPTY;
   }
 
+  @Override
+  protected String getPDSSStringCOL(PrimaryDemand pd, Item item) {
+    String res = StormEntity.STR_EMPTY;
+    CustomerOrderLine customerOrderLine = pd.findCustomerOrderLine();
+    if (customerOrderLine != null && customerOrderLine.sn != null){
+      res = String.format("%s", customerOrderLine.sn);
+    }
+    return res;
+  }
 }

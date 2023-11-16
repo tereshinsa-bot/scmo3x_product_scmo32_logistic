@@ -12,14 +12,12 @@
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
-      "mCompanyCodes",
       "mDocumentType",
       "mContainer",
       "mElement",
       "mStandardRouteConf",
       "mSectionBDDS",
       "mPropertyCodes",
-      "mCFO",
       "mOwnTransport"
     ],
     "entities": [
@@ -56,10 +54,6 @@
         "canView": true
       },
       {
-        "name": "scmo_lgstcs.CompanyCodes",
-        "canView": true
-      },
-      {
         "name": "scmo_lgstcs.SectionBDR",
         "canView": true
       },
@@ -89,10 +83,6 @@
       },
       {
         "name": "scmo_lgstcs.PropertyCodes",
-        "canView": true
-      },
-      {
-        "name": "scmo_lgstcs.CFO",
         "canView": true
       },
       {
@@ -114,13 +104,11 @@
       "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
-      "mCompanyCodes",
       "mDocumentType",
       "mContainer",
       "mElement",
       "mSectionBDDS",
       "mPropertyCodes",
-      "mCFO",
       "mOwnTransport"
     ],
     "entities": [
@@ -181,13 +169,6 @@
         "canExecute": true
       },
       {
-        "name": "scmo_lgstcs.CompanyCodes",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
         "name": "scmo_lgstcs.SectionBDR",
         "canCreate": true,
         "canDelete": true,
@@ -238,13 +219,6 @@
       },
       {
         "name": "scmo_lgstcs.PropertyCodes",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.CFO",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
