@@ -55,11 +55,6 @@ import java.util.stream.Stream;
 @StormEntityConfig(defaultOrder = @StormDefaultOrder(column = "number"))
 public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
-  public static final String JS_VALID_ADDRESS_BY_SHIPPER = "function(x,o,oo){ return !isNumeric(o.shipperAddress_id) " +
-    "|| o.shipper_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
-  public static final String JS_VALID_ADDRESS_BY_RECEIVER = "function(x,o,oo){ return !isNumeric(o.receiverAddress_id) " +
-    "|| o.receiver_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
-
   public final static String ERR_STANDARD_ROUTE = "Standard route not set.";
   public final static String ERR_STANDARD_ROUTE_STEP = "Standard route does not have a step.";
   public final static String ERR_STANDARD_ROUTE_SN = "Empty or invalid S/N. Check the standard route item code.";
@@ -97,7 +92,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
-  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
+  @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER)
   @StormJPA("componentRevisionLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
@@ -112,7 +107,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
-  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
+  @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA("componentRevisionLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
