@@ -63,11 +63,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-@Service(RouteRevisionServiceImplLogistic.BEAN_NAME)
+@Service(RouteRevisionServiceLogisticImpl.BEAN_NAME)
 @OverrideBean(RouteRevisionServiceImpl.BEAN_NAME)
-public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl implements IRouteRevisionServiceLogistic {
+public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl implements IRouteRevisionServiceLogistic {
 
-  public final static String BEAN_NAME = "RouteRevisionServiceImplLogistic";
+  public final static String BEAN_NAME = "RouteRevisionServiceLogisticImpl";
 
   @Autowired
   private IRouteRevisionServiceLogistic self;
@@ -468,7 +468,15 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
 //TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
 
     // Созданное плечо добавим компонентом в ТСИ эталонного маршрута
-    createComponent(leverage, itemId, usr);
+    Component component = addLeverageToBom(leverage, itemId, leverage.oldNumber, usr);
+    // Перевесить дочерние плечи родителя на это плечо
+    Long exclCompId = component.id;
+    Long oldStepId = component.step_id;
+    //TODO убедиться, что так работает, иначе определять заход через ревизии, компоненты...
+    StormCache.remove(LogisticLeverage.class, routeRevision.id);
+    LogisticLeverageEntity newLeverage = entityManager.find(LogisticLeverageEntity.class, routeRevision.id);
+    Long newStepId = newLeverage.getComponentStep().getId();
+    moveLeverages(oldStepId, newStepId, routeRevision.id, exclCompId, usr);
 
     return routeRevision.id;
   }
@@ -536,7 +544,7 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
         exclCompId = newLeverage.getComponent().getId();
       } else {
         // Добавить плечо в ТСИ на новое место
-        Component component = createComponent(leverage, routeRevision.item_id, usr);
+        Component component = addLeverageToBom(leverage, routeRevision.item_id, dbLeverage.number, usr);
         oldStepId = component.step_id;
         newStepId = leverage.component_step_id; //???
         exclCompId = component.id;
@@ -564,20 +572,24 @@ public class RouteRevisionServiceImplLogistic extends RouteRevisionServiceImpl i
    *
    * @param leverage        плечо
    * @param componentItemId ID ТМЦ плеча
+   * @param oldNumber       предыдущий порядковый номер плеча
    * @param usr             пользователь
    * @return созданный компонент
    */
-  private Component createComponent(LogisticLeverage leverage, Long componentItemId, UserBase usr) {
+  private Component addLeverageToBom(LogisticLeverage leverage, Long componentItemId, Integer oldNumber, UserBase usr) {
     StormResult res;
     Long stepId;
     Long routerevisionId;
+    oldNumber = oldNumber != null ? oldNumber : 0;
     LogisticLeverageEntity parentLeverage = entityManager
       .createQuery("select e from LogisticLeverageEntity e " +
         "where e.topRevision.id = :topRevisionId " +
-        "  and e.number < :number " +
-        "order by e.number desc", LogisticLeverageEntity.class)
+//        "  and (e.number >= :number and :number >= :oldNumber or e.number > :number) " +
+        "  and e.number >= :number " +
+        "order by e.number", LogisticLeverageEntity.class)
       .setParameter("topRevisionId", leverage.top_revision_id)
       .setParameter("number", leverage.number)
+//      .setParameter("oldNumber", oldNumber)
       .getResultStream().findFirst().orElse(null);
     if (parentLeverage != null) {
       routerevisionId = parentLeverage.getComponentRevision().getId();

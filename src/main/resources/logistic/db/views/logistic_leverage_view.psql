@@ -92,7 +92,7 @@ select
   crr.created_by,
   crr.changed_by,
   crr.version,
-  cast(row_number() over (partition by cte.top_routerevision_id order by cte.bom_level, cte.component_number) as int) as number,
+  cast(row_number() over (partition by cte.top_routerevision_id order by cte.bom_level desc, cte.component_number desc) as int) as number,
   cte.*,
   crrl.id as component_revisionlogistic_id,
   s.id as component_step_id

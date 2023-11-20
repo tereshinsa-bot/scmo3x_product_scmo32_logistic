@@ -303,7 +303,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     List<LogisticLeverage> otherLeverages = StormEntity.asList(LogisticLeverage.class, usr, "",
       new Search().eqUnquoted("top_revision_id", topRevisionId).notIn("id", ids));
     List<LogisticLeverage> sortedLeverages = Stream.concat(models.stream().map(m -> (LogisticLeverage) m), otherLeverages.stream())
-      .filter(l -> l.number != null).sorted(Comparator.comparing(l -> l.number)).collect(Collectors.toList());
+      .filter(l -> l.number != null)
+      .sorted(Comparator.comparing(l -> ((LogisticLeverage) l).number)
+        .thenComparing(l -> ((LogisticLeverage) l).number - ScmoTools.coalesce(((LogisticLeverage) l).oldNumber, 0)))
+      .collect(Collectors.toList());
     int num = 1;
     for (LogisticLeverage leverage : sortedLeverages) {
       leverage.number = num++;
