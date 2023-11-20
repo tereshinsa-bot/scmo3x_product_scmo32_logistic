@@ -584,12 +584,10 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     LogisticLeverageEntity parentLeverage = entityManager
       .createQuery("select e from LogisticLeverageEntity e " +
         "where e.topRevision.id = :topRevisionId " +
-//        "  and (e.number >= :number and :number >= :oldNumber or e.number > :number) " +
         "  and e.number >= :number " +
         "order by e.number", LogisticLeverageEntity.class)
       .setParameter("topRevisionId", leverage.top_revision_id)
       .setParameter("number", leverage.number)
-//      .setParameter("oldNumber", oldNumber)
       .getResultStream().findFirst().orElse(null);
     if (parentLeverage != null) {
       routerevisionId = parentLeverage.getComponentRevision().getId();
