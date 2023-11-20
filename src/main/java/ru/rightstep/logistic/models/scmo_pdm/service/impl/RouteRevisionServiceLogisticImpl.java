@@ -579,7 +579,6 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     StormResult res;
     Long stepId;
     Long routerevisionId;
-    oldNumber = oldNumber != null ? oldNumber : 0;
     LogisticLeverageEntity parentLeverage = entityManager
       .createQuery("select e from LogisticLeverageEntity e " +
         "where e.topRevision.id = :topRevisionId " +
