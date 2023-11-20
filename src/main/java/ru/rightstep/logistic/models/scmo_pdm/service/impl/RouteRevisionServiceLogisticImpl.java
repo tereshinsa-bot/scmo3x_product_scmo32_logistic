@@ -468,7 +468,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
 //TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
 
     // Созданное плечо добавим компонентом в ТСИ эталонного маршрута
-    Component component = addLeverageToBom(leverage, itemId, leverage.oldNumber, usr);
+    Component component = addLeverageToBom(leverage, itemId, usr);
     // Перевесить дочерние плечи родителя на это плечо
     Long exclCompId = component.id;
     Long oldStepId = component.step_id;
@@ -544,7 +544,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         exclCompId = newLeverage.getComponent().getId();
       } else {
         // Добавить плечо в ТСИ на новое место
-        Component component = addLeverageToBom(leverage, routeRevision.item_id, dbLeverage.number, usr);
+        Component component = addLeverageToBom(leverage, routeRevision.item_id, usr);
         oldStepId = component.step_id;
         newStepId = leverage.component_step_id; //???
         exclCompId = component.id;
@@ -572,11 +572,10 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
    *
    * @param leverage        плечо
    * @param componentItemId ID ТМЦ плеча
-   * @param oldNumber       предыдущий порядковый номер плеча
    * @param usr             пользователь
    * @return созданный компонент
    */
-  private Component addLeverageToBom(LogisticLeverage leverage, Long componentItemId, Integer oldNumber, UserBase usr) {
+  private Component addLeverageToBom(LogisticLeverage leverage, Long componentItemId, UserBase usr) {
     StormResult res;
     Long stepId;
     Long routerevisionId;
