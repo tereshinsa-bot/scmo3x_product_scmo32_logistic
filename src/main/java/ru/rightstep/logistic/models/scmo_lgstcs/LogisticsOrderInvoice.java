@@ -192,8 +192,8 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   @Override
-  public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, Contexts contextWp) {
-    List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
     SystemParams systemParams = SystemParams.obtainRO();
     if (ScmoTools.isEmptyId(systemParams.currency_id)) {
       return cols;

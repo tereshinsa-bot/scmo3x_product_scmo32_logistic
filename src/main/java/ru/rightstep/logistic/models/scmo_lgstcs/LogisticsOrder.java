@@ -840,8 +840,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   }
 
   @Override
-  public List<MetaEntityField> refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
-    List<MetaEntityField> cols = super.refreshOnDataChange(usr, search, contextWp);
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
 
     IDataSource ds = Storm.getBean(IDataSource.class);
     if (this.planner_contact_id != null) {
