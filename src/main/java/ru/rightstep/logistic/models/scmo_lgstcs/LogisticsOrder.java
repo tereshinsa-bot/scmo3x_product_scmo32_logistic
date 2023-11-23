@@ -1153,20 +1153,21 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION)),
         LogisticsRouteSelectModal.class),
 
-      new StormAction<LogisticsOrder>(
-        PLAN_ORDER_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
-          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
-          StormCache.remove(PrimaryDemand.class, model.id);
-          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
-          if (pd != null) {
-            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-          }
-          return BaseController.ok();
-        }
-      },
+//TODO
+//      new StormAction<LogisticsOrder>(
+//        PLAN_ORDER_ACTION,
+//        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
+//        @Override
+//        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
+//          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
+//          StormCache.remove(PrimaryDemand.class, model.id);
+//          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
+//          if (pd != null) {
+//            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
+//          }
+//          return BaseController.ok();
+//        }
+//      },
 
       new StormAction<LogisticsOrder>(
         CREATE_JOBBOM_ACTION,
