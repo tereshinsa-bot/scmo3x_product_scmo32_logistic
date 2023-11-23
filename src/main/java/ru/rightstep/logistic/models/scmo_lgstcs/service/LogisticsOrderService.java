@@ -16,8 +16,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  * #L%
  */
 
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
 public interface LogisticsOrderService {
@@ -40,4 +38,20 @@ public interface LogisticsOrderService {
    * @param usr              пользователь
    */
   void updateInsurance(Long logisticsorderId, UserBase usr);
+
+  //TODO перенести метод в JobComponentLogisticService
+  /**
+   * Удаление всей структуры логистической заявки
+   *
+   * @param logisticsorderId ID логистической заявки
+   */
+  void deleteJobComponents(Long logisticsorderId) throws Exception;
+
+  /**
+   * Обновление "страхования" в логистической заявке
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  void createJobBOM(Long logisticsorderId, UserBase usr);
 }

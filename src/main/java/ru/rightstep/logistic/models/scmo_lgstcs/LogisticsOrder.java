@@ -17,16 +17,21 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -41,11 +46,15 @@ import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
+import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -61,6 +70,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -118,6 +128,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public static final String HISTORY = "History";
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
+  public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
+  public static final String CREATE_JOBBOM_ACTION = "createJobBOM";
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
@@ -151,6 +163,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_JOBBOM_ACTION), "Создать маршрут", "Create route");
   }
 
 
@@ -632,14 +646,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public String children;
 
   @StormColumn(orderNum = 2050, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable
-//TODO
-//    , widgetParms = @StormWidgetParams(
-//      links = @StormEntityRef(
-//        lazyLinkTo = .class,
-//        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
-//      )
-//    )
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = JobComponent.class,
+        backFilterJS = "bf().eqUnq('!primarydemand_id', O.id || 0).gt('bom_level', 1).endBf"
+      )
+    )
   )
   @StormFieldGroup(fieldGroupName = ROUTE)
   @StormLang(ru = "Маршрут", en = "Order route")
@@ -708,6 +721,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public LocalDateTime currDate = LocalDateTime.now().truncatedTo(ChronoUnit.DAYS);
 
+  private Long old_item_id;
+
   public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
 
   @JsonIgnore
@@ -741,7 +756,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.use_on_copy = false;
           mef.show_on_table = true;
           mef.use_on_table = true;
-          mef.back_filter_js = "bf().eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "').endBf";
+          mef.back_filter_js = "bf()" +
+            ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
+            ".eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "')" +
+            ".endBf";
 //        mef.screen_validator_js = "" //TODO Обязательный=Да, кроме статусов «Новый» и «Обработка»
           mef.columnNameRU = "Маршрут";
           break;
@@ -1032,10 +1050,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     if (this.str_code == null) {
       this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
     }
+    if (this.routerevision_id != null) {
+      RouteRevision revision = StormEntity.findByIDRO(RouteRevision.class, this.routerevision_id);
+      if (revision != null) {
+        this.item_id = revision.item_id;
+      }
+    }
     if (this.item_id == null) {
       this.item_id = ds.executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from ItemEntity e where e.itemtype.code = :typeCode", Long.class)
-        .setParameter("typeCode", ItemTypeEntity.Codes.STANDARD_ROUTES)
+        .createQuery("select e.id from ItemEntity e where e.code = :code", Long.class)
+        .setParameter("code", ItemTypeEntity.Codes.STANDARD_ROUTES)
         .setMaxResults(1).getResultStream().findAny().orElse(null), null);
     }
     if (this.customerorder_id != null && StringUtils.isNotBlank(this.colList_ids)) {
@@ -1098,12 +1122,68 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   }
 
   @Override
+  public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+    if (!this.isJustCreated) {
+      this.old_item_id = entity.getItem().getId();
+    }
+  }
+
+  @Override
+  public void afterSave(PrimaryDemandEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    if (!this.isJustCreated) {
+      PrimaryDemandService primaryDemandService = appContext.getBean(PrimaryDemandService.class);
+      LogisticsOrderService logisticsOrderService = appContext.getBean(LogisticsOrderService.class);
+      if (!Objects.equals(this.item_id, this.old_item_id)) {
+        logisticsOrderService.deleteJobComponents(this.id); //удалить ПСИ
+        primaryDemandService.setQty(entity, this.getQty(), false); //здесь создается компонент 1-го уровня
+        em.flush();
+      }
+    }
+
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+  }
+
+  @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    StormModalAction createSiteAction = new StormModalAction(
-      ROUTE_SELECTION_ACTION,
-      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION)),
-      LogisticsRouteSelectModal.class);
-    return Arrays.asList(createSiteAction);
+    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
+    return Lists.newArrayList(
+      new StormModalAction(
+        ROUTE_SELECTION_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION)),
+        LogisticsRouteSelectModal.class),
+
+      new StormAction<LogisticsOrder>(
+        PLAN_ORDER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
+          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
+          StormCache.remove(PrimaryDemand.class, model.id);
+          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
+          if (pd != null) {
+            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
+          }
+          return BaseController.ok();
+        }
+      },
+
+      new StormAction<LogisticsOrder>(
+        CREATE_JOBBOM_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_JOBBOM_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
+          LogisticsOrderService logisticsOrderService = appContext.getBean(LogisticsOrderService.class);
+          try {
+            logisticsOrderService.createJobBOM(model.id, usr);
+          } catch (Exception e) {
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+          return BaseController.ok();
+        }
+      }
+    );
   }
 
   @Override
