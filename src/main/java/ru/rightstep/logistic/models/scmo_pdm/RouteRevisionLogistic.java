@@ -255,8 +255,8 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   }
 
   @Override
-  public void refreshOnDataChange(UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp, StormEntity model, List<MetaEntityField> newCols) {
-    super.refreshOnDataChange(usr, search, contextWp, model, newCols);
+  public void refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp, StormEntity model, List<MetaEntityField> newCols) {
+    super.refreshOnDataChange(fieldName, usr, search, contextWp, model, newCols);
     //TODO вывести предупреждение "В системе уже есть маршрут <наименование ранее созданного маршрута с совпадающими реквизитами> с такими реквизитами. Подтвердите создание дублирующего маршрута» и просьбой подтвердить необходимость создания нового маршрута".
   }
 
