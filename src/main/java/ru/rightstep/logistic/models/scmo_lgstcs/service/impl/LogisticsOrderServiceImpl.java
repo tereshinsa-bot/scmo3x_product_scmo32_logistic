@@ -47,6 +47,7 @@ import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
+import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
 import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
@@ -62,12 +63,15 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
+import static ru.rightstep.scmo.storm.base.StormEntity.findByIDRO;
 
 @Service(LogisticsOrderService.NAME)
 public class LogisticsOrderServiceImpl extends ServiceCommon implements LogisticsOrderService {
@@ -83,6 +87,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   private JobCalendarService jobCalendarService;
+
+  @Autowired
+  private JStepLoadService jStepLoadService;
 
 
   @Override
@@ -177,19 +184,19 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       res = StormResult.processError(usr, true, JobOrderVisible.ERR_CANT_CREATE_BOM, "Не найден JobComponent первого уровня.", lo.getStormSingleString());
       throw new ApplicationException(res.getMessage());
     }
-    createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
+    if (jc.getJobSteps() == null || jc.getJobSteps().isEmpty()) {
+      createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
+    }
   }
 
   private void createJobComponentBOM(JobComponentEntity jobComponent, RouteRevisionEntity routeRevision,
                                      int sn, int bomLevel, UserBase usr) {
 
     String msg;
-    StormResult res = StormResult.emptySuccess();
     int nextBomLevel = bomLevel + 1;
 
     PrimaryDemandEntity pd = jobComponent.getPrimarydemand();
     Long jbprimarydemand_id = pd.getId();
-    LocalDateTime prevStartDate = jobComponent.getDateDue();
 
     Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStep.class, usr);
     if (jsNewStatusId == null) {
@@ -200,26 +207,37 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       return;
     }
 
+    jobComponent.setRouterevision(routeRevision);
+    jobComponent.setRoute(routeRevision.getRoute());
+    if (jobComponent.getDateDue() == null) { //такое возможно если создаем ПСИ в непланируемом статусе
+      jobComponent.setDateDue(LocalDateTime.now().withNano(0));
+    }
+
+    LocalDateTime prevStartDate = jobComponent.getDateDue();
+    LocalDateTime minDateStart = jobComponent.getDateDue();
+    LocalDateTime jcDateCalcEnd = null;
+
     RouteRevision revision = dataSource.entity2Model(routeRevision, RouteRevision.class, null, null, entityManager);
     List<Step> steps = revision.listStepsByNumberDesc();
 
     for (int k = 0; k < steps.size(); k++) {
       Step step = steps.get(k);
-      boolean lastStep = (k == 0); //TODO проверить надо ли
-      boolean firstStep = (k == (steps.size() - 1)); //TODO проверить надо ли
+      boolean lastStep = (k == 0);
+      boolean firstStep = (k == (steps.size() - 1));
 
       msg = String.format("Начало создания захода %s компонента %s", step.number, jobComponent.getStormSingleString());
       SCMOLog.queueLogRec(7, "planning", msg, usr, jbprimarydemand_id);
 
+      MlmNodeEntity jsMlmNode = JPAHelper.getReference(MlmNodeEntity.class, step.mlm_node_id, entityManager);
+
       JobStepEntity jobStep = new JobStepEntity();
       jobStep.setJobcomponent(jobComponent);
-//    jobStep.setStep(em.getReference(StepEntity.class, step.getId()));
       jobStep.setQtyProduction(jobComponent.getQtyProduction());
       jobStep.setNumber(step.number);
       jobStep.setDescription(step.description);
       jobStep.setStatus(entityManager.getReference(StatusEntity.class, jsNewStatusId));
       jobStep.setManufacturingUnit(JPAHelper.getReference(ManufacturingUnitEntity.class, step.getManufacturingUnitIdRO(), entityManager));
-      jobStep.setMlmNode(JPAHelper.getReference(MlmNodeEntity.class, step.mlm_node_id, entityManager));
+      jobStep.setMlmNode(jsMlmNode);
       jobStep.setControlPoint(step.controlPoint);
       jobStep.setConfirmationCP(step.confirmationCP);
       jobStep.setSteptype(JPAHelper.getReference(StepTypeEntity.class, step.steptype_id, entityManager));
@@ -244,31 +262,33 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       jobStep.setFixedResourceTime(step.fixed_resource_time != null ? step.fixed_resource_time : BigDecimal.ZERO);
       jobStep.setSetupTime(step.setup_time != null ? step.setup_time : BigDecimal.ZERO);
       jobStep.setOffsetTime(step.offset_time != null ? step.offset_time : BigDecimal.ZERO);
-//TODO проверить надо ли
-//       if (lastStep) {
-//        MlmNodeEntity mlmNode = JPAHelper.getReference(MlmNodeEntity.class, step.mlm_node_id, entityManager);
-//        jobComponent.setLastJobStepMlmNode(mlmNode);
-//      }
-//      if (firstStep) {
-//        MlmNodeEntity mlmNode = JPAHelper.getReference(MlmNodeEntity.class, step.mlm_node_id, entityManager);
-//        jobComponent.setFirstJobStepMlmNode(mlmNode);
-//      }
-//TODO проверить надо ли
-//      res = calcJobStep(jobStep, prevStartDate, jobStep.getQtyProduction(), jobComponent, usr, lastStep, globalPlan);
-//      if (!res.wasSuccessful()) {
-//        // Удаляем отвязанные компоненты
+
+      StormResult res = calcJobStep(jobStep, prevStartDate, jobStep.getQtyProduction(), jobComponent, usr, lastStep, false);
+      if (!res.wasSuccessful()) {
+        // Удаляем отвязанные компоненты
 //        deleteOldJobComponent(usr, jbprimarydemand_id, listOldJobComponent);
-//        msg = String.format("%s%s Маршрут %s",
-//          SAVE_JOBSTEP_MSG, jobComponent.getStormSingleString(), routeRevision.presentAsSingleString());
-//        SCMOLog.queueLogRec(2, "planning", msg, usr, jbprimarydemand_id);
-//        SCMOLog.logsToDB(usr);
-//        return;
-//      }
+        msg = String.format("Ошибка сохранения захода %s Маршрут %s",
+          jobComponent.getStormSingleString(), routeRevision.getStormSingleString());
+        SCMOLog.queueLogRec(2, "planning", msg, usr, jbprimarydemand_id);
+        SCMOLog.logsToDB(usr);
+        return;
+      }
+
       jobStep.setJobOperations(new ArrayList<>());
       jobStep.setJobComponents(new ArrayList<>());
+
       String jsSS = jobComponent.getItem().getName() + ": " + jobStep.getNumber();
       jobStep.setStormSingleString(jsSS);
+
       entityManager.persist(jobStep);
+
+      if (lastStep) {
+        jobComponent.setLastJobStepMlmNode(jsMlmNode);
+        jcDateCalcEnd = jobStep.getDateCalcEnd();
+      }
+      if (firstStep) {
+        jobComponent.setFirstJobStepMlmNode(jsMlmNode);
+      }
 
       // Компоненты
       List<JobComponentEntity> jcs = new ArrayList<>();
@@ -285,10 +305,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 //          log.warn(MAX_NEST_LEVEL_MSG
 //            + nextBomLevel + COMPONENT_MSG + component.presentAsSingleString());
 //          SCMOLog.logsToDB(usr);
-//
-//          retVal.setReturnBoolean(true);
-//          retVal.setRes(res);
-//          return retVal;
+//          return;
 //        }
 
 //TODO проверить надо ли
@@ -308,10 +325,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 //          log.warn(MAX_BIG_DECIMAL_MSG + FOR_FIELD_NEST_LEVEL_MSG
 //            + nextBomLevel + COMPONENT_MSG + component.presentAsSingleString());
 //          SCMOLog.logsToDB(usr);
-//
-//          retVal.setReturnBoolean(true);
-//          retVal.setRes(res);
-//          return retVal;
+//          return;
 //        }
 
         JobComponentEntity childJobComponent = new JobComponentEntity();
@@ -346,7 +360,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         Long mlmNodeId = jobStep.getMlmNodeId();
 
         if (childJobComponent.getOffsetTime() != null && childJobComponent.getOffsetTime().compareTo(BigDecimal.ZERO) != 0) {
-          MlmNode mlmNode = StormEntity.byIDRO(MlmNode.class, mlmNodeId).orElse(null);
+          MlmNode mlmNode = StormEntity.findByIDRO(MlmNode.class, mlmNodeId);
           Long calendarId = mlmNode.getJobCalendarIdRO();
           long tmpSec = jobCalendarService.toSec(arrivalDate, calendarId, null);
           tmpSec = tmpSec +
@@ -419,11 +433,264 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 //        prevJobStep = jobStep;
 //        hasJobStep = true;
 //      }
-//      prevStartDate = jobStep.getDateStart();
-//      if (jobStep.getDateStart() != null && minDateStart.compareTo(jobStep.getDateStart()) > 0) {
-//        minDateStart = jobStep.getDateStart();
-//      }
+      prevStartDate = jobStep.getDateStart();
+      if (jobStep.getDateStart() != null && minDateStart.compareTo(jobStep.getDateStart()) > 0) {
+        minDateStart = jobStep.getDateStart();
+      }
     }
+    jobComponent.setRouterevisionVersion(routeRevision.getRouterevisionVersion());
+    jobComponent.setDateStart(minDateStart);
+    if (jobComponent.getQtyOutstanding().compareTo(BigDecimal.ZERO) == 0) {
+      jobComponent.setCriticalRatio(null);
+      jobComponent.setDateCalcEnd(jcDateCalcEnd != null ? jcDateCalcEnd : jobComponent.getDateDue());
+    }
+  }
+
+  /**TODO JobBomBuilder.calcJobStep -> public
+   * Расчет плановых дат захода (при отсутствии планирования по операциям)
+   *
+   * @param jobStep              заход
+   * @param date_due             плановая дата захода
+   * @param qty                  кол-во
+   * @param jobComponentPlanning компонент ПСИ в котором заход
+   * @param usr                  пользователь
+   * @return сторм результат
+   */
+  private StormResult calcJobStep(JobStepEntity jobStep, LocalDateTime date_due, BigDecimal qty
+    , JobComponentEntity jobComponentPlanning, UserBase usr, boolean isLastStep, boolean globalPlan) {
+
+    EntityManager em = this.entityManager;
+    StormResult res = StormResult.emptySuccess();
+    Long primarydemand_id = jobComponentPlanning.getPrimarydemand().getId();
+
+    MlmNode mlmNode = findByIDRO(MlmNode.class, jobStep.getMlmNodeId());
+
+    if (mlmNode == null) {
+      SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.MlmNode
+        , "Отсутствует узел ПЛМ"
+          + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+        , usr, primarydemand_id);
+      SCMOLog.logsToDB(usr);
+      return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+    }
+    Long calendar_id = mlmNode.getJobCalendarIdRO();
+    if (calendar_id == null) {
+      SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+        , "Отсутствует календарь узла " + mlmNode.presentAsSingleString()
+          + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+        , usr, primarydemand_id);
+      SCMOLog.logsToDB(usr);
+      return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+    }
+    if (qty.compareTo(BigDecimal.ZERO) == 0) {
+      if (jobStep.getDateDue() == date_due &&
+        jobStep.getDateStart() != null && jobStep.getDateStart() == date_due) {
+        if (!globalPlan) {
+          res = jStepLoadService.delJSLoad(usr, jobStep.getId(), null, true);
+        }
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+      if (jobStep.getDateDue() == null || jobStep.getDateDue() != date_due) {
+        jobStep.setDateDue(date_due);
+      }
+      if (jobStep.getDateMoved() == null || jobStep.getDateMoved() != date_due) {
+        jobStep.setDateMoved(date_due);
+      }
+      if (jobStep.getDateEnd() == null || jobStep.getDateEnd() != date_due) {
+        jobStep.setDateEnd(date_due);
+      }
+      if (jobStep.getDateManEnd() == null || jobStep.getDateManEnd() != date_due) {
+        jobStep.setDateManEnd(date_due);
+      }
+      if (jobStep.getDateProcessing() == null || jobStep.getDateProcessing() != date_due) {
+        jobStep.setDateProcessing(date_due);
+      }
+      if (jobStep.getDateManStart() == null || jobStep.getDateManStart() != date_due) {
+        jobStep.setDateManStart(date_due);
+      }
+      if (jobStep.getDateStart() == null || jobStep.getDateStart() != date_due) {
+        jobStep.setDateStart(date_due);
+      }
+      if (jobStep.getDateArrival() == null || jobStep.getDateArrival() != date_due) {
+        jobStep.setDateArrival(date_due);
+      }
+      if (jobComponentPlanning.getQtyOutstanding().compareTo(BigDecimal.ZERO) == 0) { // Выставить РД
+        if (jobStep.getDateActualClosed() != null) {
+          if (jobStep.getDateCalcStart() == null || jobStep.getDateCalcStart() != jobStep.getDateActualClosed()) {
+            jobStep.setDateCalcStart(jobStep.getDateActualClosed());
+          }
+          if (jobStep.getDateCalcEnd() == null || jobStep.getDateCalcEnd() != jobStep.getDateActualClosed()) {
+            jobStep.setDateCalcEnd(jobStep.getDateActualClosed());
+          }
+        } else if (jobStep.getDateActualEnd() != null) {
+          if (jobStep.getDateCalcStart() == null || jobStep.getDateCalcStart() != jobStep.getDateActualEnd()) {
+            jobStep.setDateCalcStart(jobStep.getDateActualEnd());
+          }
+          if (jobStep.getDateCalcEnd() == null || jobStep.getDateCalcEnd() != jobStep.getDateActualEnd()) {
+            jobStep.setDateCalcEnd(jobStep.getDateActualEnd());
+          }
+        } else {
+          if (jobStep.getDateCalcStart() == null || jobStep.getDateCalcStart() != jobStep.getDateDue()) {
+            jobStep.setDateCalcStart(jobStep.getDateDue());
+          }
+          if (jobStep.getDateCalcEnd() == null || jobStep.getDateCalcEnd() != jobStep.getDateDue()) {
+            jobStep.setDateCalcEnd(jobStep.getDateDue());
+          }
+        }
+        if (jobStep.getCriticalRatio() != null) {
+          jobStep.setCriticalRatio(null);
+        }
+        if (!globalPlan) {
+          res = jStepLoadService.delJSLoad(usr, jobStep.getId(), null, false);
+        }
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    } else {
+      long jobSec; // Счетчик рабочих секунд
+      LocalDateTime tmpDate;
+
+      jobSec = jobCalendarService.toSec(date_due, calendar_id, null) + (jobStep.calcOffset(jobStep.getQtyProduction()).multiply(SECONDS_IN_HOUR)).longValue();
+      if (jobSec <= 0L) {
+        String strDate;
+        if (date_due == null) {
+          strDate = "0";
+        } else {
+          strDate = date_due.toString();
+        }
+        SCMOLog.queueLogRec(2, "planning"
+          , "Дата " + strDate + " за пределами календаря узла " + mlmNode.presentAsSingleString()
+            + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+          , usr, primarydemand_id);
+        SCMOLog.logsToDB(usr);
+        return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+      }
+/* убрал - что то я тупил - всегда окончание надо назад делать
+      if (jobComponentPlanning.getBomLevel() == 1 && isLastStep) {
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+      } else {
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+      }
+ */
+      tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+      if (jobStep.getDateDue() == null || !jobStep.getDateDue().equals(tmpDate)) {
+        jobStep.setDateDue(tmpDate);
+      }
+      if (jobStep.getBufferOut() != null &&
+        jobStep.getBufferOut().compareTo(BigDecimal.ZERO) != 0 && !jobComponentPlanning.getFixDate()) {
+        jobSec -= jobStep.getBufferOut().multiply(SECONDS_IN_HOUR).longValue();
+        if (jobSec <= 0L) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+            , usr, primarydemand_id);
+          SCMOLog.logsToDB(usr);
+          return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+        }
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+      }
+      if (jobStep.getDateMoved() == null || !jobStep.getDateMoved().equals(tmpDate)) {
+        jobStep.setDateMoved(tmpDate);
+      }
+      if (jobStep.getMoveTime() != null && jobStep.getMoveTime().compareTo(BigDecimal.ZERO) != 0) {
+        jobSec -= jobStep.getMoveTime().multiply(SECONDS_IN_HOUR).longValue();
+        if (jobSec <= 0L) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+            , usr, primarydemand_id);
+          SCMOLog.logsToDB(usr);
+          return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+        }
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+      }
+      if (jobStep.getDateEnd() == null || !jobStep.getDateEnd().equals(tmpDate)) {
+        jobStep.setDateEnd(tmpDate);
+      }
+      if (jobStep.getFinishTime() != null && jobStep.getFinishTime().compareTo(BigDecimal.ZERO) != 0) {
+        jobSec -= jobStep.getFinishTime().multiply(SECONDS_IN_HOUR).longValue();
+        if (jobSec <= 0L) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+            , usr, primarydemand_id);
+          SCMOLog.logsToDB(usr);
+          return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+        }
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+      }
+      if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
+        jobStep.setDateManEnd(tmpDate);
+      }
+      jobSec -= jobStep.calcProductionTime(jobStep.getQtyProduction())
+        .multiply(SECONDS_IN_HOUR)
+        .divide(mlmNode.findUtilization(), 0, RoundingMode.HALF_EVEN)
+        .longValue();
+      if (jobSec <= 0L) {
+        SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+          , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+            + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+          , usr, primarydemand_id);
+        SCMOLog.logsToDB(usr);
+        return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+      }
+      tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+      if (jobStep.getDateProcessing() == null || !jobStep.getDateProcessing().equals(tmpDate)) {
+        jobStep.setDateProcessing(tmpDate);
+      }
+      if (jobStep.getQueueTime() != null && jobStep.getQueueTime().compareTo(BigDecimal.ZERO) != 0 && !jobComponentPlanning.getFixDate()) {
+        jobSec -= jobStep.getQueueTime().multiply(SECONDS_IN_HOUR).longValue();
+        if (jobSec <= 0L) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+            , usr, primarydemand_id);
+          SCMOLog.logsToDB(usr);
+          return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+        }
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+      }
+      if (jobStep.getDateManStart() == null || !jobStep.getDateManStart().equals(tmpDate)) {
+        jobStep.setDateManStart(tmpDate);
+      }
+
+      if (jobStep.getSetupTime() != null && jobStep.getSetupTime().compareTo(BigDecimal.ZERO) != 0) {
+        jobSec -= jobStep.getSetupTime().multiply(SECONDS_IN_HOUR).longValue();
+        if (jobSec <= 0L) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+            , usr, primarydemand_id);
+          SCMOLog.logsToDB(usr);
+          return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+        }
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+      }
+      if (jobStep.getDateStart() == null || !jobStep.getDateStart().equals(tmpDate)) {
+        jobStep.setDateStart(tmpDate);
+      }
+
+      if (jobStep.getBufferIn() != null && jobStep.getBufferIn().compareTo(BigDecimal.ZERO) != 0 && !jobComponentPlanning.getFixDate()) {
+        jobSec -= jobStep.getBufferIn().multiply(SECONDS_IN_HOUR).longValue();
+        if (jobSec <= 0L) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+            , usr, primarydemand_id);
+          SCMOLog.logsToDB(usr);
+          return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
+        }
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+      }
+      if (jobStep.getDateArrival() == null || !jobStep.getDateArrival().equals(tmpDate)) {
+        jobStep.setDateArrival(tmpDate);
+      }
+    }
+    SCMOLog.logsToDB(usr);
+    return StormResult.emptySuccess();
   }
 
 }

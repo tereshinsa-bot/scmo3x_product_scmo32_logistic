@@ -48,7 +48,7 @@ public interface LogisticsOrderService {
   void deleteJobComponents(Long logisticsorderId) throws Exception;
 
   /**
-   * Обновление "страхования" в логистической заявке
+   * Создание структуры логистической заявки. Для создания используется рекурсивный обход по дереву ТСИ.
    *
    * @param logisticsorderId ID логистической заявки
    * @param usr              пользователь
