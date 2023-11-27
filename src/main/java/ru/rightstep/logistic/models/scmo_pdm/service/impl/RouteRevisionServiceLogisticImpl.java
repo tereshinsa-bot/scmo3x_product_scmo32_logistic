@@ -28,6 +28,7 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
@@ -365,7 +366,6 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         "  and e.shipper.id = :shipperId " +
         "  and e.shipperAddress.id = :shipperAddressId " +
         "  and e.receiver.id = :receiverId " +
-        "  and e.receiver.id = :receiverId " +
         "  and e.receiverAddress.id = :receiverAddressId " +
         "  and i.itemtype.code = :itemType", RouteRevisionEntity.class)
       .setParameter("serviceTypeId", leverage.serviceType_id)
@@ -412,6 +412,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       item.itemplanninggroup_id = itemplanninggroupId;
       item.iteminventorygroup_id = iteminventorygroupId;
       item.unitmeasure_id = umId;
+      setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
       MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
       mefItem.fld(item, vertexItemClassificationId);
       res = item.save(usr, true, false, null);
@@ -457,7 +458,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     MetaEntityField mefRrev = MetaEntityField.getFieldMeta(routeRevision.class, "logisticClassification_id");
     mefRrev.fld(routeRevision, vertexRevisionClassificationId);
 */
-    setExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
+    setRouteRevisionExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
@@ -469,7 +470,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
 
     // Созданное плечо добавим компонентом в ТСИ эталонного маршрута
     Component component = addLeverageToBom(leverage, itemId, usr);
-    // Перевесить дочерние плечи родителя на это плечо
+    // Перевесить дочерние плечи с родителя на это плечо
     Long exclCompId = component.id;
     Long oldStepId = component.step_id;
     //TODO убедиться, что так работает, иначе определять заход через ревизии, компоненты...
@@ -507,7 +508,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       (
         !Objects.equals(leverage.serviceType_id, dbLeverage.serviceType_id) ||
         !Objects.equals(leverage.shipper_id, dbLeverage.shipper_id) ||
-//??    !Objects.equals(leverage.shipperAddress_id, dbLeverage.shipperAddress_id) ||
+        !Objects.equals(leverage.shipperAddress_id, dbLeverage.shipperAddress_id) ||
         !Objects.equals(leverage.receiver_id, dbLeverage.receiver_id) ||
         !Objects.equals(leverage.receiverAddress_id, dbLeverage.receiverAddress_id)
       );
@@ -556,11 +557,18 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       return routeRevisionId;
     }
 
+    // Обновить прочие атрибуты плеча
     StormCache.remove(RouteRevision.class, routeRevisionId);
     routeRevision = StormEntity.findByID(RouteRevision.class, routeRevisionId); //ревизия могла измениться
     routeRevision.description = leverage.leverage_name;
-    setExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
+    setRouteRevisionExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
     res = routeRevision.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+    Item item = StormEntity.findByID(Item.class, leverage.component_item_id);
+    setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
+    res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
@@ -660,7 +668,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   }
 
   /** Копирование значений атрибутов из LogisticLeverage в RouteRevisionLogistic по совпадению наименования атрибута */
-  private static void setExternalCols(LogisticLeverage leverage, RouteRevision routeRevision) {
+  private static void setRouteRevisionExternalCols(LogisticLeverage leverage, RouteRevision routeRevision) {
     List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
       .filter(mef -> RouteRevisionLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
@@ -668,6 +676,19 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(LogisticLeverage.class, mefRrev.field_name);
       if (mefLeverage != null) {
         mefRrev.fld(routeRevision, mefLeverage.fld(leverage));
+      }
+    }
+  }
+
+  /** Копирование значений атрибутов из LogisticLeverage в ItemLogistic по совпадению наименования атрибута */
+  private static void setItemExternalCols(LogisticLeverage leverage, Item item) {
+    List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(Item.class).stream()
+      .filter(mef -> ItemLogistic.class.getName().equals(mef.extensionClass))
+      .collect(Collectors.toList());
+    for (MetaEntityField mefItem : itemCols) {
+      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(LogisticLeverage.class, mefItem.field_name);
+      if (mefLeverage != null) {
+        mefItem.fld(item, mefLeverage.fld(leverage));
       }
     }
   }

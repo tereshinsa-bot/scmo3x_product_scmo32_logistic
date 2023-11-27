@@ -30,6 +30,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -48,13 +49,12 @@ import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_jm.JobComponent;
+import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
-import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -649,8 +649,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
-        lazyLinkTo = JobComponent.class,
-        backFilterJS = "bf().eqUnq('!primarydemand_id', O.id || 0).gt('bom_level', 1).endBf"
+        lazyLinkTo = JobLeverage.class,
+        backFilterJS = "bf().eqUnq('!primarydemand_id', O.id || 0).endBf"
       )
     )
   )
@@ -1133,9 +1133,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public void afterSave(PrimaryDemandEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     if (!this.isJustCreated) {
       PrimaryDemandService primaryDemandService = appContext.getBean(PrimaryDemandService.class);
-      LogisticsOrderService logisticsOrderService = appContext.getBean(LogisticsOrderService.class);
+      JobComponentService jobComponentService = appContext.getBean(JobComponentService.class);
       if (!Objects.equals(this.item_id, this.old_item_id)) {
-        logisticsOrderService.deleteJobComponents(this.id); //удалить ПСИ
+        jobComponentService.deleteByPD(this.id); //удалить ПСИ
         primaryDemandService.setQty(entity, this.getQty(), false); //здесь создается компонент 1-го уровня
         em.flush();
       }

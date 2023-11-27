@@ -1,0 +1,334 @@
+package ru.rightstep.logistic.models.scmo_jm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.scmo_adm.User;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_jm.JobComponent;
+import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
+import ru.rightstep.scmo.models.scmo_mdm.Item;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import javax.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
+import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER;
+
+@StormEntityConfig(disableCopy = true,
+  defaultOrder = {
+    @StormDefaultOrder(column = "bom_level", isDesc = true),
+    @StormDefaultOrder(column = "number", isDesc = true)
+  })
+@StormLang(ru = "Маршрут", en = "Order route")
+public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
+
+  @StormColumn(orderNum = 10, isPersisted = false)
+  @StormLang(ru = "№ п/п", en = "#")
+  @StormValidator(screenRequired = true, valGT = 0)
+  public Integer index;
+
+  @StormColumn(orderNum = 20, useOnCreate = true)
+  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormJPA(value = "serviceTypeId", queryField="il_serviceType_id")
+  public Long serviceType_id;
+
+  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormLang(ru = "Грузоотправитель", en = "Shipper")
+  @StormValidator(screenRequired = true)
+  @StormJPA(value = "shipperId", queryField="il_shipper_id")
+  public Long shipper_id;
+
+  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
+  @StormJPA(value = "shipperAddressId", queryField="il_shipperAddress_id")
+  public Long shipperAddress_id;
+
+  @StormColumn(orderNum = 50, useOnCreate = true)
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormLang(ru = "Грузополучатель", en = "Receiver")
+  @StormValidator(screenRequired = true)
+  @StormJPA(value = "receiverId", queryField="il_receiver_id")
+  public Long receiver_id;
+
+  @StormColumn(orderNum = 60, useOnCreate = true)
+  @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
+  @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
+  public Long receiverAddress_id;
+
+  @StormColumn(orderNum = 70, useOnCreate = true)
+  @StormLang(ru = "Ответственный", en = "Foreman")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormJPA(value = "foremanId", queryField="il_foreman_id")
+  public Long foreman_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Срок исполнения", en = "Production time")
+  public BigDecimal production_time;
+
+  @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true, isPersisted = false)
+  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormValidator(screenRequired = true, valGE = 0)
+  public BigDecimal production_time_edit;
+
+  public BigDecimal getProduction_time_edit() {
+    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, BigDecimal.ROUND_HALF_UP) : null;
+  }
+
+  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormLang(ru = "Исполнитель", en = "Contractor")
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormJPA(value = "contractorId", queryField="il_contractor_id")
+  public Long contractor_id;
+
+  @StormColumn(orderNum = 100, useOnCreate = true)
+  @StormLang(ru = "Договор", en = "Contract")
+  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  @StormJPA(value = "contractId", queryField="il_contract_id")
+  public Long contract_id;
+
+  @StormColumn(orderNum = 110, useOnEdit = false)
+  @StormLang(ru = "Дата начала", en = "Start date")
+  @StormJPA("dateStart")
+  public LocalDateTime date_start;
+
+  @StormColumn(orderNum = 120, useOnEdit = false)
+  @StormLang(ru = "РД начала", en = "Calc start date")
+  @StormJPA("dateCalcStart")
+  public LocalDateTime date_calc_start;
+
+  @StormColumn(orderNum = 130, useOnEdit = false)
+  @StormLang(ru = "ФД начала", en = "Actual start date")
+  public LocalDateTime date_actual_start;
+
+  @StormColumn(orderNum = 140, useOnEdit = false)
+  @StormLang(ru = "Дата завершения", en = "Due date")
+  @StormValidator(required = true, screenRequired = true)
+  @StormJPA("dateDue")
+  public LocalDateTime date_due;
+
+  @StormColumn(orderNum = 150, useOnEdit = false)
+  @StormLang(ru = "РД завершения", en = "Calc end date")
+  @StormJPA("dateCalcEnd")
+  public LocalDateTime date_calc_end;
+
+  @StormColumn(orderNum = 160, useOnEdit = false)
+  @StormLang(ru = "ФД завершения", en = "Actual end date")
+  public LocalDateTime date_actual_end;
+
+  @StormColumn(orderNum = 170, useOnEdit = false, isPersisted = false)
+  @StormEntityRef(lazyLinkTo = JobComponent.class)
+  @StormLang(ru = "Следующее плечо", en = "Parent component")
+  public Long next_jobcomponent_id;
+
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long primarydemand_id;
+
+  @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы
+  @StormLang(ru = "ТМЦ", en = "Item")
+  @StormEntityRef(lazyLinkTo = Item.class)
+  @StormValidator(required = true, screenRequired = true)
+  public Long item_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("bomLevel")
+  public Integer bom_level = 2;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("parentJobComponent_id")
+  public Long parent_jobcomponent_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("parentJobComponent_item_id")
+  public Long parent_item_id;
+
+//  private List<Long> createdIDs; //ID Созданных записей для корректного отображения в GUI
+//
+//  @Override
+//  public List<Long> getCreatedIDs() {
+//    return this.createdIDs;
+//  }
+
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends JobComponentEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+    List<Long> pdIds = models.stream().map(m -> ((JobLeverage) m).primarydemand_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+    Map<Long, Integer> maxLevelMap = em
+      .createQuery("select e.primarydemand.id, max(e.bomLevel) from JobComponentEntity e " +
+        "where e.primarydemand.id in (:pdIds) and e.bomLevel is not null " +
+        "group by e.primarydemand.id", Object[].class)
+      .setParameter("pdIds", pdIds)
+      .getResultStream()
+      .collect(Collectors.toMap(o -> (Long) o[0], o -> (Integer) o[1]));
+
+    for (StormEntity model : models) {
+      JobLeverage m = (JobLeverage) model;
+      m.next_jobcomponent_id = m.bom_level != null && m.bom_level > 2 ? m.parent_jobcomponent_id : null;
+      if (m.bom_level != null && maxLevelMap.containsKey(m.primarydemand_id)) {
+        m.index = maxLevelMap.get(m.primarydemand_id) - m.bom_level + 1;
+      }
+    }
+  }
+
+  @Override
+  public void entity2Model(JobComponentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+
+    if (entity.getItem() != null) {
+      ItemLogisticEntity itemLogistic = em
+        .createQuery("select e from ItemLogisticEntity e " +
+          "where e.item.id = :itemId", ItemLogisticEntity.class)
+        .setParameter("itemId", entity.getItem().getId())
+        .getResultStream().findAny().orElse(null);
+      if (itemLogistic != null) {
+        this.serviceType_id = itemLogistic.getServiceType() != null ? itemLogistic.getServiceType().getId() : null;
+        this.shipper_id = itemLogistic.getShipper() != null ? itemLogistic.getShipper().getId() : null;
+        this.shipperAddress_id = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getId() : null;
+        this.receiver_id = itemLogistic.getReceiver() != null ? itemLogistic.getReceiver().getId() : null;
+        this.receiverAddress_id = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getId() : null;
+        this.foreman_id = itemLogistic.getForeman() != null ? itemLogistic.getForeman().getId() : null;
+        this.contractor_id = itemLogistic.getContractor() != null ? itemLogistic.getContractor().getId() : null;
+        this.contract_id = itemLogistic.getContract() != null ? itemLogistic.getContract().getId() : null;
+      }
+    }
+    if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
+      this.production_time = entity.getJobSteps().get(0).getProductionTime();
+    }
+  }
+
+  @Override
+  public Search prepareSearch(UserBase usr, Search colSearch) {
+    colSearch = colSearch == null ? new Search() : colSearch;
+    return colSearch.gt("bom_level", "1");
+  }
+
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    meta.addJoin(ItemLogisticEntity.class, "il", new FieldExpression("il.item.id = {0}", "item_id"), "LEFT");
+    return  meta;
+  }
+
+  @Override
+  public StormResult validateAllBeforeSave(List<? extends StormEntity> models, UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    // Могут одновременно изменять №пп у нескольких плеч. Номера могут быть от балды, важен порядок следования.
+    // Поэтому для корректного сохранения установленного порядка надо учесть строки, которые не меняются.
+    List<Long> ids = models.stream().map(StormEntity::getId).collect(Collectors.toList());
+    Long primarydemandId = models.stream().map(m -> ((JobLeverage) m).primarydemand_id).findFirst().orElse(null); //д.б. только один primarydemand_id TODO убедиться, что это так
+    if (primarydemandId == null) {
+      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+    }
+    List<JobLeverage> oldLeverages = StormEntity.asList(JobLeverage.class, usr, "",
+      new Search().eqUnquoted("primarydemand_id", primarydemandId).gt("bom_level", "1"));
+    Map<Long, Integer> indexMap = oldLeverages.stream().collect(Collectors.toMap(l -> l.id, l -> l.index)); //мап предыдущих значений №пп
+    List<JobLeverage> otherLeverages = oldLeverages.stream().filter(l -> !ids.contains(l.id)).collect(Collectors.toList());
+    List<JobLeverage> sortedLeverages = Stream.concat(models.stream().map(m -> (JobLeverage) m), otherLeverages.stream())
+      .filter(l -> l.index != null)
+      .sorted(Comparator.comparing(l -> ((JobLeverage) l).index)
+        .thenComparing(l -> ((JobLeverage) l).index - ScmoTools.coalesce(indexMap.get(((JobLeverage) l).id), 0)))
+      .collect(Collectors.toList());
+    Collections.reverse(sortedLeverages);
+    Long parentItemId = null;
+    for (JobLeverage leverage : sortedLeverages) {
+      leverage.parent_item_id = parentItemId;
+      parentItemId = leverage.item_id;
+    }
+    return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
+  }
+
+  @Override
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
+    return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  @Override
+  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
+    StormResult stormResult = this.validateBeforeSave(usr, isSilent, contextWp);
+    if (!stormResult.wasSuccessful()) {
+      return stormResult;
+    }
+    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    try {
+      if (this.isJustCreated) {
+        this.id = jobLeverageService.createLeverage(this, usr);
+      } else {
+        this.id = jobLeverageService.updateLeverage(this, usr);
+      }
+      // ID созданной записи для корректного отображения в GUI
+//      if (this.createdIDs == null) {
+//        this.createdIDs = Arrays.asList(this.id);
+//      } else {
+//        this.createdIDs.add(this.id);
+//      }
+    } catch (Exception ex) {
+      return StormResult.validationError(usr, isSilent, ex);
+    }
+    return StormResult.emptySuccess();
+  }
+
+  @Override
+  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    try {
+      UserBase usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+      jobLeverageService.deleteLeverage(this, usr);
+    } catch (Exception ex) {
+      throw new ApplicationException(ex.getLocalizedMessage(), ex);
+    }
+    return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+}

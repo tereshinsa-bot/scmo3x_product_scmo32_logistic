@@ -39,14 +39,6 @@ public interface LogisticsOrderService {
    */
   void updateInsurance(Long logisticsorderId, UserBase usr);
 
-  //TODO перенести метод в JobComponentLogisticService
-  /**
-   * Удаление всей структуры логистической заявки
-   *
-   * @param logisticsorderId ID логистической заявки
-   */
-  void deleteJobComponents(Long logisticsorderId) throws Exception;
-
   /**
    * Создание структуры логистической заявки. Для создания используется рекурсивный обход по дереву ТСИ.
    *

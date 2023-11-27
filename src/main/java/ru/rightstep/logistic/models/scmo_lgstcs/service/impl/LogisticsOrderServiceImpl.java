@@ -25,9 +25,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.INSURANCE;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -48,7 +46,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
-import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -78,9 +75,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   private IDataSource dataSource;
-
-  @Autowired
-  private JobComponentService jobComponentService;
 
   @Autowired
   private StatusTransitionService stService;
@@ -131,27 +125,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         throw new ApplicationException(res.getMessage());
       }
     }
-  }
-
-  //TODO перенести метод в JobComponentLogisticService
-  @Override
-  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void deleteJobComponents(Long logisticsorderId) throws Exception {
-    if (ScmoTools.isEmptyId(logisticsorderId)) {
-      return;
-    }
-    List<Long> jcExtIds = entityManager
-      .createQuery("select e.id from JobComponentLogisticEntity e " +
-        "where e.jobcomponent.primarydemand.id = :pdId", Long.class)
-      .setParameter("pdId", logisticsorderId)
-      .getResultList();
-    if (!jcExtIds.isEmpty()) {
-      entityManager
-        .createQuery("delete from JobComponentLogisticEntity e where e.id in (:ids)")
-        .setParameter("ids", jcExtIds)
-        .executeUpdate();
-    }
-    jobComponentService.deleteByPD(logisticsorderId); //удалить ПСИ
   }
 
   @Override
@@ -404,25 +377,26 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           .setParameter("sn", sn)
           .getResultStream().findAny().orElse(null);
         if (childRevision != null) {
-          RouteRevisionLogisticEntity childRevisionExt = entityManager
-            .createQuery("select e from RouteRevisionLogisticEntity e " +
-              "where e.revision.id = :rrId", RouteRevisionLogisticEntity.class)
-            .setParameter("rrId", childRevision.getId())
-            .getResultStream().findAny().orElse(null);
-          if (childRevisionExt != null) {
-            JobComponentLogisticEntity childJobComponentExt = new JobComponentLogisticEntity();
-            childJobComponentExt.setJobcomponent(childJobComponent);
-            childJobComponentExt.setServiceType(childRevisionExt.getServiceType());
-            childJobComponentExt.setShipper(childRevisionExt.getShipper());
-            childJobComponentExt.setShipperAddress(childRevisionExt.getShipperAddress());
-            childJobComponentExt.setReceiver(childRevisionExt.getReceiver());
-            childJobComponentExt.setReceiverAddress(childRevisionExt.getReceiverAddress());
-            childJobComponentExt.setForeman(childRevisionExt.getForeman());
-            childJobComponentExt.setContractor(childRevisionExt.getContractor());
-            childJobComponentExt.setContract(childRevisionExt.getContract());
-
-            entityManager.persist(childJobComponentExt);
-          }
+//TODO удалить, это здесь не надо
+//          RouteRevisionLogisticEntity childRevisionExt = entityManager
+//            .createQuery("select e from RouteRevisionLogisticEntity e " +
+//              "where e.revision.id = :rrId", RouteRevisionLogisticEntity.class)
+//            .setParameter("rrId", childRevision.getId())
+//            .getResultStream().findAny().orElse(null);
+//          if (childRevisionExt != null) {
+//            ItemLogisticEntity childJobComponentExt = new ItemLogisticEntity();
+//            childJobComponentExt.setItem(childJobComponent.getItem());
+//            childJobComponentExt.setServiceType(childRevisionExt.getServiceType());
+//            childJobComponentExt.setShipper(childRevisionExt.getShipper());
+//            childJobComponentExt.setShipperAddress(childRevisionExt.getShipperAddress());
+//            childJobComponentExt.setReceiver(childRevisionExt.getReceiver());
+//            childJobComponentExt.setReceiverAddress(childRevisionExt.getReceiverAddress());
+//            childJobComponentExt.setForeman(childRevisionExt.getForeman());
+//            childJobComponentExt.setContractor(childRevisionExt.getContractor());
+//            childJobComponentExt.setContract(childRevisionExt.getContract());
+//
+//            entityManager.persist(childJobComponentExt);
+//          }
           //Уходим в рекурсию
           createJobComponentBOM(childJobComponent, childRevision, sn, nextBomLevel, usr);
         }

@@ -1,0 +1,52 @@
+package ru.rightstep.logistic.models.scmo_jm.service;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+
+public interface JobLeverageService {
+
+  /**
+   * Создание плеча логистической заявки
+   *
+   * @param leverage модель плеча
+   * @param usr      пользователь
+   * @return ID созданной ревизии (плеча эталонного маршрута)
+   */
+  Long createLeverage(JobLeverage leverage, UserBase usr);
+
+  /**
+   * Удаление плеча логистической заявки
+   *
+   * @param leverage модель плеча
+   * @param usr      пользователь
+   */
+  void deleteLeverage(JobLeverage leverage, UserBase usr);
+
+  /**
+   * Обновление/создание плеча логистической заявки.<br>
+   * Если изменились ключевые атрибуты (shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id),
+   * то вместо исходного будет создано новое плечо.
+   *
+   * @param leverage модель плеча
+   * @param usr      пользователь
+   * @return ID измененной/созданной ревизии (плеча эталонного маршрута)
+   */
+  Long updateLeverage(JobLeverage leverage, UserBase usr);
+
+}
