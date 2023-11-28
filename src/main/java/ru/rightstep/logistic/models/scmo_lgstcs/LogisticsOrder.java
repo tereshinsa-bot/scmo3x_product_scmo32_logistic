@@ -752,7 +752,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         case "routerevision_id":
           mef.order_num = 70;
           mef.use_on_create = false;
-          mef.use_on_edit = true;
+          mef.use_on_edit = false;
           mef.use_on_copy = false;
           mef.show_on_table = true;
           mef.use_on_table = true;

@@ -23,9 +23,11 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.storm.Storm;
@@ -38,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsRouteSelectModal.FILTER;
+import static ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING;
 
 @StormFieldGroupDef(fieldGroupName = FILTER, ru = "Фильтры", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001)
 @StormLang(ru = "Выбор маршрута", en = "Route selection")
@@ -64,11 +67,12 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   @StormEntityRef(lazyLinkTo = Contractor.class)
   public Long shipper_id;
 
-  @StormColumn(orderNum = 30)
+  @StormColumn(orderNum = 30, useOnCreate = true)
   @StormFieldGroup(fieldGroupName = FILTER)
-  @StormLang(ru = "Адрес отгрузки", en = "Shipment address")
-//TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.shipper_id).endBf")
-  public String shipment_address_id; //TODO LONG
+  @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + SHIPPING + "').endBf")
+  public Long shipperAddress_id;
 
   @StormColumn(orderNum = 40)
   @StormFieldGroup(fieldGroupName = FILTER)
@@ -82,11 +86,12 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   @StormEntityRef(lazyLinkTo = Contractor.class)
   public Long receiver_id;
 
-  @StormColumn(orderNum = 60)
+  @StormColumn(orderNum = 60, useOnCreate = true)
   @StormFieldGroup(fieldGroupName = FILTER)
-  @StormLang(ru = "Адрес доставки", en = "Delivery address")
-//TODO  @StormEntityRef(lazyLinkTo = .class, backFilterJS = "bf().eq('!contractor_id', O.receiver_id).endBf")
-  public String delivery_address_id; //TODO LONG
+  @StormLang(ru = "Адрес доставки", en = "Receiver address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + SHIPPING + "').endBf")
+  public Long receiverAddress_id;
 
 
   @Override
@@ -94,10 +99,11 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
     if (mef.field_name.equals("routerevision_id")) {
       mef.back_filter_js = "bf()" +
         ".eqUnq('!shipper_id', O.shipper_id)" +
-//TODO  ".eqUnq('!address_for_dispatch_id', O.shipment_address_id)" +
+        ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
         ".eqUnq('!receiver_id', O.receiver_id)" +
-//TODO  ".eqUnq('!delivery_address_id', O.delivery_address_id)" +
+        ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
         ".eqUnq('!logisticOrderType_id', O.logisticsorder_type_id)" +
+        ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
         ".eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "')" +
         ".endBf";
     }
@@ -115,9 +121,9 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
     if (parentRecords != null && !parentRecords.isEmpty()) {
       LogisticsOrder logisticsOrder = (LogisticsOrder) parentRecords.stream().findFirst().orElse(null);
       rec.shipper_id = logisticsOrder.shipper_id;
-//TODO      rec.shipment_address_id = logisticsOrder.shipment_address_id;
+      rec.shipperAddress_id = logisticsOrder.shipper_address_id;
       rec.receiver_id = logisticsOrder.receiver_id;
-//TODO      rec.delivery_address_id = logisticsOrder.delivery_address_id;
+      rec.receiverAddress_id = logisticsOrder.receiver_address_id;
     }
     return rec;
   }
