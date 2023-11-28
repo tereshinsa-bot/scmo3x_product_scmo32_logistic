@@ -28,11 +28,14 @@ import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogist
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
+import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
+import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
+import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
@@ -46,8 +49,12 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
+import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.CUSTOMS_CLEARANCE;
+import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.STORING;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.LEVERAGES;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -97,7 +104,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 120, widgetType = StormColumn.widget.treeselect,
+  @StormColumn(orderNum = 120, showOnTable = false, widgetType = StormColumn.widget.treeselect,
           widgetParms = @StormWidgetParams(
                   iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
           )
@@ -184,7 +191,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
       case "status_id":
       case "logisticClassification_id":
         mef.use_on_table = true;
-        mef.show_on_table = true;
+        mef.show_on_table = false;
         break;
       case "name":
         mef.columnNameRU = "Наименование маршрута";
@@ -192,6 +199,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
         mef.show_on_table = true;
         mef.use_on_edit = true;
         break;
+      case "route_id":
       case "servicetype_id":
       case "leverages":
         mef.use_on_table = true;
@@ -210,8 +218,21 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
     if (ScmoTools.isNotEmptyId(model.id)) {
       boolean standardRoute = isStandardRoute(model.id);
+      boolean isNew;
+      if (standardRoute) {
+        RouteRevision routeRevision = (RouteRevision) model;
+        isNew = StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_new).orElse(false);
+      } else {
+        isNew = false;
+      }
       cols.forEach(mef -> {
+        if (standardRoute && !isNew) {
+          mef.use_on_edit = false;
+        }
         switch (mef.field_name) {
+          case "status_id":
+            mef.use_on_edit = true;
+            break;
           case "logisticClassification_id":
             mef.back_filter_js = standardRoute
               ? "bf().eq('!parent_code', '" + ClassifierCodes.LOGISTIC_ROUTE + "').endBf"
@@ -257,6 +278,16 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @Override
   public void refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp, StormEntity model, List<MetaEntityField> newCols) {
     super.refreshOnDataChange(fieldName, usr, search, contextWp, model, newCols);
+    RouteRevision routeRevision = (RouteRevision) model;
+    switch (fieldName) {
+      case "shipper_id":
+        routeRevision.externalCols.remove("shipperAddress_id");
+        break;
+      case "receiver_id":
+        routeRevision.externalCols.remove("receiverAddress_id");
+        break;
+    }
+
     //TODO вывести предупреждение "В системе уже есть маршрут <наименование ранее созданного маршрута с совпадающими реквизитами> с такими реквизитами. Подтвердите создание дублирующего маршрута» и просьбой подтвердить необходимость создания нового маршрута".
   }
 
@@ -301,6 +332,48 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
       }
       routeRevision.route_id = getRevisionService().findOrCreateRoute(routeRevision, usr);
     }
+
+    if (!ScmoTools.isEmptyId(routeRevision.route_id)) {
+      RouteEntity routeEn = em.find(RouteEntity.class, routeRevision.route_id);
+      if (routeEn != null &&
+        Route.ROUTE_TYPE.LOGISTIC_ROUTE.equals(routeEn.getRouteType()) &&
+        !ItemType.ITEM_TYPE.LOGISTICS_PSEUDOPRODUCTS.equals(routeEn.getItem().getItemtype())) {
+        throw new ApplicationException("Для ТМЦ с видом отличным от \"Логистические псевдоизделия\" не разрешен выбор маршрута с типом \"Логистический маршрут\".");
+      }
+    }
+
+    if (standardRoute) {
+      RouteRevisionEntity rrEn = (RouteRevisionEntity) entity;
+      boolean oldIsApproved = rrEn.getStatus() != null && rrEn.getStatus().getIsApproved();
+      Boolean isApproved = StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_approving).orElse(false);
+      if (!routeRevision.isJustCreated || isApproved && !oldIsApproved) {
+        boolean hasWrongLeverage = em
+          .createQuery("select e.id from LogisticLeverageEntity e " +
+              "join e.componentRevisionLogistic crrl " +
+              "join RouteRevisionLogisticEntity rrl on rrl.revision = e.routerevision " +
+              "where e.topRevision.id = :id " +
+              "  and (e.number = 1 and (crrl.shipper.id != :shipperId or crrl.shipperAddress.id != :shipperAddressId) " +
+              "    or e.bomLevel = 1 and (crrl.receiver.id != :receiverId or crrl.receiverAddress.id != :receiverAddressId) " +
+              "    or e.bomLevel > 1 and (crrl.receiver != rrl.shipper or crrl.receiverAddress != rrl.shipperAddress)" +
+              "    or crrl.serviceType.code in (:serviceTypes) and (crrl.receiver != crrl.shipper or crrl.receiverAddress != crrl.shipperAddress))"
+            , Long.class)
+          .setParameter("id", routeRevision.id)
+          .setParameter("shipperId", routeRevision.externalCols.get("shipper_id"))
+          .setParameter("shipperAddressId", routeRevision.externalCols.get("shipperAddress_id"))
+          .setParameter("receiverId", routeRevision.externalCols.get("receiver_id"))
+          .setParameter("receiverAddressId", routeRevision.externalCols.get("receiverAddress_id"))
+          .setParameter("serviceTypes", Arrays.asList(CUSTOMS_CLEARANCE, STORING))
+          .setMaxResults(1).getResultStream().findAny().isPresent();
+        if (hasWrongLeverage) {
+          throw new ApplicationException(String.format("Плечи эталонного маршрута \"%s\" не соответствуют требованиям.", routeRevision.name));
+        }
+      }
+    }
+  }
+
+  @Override
+  public void validateBeforeSave(StormEntity model, EntityBase entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(model, entity, locale, context, em, appContext, usr);
   }
 
   @Override

@@ -47,7 +47,6 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -110,11 +109,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   public Long foreman_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormLang(ru = "Срок исполнения, дней", en = "Production time")
   public BigDecimal production_time;
 
   @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true, isPersisted = false)
-  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormLang(ru = "Срок исполнения, дней", en = "Production time")
   @StormValidator(screenRequired = true, valGE = 0)
   public BigDecimal production_time_edit;
 

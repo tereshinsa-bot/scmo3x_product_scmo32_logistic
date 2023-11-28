@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_pdm;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
@@ -28,10 +29,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_mdm.Contract;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
-import ru.rightstep.scmo.models.scmo_mdm.Item;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
@@ -42,6 +40,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -119,7 +118,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = Contractor.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   @StormJPA("componentRevisionLogistic_contractor_id")
   public Long contractor_id;
 
@@ -132,12 +131,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   //TODO transport_mode
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormLang(ru = "Срок исполнения, дней", en = "Production time")
   @StormJPA("componentStep_productionTime")
   public BigDecimal production_time;
 
   @StormColumn(orderNum = 110, useOnCreate = true, useOnCopy = true, isPersisted = false)
-  @StormLang(ru = "Срок исполнения", en = "Production time")
+  @StormLang(ru = "Срок исполнения, дней", en = "Production time")
   @StormValidator(screenRequired = true, valGE = 0)
   public BigDecimal production_time_edit;
 
@@ -366,6 +365,29 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    if (!Search.isEmpty(colSearch)) {
+      if (usr != null) {
+        Long topRevisionId = colSearch.getSearchElementLongValue("!top_revision_id");
+        if (!NumbersHelper.isEmptyId(topRevisionId)) {
+          RouteRevision routeRevision = StormEntity.findByIDRO(RouteRevision.class, topRevisionId);
+          Boolean isNew = routeRevision != null &&
+            StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_new).orElse(false);
+          if (!isNew) {
+            entityConfigMeta.setDisableCreate(true);
+            entityConfigMeta.setDisableEdit(true);
+            entityConfigMeta.setDisableSave(true);
+            entityConfigMeta.setDisableDelete(true);
+            entityConfigMeta.setDisableCopy(true);
+          }
+        }
+      }
+    }
   }
 
   @Override

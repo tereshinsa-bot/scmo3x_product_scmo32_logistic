@@ -25,9 +25,10 @@ import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
 import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.domain.entity.mlm.SiteTypeEntity;
 import ru.rightstep.scmo.init.AbstractInitScmoClass;
-import ru.rightstep.scmo.init.InitScmoData;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
@@ -67,6 +68,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		syncClassifier();
 
 		syncItemType();
+		syncSiteType();
 		syncIncoterms();
 		syncItemPlanningGroup();
 		syncServiceType();
@@ -99,13 +101,18 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		List<CreateTransitionByNames> lst = new ArrayList<>();
 
-		String[] entityNamesBOM = {
+		String[] entityNames = {
 			StatusTransition.ENTITIES.ROUTEREVISION.name()
 		};
-		for (String entityName : entityNamesBOM) {
+		for (String entityName : entityNames) {
+			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED));
 			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.OBSOLETE));
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.OBSOLETE));
-			lst.add(new CreateTransitionByNames(entityName, Status.REJECTED, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.OBSOLETE, Status.NEW));
 		}
 
 		Map<String, StatusEntity> statusMap = new HashMap<>();
@@ -117,7 +124,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		em.getTransaction().begin();
 
 		List<StatusTransitionEntity> statusTransitions = em.createQuery("select e from StatusTransitionEntity e", StatusTransitionEntity.class).getResultList();
-		Map<String,StatusTransitionEntity> mapExistsStatusTransitionsCodes = new HashMap<String, StatusTransitionEntity>();
+		Map<String,StatusTransitionEntity> mapExistsStatusTransitionsCodes = new HashMap<>();
+		List<Long> statusTransitionsIds = new ArrayList<>();
 		for (StatusTransitionEntity st:statusTransitions) {
 			if (st.getEntityName()==null || st.getStatusTo() == null)
 				continue;
@@ -143,6 +151,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 				if (!st.isSystem()) {
 					st.setSystem(true); // Теперь переход стал системным
 				}
+				statusTransitionsIds.add(st.getId());
 				continue;
 			}
 
@@ -155,6 +164,16 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			em.persist(newStatusTransition);
 
 			mapExistsStatusTransitionsCodes.put(code, newStatusTransition);
+			statusTransitionsIds.add(newStatusTransition.getId());
+		}
+		//Удалить лишние переходы статусов
+		List<StatusTransitionEntity> statusTransitionsToRemove = em
+			.createQuery("select e from StatusTransitionEntity e " +
+				"where e.id not in (:ids) and e.system = true", StatusTransitionEntity.class)
+			.setParameter("ids", statusTransitionsIds)
+			.getResultList();
+		for (StatusTransitionEntity st:statusTransitionsToRemove) {
+			em.remove(st);
 		}
 
 		em.getTransaction().commit();
@@ -209,6 +228,12 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		stdSyncDict(ItemTypeEntity.class, list);
 	}
 
+	private void syncSiteType() {
+		List<SiteTypeEntity> list = new ArrayList<>();
+		list.add(new SiteTypeEntity("LOGISTIC", "Логистическая площадка", "Логистическая площадка", SiteType.SITE_TYPE.LOGISTIC_SITE));
+		stdSyncDict(SiteTypeEntity.class, list);
+	}
+
 	private void syncIncoterms() {
 		List<IncotermEntity> list = new ArrayList<>();
 		list.add(new IncotermEntity("EXW", "Ex works", "Франко завод"));
@@ -247,6 +272,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION, "Транспортировка м/н", "Транспортировка м/н"));
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.RF_TRANSPORTATION, "Транспортировка РФ", "Транспортировка РФ"));
 		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.STORING, "Хранение", "Хранение"));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.MULTIPURPOSE_HAUL_ROUTE, "Универсальное плечо", "Универсальное плечо"));
 		stdSyncDict(ServiceTypeEntity.class, list);
 	}
 
