@@ -30,8 +30,10 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
@@ -39,6 +41,7 @@ import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -292,13 +295,30 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   }
 
   @Override
-  public void beforeDelete(StormEntity model, HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+  public void preBeforeDelete(StormEntity model, HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    RouteRevision routeRevision = (RouteRevision) model;
+    if (!routeRevision.isNew()) {
+      StormResult res = StormResult.validationError(StormResult.Action.DELETE, usr, true, RouteRevision.ERR_ROUTEREVISION_STATUS_CONSTRAINT,
+        RouteRevision.STR_ROUTEREVISION_CHANGE_RESTRICTION, routeRevision.presentAsSingleString());
+      throw new ApplicationException(res.getLastMessage());
+    }
     try {
       getRevisionService().deleteLeverages(model.id, usr);
     } catch (Exception ex) {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
-    super.beforeDelete(model, request, context, entityManager, appContext, usr);
+    // При удалении последней ревизии удалить маршрут
+    if (routeRevision.findParent().listChildren(null).size() == 1) {
+      appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+        Route route = StormEntity.findByID(Route.class, routeRevision.route_id);
+        StormResult res = route.delete(usr, true, false, context);
+        if (!res.wasSuccessful()) {
+          usr.createMessage(UserMessageLevel.ERROR, res.getLastMessage()); //TODO проверить, что сообщение не дублирует стандартное поведение
+        }
+      }));
+    }
+    routeRevision.setParentContext(true); //для обхода ограничения удаления последней ревизии
+    super.preBeforeDelete(model, request, context, entityManager, appContext, usr);
   }
 
   @Override
@@ -337,7 +357,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
       RouteEntity routeEn = em.find(RouteEntity.class, routeRevision.route_id);
       if (routeEn != null &&
         Route.ROUTE_TYPE.LOGISTIC_ROUTE.equals(routeEn.getRouteType()) &&
-        !ItemType.ITEM_TYPE.LOGISTICS_PSEUDOPRODUCTS.equals(routeEn.getItem().getItemtype())) {
+        !ItemType.ITEM_TYPE.LOGISTICS_PSEUDOPRODUCTS.equals(routeEn.getItem().getItemtype().getItemType())) {
         throw new ApplicationException("Для ТМЦ с видом отличным от \"Логистические псевдоизделия\" не разрешен выбор маршрута с типом \"Логистический маршрут\".");
       }
     }
