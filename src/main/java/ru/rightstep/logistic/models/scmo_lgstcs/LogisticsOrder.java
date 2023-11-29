@@ -36,6 +36,7 @@ import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -73,7 +74,6 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -183,8 +183,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Дата готовности груза", en = "Ready to ship date")
   @StormJPA("dateReadyToShip")
   @StormValidator(screenRequired = true,
-    js = "function (x,o,oo) { return " +
-      "!isNaN(Date.parse(oo.date_ready_to_ship)) || (Date.parse(x.date_ready_to_ship) >= Date.parse(x.currDate) && Date.parse(x.date_ready_to_ship) < Date.parse(x.date_due)) ? true : " +
+    js = "function (x,o,oo) { " +
+      "var currDate = new Date(); " +
+      "var dateReady = new Date(x.date_ready_to_ship); " +
+      "var dateDue = new Date(x.date_due); " +
+      "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
+      "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
+      "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
+      "return " +
+      "isNaN(Date.parse(oo.date_ready_to_ship)) || Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
       "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
 
@@ -718,9 +725,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isMyDivision;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public LocalDateTime currDate = LocalDateTime.now().truncatedTo(ChronoUnit.DAYS);
-
   private Long old_item_id;
 
   public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
@@ -764,9 +768,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.columnNameRU = "Маршрут";
           break;
         case "date_due":
-          //TODO Не может быть ранее даты готовности груза.
-          // При заполнении в статусе «Новый», не может быть ранее, чем дата готовности груза плюс одни календарные сутки.
-          // Но Плановик может выставить равной
           mef.order_num = 40;
           mef.use_on_create = true;
           mef.use_on_edit = true;
@@ -774,8 +775,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           mef.show_on_table = true;
           mef.use_on_table = true;
           mef.is_screen_required = true;
-          mef.screen_validator_js = "function (x,o,oo) { return (!isNaN(Date.parse(oo.date_due)) || Date.parse(x.date_due) >= Date.parse(x.currDate)                 ) ? true : " +
-            "\"@{Due date must be greater than or equal to the current date_@@_Требуемая дата доставки не может быть меньше текущей даты}@\";}";
+          mef.screen_validator_js = "function (x,o,oo) { " +
+            "var currDate = new Date(); " +
+            "var dateReady = new Date(x.date_ready_to_ship); " +
+            "var dateDue = new Date(x.date_due); " +
+            "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
+            "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
+            "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
+            "return " +
+            "isNaN(Date.parse(oo.date_due)) || Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
+            "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}";
           mef.columnNameRU = "Требуемая дата доставки";
           break;
         case "customerorder_id":
@@ -1185,6 +1194,22 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         }
       }
     );
+  }
+
+  @Override
+  public List<String> getDisabledActions() {
+    List<String> listDisabledActions = new ArrayList<>();
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    //TODO избавиться от хардкода, когда появится соответствующая настройка workflow
+    boolean isProcessingStep = ds.executeInCommonTransaction((em, locale) -> em
+      .createQuery("select wfs from WorkflowStepEntity wfs " +
+        "where wfs.id =: wfsId and wfs.orderNum = 30", WorkflowStepEntity.class)
+      .setParameter("wfsId", this.workflowStep_id)
+      .getResultStream().findAny().isPresent(), null);
+    if (!isProcessingStep) {
+      listDisabledActions.add(ROUTE_SELECTION_ACTION);
+    }
+    return listDisabledActions;
   }
 
   @Override
