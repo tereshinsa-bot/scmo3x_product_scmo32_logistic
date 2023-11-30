@@ -239,11 +239,12 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     if (logisticOrderTypeId != null || shipperId != null || receiverId != null) {
       routeId = entityManager
         .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
+            "join viewLeverage v " +
             "where e.logisticOrderType.id = :loTypeId " +
-            "  and e.shipper.id = :shipperId " +
-            "  and e.shipperAddress.id = :shipperAddressId " +
-            "  and e.receiver.id = :receiverId" +
-            "  and e.receiverAddress.id = :receiverAddressId"
+            "  and v.shipper.id = :shipperId " +
+            "  and v.shipperAddress.id = :shipperAddressId " +
+            "  and v.receiver.id = :receiverId " +
+            "  and v.receiverAddress.id = :receiverAddressId"
           , Long.class)
         .setParameter("loTypeId", logisticOrderTypeId)
         .setParameter("shipperId", shipperId)
@@ -359,15 +360,16 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     Route route;
     Long vertexItemClassificationId = null;
 
-    RouteRevisionEntity revision = entityManager
-      .createQuery("select e.revision from RouteRevisionLogisticEntity e " +
-        "join e.revision.route.item i " +
-        "where e.serviceType.id = :serviceTypeId " +
-        "  and e.shipper.id = :shipperId " +
-        "  and e.shipperAddress.id = :shipperAddressId " +
-        "  and e.receiver.id = :receiverId " +
-        "  and e.receiverAddress.id = :receiverAddressId " +
-        "  and i.itemtype.code = :itemType", RouteRevisionEntity.class)
+    RouteEntity routeEn = entityManager
+      .createQuery("select r from RouteRevisionLogisticEntity e " +
+        "join e.revision.route r " +
+        "join ItemLogisticEntity il on il.item = r.item " +
+        "where il.serviceType.id = :serviceTypeId " +
+        "  and il.shipper.id = :shipperId " +
+        "  and il.shipperAddress.id = :shipperAddressId " +
+        "  and il.receiver.id = :receiverId " +
+        "  and il.receiverAddress.id = :receiverAddressId " +
+        "  and r.item.itemtype.code = :itemType", RouteEntity.class)
       .setParameter("serviceTypeId", leverage.serviceType_id)
       .setParameter("shipperId", leverage.shipper_id)
       .setParameter("shipperAddressId", leverage.shipperAddress_id)
@@ -375,9 +377,9 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       .setParameter("receiverAddressId", leverage.receiverAddress_id)
       .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
       .getResultStream().findAny().orElse(null);
-    if (revision != null) {
-      itemId = revision.getItem().getId();
-      route = dataSource.entity2Model(revision.getRoute(), Route.class, null, null, entityManager);
+    if (routeEn != null) {
+      itemId = routeEn.getItem().getId();
+      route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
     } else {
       // Аналогичного плеча нет. Создаем новую ТМЦ.
       ServiceTypeEntity serviceType = entityManager.find(ServiceTypeEntity.class, leverage.serviceType_id);
@@ -432,7 +434,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       if (siteEn == null) {
         siteEn = getLogisticSite();
       }
-      RouteEntity routeEn = new RouteEntity();
+      routeEn = new RouteEntity();
       routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
       routeEn.setName(Route.ROUTE_TYPE.LOGISTIC_ROUTE.getRuName());
       routeEn.setRouteType(Route.ROUTE_TYPE.LOGISTIC_ROUTE);
@@ -718,22 +720,20 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       }
     }
     Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowedRouteRevision.class, usr);
-//TODO решить проблему удаления "Unable to locate persister: ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity$HibernateProxy$sk1jABtb", а пока только смена статуса
-//    boolean isLastRevision = entityManager
-//      .createQuery("select e.id from RouteRevisionEntity e " +
-//        "where e.route.id = :routeId and e.id != :id", Long.class)
-//      .setParameter("routeId", routeRevision.route_id)
-//      .setParameter("id", routeRevision.id)
-//      .getResultList().isEmpty();
-//    if (!isLastRevision) {
-//      // Удаление плеча
-//      res = routeRevision.delete(usr, true, false, null);
-//      if (!res.wasSuccessful()) {
-//        throw new ApplicationException(res.getLastMessage());
-//      }
-//      //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
-//    } else
-    if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
+    boolean isLastRevision = entityManager
+      .createQuery("select e.id from RouteRevisionEntity e " +
+        "where e.route.id = :routeId and e.id != :id", Long.class)
+      .setParameter("routeId", routeRevision.route_id)
+      .setParameter("id", routeRevision.id)
+      .getResultList().isEmpty();
+    if (!isLastRevision) {
+      // Удаление плеча
+      res = routeRevision.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+      //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
+    } else if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
       // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
       StormCache.remove(RouteRevision.class, routeRevision.id);
       routeRevision = StormEntity.findByID(RouteRevision.class, routeRevision.id); //запись могла измениться

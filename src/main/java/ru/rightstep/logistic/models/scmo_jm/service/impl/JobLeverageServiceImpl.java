@@ -25,6 +25,7 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -246,6 +247,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     for (JobStepEntity js : jc.getJobSteps()) {
       entityManager.remove(js);
     }
+    // Удалить расширение модели
+    List<JobComponentLogisticEntity> jcExtList = entityManager
+      .createQuery("select e from JobComponentLogisticEntity e where e.jobcomponent.id = :id", JobComponentLogisticEntity.class)
+      .setParameter("id", leverage.id)
+      .getResultList();
+    for (JobComponentLogisticEntity jcExt : jcExtList) {
+      entityManager.remove(jcExt);
+    }
     entityManager.remove(jc);
   }
 
@@ -313,6 +322,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
 
     // Обновить прочие атрибуты плеча
+    JobComponentEntity jc = entityManager.find(JobComponentEntity.class, jobComponentId);
     if (jsId != null && dbLeverage != null) {
       JobStepEntity js = entityManager.find(JobStepEntity.class, jsId);
       if (!Objects.equals(leverage.production_time, dbLeverage.production_time)) {
@@ -322,12 +332,28 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         MlmNodeEntity mlmNode = getMlmNodeByForeman(leverage.foreman_id);
         if (mlmNode != null) {
           js.setMlmNode(mlmNode);
-          JobComponentEntity jc = entityManager.find(JobComponentEntity.class, jobComponentId);
           jc.setFirstJobStepMlmNode(mlmNode);
           jc.setLastJobStepMlmNode(mlmNode);
         }
       }
     }
+
+    JobComponentLogisticEntity jcExt = entityManager
+      .createQuery("select e from JobComponentLogisticEntity e where e.jobcomponent.id = :id", JobComponentLogisticEntity.class)
+      .setParameter("id", jobComponentId)
+      .getResultStream().findAny().orElse(null);
+    if (jcExt == null) {
+      jcExt = new JobComponentLogisticEntity();
+      jcExt.setJobcomponent(jc);
+      entityManager.persist(jcExt);
+    }
+    EmployeeEntity foreman = leverage.foreman_id != null ? entityManager.find(EmployeeEntity.class, leverage.foreman_id) : null;
+    ContractorEntity contractor = leverage.contractor_id != null ? entityManager.find(ContractorEntity.class, leverage.contractor_id) : null;
+    ContractEntity contract = leverage.contract_id != null ? entityManager.find(ContractEntity.class, leverage.contract_id) : null;
+    jcExt.setForeman(foreman);
+    jcExt.setContractor(contractor);
+    jcExt.setContract(contract);
+
     Item item = StormEntity.findByID(Item.class, leverage.item_id);
     setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
     res = item.save(usr, true, false, null);
@@ -380,6 +406,16 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jc.setLastJobStepMlmNode(mlmNode);
     jc.setFirstJobStepMlmNode(mlmNode);
     entityManager.persist(jc);
+
+    EmployeeEntity foreman = leverage.foreman_id != null ? entityManager.find(EmployeeEntity.class, leverage.foreman_id) : null;
+    ContractorEntity contractor = leverage.contractor_id != null ? entityManager.find(ContractorEntity.class, leverage.contractor_id) : null;
+    ContractEntity contract = leverage.contract_id != null ? entityManager.find(ContractEntity.class, leverage.contract_id) : null;
+    JobComponentLogisticEntity jcExt = new JobComponentLogisticEntity();
+    jcExt.setJobcomponent(jc);
+    jcExt.setForeman(foreman);
+    jcExt.setContractor(contractor);
+    jcExt.setContract(contract);
+    entityManager.persist(jcExt);
 
     // Заход компонента
     Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStep.class, usr);

@@ -21,6 +21,7 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
@@ -45,6 +46,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -105,7 +107,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormColumn(orderNum = 70, useOnCreate = true)
   @StormLang(ru = "Ответственный", en = "Foreman")
   @StormEntityRef(lazyLinkTo = Employee.class)
-  @StormJPA(value = "foremanId", queryField="il_foreman_id")
+  @StormJPA(value = "foremanId", queryField="jcl_foreman_id")
   public Long foreman_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
@@ -118,19 +120,19 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   public BigDecimal production_time_edit;
 
   public BigDecimal getProduction_time_edit() {
-    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, BigDecimal.ROUND_HALF_UP) : null;
+    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
   }
 
   @StormColumn(orderNum = 90, useOnCreate = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
   @StormEntityRef(lazyLinkTo = Contractor.class)
-  @StormJPA(value = "contractorId", queryField="il_contractor_id")
+  @StormJPA(value = "contractorId", queryField="jcl_contractor_id")
   public Long contractor_id;
 
   @StormColumn(orderNum = 100, useOnCreate = true)
   @StormLang(ru = "Договор", en = "Contract")
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
-  @StormJPA(value = "contractId", queryField="il_contract_id")
+  @StormJPA(value = "contractId", queryField="jcl_contract_id")
   public Long contract_id;
 
   @StormColumn(orderNum = 110, useOnEdit = false)
@@ -237,10 +239,17 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
         this.shipperAddress_id = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getId() : null;
         this.receiver_id = itemLogistic.getReceiver() != null ? itemLogistic.getReceiver().getId() : null;
         this.receiverAddress_id = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getId() : null;
-        this.foreman_id = itemLogistic.getForeman() != null ? itemLogistic.getForeman().getId() : null;
-        this.contractor_id = itemLogistic.getContractor() != null ? itemLogistic.getContractor().getId() : null;
-        this.contract_id = itemLogistic.getContract() != null ? itemLogistic.getContract().getId() : null;
       }
+    }
+    JobComponentLogisticEntity jcLogistic = em
+      .createQuery("select e from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.id = :id", JobComponentLogisticEntity.class)
+      .setParameter("id", entity.getId())
+      .getResultStream().findAny().orElse(null);
+    if (jcLogistic != null) {
+      this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
+      this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
+      this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
@@ -257,6 +266,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
     QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
     meta.addJoin(ItemLogisticEntity.class, "il", new FieldExpression("il.item.id = {0}", "item_id"), "LEFT");
+    meta.addJoin(JobComponentLogisticEntity.class, "jcl", new FieldExpression("jcl.jobcomponent.id = {0}", "id"), "LEFT");
     return  meta;
   }
 

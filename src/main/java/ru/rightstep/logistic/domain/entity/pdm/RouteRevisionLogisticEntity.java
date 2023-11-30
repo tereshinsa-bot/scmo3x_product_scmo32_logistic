@@ -3,10 +3,8 @@ package ru.rightstep.logistic.domain.entity.pdm;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 
@@ -24,20 +22,6 @@ public class RouteRevisionLogisticEntity extends EntityBase {
   private String code;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private ContractorEntity shipper;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "shipper_address_id")
-  private ContractorAddressEntity shipperAddress;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private ContractorEntity receiver;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "receiver_address_id")
-  private ContractorAddressEntity receiverAddress;
-
-  @ManyToOne(fetch = FetchType.LAZY)
   private LogisticsOrderTypeEntity logisticOrderType;
 
   @ManyToOne(fetch = FetchType.LAZY)
@@ -53,8 +37,8 @@ public class RouteRevisionLogisticEntity extends EntityBase {
   private EmployeeEntity foreman;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "servicetype_id")
-  private ServiceTypeEntity serviceType; //Тип услуги
+  @JoinColumn(name = "id", insertable = false, updatable = false)
+  private RouteRevisionLeverageViewEntity viewLeverage;
 
 
   public String getCode() {
@@ -63,38 +47,6 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   public void setCode(String code) {
     this.code = code;
-  }
-
-  public ContractorEntity getShipper() {
-    return shipper;
-  }
-
-  public void setShipper(ContractorEntity shipper) {
-    this.shipper = shipper;
-  }
-
-  public ContractorAddressEntity getShipperAddress() {
-    return shipperAddress;
-  }
-
-  public void setShipperAddress(ContractorAddressEntity shipperAddress) {
-    this.shipperAddress = shipperAddress;
-  }
-
-  public ContractorEntity getReceiver() {
-    return receiver;
-  }
-
-  public void setReceiver(ContractorEntity receiver) {
-    this.receiver = receiver;
-  }
-
-  public ContractorAddressEntity getReceiverAddress() {
-    return receiverAddress;
-  }
-
-  public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
-    this.receiverAddress = receiverAddress;
   }
 
   public LogisticsOrderTypeEntity getLogisticOrderType() {
@@ -145,12 +97,12 @@ public class RouteRevisionLogisticEntity extends EntityBase {
     this.foreman = foreman;
   }
 
-  public ServiceTypeEntity getServiceType() {
-    return serviceType;
+  public RouteRevisionLeverageViewEntity getViewLeverage() {
+    return viewLeverage;
   }
 
-  public void setServiceType(ServiceTypeEntity serviceType) {
-    this.serviceType = serviceType;
+  public void setViewLeverage(RouteRevisionLeverageViewEntity viewLeverage) {
+    this.viewLeverage = viewLeverage;
   }
 
 }

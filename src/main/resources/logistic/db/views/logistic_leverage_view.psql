@@ -94,11 +94,16 @@ select
   crr.version,
   cast(row_number() over (partition by cte.top_routerevision_id order by cte.bom_level desc, cte.component_number desc) as int) as number,
   cte.*,
+  til.id as top_itemlogistic_id,
+  il.id as itemlogistic_id,
+  cil.id as component_itemlogistic_id,
   crrl.id as component_revisionlogistic_id,
   s.id as component_step_id
 from cte
 join pdm_routerevision crr on crr.id = cte.component_routerevision_id
 left join pdm_routerevisionlogistic crrl on crrl.revision_id = cte.component_routerevision_id
 left join lateral (select s.id from pdm_step s where s.routerevision_id = cte.component_routerevision_id order by s.number limit 1) s on true
-left join lgstcs_servicetype st on st.id = crrl.servicetype_id
+left join mdm_itemlogistic til on til.item_id = cte.top_item_id
+left join mdm_itemlogistic il on il.item_id = cte.item_id
+left join mdm_itemlogistic cil on cil.item_id = cte.component_item_id
 ;

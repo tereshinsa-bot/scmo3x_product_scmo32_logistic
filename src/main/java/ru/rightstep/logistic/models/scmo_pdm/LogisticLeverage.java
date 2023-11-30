@@ -46,6 +46,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -77,14 +78,14 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormLang(ru = "Тип услуги", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class)
   @StormValidator(screenRequired = true)
-  @StormJPA("componentRevisionLogistic_serviceType_id")
+  @StormJPA("componentItemLogistic_serviceType_id")
   public Long serviceType_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
-  @StormJPA("componentRevisionLogistic_shipper_id")
+  @StormJPA("componentItemLogistic_shipper_id")
   public Long shipper_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
@@ -92,14 +93,14 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER)
-  @StormJPA("componentRevisionLogistic_shipperAddress_id")
+  @StormJPA("componentItemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
-  @StormJPA("componentRevisionLogistic_receiver_id")
+  @StormJPA("componentItemLogistic_receiver_id")
   public Long receiver_id;
 
   @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
@@ -107,7 +108,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER)
-  @StormJPA("componentRevisionLogistic_receiverAddress_id")
+  @StormJPA("componentItemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 70, useOnCreate = true)
@@ -141,7 +142,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public BigDecimal production_time_edit;
 
   public BigDecimal getProduction_time_edit() {
-    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, BigDecimal.ROUND_HALF_UP) : null;
+    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
   }
 
   @StormColumn(orderNum = 120, useOnCreate = true)
@@ -221,7 +222,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long component_step_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("componentRevisionLogistic_serviceType_stormSingleString")
+  @StormJPA("componentItemLogistic_serviceType_stormSingleString")
   public String serviceType_sss;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)

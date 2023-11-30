@@ -23,7 +23,6 @@ import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
@@ -115,21 +114,6 @@ public class ItemLogistic extends AbstractStormExtension<Item> {
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   public Long receiverAddress_id;
-
-  @StormColumn(useOnTable = false)
-  @StormLang(ru = "Ответственный", en = "Foreman")
-  @StormEntityRef(lazyLinkTo = Employee.class)
-  public Long foreman_id;
-
-  @StormColumn(useOnTable = false)
-  @StormLang(ru = "Исполнитель", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
-  public Long contractor_id;
-
-  @StormColumn(useOnTable = false)
-  @StormLang(ru = "Договор", en = "Contract")
-  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
-  public Long contract_id;
 
 
   @Override

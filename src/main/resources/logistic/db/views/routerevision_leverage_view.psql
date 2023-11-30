@@ -1,0 +1,15 @@
+drop view if exists routerevision_leverage_view cascade;
+create view routerevision_leverage_view as
+select
+  rrl.id,
+  r.item_id,
+  il.servicetype_id,
+  il.shipper_id,
+  il.shipper_address_id,
+  il.receiver_id,
+  il.receiver_address_id
+from pdm_routerevisionlogistic rrl
+left join pdm_routerevision rr on rr.id = rrl.revision_id
+left join pdm_route r on r.id = rr.route_id
+left join mdm_itemlogistic il on il.item_id = r.item_id
+;

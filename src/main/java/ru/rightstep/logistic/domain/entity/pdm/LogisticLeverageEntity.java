@@ -18,6 +18,7 @@ package ru.rightstep.logistic.domain.entity.pdm;
 
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.pdm.ComponentEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
@@ -39,18 +40,26 @@ public class LogisticLeverageEntity extends EntityBase {
 
   @ManyToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="top_item_id")
-  private ItemEntity topItem; //ТМЦ куда входит
+  private ItemEntity topItem; //ТМЦ верхнего уровня
+
+  @ManyToOne(fetch= FetchType.LAZY)
+  @JoinColumn(name="top_itemlogistic_id")
+  private ItemLogisticEntity topItemLogistic; //Расширение ТМЦ верхнего уровня
 
   @ManyToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="top_route_id")
-  private RouteEntity topRoute; //Маршрут родительской ТМЦ
+  private RouteEntity topRoute; //Маршрут ТМЦ верхнего уровня
 
   @OneToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="top_routerevision_id")
-  private RouteRevisionEntity topRevision; //Ревизия маршрута родительской ТМЦ
+  private RouteRevisionEntity topRevision; //Ревизия маршрута ТМЦ верхнего уровня
 
   @ManyToOne(fetch=FetchType.LAZY)
   private ItemEntity item; //ТМЦ куда входит
+
+  @ManyToOne(fetch= FetchType.LAZY)
+  @JoinColumn(name="itemlogistic_id")
+  private ItemLogisticEntity itemLogistic; //Расширение ТМЦ куда входит
 
   @ManyToOne(fetch=FetchType.LAZY)
   private RouteEntity route; //Маршрут родительской ТМЦ
@@ -68,6 +77,10 @@ public class LogisticLeverageEntity extends EntityBase {
   @JoinColumn(name="component_item_id")
   private ItemEntity componentItem; //ТМЦ компонента
 
+  @ManyToOne(fetch= FetchType.LAZY)
+  @JoinColumn(name="component_itemlogistic_id")
+  private ItemLogisticEntity componentItemLogistic; //Расширение ТМЦ компонента
+
   @ManyToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="component_route_id")
   private RouteEntity componentRoute; //Маршрут компонента
@@ -78,7 +91,7 @@ public class LogisticLeverageEntity extends EntityBase {
 
   @ManyToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="component_revisionlogistic_id")
-  private RouteRevisionLogisticEntity componentRevisionLogistic; //Расширение ревизи маршрута компонента
+  private RouteRevisionLogisticEntity componentRevisionLogistic; //Расширение ревизии маршрута компонента
 
   @ManyToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="component_step_id")
@@ -117,6 +130,14 @@ public class LogisticLeverageEntity extends EntityBase {
     this.topItem = topItem;
   }
 
+  public ItemLogisticEntity getTopItemLogistic() {
+    return topItemLogistic;
+  }
+
+  public void setTopItemLogistic(ItemLogisticEntity topItemLogistic) {
+    this.topItemLogistic = topItemLogistic;
+  }
+
   public RouteEntity getTopRoute() {
     return topRoute;
   }
@@ -139,6 +160,14 @@ public class LogisticLeverageEntity extends EntityBase {
 
   public void setItem(ItemEntity item) {
     this.item = item;
+  }
+
+  public ItemLogisticEntity getItemLogistic() {
+    return itemLogistic;
+  }
+
+  public void setItemLogistic(ItemLogisticEntity itemLogistic) {
+    this.itemLogistic = itemLogistic;
   }
 
   public RouteEntity getRoute() {
@@ -179,6 +208,14 @@ public class LogisticLeverageEntity extends EntityBase {
 
   public void setComponentItem(ItemEntity componentItem) {
     this.componentItem = componentItem;
+  }
+
+  public ItemLogisticEntity getComponentItemLogistic() {
+    return componentItemLogistic;
+  }
+
+  public void setComponentItemLogistic(ItemLogisticEntity componentItemLogistic) {
+    this.componentItemLogistic = componentItemLogistic;
   }
 
   public RouteEntity getComponentRoute() {

@@ -85,6 +85,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
+  @StormJPA("viewLeverage_shipper_id")
   public Long shipper_id;
 
   @StormColumn(orderNum = 80, useOnCreate = true)
@@ -92,12 +93,14 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
+  @StormJPA("viewLeverage_shipperAddress_id")
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 100, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
+  @StormJPA("viewLeverage_receiver_id")
   public Long receiver_id;
 
   @StormColumn(orderNum = 110, useOnCreate = true)
@@ -105,6 +108,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
+  @StormJPA("viewLeverage_receiverAddress_id")
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 120, showOnTable = false, widgetType = StormColumn.widget.treeselect,
@@ -145,6 +149,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormColumn(orderNum = 720, useOnTable = false)
   @StormLang(ru = "Тип", en = "Resource group type")
   @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormJPA("viewLeverage_serviceType_id")
   public Long serviceType_id;
 
   @StormColumn(orderNum = 730, useOnTable = false)
@@ -369,13 +374,13 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
       if (!routeRevision.isJustCreated || isApproved && !oldIsApproved) {
         boolean hasWrongLeverage = em
           .createQuery("select e.id from LogisticLeverageEntity e " +
-              "join e.componentRevisionLogistic crrl " +
-              "join RouteRevisionLogisticEntity rrl on rrl.revision = e.routerevision " +
+              "join e.componentItemLogistic cil " +
+              "join ItemLogisticEntity il on il.item = e.item " +
               "where e.topRevision.id = :id " +
-              "  and (e.number = 1 and (crrl.shipper.id != :shipperId or crrl.shipperAddress.id != :shipperAddressId) " +
-              "    or e.bomLevel = 1 and (crrl.receiver.id != :receiverId or crrl.receiverAddress.id != :receiverAddressId) " +
-              "    or e.bomLevel > 1 and (crrl.receiver != rrl.shipper or crrl.receiverAddress != rrl.shipperAddress)" +
-              "    or crrl.serviceType.code in (:serviceTypes) and (crrl.receiver != crrl.shipper or crrl.receiverAddress != crrl.shipperAddress))"
+              "  and (e.number = 1 and (cil.shipper.id != :shipperId or cil.shipperAddress.id != :shipperAddressId) " +
+              "    or e.bomLevel = 1 and (cil.receiver.id != :receiverId or cil.receiverAddress.id != :receiverAddressId) " +
+              "    or e.bomLevel > 1 and (cil.receiver != il.shipper or cil.receiverAddress != il.shipperAddress) " +
+              "    or cil.serviceType.code in (:serviceTypes) and (cil.receiver != cil.shipper or cil.receiverAddress != cil.shipperAddress))"
             , Long.class)
           .setParameter("id", routeRevision.id)
           .setParameter("shipperId", routeRevision.externalCols.get("shipper_id"))

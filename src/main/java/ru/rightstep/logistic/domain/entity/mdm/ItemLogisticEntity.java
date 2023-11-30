@@ -19,8 +19,6 @@ package ru.rightstep.logistic.domain.entity.mdm;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
-import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
@@ -56,15 +54,6 @@ public class ItemLogisticEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "receiver_address_id")
   private ContractorAddressEntity receiverAddress;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private EmployeeEntity foreman;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private ContractorEntity contractor;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private ContractEntity contract;
 
 
   @Transient
@@ -131,30 +120,6 @@ public class ItemLogisticEntity extends EntityBase {
 
   public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
     this.receiverAddress = receiverAddress;
-  }
-
-  public EmployeeEntity getForeman() {
-    return foreman;
-  }
-
-  public void setForeman(EmployeeEntity foreman) {
-    this.foreman = foreman;
-  }
-
-  public ContractorEntity getContractor() {
-    return contractor;
-  }
-
-  public void setContractor(ContractorEntity contractor) {
-    this.contractor = contractor;
-  }
-
-  public ContractEntity getContract() {
-    return contract;
-  }
-
-  public void setContract(ContractEntity contract) {
-    this.contract = contract;
   }
 
 }
