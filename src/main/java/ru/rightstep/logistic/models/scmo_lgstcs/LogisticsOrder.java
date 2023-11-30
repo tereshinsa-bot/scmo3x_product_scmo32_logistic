@@ -54,6 +54,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -1168,6 +1169,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();
     }
+    if (this.getQty() == null) {
+      this.setQty(BigDecimal.ONE);
+    }
   }
 
   @Override
@@ -1194,21 +1198,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION)),
         LogisticsRouteSelectModal.class),
 
-//TODO
-//      new StormAction<LogisticsOrder>(
-//        PLAN_ORDER_ACTION,
-//        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
-//        @Override
-//        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
-//          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
-//          StormCache.remove(PrimaryDemand.class, model.id);
-//          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
-//          if (pd != null) {
-//            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-//          }
-//          return BaseController.ok();
-//        }
-//      },
+      new StormAction<LogisticsOrder>(
+        PLAN_ORDER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
+          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
+          StormCache.remove(PrimaryDemand.class, model.id);
+          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
+          if (pd != null) {
+            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
+          }
+          return BaseController.ok();
+        }
+      },
 
       new StormAction<LogisticsOrder>(
         CREATE_JOBBOM_ACTION,

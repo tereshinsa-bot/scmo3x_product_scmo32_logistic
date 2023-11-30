@@ -272,36 +272,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         if (component.getSkipBOMRO()) {
           continue;
         }
-//TODO проверить надо ли
-//        SystemParams systemParams = SystemParams.obtainRO();
-//        if (systemParams.maxbomlevel < nextBomLevel) {
-//          // Удаляем отвязанные компоненты
-//          deleteOldJobComponent(usr, jbprimarydemand_id, listOldJobComponent);
-//          log.warn(MAX_NEST_LEVEL_MSG
-//            + nextBomLevel + COMPONENT_MSG + component.presentAsSingleString());
-//          SCMOLog.logsToDB(usr);
-//          return;
-//        }
-
-//TODO проверить надо ли
-//        if (component.qty == null) {
-//          msg = String.format("Компонент %s в ДСЕ %s пропущен. Количество == 0.",
-//            component.presentAsSingleString(), jobComponent.getItem().getStormSingleString());
-//          SCMOLog.queueLogRec(2, "planning", msg, usr, jbprimarydemand_id);
-//          continue;
-//        }
-
-        // Расчет нового количества к производству
+        // Расчет количества к производству
         BigDecimal qty_required = component.calcComponentQty(jobStep.getQtyProduction());
-//TODO проверить надо ли
-//        if (qty_required.compareTo(MAX_BIG_DECIMAL) > 0) {
-//          // Удаляем отвязанные компоненты
-//          deleteOldJobComponent(usr, jbprimarydemand_id, listOldJobComponent);
-//          log.warn(MAX_BIG_DECIMAL_MSG + FOR_FIELD_NEST_LEVEL_MSG
-//            + nextBomLevel + COMPONENT_MSG + component.presentAsSingleString());
-//          SCMOLog.logsToDB(usr);
-//          return;
-//        }
 
         JobComponentEntity childJobComponent = new JobComponentEntity();
         childJobComponent.setComponent(entityManager.getReference(ComponentEntity.class, component.id));
