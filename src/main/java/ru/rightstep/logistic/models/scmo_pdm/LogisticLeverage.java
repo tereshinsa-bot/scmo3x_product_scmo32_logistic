@@ -26,6 +26,7 @@ import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogist
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -81,7 +82,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentItemLogistic_serviceType_id")
   public Long serviceType_id;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
@@ -96,7 +97,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentItemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
@@ -366,6 +367,19 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    switch (fieldName) {
+      case "shipper_id":
+        this.shipperAddress_id = null;
+        break;
+      case "receiver_id":
+        this.receiverAddress_id = null;
+        break;
+    }
+    return super.refreshOnDataChange(fieldName, usr, search, contextWp);
   }
 
   @Override
