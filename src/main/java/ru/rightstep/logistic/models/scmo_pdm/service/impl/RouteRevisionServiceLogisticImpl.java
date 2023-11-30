@@ -619,7 +619,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     component.step_id = stepId;
     component.number = itemBOMService.getMaxNumber(component.step_id);
     component.component_item_id = componentItemId;
-    component.qty = BigDecimal.ONE;
+    component.qty_converted = BigDecimal.ONE;
     res = component.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
@@ -661,7 +661,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       newComp.step_id = newStepId;
       newComp.number = itemBOMService.getMaxNumber(newComp.step_id);
       newComp.component_item_id = compEn.getComponentItem().getId();
-      newComp.qty = BigDecimal.ONE;
+      newComp.qty_converted = compEn.getQtyConverted();
       res = newComp.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());

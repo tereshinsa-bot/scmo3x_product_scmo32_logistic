@@ -88,7 +88,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
-  @StormJPA("viewLeverage_shipper_id")
+  @StormJPA(value = "viewLeverage_shipper_id",
+    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
+      expression = "(select il.shipper.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long shipper_id;
 
   @StormColumn(orderNum = 80, useOnCreate = true)
@@ -96,14 +98,18 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
-  @StormJPA("viewLeverage_shipperAddress_id")
+  @StormJPA(value = "viewLeverage_shipperAddress_id",
+    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
+      expression = "(select il.shipperAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 100, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
-  @StormJPA("viewLeverage_receiver_id")
+  @StormJPA(value = "viewLeverage_receiver_id",
+    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
+      expression = "(select il.receiver.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiver_id;
 
   @StormColumn(orderNum = 110, useOnCreate = true)
@@ -111,7 +117,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
-  @StormJPA("viewLeverage_receiverAddress_id")
+  @StormJPA(value = "viewLeverage_receiverAddress_id",
+    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
+    expression = "(select il.receiverAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 120, useOnTable = false, showOnTable = false, showOnDetail = false, useOnEdit = false,
@@ -153,7 +161,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormColumn(orderNum = 720, useOnTable = false)
   @StormLang(ru = "Тип", en = "Resource group type")
   @StormEntityRef(lazyLinkTo = ServiceType.class)
-  @StormJPA("viewLeverage_serviceType_id")
+  @StormJPA(value = "viewLeverage_serviceType_id",
+    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
+      expression = "(select il.serviceType.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long serviceType_id;
 
   @StormColumn(orderNum = 730, useOnTable = false)
