@@ -39,9 +39,7 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
-import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -191,7 +189,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
       "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
       "return " +
-      "isNaN(Date.parse(oo.date_ready_to_ship)) || Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
+      "Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
       "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
 
@@ -259,14 +257,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   /* Поставщик */
-  @StormColumn(orderNum = 200)
+  @StormColumn(orderNum = 200, refreshFormOnChange = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = Contractor.class)
   @StormValidator(screenRequired = true)
   public Long supplier_id;
 
-  @StormColumn(orderNum = 210)
+  @StormColumn(orderNum = 210, refreshFormOnChange = true)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
@@ -783,7 +781,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
             "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
             "return " +
-            "isNaN(Date.parse(oo.date_due)) || Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
+            "Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateDueWoTime > dateReadyWoTime)) ? true : " +
             "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}";
           mef.columnNameRU = "Требуемая дата доставки";
           break;
@@ -833,6 +831,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           break;
         case "workflowStep_id":
           mef.order_num = 25;
+          mef.show_on_detail = false;
+          break;
         case "stepRoute":
           break;
         default:
@@ -853,37 +853,65 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
 
     IDataSource ds = Storm.getBean(IDataSource.class);
-    if (this.planner_contact_id != null) {
-      UserEntity userEn = ds.executeInCommonTransaction((em, l) -> em
-        .createQuery("select e from UserEntity e " +
-          "join fetch e.employee empl " +
-          "where empl.id = :id " +
-          "order by e.id desc", UserEntity.class)
-        .setParameter("id", planner_contact_id)
-        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
-      if (userEn != null) {
-        this.planner_email = userEn.getEmail();
-        this.planner_phone = userEn.getPhone();
-      }
-      Employee empl = StormEntity.findByIDRO(Employee.class, this.planner_contact_id);
-      if (empl != null) {
-        this.planner_mlmnode_id = empl.mlm_node_id;
-      }
-    } else {
-      this.planner_email = null;
-      this.planner_phone = null;
-      this.planner_mlmnode_id = null;
+    switch (fieldName) {
+      case "planner_contact_id":
+        if (this.planner_contact_id != null) {
+          UserEntity userEn = ds.executeInCommonTransaction((em, l) -> em
+            .createQuery("select e from UserEntity e " +
+              "join fetch e.employee empl " +
+              "where empl.id = :id " +
+              "order by e.id desc", UserEntity.class)
+            .setParameter("id", planner_contact_id)
+            .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+          if (userEn != null) {
+            this.planner_email = userEn.getEmail();
+            this.planner_phone = userEn.getPhone();
+          }
+          Employee empl = StormEntity.findByIDRO(Employee.class, this.planner_contact_id);
+          if (empl != null) {
+            this.planner_mlmnode_id = empl.mlm_node_id;
+          }
+        } else {
+          this.planner_email = null;
+          this.planner_phone = null;
+          this.planner_mlmnode_id = null;
+        }
+        break;
+      case "projectClassification_id":
+        if (this.programClassification_id == null && this.projectClassification_id != null) {
+          this.programClassification_id = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(ClassifierEntity.class, this.projectClassification_id))
+            .map(ClassifierEntity::getTop).filter(Objects::nonNull)
+            .map(EntityBase::getId).orElse(null), null);
+        }
+        break;
+      case "supplier_id":
+        this.supplier_contract_id = null;
+        break;
+      case "supplier_contract_id":
+        if (this.supplier_id == null && this.supplier_contract_id != null) {
+          this.supplier_id = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(ContractEntity.class, this.supplier_contract_id))
+            .map(ContractEntity::getContractor).filter(Objects::nonNull)
+            .map(EntityBase::getId).orElse(null), null);
+        }
+        break;
+      case "shipper_id":
+        this.shipper_contact_id = null;
+        this.shipper_address_id = null;
+        this.shipper_email = null;
+        this.shipper_phone = null;
+        break;
+      case "receiver_id":
+        this.receiver_contact_id = null;
+        this.receiver_address_id = null;
+        this.receiver_email = null;
+        this.receiver_phone = null;
+        break;
     }
+
     cols.forEach(col -> {
       switch (col.field_name) {
-        case "programClassification_id":
-          if (this.programClassification_id == null && this.projectClassification_id != null) {
-            this.programClassification_id = ds.executeInCommonTransaction((em, l) -> Optional
-              .ofNullable(em.find(ClassifierEntity.class, this.projectClassification_id))
-              .map(ClassifierEntity::getTop).filter(Objects::nonNull)
-              .map(EntityBase::getId).orElse(null), null);
-          }
-          break;
         case "shipper_address_id":
         case "shipper_contact_id":
           col.use_on_edit = this.shipper_id != null;
@@ -1126,6 +1154,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           .ofNullable(em.find(MlmNodeEntity.class, finalMlmNodeId))
           .map(MlmNodeEntity::getSite).filter(Objects::nonNull).map(EntityBase::getId).orElse(null), null);
       }
+    }
+    Status status = Status.findByIDRO(Status.class, status_id);
+    if (status.compareToMaxInternalFlag(Status.InternalFlags.IS_APPROVED) < 0) {
+      this.checkChangeItem = false; //Не проверять изменение ТМЦ в строке до утверждения заявки
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
