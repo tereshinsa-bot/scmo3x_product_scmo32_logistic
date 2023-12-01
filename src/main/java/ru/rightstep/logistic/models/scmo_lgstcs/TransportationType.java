@@ -16,14 +16,14 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 
 @StormLang(ru = "Вид транспорта", en = "Transportation type")
 @StormCachedEntity
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "name")})
-public class TransportationType extends StormEntityJPADict<ServiceTypeEntity> {
+public class TransportationType extends StormEntityJPADict<TransportationTypeEntity> {
 
   @StormColumn(orderNum = 30)
   @StormLang(ru = "Устаревшая", en = "Obsoleted")
