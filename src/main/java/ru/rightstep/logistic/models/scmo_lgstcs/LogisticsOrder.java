@@ -98,7 +98,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormFieldGroupDef(fieldGroupName = HISTORY, ru = "История")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-@StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "str_code")})
+@StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
 public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   public enum INSURANCE {
@@ -268,7 +268,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 210, refreshFormOnChange = true)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.contractor_id).endBf")
+  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).endBf")
   @StormJPA("supplierContract_id")
   @StormValidator(screenRequired = true)
   public Long supplier_contract_id;
@@ -1080,6 +1080,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
     IDataSource ds = Storm.getBean(IDataSource.class);
 
+    if (ScmoTools.isNotEmptyId(this.copyFrom_id)) {
+      this.date_ready_to_ship = this.date_receive = null;
+    }
     if (this.isJustCreated) {
       if (this.demand_type == null) {
         this.demand_type = DEMAND_TYPE.LOG.name();
