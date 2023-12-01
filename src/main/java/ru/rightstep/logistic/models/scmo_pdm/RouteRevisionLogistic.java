@@ -438,8 +438,8 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
               msg, wrongLeverage.getNumber(), itemLogistic.getServiceType().getStormSingleString()));
           } else {
             throw new ApplicationException(String.format(
-              "%s Грузополучатель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в эталонном маршруте.",
-              msg, wrongLeverage.getNumber()));
+              "%s Грузоотправитель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в плече с номером %s.",
+              msg,  wrongLeverage.getNumber() + 1,  wrongLeverage.getNumber()));
           }
         }
       }
