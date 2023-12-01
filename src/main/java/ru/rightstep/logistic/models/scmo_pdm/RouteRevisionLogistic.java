@@ -26,6 +26,7 @@ import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -180,6 +181,11 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormLang(ru = "Ответственный", en = "Foreman")
   @StormEntityRef(lazyLinkTo = Employee.class)
   public Long foreman_id;
+
+  @StormColumn(orderNum = 760, useOnTable = false)
+  @StormLang(ru = "Вид транспорта", en = "Transportation type")
+  @StormEntityRef(lazyLinkTo = TransportationType.class)
+  public Long transportationType_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public BigDecimal production_time; //используется для создания захода, присвоение значения в RouteRevisionServiceImplLogistic.createLeverage

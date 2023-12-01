@@ -22,6 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -113,10 +114,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 70, useOnCreate = true)
-  @StormLang(ru = "Наименование плеча", en = "Leverage name")
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
-  @StormJPA("componentRevision_description")
-  public String leverage_name;
+  @StormLang(ru = "Вид транспорта", en = "Transportation type")
+  @StormEntityRef(lazyLinkTo = TransportationType.class)
+  @StormJPA("componentRevisionLogistic_transportationType_id")
+  public Long transportationType_id;
 
   @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
@@ -129,8 +130,6 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
   @StormJPA("componentRevisionLogistic_contract_id")
   public Long contract_id;
-
-  //TODO transport_mode
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Срок исполнения, дней", en = "Production time")
@@ -228,6 +227,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Integer oldNumber;
+
+  @Deprecated
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Наименование плеча", en = "Leverage name")
+  @StormJPA("componentRevision_description")
+  public String leverage_name;
 
   private List<Long> createdIDs; //ID Созданных записей для корректного отображения в GUI
 

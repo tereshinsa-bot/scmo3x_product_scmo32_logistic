@@ -3,6 +3,7 @@ package ru.rightstep.logistic.domain.entity.pdm;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
@@ -35,6 +36,10 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   @ManyToOne(fetch = FetchType.LAZY)
   private EmployeeEntity foreman;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "transportation_type_id")
+  private TransportationTypeEntity transportationType;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "id", insertable = false, updatable = false)
@@ -95,6 +100,14 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   public void setForeman(EmployeeEntity foreman) {
     this.foreman = foreman;
+  }
+
+  public TransportationTypeEntity getTransportationType() {
+    return transportationType;
+  }
+
+  public void setTransportationType(TransportationTypeEntity transportationType) {
+    this.transportationType = transportationType;
   }
 
   public RouteRevisionLeverageViewEntity getViewLeverage() {
