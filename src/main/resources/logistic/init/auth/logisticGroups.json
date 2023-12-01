@@ -18,7 +18,8 @@
       "mStandardRouteConf",
       "mSectionBDDS",
       "mPropertyCodes",
-      "mOwnTransport"
+      "mOwnTransport",
+      "mTransportationType"
     ],
     "entities": [
       {
@@ -87,6 +88,10 @@
       },
       {
         "name": "scmo_lgstcs.OwnTransport",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationType",
         "canView": true
       }
     ]
@@ -109,7 +114,8 @@
       "mElement",
       "mSectionBDDS",
       "mPropertyCodes",
-      "mOwnTransport"
+      "mOwnTransport",
+      "mTransportationType"
     ],
     "entities": [
       {
@@ -226,6 +232,13 @@
       },
       {
         "name": "scmo_lgstcs.OwnTransport",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationType",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

@@ -106,13 +106,19 @@
                 "code": "mOwnTransport",
                 "menu_name": "Транспорт собственный",
                 "page_url": "/vue/crud/scmo_lgstcs/OwnTransport",
-                "order_num": 155
+                "order_num": 160
+              },
+              {
+                "code": "mTransportationType",
+                "menu_name": "Вид транспорта",
+                "page_url": "/vue/crud/scmo_lgstcs/TransportationType",
+                "order_num": 170
               },
               {
                 "code": "mElement",
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
-                "order_num": 170
+                "order_num": 180
               }
             ]
           },
