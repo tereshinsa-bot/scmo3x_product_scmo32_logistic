@@ -213,8 +213,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       jobStep.setStatus(entityManager.getReference(StatusEntity.class, jsNewStatusId));
       jobStep.setManufacturingUnit(JPAHelper.getReference(ManufacturingUnitEntity.class, step.getManufacturingUnitIdRO(), entityManager));
       jobStep.setMlmNode(jsMlmNode);
-      jobStep.setControlPoint(step.controlPoint);
-      jobStep.setConfirmationCP(step.confirmationCP);
+      jobStep.setControlPoint(step.controlPoint != null ? step.controlPoint : false);
+      jobStep.setConfirmationCP(step.confirmationCP != null ? step.confirmationCP : false);
       jobStep.setSteptype(JPAHelper.getReference(StepTypeEntity.class, step.steptype_id, entityManager));
       jobStep.setFinishTime(step.finish_time != null ? step.finish_time : BigDecimal.ZERO);
       jobStep.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
@@ -226,7 +226,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       jobStep.setMainResourcegroup(JPAHelper.getReference(ResourceGroupEntity.class, step.main_resourcegroup_id, entityManager));
       jobStep.setForsetupResourcegroup(JPAHelper.getReference(ResourceGroupEntity.class, step.forsetup_resourcegroup_id, entityManager));
       jobStep.setSetupResourcegroup(JPAHelper.getReference(ResourceGroupEntity.class, step.setup_resourcegroup_id, entityManager));
-      jobStep.setMoveTime(step.move_time.getValLocal());
+      jobStep.setMoveTime(step.move_time.getValLocal() != null ? step.move_time.getValLocal() : BigDecimal.ZERO);
       jobStep.setBufferOut(BigDecimal.ZERO);
       jobStep.setBufferIn(BigDecimal.ZERO);
       jobStep.setQueueTime(BigDecimal.ZERO);
