@@ -196,6 +196,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
       links = @StormEntityRef(
         lazyLinkTo = LogisticLeverage.class,
         backFilterJS = "bf().eqUnq('!top_revision_id', O.id).endBf"

@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @StormLang(ru = "Плечи маршрута", en = "Logistic leverages")
-@StormEntityConfig(defaultOrder = @StormDefaultOrder(column = "number"))
+@StormEntityConfig(defaultOrder = @StormDefaultOrder(column = "number"), disableCopy = true)
 public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   public final static String ERR_STANDARD_ROUTE = "Standard route not set.";
@@ -276,6 +276,27 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   }
 
   @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    LogisticLeverage leverage = (LogisticLeverage) super.initRecord(copyFromId, usr, locale);
+    IDataSource ds = getDataSource();
+    Boolean hasLeverage = ds.executeInCommonTransaction((em, l) -> em
+      .createQuery("select e.id from LogisticLeverageEntity e where e.topRevision.id = :topRevision", Long.class)
+      .setParameter("topRevision", leverage.top_revision_id)
+      .setMaxResults(1).getResultStream().findAny().isPresent(), null);
+    if (!hasLeverage) {
+      RouteRevision rr = StormEntity.findByIDRO(RouteRevision.class, leverage.top_revision_id);
+      if (rr != null && rr.findRouteRO() != null) {
+        Item item = rr.findRouteRO().findItemRO();
+        if (item != null) {
+          leverage.shipper_id = (Long) item.externalCols.get("shipper_id");
+          leverage.shipperAddress_id = (Long) item.externalCols.get("shipperAddress_id");
+        }
+      }
+    }
+    return leverage;
+  }
+
+  @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
     StormResult stormResult = this.validateBeforeSave(usr, isSilent, contextWp);
     if (!stormResult.wasSuccessful()) {
@@ -348,7 +369,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
     }
     if (this.isJustCreated) {
-      // Новое плечо добавляем в конец
+      // Новое плечо добавляем в конец (2-й уровень BOM)
       this.number = 1 + ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select e.number from LogisticLeverageEntity e " +
           "where e.topRevision.id = :topRevisionId " +
