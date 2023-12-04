@@ -17,6 +17,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.utils.FinanceHelper;
@@ -34,7 +35,7 @@ import java.time.LocalDateTime;
     columnNames = {"logisticsorder_id", "number"}
   )
 )
-public class LogisticsOrderInvoiceEntity extends EntityBase {
+public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "logisticsorder_id")
@@ -72,6 +73,10 @@ public class LogisticsOrderInvoiceEntity extends EntityBase {
     }
   }
 
+	@Override
+	public EntityBase getParent() {
+		return logisticsOrder;
+	}
 
   public LogisticsOrderEntity getLogisticsOrder() {
     return logisticsOrder;

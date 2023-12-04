@@ -19,7 +19,9 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
 import ru.rightstep.core.annotations.ReferenceSearchIgnored;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
@@ -37,7 +39,7 @@ import java.util.Set;
 @Table(name = "lgstcs_logisticsorder",
   uniqueConstraints = @UniqueConstraint(name = "bk_lgstcs_logisticsorder_code_idx", columnNames = "str_code")
 )
-public class LogisticsOrderEntity extends PrimaryDemandEntity {
+public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent{
 
   @Column(name = "str_code")
   private String code; // Номер
@@ -212,6 +214,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity {
     setDemandType(PrimaryDemand.DEMAND_TYPE.LOG);
   }
 
+	@Override
+	public EntityBase getParent() {
+		return parentPrimaryDemand;
+	}
 
   public String getCode() {
     return code;

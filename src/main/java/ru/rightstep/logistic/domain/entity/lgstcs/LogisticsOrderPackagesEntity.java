@@ -17,6 +17,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.interfaces.IParent;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
@@ -30,7 +31,7 @@ import java.math.BigDecimal;
     columnNames = {"logisticsorder_id", "number"}
   )
 )
-public class LogisticsOrderPackagesEntity extends EntityBase {
+public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "logisticsorder_id")
@@ -79,6 +80,10 @@ public class LogisticsOrderPackagesEntity extends EntityBase {
     return this.getGrossWeight().multiply(BigDecimal.valueOf(this.getQty()));
   }
 
+	@Override
+	public EntityBase getParent() {
+		return logisticsOrder;
+	}
 
   public LogisticsOrderEntity getLogisticsOrder() {
     return logisticsOrder;

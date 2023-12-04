@@ -96,7 +96,6 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
 @StormFieldGroupDef(fieldGroupName = ATTACHMENTS, ru = "Вложения")
 @StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
-@StormFieldGroupDef(fieldGroupName = HISTORY, ru = "История")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
 public class LogisticsOrder extends PrimaryDemand implements ICopyable {
@@ -124,7 +123,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   public static final String ROUTE = "Route";
   public static final String ATTACHMENTS = "Attachments";
   public static final String COMMENTS = "Comments";
-  public static final String HISTORY = "History";
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
@@ -692,18 +690,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Комментарии", en = "Comments")
   public String comments;
 
-  @StormColumn(orderNum = 2080, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
-    widgetParms = @StormWidgetParams(
-      links = @StormEntityRef(
-        lazyLinkTo = LogisticsOrderHistory.class,
-        backFilterJS = "bf().eqUnq('!object_id', O.id).eq('!logeventtype_code', 'update').endBf"
-      )
-    )
-  )
-  @StormFieldGroup(fieldGroupName = HISTORY)
-  @StormLang(ru = "История", en = "History")
-  public String log_fields;
 
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
