@@ -822,6 +822,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           break;
         case "stepRoute":
           break;
+        case "auditlog":
+        	break;
         default:
           if (pdMefs.contains(mef.field_name)) {
             mef.use_on_create = false;
