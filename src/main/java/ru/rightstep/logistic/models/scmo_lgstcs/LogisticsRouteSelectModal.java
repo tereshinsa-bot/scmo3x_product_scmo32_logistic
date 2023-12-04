@@ -120,6 +120,7 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
     LogisticsRouteSelectModal rec = (LogisticsRouteSelectModal) super.initModalRecord(parentRecords, usr, locale);
     if (parentRecords != null && !parentRecords.isEmpty()) {
       LogisticsOrder logisticsOrder = (LogisticsOrder) parentRecords.stream().findFirst().orElse(null);
+      rec.logisticsorder_type_id = logisticsOrder.logisticsorder_type_id;
       rec.shipper_id = logisticsOrder.shipper_id;
       rec.shipperAddress_id = logisticsOrder.shipper_address_id;
       rec.receiver_id = logisticsOrder.receiver_id;
