@@ -130,8 +130,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
-    if (mef == null || Stream.of("status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code")
-      .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
+    if (mef == null ||
+      Stream.of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code")
+        .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
       return !mef.useOnCopy() && mef.isPersisted();
@@ -1145,7 +1146,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           .map(MlmNodeEntity::getSite).filter(Objects::nonNull).map(EntityBase::getId).orElse(null), null);
       }
     }
-    Status status = Status.findByIDRO(Status.class, status_id);
+    Status status = Status.findByIDRO(Status.class, this.status_id);
     if (status.compareToMaxInternalFlag(Status.InternalFlags.IS_APPROVED) < 0) {
       this.checkChangeItem = false; //Не проверять изменение ТМЦ в строке до утверждения заявки
     }
