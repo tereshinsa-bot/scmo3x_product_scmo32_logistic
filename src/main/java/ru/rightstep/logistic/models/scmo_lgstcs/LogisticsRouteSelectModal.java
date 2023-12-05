@@ -103,6 +103,7 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
         ".eqUnq('!receiver_id', O.receiver_id)" +
         ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
         ".eqUnq('!logisticOrderType_id', O.logisticsorder_type_id)" +
+        ".eqUnq('!isApproved', true)" +
         ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
         ".eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "')" +
         ".endBf";
