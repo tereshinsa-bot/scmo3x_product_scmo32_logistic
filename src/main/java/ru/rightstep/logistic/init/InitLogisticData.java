@@ -101,10 +101,10 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		List<CreateTransitionByNames> lst = new ArrayList<>();
 
-		String[] entityNames = {
-			StatusTransition.ENTITIES.ROUTEREVISION.name()
-		};
-		for (String entityName : entityNames) {
+		List<StatusTransition.ENTITIES> entityNames = Arrays.asList(StatusTransition.ENTITIES.ROUTEREVISION);
+		for (StatusTransition.ENTITIES entity : entityNames) {
+			String entityName = entity.name();
+
 			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW));
 
 			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED));
@@ -169,7 +169,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		//Удалить лишние переходы статусов
 		List<StatusTransitionEntity> statusTransitionsToRemove = em
 			.createQuery("select e from StatusTransitionEntity e " +
-				"where e.id not in (:ids) and e.system = true", StatusTransitionEntity.class)
+				"where e.entityName in (:entityNames) and e.id not in (:ids) and e.system = true", StatusTransitionEntity.class)
+			.setParameter("entityNames", entityNames)
 			.setParameter("ids", statusTransitionsIds)
 			.getResultList();
 		for (StatusTransitionEntity st:statusTransitionsToRemove) {

@@ -239,7 +239,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     if (logisticOrderTypeId != null || shipperId != null || receiverId != null) {
       routeId = entityManager
         .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
-            "join viewLeverage v " +
+            "join e.viewLeverage v " +
             "where e.logisticOrderType.id = :loTypeId " +
             "  and v.shipper.id = :shipperId " +
             "  and v.shipperAddress.id = :shipperAddressId " +

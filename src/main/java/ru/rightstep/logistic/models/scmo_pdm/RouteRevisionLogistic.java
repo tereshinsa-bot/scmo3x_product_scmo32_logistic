@@ -395,8 +395,8 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
     if (standardRoute) {
       RouteRevisionEntity rrEn = (RouteRevisionEntity) entity;
       boolean oldIsApproved = rrEn.getStatus() != null && rrEn.getStatus().getIsApproved();
-      Boolean isApproved = StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_approving).orElse(false);
-      if (!routeRevision.isJustCreated || isApproved && !oldIsApproved) {
+      boolean isApproved = StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_approved).filter(Objects::nonNull).orElse(false);
+      if (!routeRevision.isJustCreated && isApproved && !oldIsApproved) {
         Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
         Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
         Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
