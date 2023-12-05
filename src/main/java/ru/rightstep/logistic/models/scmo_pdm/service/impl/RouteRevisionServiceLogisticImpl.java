@@ -165,6 +165,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     item.itemplanninggroup_id = itemplanninggroupId;
     item.iteminventorygroup_id = iteminventorygroupId;
     item.unitmeasure_id = umId;
+    setItemExternalCols(routeRevision, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов RouteRevision
     MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
     mefItem.fld(item, logisticClassificationId);
     res = item.save(usr, true, false, null);
@@ -682,15 +683,15 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
   }
 
-  /** Копирование значений атрибутов из LogisticLeverage в ItemLogistic по совпадению наименования атрибута */
-  private static void setItemExternalCols(LogisticLeverage leverage, Item item) {
+  /** Копирование значений атрибутов из LogisticLeverage/RouteRevision в ItemLogistic по совпадению наименования атрибута */
+  private static <T extends StormEntity> void setItemExternalCols(T fromEntity, Item item) {
     List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(Item.class).stream()
       .filter(mef -> ItemLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
     for (MetaEntityField mefItem : itemCols) {
-      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(LogisticLeverage.class, mefItem.field_name);
+      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(fromEntity.getClass(), mefItem.field_name);
       if (mefLeverage != null) {
-        mefItem.fld(item, mefLeverage.fld(leverage));
+        mefItem.fld(item, mefLeverage.fld(fromEntity));
       }
     }
   }

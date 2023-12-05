@@ -31,7 +31,6 @@ import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogist
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
@@ -463,7 +462,8 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
             }
           }
         }
-      }    }
+      }
+    }
   }
 
   @Override
