@@ -162,6 +162,10 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
           sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.amount_basic_currency);
         }
       }
+      long countCurrency = data.stream().map(rec -> ((LogisticsOrderInvoice) rec).currency_id).distinct().count();
+      if (countCurrency != 1) {
+        sumAmount = sumTotalAmount = null;
+      }
     }
     res.put("amount", sumAmount);
     res.put("total_amount", sumTotalAmount);
