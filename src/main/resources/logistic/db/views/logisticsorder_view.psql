@@ -1,0 +1,13 @@
+drop view if exists logisticsorder_view;
+create view logisticsorder_view as
+select
+  lo.*
+  , jc.date_calc_end as date_calc_end
+from lgstcs_logisticsorder lo
+join dm_primarydemand pd on pd.id = lo.id
+left join lateral (
+  select
+    max(jc.date_calc_end) as date_calc_end
+  from jm_jobcomponent jc
+  where jc.primarydemand_id = pd.id and jc.bom_level = 1
+) jc on true;

@@ -207,6 +207,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private Boolean costReclaim = false; //Перевыставить затраты
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id", insertable = false, updatable = false)
+  private LogisticsOrderViewEntity view;
+
 
   @Override
   protected void doPrePersist() {
@@ -577,6 +581,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setCostReclaim(Boolean costReclaim) {
     this.costReclaim = costReclaim;
+  }
+
+  public LogisticsOrderViewEntity getView() {
+    return view;
+  }
+
+  public void setView(LogisticsOrderViewEntity view) {
+    this.view = view;
   }
 
 }

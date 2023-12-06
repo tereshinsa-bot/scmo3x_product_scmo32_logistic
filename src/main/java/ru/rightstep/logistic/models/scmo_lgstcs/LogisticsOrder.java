@@ -209,11 +209,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
   @StormJPA("logisticsOrderType_id")
   @StormValidator(screenRequired = true)
-  public Long logisticsorder_type_id; //TODO значение по умолчанию
+  public Long logisticsorder_type_id;
 
   @StormColumn(orderNum = 90, useOnEdit = false)
   @StormLang(ru = "Расчетная дата доставки", en = "Calc Delivery Date")
-//  @StormJPA("view_dateCalcEnd") //TODO сделать view, кандидат на перенос в LogisticsOrderVisible?
+  @StormJPA("view_dateCalcEnd")
   public LocalDateTime date_calc_end;
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)

@@ -1,0 +1,53 @@
+package ru.rightstep.logistic.domain.entity.lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.hibernate.annotations.Subselect;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.Id;
+import java.time.LocalDateTime;
+
+@Entity
+@Subselect("select * from logisticsorder_view")
+public class LogisticsOrderViewEntity {
+
+  @Id
+  private Long id;
+
+  @Column(name = "date_calc_end")
+  private LocalDateTime dateCalcEnd;  //РД завершения
+
+
+  public Long getId() {
+    return id;
+  }
+
+  public void setId(Long id) {
+    this.id = id;
+  }
+
+  public LocalDateTime getDateCalcEnd() {
+    return dateCalcEnd;
+  }
+
+  public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
+    this.dateCalcEnd = dateCalcEnd;
+  }
+
+}
