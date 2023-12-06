@@ -27,6 +27,7 @@ import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.INSURANCE;
@@ -126,6 +127,24 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getMessage());
       }
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void renumberPackages(Long logisticsorderId) {
+    if (ScmoTools.isEmptyId(logisticsorderId)) {
+      return;
+    }
+    List<LogisticsOrderPackagesEntity> packages = entityManager
+      .createQuery("select e from LogisticsOrderPackagesEntity e " +
+        "where e.logisticsOrder.id = :id " +
+        "order by e.number", LogisticsOrderPackagesEntity.class)
+      .setParameter("id", logisticsorderId)
+      .getResultList();
+    int i = 1;
+    for (LogisticsOrderPackagesEntity pack : packages) {
+      pack.setNumber(i++);
     }
   }
 

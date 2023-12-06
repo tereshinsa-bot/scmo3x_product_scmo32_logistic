@@ -19,7 +19,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -197,6 +199,14 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .max(coalesce(this.gross_weight, ZERO))
       .multiply(BigDecimal.valueOf(this.qty));
     return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  @Override
+  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+    LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
+    Storm.getInstance().getApplicationContext()
+      .publishEvent(new TransactionAfterCommitEvent(() -> logisticsOrderService.renumberPackages(this.logisticsorder_id)));
+    return super.checkDelete(usr, isSilent);
   }
 
 }

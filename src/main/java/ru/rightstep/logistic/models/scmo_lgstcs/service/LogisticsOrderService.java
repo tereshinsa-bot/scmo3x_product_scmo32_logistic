@@ -46,4 +46,11 @@ public interface LogisticsOrderService {
    * @param usr              пользователь
    */
   void createJobBOM(Long logisticsorderId, UserBase usr);
+
+  /**
+   * Пересчет порядковых номеров тарных мест.
+   *
+   * @param logisticsorderId ID логистической заявки
+   */
+  void renumberPackages(Long logisticsorderId);
 }

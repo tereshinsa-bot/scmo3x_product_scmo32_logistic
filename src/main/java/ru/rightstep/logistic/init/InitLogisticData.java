@@ -81,6 +81,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("#15003", (em)-> Storm.sysRepareSingleString(ServiceType.class, true));
 		runOnce("#15162", (em)-> Storm.sysRepareSingleString(FundingSource.class, true));
 		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
+		runOnce("delete_menu_mTypeOfDemand", (em)-> deleteMenu("mTypeOfDemand"));
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.

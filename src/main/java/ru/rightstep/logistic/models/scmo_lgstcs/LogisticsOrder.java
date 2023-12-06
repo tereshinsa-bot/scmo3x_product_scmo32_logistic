@@ -111,6 +111,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     NOT
   }
 
+  public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +
+    "return o.shipment_RF || o.shipment_abroad" +
+    " ? true" +
+    " : \"@{Shipment RF or shipment abroad must be filled_@@_Необходимо выбрать один из атрибутов - либо Транспортировка РФ, либо Транспортировка м/н}@\"; }";
+
   public static final String CONTRACTORS = "Supplier";
   public static final String CUSTOMER = "Customer";
   public static final String PLANNER = "Planner";
@@ -216,14 +221,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
   public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
 
-  @StormColumn(orderNum = 101)
+  @StormColumn(orderNum = 101, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка РФ", en = "Shipment RF")
   @StormJPA("shipmentRF")
+  @StormValidator(js = JS_VALIDATOR_SHIPMENT)
   public Boolean shipment_RF = false;
 
-  @StormColumn(orderNum = 102)
+  @StormColumn(orderNum = 102, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
   @StormJPA("shipmentAbroad")
+  @StormValidator(js = JS_VALIDATOR_SHIPMENT)
   public Boolean shipment_abroad = false;
 
   @StormColumn(orderNum = 103)
@@ -867,6 +874,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           this.planner_mlmnode_id = null;
         }
         break;
+      case "programClassification_id":
+        this.projectClassification_id = null;
+        break;
       case "projectClassification_id":
         if (this.programClassification_id == null && this.projectClassification_id != null) {
           this.programClassification_id = ds.executeInCommonTransaction((em, l) -> Optional
@@ -897,6 +907,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         this.receiver_address_id = null;
         this.receiver_email = null;
         this.receiver_phone = null;
+        break;
+      case "shipment_RF":
+        if (Boolean.TRUE.equals(this.shipment_RF)) {
+          this.shipment_abroad = false;
+        }
+        break;
+      case "shipment_abroad":
+        if (Boolean.TRUE.equals(this.shipment_abroad)) {
+          this.shipment_RF = null;
+        }
         break;
     }
 
