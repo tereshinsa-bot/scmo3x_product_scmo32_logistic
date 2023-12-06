@@ -6,6 +6,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
+import ru.rightstep.scmo.storm.annotation.StormJPA;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.annotation.StormValidator;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
@@ -16,8 +17,8 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "Класс опасности", en = "DangerClass")
-  @StormValidator(required = true, screenRequired = true)
-  public Integer dangerClass;
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, required = true, screenRequired = true)
+  public String dangerClass;
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "UN номер", en = "UN number")

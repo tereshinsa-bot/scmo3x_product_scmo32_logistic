@@ -10,20 +10,19 @@ import javax.persistence.UniqueConstraint;
 @Entity
 @Table(name="lgstcs_danger_classes", uniqueConstraints={
   @UniqueConstraint(name="bk_lgstcs_danger_classes_code_idx", columnNames="str_code"),
-  @UniqueConstraint(name="bk_lgstcs_danger_classes_dangerClass_idx", columnNames="dangerClass"),
   @UniqueConstraint(name="bk_lgstcs_danger_classes_str_unNumber_idx", columnNames="unNumber")
 })
 public class DangerClassesEntity extends DictEntityBase {
 
-  private Integer dangerClass;
+  private String dangerClass;
   private String unNumber;
   private String description;
 
-  public Integer getDangerClass() {
+  public String getDangerClass() {
     return dangerClass;
   }
 
-  public void setDangerClass(Integer dangerClass) {
+  public void setDangerClass(String dangerClass) {
     this.dangerClass = dangerClass;
   }
 
