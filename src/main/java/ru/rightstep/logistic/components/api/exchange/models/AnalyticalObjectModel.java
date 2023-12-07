@@ -2,17 +2,17 @@ package ru.rightstep.logistic.components.api.exchange.models;
 
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
+import ru.rightstep.logistic.domain.entity.lgstcs.AnalyticalObjectEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.AnalyticalObject;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelDescription;
-import ru.rightstep.scmo.domain.entity.mdm.CountryEntity;
-import ru.rightstep.scmo.models.scmo_mdm.CompanyCodes;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlAttribute;
 
 @XmlAccessorType(XmlAccessType.FIELD)
-@KeyMapping(entity= CountryEntity.class)
-@ModelDescription(stormClass = CompanyCodes.class)
+@KeyMapping(entity= AnalyticalObjectEntity.class)
+@ModelDescription(stormClass = AnalyticalObject.class)
 public class AnalyticalObjectModel extends AbstractExchangeModel {
 
 	@XmlAttribute()
