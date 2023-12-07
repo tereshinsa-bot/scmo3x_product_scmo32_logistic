@@ -54,7 +54,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("logisticsOrder_id")
   public Long logisticsorder_id;
 
-  @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true)
+  @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
   public Integer number;
 

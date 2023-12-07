@@ -221,13 +221,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
   public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
 
-  @StormColumn(orderNum = 101, refreshFormOnChange = true)
+  @StormColumn(orderNum = 101, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка РФ", en = "Shipment RF")
   @StormJPA("shipmentRF")
   @StormValidator(js = JS_VALIDATOR_SHIPMENT)
   public Boolean shipment_RF = false;
 
-  @StormColumn(orderNum = 102, refreshFormOnChange = true)
+  @StormColumn(orderNum = 102, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
   @StormJPA("shipmentAbroad")
   @StormValidator(js = JS_VALIDATOR_SHIPMENT)
