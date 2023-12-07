@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Сервис загрузки кодов ОАУ */
+/** Сервис загрузки статей БДДС */
 @Service(SectionBDDSRoot.NAME)
 public class SectionBDDSExchangeService extends AbstractObjectExchangeService<SectionBDDSRoot, SectionBDDSModel> {
 
