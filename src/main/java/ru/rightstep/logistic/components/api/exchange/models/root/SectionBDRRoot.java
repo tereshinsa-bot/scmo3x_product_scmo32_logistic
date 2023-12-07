@@ -12,9 +12,9 @@ import java.util.List;
 @XmlRootElement(name = "root")
 @XmlAccessorType(XmlAccessType.FIELD)
 public class SectionBDRRoot extends AbstractRootModel<SectionBDRModel> {
-  public static final String NAME = "AnalyticalObject";
+  public static final String NAME = "SectionBDR";
 
-  @XmlElement(name="analyticalObject")
+  @XmlElement(name="sectionBDR")
   private List<SectionBDRModel> data;
 
   public List<SectionBDRModel> getData() {

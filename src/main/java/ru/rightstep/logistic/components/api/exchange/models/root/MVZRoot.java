@@ -14,7 +14,7 @@ import java.util.List;
 public class MVZRoot extends AbstractRootModel<MVZModel> {
   public static final String NAME = "MVZ";
 
-  @XmlElement(name="analyticalObject")
+  @XmlElement(name="mvz")
   private List<MVZModel> data;
 
   public List<MVZModel> getData() {
