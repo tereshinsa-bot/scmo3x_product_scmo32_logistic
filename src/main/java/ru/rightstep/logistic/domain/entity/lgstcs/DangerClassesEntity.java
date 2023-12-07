@@ -14,16 +14,16 @@ import javax.persistence.UniqueConstraint;
 })
 public class DangerClassesEntity extends DictEntityBase {
 
-  private String dangerClass;
+  private String hazardClass;
   private String unNumber;
   private String description;
 
-  public String getDangerClass() {
-    return dangerClass;
+  public String getHazardClass() {
+    return hazardClass;
   }
 
-  public void setDangerClass(String dangerClass) {
-    this.dangerClass = dangerClass;
+  public void setHazardClass(String hazardClass) {
+    this.hazardClass = hazardClass;
   }
 
   public String getUnNumber() {

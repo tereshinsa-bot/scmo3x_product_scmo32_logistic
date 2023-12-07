@@ -16,9 +16,9 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
-  @StormLang(ru = "Класс опасности", en = "DangerClass")
+  @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, required = true, screenRequired = true)
-  public String dangerClass;
+  public String hazardClass;
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "UN номер", en = "UN number")
