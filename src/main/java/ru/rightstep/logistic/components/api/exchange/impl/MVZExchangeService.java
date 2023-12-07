@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Сервис загрузки кодов ОАУ */
+/** Сервис загрузки кодов МВЗ */
 @Service(MVZRoot.NAME)
 public class MVZExchangeService extends AbstractObjectExchangeService<MVZRoot, MVZModel> {
 
