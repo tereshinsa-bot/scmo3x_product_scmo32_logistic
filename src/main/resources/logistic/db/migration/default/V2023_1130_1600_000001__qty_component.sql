@@ -14,9 +14,9 @@ where coalesce(c.qty, 0) = 0
               where i.id = c.component_item_id and it.str_code = 'LOGISTIC_LEVERAGE')
 ;
 insert into dm_subprimarydemand
-  (created_at, created_by, for_test, qty, qty_finished, qty_rejected, unallocatable, primarydemand_id, qty_converted)
+  (created_at, created_by, for_test, qty, qty_finished, qty_rejected, unallocatable, primarydemand_id)
 select
-  now(), pd.created_by, false, 1, 0, 0, false, pd.id, 0
+  now(), pd.created_by, false, 1, 0, 0, false, pd.id
 from dm_primarydemand pd
 where pd.demand_type = 'LOG'
   and not exists (select 1 from dm_subprimarydemand where primarydemand_id = pd.id)
