@@ -27,6 +27,7 @@ import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
@@ -63,7 +64,10 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service(JobLeverageServiceImpl.BEAN_NAME)
@@ -350,9 +354,19 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     EmployeeEntity foreman = leverage.foreman_id != null ? entityManager.find(EmployeeEntity.class, leverage.foreman_id) : null;
     ContractorEntity contractor = leverage.contractor_id != null ? entityManager.find(ContractorEntity.class, leverage.contractor_id) : null;
     ContractEntity contract = leverage.contract_id != null ? entityManager.find(ContractEntity.class, leverage.contract_id) : null;
+    TransportationTypeEntity transportationType = leverage.transportationType_id != null ? entityManager.find(TransportationTypeEntity.class, leverage.transportationType_id) : null;
+    ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
+    ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
+    ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
     jcExt.setForeman(foreman);
     jcExt.setContractor(contractor);
     jcExt.setContract(contract);
+    jcExt.setTransportationType(transportationType);
+    jcExt.setShipperContact(shipperContact);
+    jcExt.setReceiverContact(receiverContact);
+    jcExt.setContractorContact(contractorContact);
+    jcExt.setContractorNotification(leverage.contractorNotification);
+    jcExt.setDocumentsReceived(leverage.documentsReceived);
 
     Item item = StormEntity.findByID(Item.class, leverage.item_id);
     setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
@@ -410,11 +424,21 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     EmployeeEntity foreman = leverage.foreman_id != null ? entityManager.find(EmployeeEntity.class, leverage.foreman_id) : null;
     ContractorEntity contractor = leverage.contractor_id != null ? entityManager.find(ContractorEntity.class, leverage.contractor_id) : null;
     ContractEntity contract = leverage.contract_id != null ? entityManager.find(ContractEntity.class, leverage.contract_id) : null;
+    TransportationTypeEntity transportationType = leverage.transportationType_id != null ? entityManager.find(TransportationTypeEntity.class, leverage.transportationType_id) : null;
+    ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
+    ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
+    ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
     JobComponentLogisticEntity jcExt = new JobComponentLogisticEntity();
     jcExt.setJobcomponent(jc);
     jcExt.setForeman(foreman);
     jcExt.setContractor(contractor);
     jcExt.setContract(contract);
+    jcExt.setTransportationType(transportationType);
+    jcExt.setShipperContact(shipperContact);
+    jcExt.setReceiverContact(receiverContact);
+    jcExt.setContractorContact(contractorContact);
+    jcExt.setContractorNotification(leverage.contractorNotification);
+    jcExt.setDocumentsReceived(leverage.documentsReceived);
     entityManager.persist(jcExt);
 
     // Заход компонента

@@ -1,0 +1,172 @@
+package ru.rightstep.logistic.domain.entity.jm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.hibernate.annotations.Subselect;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
+
+import javax.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Subselect("select * from transportation_log_view")
+public class TransportationLogViewEntity extends EntityBase {
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "primarydemand_id")
+  private LogisticsOrderEntity logisticsorder; //Логистическая заявка
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "itemlogistic_id")
+  private ItemLogisticEntity itemLogistic;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "jobcomponentlogistic_id")
+  private JobComponentLogisticEntity jobComponentLogistic;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "first_jobstep_id")
+  private JobStepEntity firstJobstep; //Первый заход плеча
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "prev_status_id")
+  private StatusEntity prevStatus; //"Худший" статус предыдущего плеча
+
+  @Column(name = "paid_weight", length = 22, precision = 20, scale = 8)
+  private BigDecimal paidWeight; //Платный вес
+
+  @Column(name = "show_in_transportation_log")
+  private Boolean showInTransportationLog; //Показывать в Журнале транспортировок
+
+  @Column(name="date_start")
+  private LocalDateTime dateStart;  //ПД начала плеча
+
+  @Column(name="date_calc_start")
+  private LocalDateTime dateCalcStart;  //РД начала плеча
+
+  @Column(name="date_due")
+  private LocalDateTime dateDue; //ПД завершения плеча
+
+  @Column(name="date_calc_end")
+  private LocalDateTime dateCalcEnd; //РД завершения плеча
+
+  @Column(name="bom_level")
+  private Integer bomLevel; //Уровень вложенности
+
+
+  public LogisticsOrderEntity getLogisticsorder() {
+    return logisticsorder;
+  }
+
+  public void setLogisticsorder(LogisticsOrderEntity logisticsorder) {
+    this.logisticsorder = logisticsorder;
+  }
+
+  public ItemLogisticEntity getItemLogistic() {
+    return itemLogistic;
+  }
+
+  public void setItemLogistic(ItemLogisticEntity itemLogistic) {
+    this.itemLogistic = itemLogistic;
+  }
+
+  public JobComponentLogisticEntity getJobComponentLogistic() {
+    return jobComponentLogistic;
+  }
+
+  public void setJobComponentLogistic(JobComponentLogisticEntity jobComponentLogistic) {
+    this.jobComponentLogistic = jobComponentLogistic;
+  }
+
+  public JobStepEntity getFirstJobstep() {
+    return firstJobstep;
+  }
+
+  public void setFirstJobstep(JobStepEntity firstJobstep) {
+    this.firstJobstep = firstJobstep;
+  }
+
+  public StatusEntity getPrevStatus() {
+    return prevStatus;
+  }
+
+  public void setPrevStatus(StatusEntity prevStatus) {
+    this.prevStatus = prevStatus;
+  }
+
+  public BigDecimal getPaidWeight() {
+    return paidWeight;
+  }
+
+  public void setPaidWeight(BigDecimal paidWeight) {
+    this.paidWeight = paidWeight;
+  }
+
+  public Boolean getShowInTransportationLog() {
+    return showInTransportationLog;
+  }
+
+  public void setShowInTransportationLog(Boolean showInTransportationLog) {
+    this.showInTransportationLog = showInTransportationLog;
+  }
+
+  public LocalDateTime getDateStart() {
+    return dateStart;
+  }
+
+  public void setDateStart(LocalDateTime dateStart) {
+    this.dateStart = dateStart;
+  }
+
+  public LocalDateTime getDateCalcStart() {
+    return dateCalcStart;
+  }
+
+  public void setDateCalcStart(LocalDateTime dateCalcStart) {
+    this.dateCalcStart = dateCalcStart;
+  }
+
+  public LocalDateTime getDateDue() {
+    return dateDue;
+  }
+
+  public void setDateDue(LocalDateTime dateDue) {
+    this.dateDue = dateDue;
+  }
+
+  public LocalDateTime getDateCalcEnd() {
+    return dateCalcEnd;
+  }
+
+  public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
+    this.dateCalcEnd = dateCalcEnd;
+  }
+
+  public Integer getBomLevel() {
+    return bomLevel;
+  }
+
+  public void setBomLevel(Integer bomLevel) {
+    this.bomLevel = bomLevel;
+  }
+
+}

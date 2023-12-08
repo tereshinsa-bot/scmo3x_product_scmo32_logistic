@@ -25,16 +25,14 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
-import ru.rightstep.scmo.models.scmo_mdm.Contract;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
-import ru.rightstep.scmo.models.scmo_mdm.Item;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -103,6 +101,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
   public Long receiverAddress_id;
+
+  @StormColumn(orderNum = 65, useOnCreate = true)
+  @StormLang(ru = "Вид транспорта", en = "Transportation type")
+  @StormEntityRef(lazyLinkTo = TransportationType.class)
+  @StormJPA(value = "transportationTypeId", queryField="jcl_transportationType_id")
+  public Long transportationType_id;
 
   @StormColumn(orderNum = 70, useOnCreate = true)
   @StormLang(ru = "Ответственный", en = "Foreman")
@@ -191,12 +195,25 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA("parentJobComponent_item_id")
   public Long parent_item_id;
 
-//  private List<Long> createdIDs; //ID Созданных записей для корректного отображения в GUI
-//
-//  @Override
-//  public List<Long> getCreatedIDs() {
-//    return this.createdIDs;
-//  }
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "contractorNotification", queryField="jcl_contractorNotification")
+  public Boolean contractorNotification = false;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "documentsReceived", queryField="jcl_documentsReceived")
+  public Boolean documentsReceived = false;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "shipperContactId", queryField="jcl_shipperContact_id")
+  public Long shipperContact_id;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "receiverContactId", queryField="jcl_receiverContact_id")
+  public Long receiverContact_id;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "contractorContactId", queryField="jcl_contractorContact_id")
+  public Long contractorContact_id;
 
 
   @Override
@@ -250,6 +267,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
       this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
+      this.transportationType_id = jcLogistic.getTransportationType() != null ? jcLogistic.getTransportationType().getId() : null;
+      this.shipperContact_id = jcLogistic.getShipperContact() != null ? jcLogistic.getShipperContact().getId() : null;
+      this.receiverContact_id = jcLogistic.getReceiverContact() != null ? jcLogistic.getReceiverContact().getId() : null;
+      this.contractorContact_id = jcLogistic.getContractorContact() != null ? jcLogistic.getContractorContact().getId() : null;
+      this.contractorNotification = jcLogistic.getContractorNotification();
+      this.documentsReceived = jcLogistic.getDocumentsReceived();
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
@@ -316,16 +339,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       } else {
         this.id = jobLeverageService.updateLeverage(this, usr);
       }
-      // ID созданной записи для корректного отображения в GUI
-//      if (this.createdIDs == null) {
-//        this.createdIDs = Arrays.asList(this.id);
-//      } else {
-//        this.createdIDs.add(this.id);
-//      }
     } catch (Exception ex) {
       return StormResult.validationError(usr, isSilent, ex);
     }
-    return StormResult.emptySuccess();
+    if (usr != null) {
+      stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+    }
+    return stormResult;
   }
 
   @Override

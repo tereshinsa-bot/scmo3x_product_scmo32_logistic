@@ -1,0 +1,89 @@
+package ru.rightstep.logistic.models.scmo_jm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
+import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
+import ru.rightstep.scmo.models.scmo_mdm.Vendor;
+import ru.rightstep.scmo.storm.annotation.*;
+
+import java.time.LocalDateTime;
+
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+
+@StormFieldGroupDef(fieldGroupName = "TransportationLog", ru = "Журнал транспортировок")
+@StormLang(ru = "Журнал транспортировок. Конфигурация", en = "Transportation log. Preset")
+@StormEntityConfig(liteLoadMode = true)
+public class TransportationLogConf extends AbstractReportConf<TransportationLogConfEntity> {
+
+  @StormColumn(orderNum = 10, useOnCreate = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+  @StormLang(ru = "Период с", en = "Period from")
+  @StormValidator(js = DATE_VALIDATOR_PERIOD_FROM_TO)
+  @StormJPA("periodFrom")
+  public LocalDateTime period_from;
+
+  @StormColumn(orderNum = 20, useOnCreate = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.EndOfDate))
+  @StormLang(ru = "Период по", en = "Period to")
+  @StormValidator(js = DATE_VALIDATOR_PERIOD_FROM_TO)
+  @StormJPA("periodTo")
+  public LocalDateTime period_to;
+
+  @StormColumn(orderNum = 30, useOnCreate = true, widgetType = StormColumn.widget.treeselect)
+  @StormLang(ru = "Программа", en = "Program")
+  @StormEntityRef(lazyLinkTo = Classifier.class,
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+  @StormJPA("projectClassificationList_ids")
+  public Long programClassification_id;
+
+  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormEntityRef(lazyLinkTo = Vendor.class)
+  public Long supplier_id;
+
+  @StormColumn(orderNum = 100, useOnCreate = true)
+  @StormLang(ru = "Ответственный", en = "Employee")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  public Long employee_id;
+
+  @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = TransportationLog.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!supplier_id', O.supplier_id)" +
+            ".eqUnq('!planner_contact_id', O.employee_id)" +
+            ".eqUnq('!programClassification_id', O.programClassification_id)" +
+            ".gte('!date_start', O.period_from)" +
+            ".lte('!date_start', O.period_to)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "TransportationLog")
+  @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
+  public String transportationLog;
+
+}

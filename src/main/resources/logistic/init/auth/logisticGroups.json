@@ -245,5 +245,40 @@
         "canExecute": true
       }
     ]
+  },
+  {
+    "name": "Транспортировка. Просмотр",
+    "menus": [
+      "mTransportationLogConf"
+    ],
+    "entities": [
+      {
+        "name": "scmo_jm.TransportationLogConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_jm.TransportationLog",
+        "canView": true
+      }
+    ]
+  },
+  {
+    "name": "Транспортировка. Редактирование",
+    "entities": [
+      {
+        "name": "scmo_jm.TransportationLogConf",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_jm.TransportationLog",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      }
+    ]
   }
 ]

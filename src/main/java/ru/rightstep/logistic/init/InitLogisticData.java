@@ -35,6 +35,8 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
+
 /** Инициализация данных модуля Логистика */
 public class InitLogisticData extends AbstractInitScmoClass {
 
@@ -52,6 +54,23 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		public static final String VERTEX_REVISION = "VERTEX_REVISION";
 	}
 
+	public static class StatusCodes {
+		/** Статус "Груз не готов" */
+		public final static String UNREADY = "UNREADY";
+		/** Статус "Ожидание этапа" */
+		public final static String WAITING = "WAITING";
+		/** Статус "Отгрузка" */
+		public final static String SHIPMENT = "SHIPMENT";
+		/** Статус "Груз в пути" */
+		public final static String ENROUTE = "ENROUTE";
+		/** Статус "Промежуточное хранение" */
+		public final static String STORING = "STORING";
+		/** Статус "Груз доставлен" */
+		public final static String DELIVERED = "DELIVERED";
+		/** Статус "Груз остановлен" */
+		public final static String HALTED = "HALTED";
+	}
+
 	@Override
 	public int getRank() {
 		return 3;
@@ -61,8 +80,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 	protected void init(String appName) throws Exception {
 		log.info("InitLogisticData");
 
-		// Добавим дополнительные статусы в матрицу переходов
-		createDefaultStatusTransition();
+		syncStatuses();
+		createDefaultStatusTransition(); // Добавим дополнительные статусы в матрицу переходов
 
 		// Добавляем классификаторы
 		syncClassifier();
@@ -98,12 +117,48 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		}
 	}
 
+	private void syncStatuses() {
+		List<StatusEntity> list = new ArrayList<>();
+
+		StatusEntity statusUnReady = new StatusEntity(UNREADY, "Груз не готов");
+		statusUnReady.setIsNew(true);
+		list.add(statusUnReady);
+
+		StatusEntity statusWaiting = new StatusEntity(WAITING, "Ожидание этапа");
+		statusWaiting.setIsApproving(true);
+		list.add(statusWaiting);
+
+		StatusEntity statusShipment = new StatusEntity(SHIPMENT, "Отгрузка");
+		statusShipment.setIsApproved(true);
+		list.add(statusShipment);
+
+		StatusEntity statusEnRoute = new StatusEntity(ENROUTE, "Груз в пути");
+		statusEnRoute.setIsProcessing(true);
+		list.add(statusEnRoute);
+		StatusEntity statusStoring = new StatusEntity(STORING, "Промежуточное хранение");
+		statusStoring.setIsProcessing(true);
+		list.add(statusStoring);
+
+		StatusEntity statusDelivered = new StatusEntity(DELIVERED, "Груз доставлен");
+		statusDelivered.setIsCompleted(true);
+		list.add(statusDelivered);
+
+		StatusEntity statusHalted = new StatusEntity(HALTED, "Груз остановлен");
+		statusHalted.setIsStopped(true);
+		list.add(statusHalted);
+
+		stdSyncDict(StatusEntity.class, list);
+	}
+
 	private void createDefaultStatusTransition() {
 
 		List<CreateTransitionByNames> lst = new ArrayList<>();
 
-		List<StatusTransition.ENTITIES> entityNames = Arrays.asList(StatusTransition.ENTITIES.ROUTEREVISION);
-		for (StatusTransition.ENTITIES entity : entityNames) {
+		List<StatusTransition.ENTITIES> entityNamesToRemove = new ArrayList<>(); //список entity, для которых удалять лишние переходы
+
+		// Ревизия маршрута
+		List<StatusTransition.ENTITIES> entityNamesRR = Arrays.asList(StatusTransition.ENTITIES.ROUTEREVISION);
+		for (StatusTransition.ENTITIES entity : entityNamesRR) {
 			String entityName = entity.name();
 
 			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW));
@@ -115,6 +170,47 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			lst.add(new CreateTransitionByNames(entityName, Status.OBSOLETE, Status.NEW));
 		}
+		entityNamesToRemove.addAll(entityNamesRR);
+
+		// Заход
+		List<StatusTransition.ENTITIES> entityNamesJS = Arrays.asList(StatusTransition.ENTITIES.JOBSTEP);
+		for (StatusTransition.ENTITIES entity : entityNamesJS) {
+			String entityName = entity.name();
+
+			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, WAITING));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, HALTED));
+
+			lst.add(new CreateTransitionByNames(entityName, WAITING, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, DELIVERED));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, HALTED));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, STORING));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, DELIVERED));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, HALTED));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, STORING, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, STORING, DELIVERED));
+			lst.add(new CreateTransitionByNames(entityName, STORING, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, HALTED, UNREADY));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, STORING));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, UNREADY, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, UNREADY, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, UNREADY, HALTED));
+		}
+		entityNamesToRemove.addAll(entityNamesJS);
 
 		Map<String, StatusEntity> statusMap = new HashMap<>();
 		List<StatusEntity> statuses = em.createQuery("select e from StatusEntity e where e.code IS NOT NULL", StatusEntity.class).getResultList();
@@ -171,7 +267,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		List<StatusTransitionEntity> statusTransitionsToRemove = em
 			.createQuery("select e from StatusTransitionEntity e " +
 				"where e.entityName in (:entityNames) and e.id not in (:ids) and e.system = true", StatusTransitionEntity.class)
-			.setParameter("entityNames", entityNames)
+			.setParameter("entityNames", entityNamesToRemove)
 			.setParameter("ids", statusTransitionsIds)
 			.getResultList();
 		for (StatusTransitionEntity st:statusTransitionsToRemove) {
