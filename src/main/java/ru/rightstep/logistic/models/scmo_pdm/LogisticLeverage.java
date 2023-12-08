@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_pdm;
 
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
@@ -26,6 +27,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -119,13 +121,13 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormJPA("componentRevisionLogistic_transportationType_id")
   public Long transportationType_id;
 
-  @StormColumn(orderNum = 80, useOnCreate = true)
+  @StormColumn(orderNum = 80, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
   @StormEntityRef(lazyLinkTo = Contractor.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   @StormJPA("componentRevisionLogistic_contractor_id")
   public Long contractor_id;
 
-  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormColumn(orderNum = 90, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Договор", en = "Contract")
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
   @StormJPA("componentRevisionLogistic_contract_id")
@@ -397,6 +399,9 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
     switch (fieldName) {
       case "shipper_id":
         this.shipperAddress_id = null;
@@ -404,8 +409,19 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       case "receiver_id":
         this.receiverAddress_id = null;
         break;
+      case "contractor_id":
+        this.contract_id = null;
+        break;
+      case "contract_id":
+        if (this.contract_id != null && this.contractor_id == null) {
+          this.contractor_id = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(ContractEntity.class, this.contract_id))
+            .map(ContractEntity::getContractor).filter(Objects::nonNull)
+            .map(EntityBase::getId).orElse(null), null);
+        }
+        break;
     }
-    return super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    return cols;
   }
 
   @Override
