@@ -320,7 +320,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     } catch (Exception ex) {
       return StormResult.validationError(usr, isSilent, ex);
     }
-    return StormResult.emptySuccess();
+    if (usr != null) {
+      stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+    }
+    return stormResult;
   }
 
   @Override
