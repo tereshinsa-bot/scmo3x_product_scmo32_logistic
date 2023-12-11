@@ -308,7 +308,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormFieldGroup(fieldGroupName = EXECUTOR)
   @StormLang(ru = "Подразделение", en = "Department")
   @StormEntityRef(lazyLinkTo = MlmNode.class)
-  @StormJPA("jobComponentLogistic_employee_mlmNode_id")
+  @StormJPA("jobComponentLogistic_foreman_mlmNode_id")
   public Long foreman_mlmNode_id;
 
   @StormColumn(orderNum = 162, useOnEdit = false, showOnTable = false, isPersisted = false)
