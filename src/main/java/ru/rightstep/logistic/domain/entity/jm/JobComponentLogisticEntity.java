@@ -17,7 +17,9 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import org.hibernate.annotations.ColumnDefault;
+import ru.rightstep.core.annotations.SetNullOnTargetDelete;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -67,6 +69,10 @@ public class JobComponentLogisticEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "transportation_type_id")
   private TransportationTypeEntity transportationType;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @SetNullOnTargetDelete
+  private TransportationDocumentEntity document;
 
 
   public JobComponentEntity getJobcomponent() {
@@ -147,6 +153,14 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   public void setTransportationType(TransportationTypeEntity transportationType) {
     this.transportationType = transportationType;
+  }
+
+  public TransportationDocumentEntity getDocument() {
+    return document;
+  }
+
+  public void setDocument(TransportationDocumentEntity document) {
+    this.document = document;
   }
 
 }

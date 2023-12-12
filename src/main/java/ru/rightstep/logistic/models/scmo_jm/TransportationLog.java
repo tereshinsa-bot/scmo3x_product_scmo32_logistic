@@ -16,17 +16,24 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevision_SSS;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -44,6 +51,8 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -51,6 +60,7 @@ import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
+import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -84,12 +94,16 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
   public final static String ERR_NOTIFICATION = "No transportation documents attached.";
 
+  public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
+
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(ERR_TRANSPORTATION_ATTRIBUTES, "Реквизиты транспортировки \"ТЭК\", \"Договор\", \"Ответственный\", \"Вид транспорта\" должны быть заполнены.");
     LangRU.put(ERR_FOREMAN, "Не указан ответственный Транспортник.");
     LangRU.put(ERR_NOTIFICATION, "Не приложены документы транспортировки.");
+
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
   }
 
 
@@ -365,6 +379,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
+  @StormColumn(orderNum = 240, useOnEdit = false, showOnDetail = false)
+  @StormLang(ru = "Документ исполнения", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormJPA("jobComponentLogistic_document_id")
+  public Long document_id;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -381,11 +401,22 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public Long logisticsorder_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long jobComponentLogistic_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   public Long firstJobstep_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("firstJobstep_status_id")
   public Long oldStatus_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
+  public BigDecimal grossWeight;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Количество мест", en = "Number of units")
+  public Integer qtyPackages;
 
 
   public String getColoredStatusDate() {
@@ -577,12 +608,35 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     jobLeverage.shipperContact_id = this.shipperContact_id;
     jobLeverage.receiverContact_id = this.receiverContact_id;
     jobLeverage.contractorContact_id = this.contractorContact_id;
+    jobLeverage.document_id = this.document_id;
     return jobLeverage.save(usr, isSilent, disableSec, contextWp);
   }
 
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
+    return Lists.newArrayList(
+      new StormMultiLineAction<TransportationLog>(
+        CREATE_DOCUMENTS_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(List<TransportationLog> model, UserBase usr) {
+          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.createDocuments(model, usr);
+          } catch (Exception e) {
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+          return BaseController.ok();
+        }
+      }
+    );
   }
 
 }

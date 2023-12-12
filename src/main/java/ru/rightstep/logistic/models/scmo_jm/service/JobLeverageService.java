@@ -17,7 +17,10 @@ package ru.rightstep.logistic.models.scmo_jm.service;
  */
 
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+
+import java.util.List;
 
 public interface JobLeverageService {
 
@@ -48,5 +51,13 @@ public interface JobLeverageService {
    * @return ID измененной/созданной ревизии (плеча эталонного маршрута)
    */
   Long updateLeverage(JobLeverage leverage, UserBase usr);
+
+  /**
+   * Создание документов исполнения
+   *
+   * @param models список моделей (Журнал транспортировок)
+   * @param usr    пользователь
+   */
+  void createDocuments(List<TransportationLog> models, UserBase usr);
 
 }

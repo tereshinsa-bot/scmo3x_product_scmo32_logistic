@@ -51,8 +51,14 @@ public class TransportationLogViewEntity extends EntityBase {
   @JoinColumn(name = "prev_status_id")
   private StatusEntity prevStatus; //"Худший" статус предыдущего плеча
 
+  @Column(name="qty_packages")
+  private Integer qtyPackages; //Суммарное кол-во по всем тарным местам заявки
+
+  @Column(name = "gross_weight", length = 22, precision = 20, scale = 8)
+  private BigDecimal grossWeight; //Суммарный вес БРУТТО (кг) по заявке
+
   @Column(name = "paid_weight", length = 22, precision = 20, scale = 8)
-  private BigDecimal paidWeight; //Платный вес
+  private BigDecimal paidWeight; //Суммарный платный вес по заявке
 
   @Column(name = "show_in_transportation_log")
   private Boolean showInTransportationLog; //Показывать в Журнале транспортировок
@@ -111,6 +117,22 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setPrevStatus(StatusEntity prevStatus) {
     this.prevStatus = prevStatus;
+  }
+
+  public Integer getQtyPackages() {
+    return qtyPackages;
+  }
+
+  public void setQtyPackages(Integer qtyPackages) {
+    this.qtyPackages = qtyPackages;
+  }
+
+  public BigDecimal getGrossWeight() {
+    return grossWeight;
+  }
+
+  public void setGrossWeight(BigDecimal grossWeight) {
+    this.grossWeight = grossWeight;
   }
 
   public BigDecimal getPaidWeight() {

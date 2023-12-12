@@ -215,6 +215,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "contractorContactId", queryField="jcl_contractorContact_id")
   public Long contractorContact_id;
 
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "documentId", queryField="jcl_document_id")
+  public Long document_id;
+
 
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends JobComponentEntity> entities, List<? extends StormEntity> models, Search search) {
@@ -264,6 +268,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       .setParameter("id", entity.getId())
       .getResultStream().findAny().orElse(null);
     if (jcLogistic != null) {
+      this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
       this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
       this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;

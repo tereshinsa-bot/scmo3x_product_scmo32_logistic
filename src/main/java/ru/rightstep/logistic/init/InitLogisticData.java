@@ -212,6 +212,39 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		}
 		entityNamesToRemove.addAll(entityNamesJS);
 
+		// Документ исполнения
+		List<StatusTransition.ENTITIES> entityNamesTD = Arrays.asList(StatusTransition.ENTITIES.TRANSPORTATIONDOCUMENT);
+		for (StatusTransition.ENTITIES entity : entityNamesTD) {
+			String entityName = entity.name();
+
+			lst.add(new CreateTransitionByNames(entityName, null, UNREADY));
+
+			lst.add(new CreateTransitionByNames(entityName, UNREADY, SHIPMENT));
+
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, UNREADY));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, DELIVERED));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, HALTED));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, STORING));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, DELIVERED));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, HALTED));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, STORING, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, STORING, DELIVERED));
+			lst.add(new CreateTransitionByNames(entityName, STORING, HALTED));
+			lst.add(new CreateTransitionByNames(entityName, STORING, Status.OBSOLETE));
+
+			lst.add(new CreateTransitionByNames(entityName, HALTED, UNREADY));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, STORING));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE));
+		}
+
 		Map<String, StatusEntity> statusMap = new HashMap<>();
 		List<StatusEntity> statuses = em.createQuery("select e from StatusEntity e where e.code IS NOT NULL", StatusEntity.class).getResultList();
 		for (StatusEntity s:statuses) {

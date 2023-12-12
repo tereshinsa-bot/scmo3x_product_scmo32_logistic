@@ -1,0 +1,225 @@
+package ru.rightstep.logistic.domain.entity.lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.hibernate.annotations.ColumnDefault;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.interfaces.IHasStatus;
+import ru.rightstep.scmo.interfaces.IWorkflowEntity;
+
+import javax.persistence.*;
+
+/** Документ исполнения */
+@Entity
+@Table(name = "lgstcs_transportation_document",
+  uniqueConstraints = @UniqueConstraint(name = "bk_lgstcs_transportation_document_code_idx", columnNames = "str_code")
+)
+public class TransportationDocumentEntity extends EntityBase implements IWorkflowEntity, IHasStatus {
+
+  @Column(name = "str_code")
+  private String code; // Номер
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private WorkflowStepEntity workflowStep; //шаг рабочего процесса
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private StatusEntity status; //Статус
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity shipper; //Грузоотправитель
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipper_address_id")
+  private ContractorAddressEntity shipperAddress; //Адрес места отправки груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shippercontact_id")
+  private ContractorContactEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity receiver; //Грузополучатель
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "receiver_address_id")
+  private ContractorAddressEntity receiverAddress; //Адрес места доставки груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "receivercontact_id")
+  private ContractorContactEntity receiverContact; //Контактное лицо юридического лица-получателя груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity contractor;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractEntity contract;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "contractorcontact_id")
+  private ContractorContactEntity contractorContact;
+
+  @Column(name = "contractor_notification")
+  @ColumnDefault("false")
+  private Boolean contractorNotification = false;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private EmployeeEntity foreman;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "transportation_type_id")
+  private TransportationTypeEntity transportationType;
+
+  @Column(name = "documents_received")
+  @ColumnDefault("false")
+  private Boolean documentsReceived = false;
+
+
+  public String getCode() {
+    return code;
+  }
+
+  public void setCode(String code) {
+    this.code = code;
+  }
+
+  @Override
+  public WorkflowStepEntity getWorkflowStep() {
+    return workflowStep;
+  }
+
+  @Override
+  public void setWorkflowStep(WorkflowStepEntity workflowStep) {
+    this.workflowStep = workflowStep;
+  }
+
+  @Override
+  public StatusEntity getStatus() {
+    return status;
+  }
+
+  @Override
+  public void setStatus(StatusEntity status) {
+    this.status = status;
+  }
+
+  public ContractorEntity getShipper() {
+    return shipper;
+  }
+
+  public void setShipper(ContractorEntity shipper) {
+    this.shipper = shipper;
+  }
+
+  public ContractorAddressEntity getShipperAddress() {
+    return shipperAddress;
+  }
+
+  public void setShipperAddress(ContractorAddressEntity shipperAddress) {
+    this.shipperAddress = shipperAddress;
+  }
+
+  public ContractorContactEntity getShipperContact() {
+    return shipperContact;
+  }
+
+  public void setShipperContact(ContractorContactEntity shipperContact) {
+    this.shipperContact = shipperContact;
+  }
+
+  public ContractorEntity getReceiver() {
+    return receiver;
+  }
+
+  public void setReceiver(ContractorEntity receiver) {
+    this.receiver = receiver;
+  }
+
+  public ContractorAddressEntity getReceiverAddress() {
+    return receiverAddress;
+  }
+
+  public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
+    this.receiverAddress = receiverAddress;
+  }
+
+  public ContractorContactEntity getReceiverContact() {
+    return receiverContact;
+  }
+
+  public void setReceiverContact(ContractorContactEntity receiverContact) {
+    this.receiverContact = receiverContact;
+  }
+
+  public ContractorEntity getContractor() {
+    return contractor;
+  }
+
+  public void setContractor(ContractorEntity contractor) {
+    this.contractor = contractor;
+  }
+
+  public ContractEntity getContract() {
+    return contract;
+  }
+
+  public void setContract(ContractEntity contract) {
+    this.contract = contract;
+  }
+
+  public ContractorContactEntity getContractorContact() {
+    return contractorContact;
+  }
+
+  public void setContractorContact(ContractorContactEntity contractorContact) {
+    this.contractorContact = contractorContact;
+  }
+
+  public Boolean getContractorNotification() {
+    return contractorNotification;
+  }
+
+  public void setContractorNotification(Boolean contractorNotification) {
+    this.contractorNotification = contractorNotification;
+  }
+
+  public EmployeeEntity getForeman() {
+    return foreman;
+  }
+
+  public void setForeman(EmployeeEntity foreman) {
+    this.foreman = foreman;
+  }
+
+  public TransportationTypeEntity getTransportationType() {
+    return transportationType;
+  }
+
+  public void setTransportationType(TransportationTypeEntity transportationType) {
+    this.transportationType = transportationType;
+  }
+
+  public Boolean getDocumentsReceived() {
+    return documentsReceived;
+  }
+
+  public void setDocumentsReceived(Boolean documentsReceived) {
+    this.documentsReceived = documentsReceived;
+  }
+
+}
