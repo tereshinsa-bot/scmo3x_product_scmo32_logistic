@@ -381,6 +381,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
             childJobComponentExt.setForeman(childRevisionExt.getForeman());
             childJobComponentExt.setContractor(childRevisionExt.getContractor());
             childJobComponentExt.setContract(childRevisionExt.getContract());
+            childJobComponentExt.setTransportationType(childRevisionExt.getTransportationType());
 
             entityManager.persist(childJobComponentExt);
           }
