@@ -452,7 +452,9 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     routeRevision.name = nextRevisionName(route);
     routeRevision.description = leverage.leverage_name;
     routeRevision.routerevision_version = 0L;
-    routeRevision.copyBOM = false; //иначе при создании будет копироваться ТСИ последней ревизии
+    routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
+    routeRevision.copyBOM = false;
+    routeRevision.copyOperations = false;
 /*TODO убедиться что это действительно надо
     Long vertexRevisionClassificationId = entityManager
       .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
