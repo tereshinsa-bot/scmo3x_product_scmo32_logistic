@@ -91,7 +91,8 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
 
   @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Сумма без НДС", en = "Amount")
-  @StormValidator(valGE = 0, screenRequired = true)
+  @StormValidator(valGE = 0, screenRequired = true, js = "function(x,o,oo){ return !isNumeric(o.amount) " +
+    "|| o.amount <= 10000000000 ? true : \"@{incorrect value_@@_некорректное значение}@\"; }")
   public BigDecimal amount;
 
   @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true)

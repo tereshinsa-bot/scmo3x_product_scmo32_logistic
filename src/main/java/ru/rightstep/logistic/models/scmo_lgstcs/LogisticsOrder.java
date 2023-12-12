@@ -42,10 +42,7 @@ import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.User;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
@@ -227,9 +224,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Транспортировка РФ", en = "Shipment RF")
   @StormJPA("shipmentRF")
   @StormValidator(js = JS_VALIDATOR_SHIPMENT)
-  public Boolean shipment_RF = false;
+  public Boolean shipment_RF = true;
 
-  @StormColumn(orderNum = 102, useOnCreate = true, refreshFormOnChange = true)
+  @StormColumn(orderNum = 102, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
   @StormJPA("shipmentAbroad")
   @StormValidator(js = JS_VALIDATOR_SHIPMENT)
@@ -502,6 +499,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("shipmentName")
+  @StormValidator(screenRequired = true)
   public String shipment_name;
 
   @StormColumn(orderNum = 810)
@@ -734,6 +732,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    if (mef == null || mef.field_name == null) return false;
+    switch (mef.field_name) {
+      case "str_code":
+      case "workflowStep_id":
+        refs.clear(); //TODO не работает, починить
+        return true;
+    }
+    return false;
+  }
+
+  @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
@@ -767,9 +777,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           break;
         case "date_due":
           mef.order_num = 40;
-          mef.use_on_create = true;
-          mef.use_on_edit = true;
-          mef.use_on_copy = true;
+          mef.use_on_create = false;
           mef.show_on_table = true;
           mef.use_on_table = true;
           mef.is_screen_required = true;
@@ -787,47 +795,32 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           break;
         case "customerorder_id":
           mef.order_num = 870;
-          mef.use_on_edit = true;
           mef.group_name = ANALYTICS;
           mef.columnNameRU = "Номер заказа";
           break;
         case "funding_source_other":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = mef.is_screen_required = isEditableFSO();
-          }
+          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && isEditableFSO());
           break;
         case "shipper_address_id":
         case "shipper_contact_id":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = this.shipper_id != null;
-          }
+          mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.shipper_id != null);
           break;
         case "receiver_address_id":
         case "receiver_contact_id":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = this.receiver_id != null;
-          }
+          mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.receiver_id != null);
           break;
         case "hazard_class_id":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = mef.is_screen_required = this.hazardous != null && this.hazardous;
-          }
+          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.hazardous != null && this.hazardous);
           break;
         case "number_stacking_tiers":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = mef.is_screen_required = this.stacking_control != null && this.stacking_control;
-          }
+          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.stacking_control != null && this.stacking_control);
           break;
         case "temperature_min":
         case "temperature_max":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = mef.is_screen_required = this.temperature_control != null && this.temperature_control;
-          }
+          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.temperature_control != null && this.temperature_control);
           break;
         case "insurance":
-          if (ScmoTools.isNotEmptyId(entId)) {
-            mef.use_on_edit = this.hasCost;
-          }
+          mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.hasCost);
           break;
         case "workflowStep_id":
           mef.order_num = 25;
@@ -929,33 +922,33 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       switch (col.field_name) {
         case "shipper_address_id":
         case "shipper_contact_id":
-          col.use_on_edit = this.shipper_id != null;
+          col.use_on_edit = (col.use_on_edit && this.shipper_id != null);
           break;
         case "receiver_address_id":
         case "receiver_contact_id":
-          col.use_on_edit = this.receiver_id != null;
+          col.use_on_edit = (col.use_on_edit && this.receiver_id != null);
           break;
         case "funding_source_other":
-          col.use_on_edit = col.is_screen_required = isEditableFSO();
+          col.use_on_edit = col.is_screen_required = (col.use_on_edit && isEditableFSO());
           if (!col.use_on_edit) {
             this.funding_source_other = null;
           }
           break;
         case "hazard_class_id":
-          col.use_on_edit = col.is_screen_required = this.hazardous != null && this.hazardous;
+          col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.hazardous != null && this.hazardous);
           if (!col.use_on_edit) {
             this.hazard_class_id = null;
           }
           break;
         case "number_stacking_tiers":
-          col.use_on_edit = col.is_screen_required = this.stacking_control != null && this.stacking_control;
+          col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.stacking_control != null && this.stacking_control);
           if (!col.use_on_edit) {
             this.number_stacking_tiers = null;
           }
           break;
         case "temperature_min":
         case "temperature_max":
-          col.use_on_edit = col.is_screen_required = this.temperature_control != null && this.temperature_control;
+          col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.temperature_control != null && this.temperature_control);
           if (!col.use_on_edit) {
             this.temperature_min = this.temperature_max = null;
           }
