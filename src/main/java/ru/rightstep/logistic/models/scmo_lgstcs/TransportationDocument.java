@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -458,4 +459,22 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
+  @Override
+  public StormResult checkSave(UserBase usr, boolean isSilent) {
+    if (!this.isJustCreated) {
+      TransportationDocument dbDoc = StormEntity.findByIDInNewTransRO(TransportationDocument.class, this.id);
+      if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
+        List<JobLeverage> leverages = StormEntity.asList(JobLeverage.class, usr, "",
+          new Search().eqUnquoted("document_id", this.id));
+        for (JobLeverage jl : leverages) {
+          jl.transportationType_id = this.transportationType_id;
+          StormResult res = jl.save(usr, isSilent, false, null);
+          if (!res.wasSuccessful()) {
+            return res;
+          }
+        }
+      }
+    }
+    return super.checkSave(usr, isSilent);
+  }
 }

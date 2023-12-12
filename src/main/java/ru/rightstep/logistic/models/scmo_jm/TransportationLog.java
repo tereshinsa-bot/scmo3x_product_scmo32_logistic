@@ -40,15 +40,20 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobStep;
 import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -59,15 +64,13 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -190,7 +193,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("jobComponentLogistic_contractorNotification")
   public Boolean contractorNotification;
 
-  @StormColumn(orderNum = 62, useOnEdit = false)
+  @StormColumn(orderNum = 62)
   @StormLang(ru = "Вид транспорта", en = "Transportation type")
   @StormEntityRef(lazyLinkTo = TransportationType.class)
   @StormJPA("jobComponentLogistic_transportationType_id")
@@ -468,6 +471,22 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   }
 
   @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isEmptyId(entId)) {
+      return mefs;
+    }
+    mefs.forEach(mef -> {
+      switch (mef.field_name) {
+        case "transportationType_id":
+          mef.use_on_edit = this.document_id == null;
+          break;
+      }
+    });
+    return mefs;
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (models == null || models.isEmpty()) {
@@ -608,6 +627,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     jobLeverage.shipperContact_id = this.shipperContact_id;
     jobLeverage.receiverContact_id = this.receiverContact_id;
     jobLeverage.contractorContact_id = this.contractorContact_id;
+    jobLeverage.transportationType_id = this.transportationType_id;
     jobLeverage.document_id = this.document_id;
     return jobLeverage.save(usr, isSilent, disableSec, contextWp);
   }
