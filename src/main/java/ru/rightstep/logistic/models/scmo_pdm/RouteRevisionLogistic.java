@@ -309,6 +309,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @Override
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
     entityConfigMeta.setDisableCopy(true);
+    entityConfigMeta.setOpenDetailOnCreate(true);
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
   }
 
