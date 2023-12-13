@@ -487,7 +487,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     mefs.forEach(mef -> {
       switch (mef.field_name) {
         case "transportationType_id":
-          mef.use_on_edit = this.document_id == null;
+          Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+          mef.use_on_edit = this.document_id == null &&
+            (status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) < 0);
+          mef.is_screen_required = status != null &&
+            status.compareToMinInternalFlag(Status.InternalFlags.IS_STOPPED) > 0 &&
+            status.compareToMaxInternalFlag(Status.InternalFlags.IS_CLOSED) < 0;
           break;
       }
     });
@@ -503,6 +508,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     List<Long> foremanIds = models.stream()
       .map(m -> ((TransportationLog) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
+    foremanIds.add(StormEntity.EMPTY_ID); //если foremanIds пустой
     Map<Long, UserEntity> foremanUserMap = em // Для сотрудника берем первого попавшегося пользователя, связанного с ним
       .createQuery("select e from UserEntity e " +
         "join fetch e.employee empl " +
