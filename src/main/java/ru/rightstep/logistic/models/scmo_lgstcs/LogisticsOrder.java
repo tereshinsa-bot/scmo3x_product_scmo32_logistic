@@ -732,18 +732,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   @Override
-  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
-    if (mef == null || mef.field_name == null) return false;
-    switch (mef.field_name) {
-      case "str_code":
-      case "workflowStep_id":
-        refs.clear(); //TODO не работает, починить
-        return true;
-    }
-    return false;
-  }
-
-  @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
