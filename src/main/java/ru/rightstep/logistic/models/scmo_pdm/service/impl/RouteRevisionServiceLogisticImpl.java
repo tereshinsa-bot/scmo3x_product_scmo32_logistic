@@ -273,6 +273,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     if (routeRevision == null) {
       return;
     }
+    StormResult res = StormResult.emptySuccess();
     // Заход
     BigDecimal productionTime = (BigDecimal) routeRevision.externalCols.get("production_time");
     Long foremanId = (Long) routeRevision.externalCols.get("foreman_id");
@@ -286,13 +287,18 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     if (mlmNode == null) {
       mlmNode = getLogisticSite();
     }
-
-    Step step = new Step();
-    step.routerevision_id = routeRevision.id;
-    step.number = 10;
-    step.production_time = ScmoTools.coalesce(productionTime, BigDecimal.ZERO);
-    step.mlm_node_id = mlmNode != null ? mlmNode.getId() : null;
-    StormResult res = step.save(usr, true, false, null);
+    Step step = routeRevision.findFirstStep();
+    if (step == null) {
+      step = new Step();
+      step.routerevision_id = routeRevision.id;
+      step.number = 10;
+      step.production_time = ScmoTools.coalesce(productionTime, BigDecimal.ZERO);
+      step.mlm_node_id = mlmNode != null ? mlmNode.getId() : null;
+      res = step.save(usr, true, false, null);
+    } else if (mlmNode != null && !Objects.equals(mlmNode.getId(), step.mlm_node_id)) {
+      step.mlm_node_id = mlmNode.getId();
+      res = step.save(usr, true, false, null);
+    }
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
@@ -328,14 +334,25 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     if (sn == null) {
       throw new ApplicationException("Пустой или недопустимый З/Н. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
     }
-    RouteRevisionRestrictionModel routeRevisionRestrictionModel = new RouteRevisionRestrictionModel();
-    routeRevisionRestrictionModel.routerevision_id = routeRevision.id;
-    routeRevisionRestrictionModel.model_id = modelId;
-    routeRevisionRestrictionModel.sn_from = sn;
-    routeRevisionRestrictionModel.sn_to = sn;
-    res = routeRevisionRestrictionModel.save(usr, true, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res.getLastMessage());
+    boolean rrrmExists = entityManager
+      .createQuery("select e.id from RouteRevisionRestrictionModelEntity e " +
+        "where e.routerevision.id = :rrId " +
+        "  and e.model.id = :modelId " +
+        "  and :sn between e.snFrom and e.snTo", Long.class)
+      .setParameter("rrId", routeRevision.id)
+      .setParameter("modelId", modelId)
+      .setParameter("sn", sn)
+      .getResultStream().findAny().isPresent();
+    if (!rrrmExists) {
+      RouteRevisionRestrictionModel routeRevisionRestrictionModel = new RouteRevisionRestrictionModel();
+      routeRevisionRestrictionModel.routerevision_id = routeRevision.id;
+      routeRevisionRestrictionModel.model_id = modelId;
+      routeRevisionRestrictionModel.sn_from = sn;
+      routeRevisionRestrictionModel.sn_to = sn;
+      res = routeRevisionRestrictionModel.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
     }
   }
 

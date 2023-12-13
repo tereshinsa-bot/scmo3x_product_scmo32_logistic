@@ -28,6 +28,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
+import ru.rightstep.scmo.components.api.exchange.models.RouteRevisionModel;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
@@ -42,6 +43,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionRestrictionModel;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -470,8 +472,20 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @Override
   public void afterSave(StormEntity model, EntityBase entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(model, entity, httpRequest, context, em, appContext, usr);
-    if (model.isJustCreated) {
-      getRevisionService().createStepAndRestriction((RouteRevision) model, usr);
+    RouteRevision routeRevision = (RouteRevision) model;
+    getRevisionService().createStepAndRestriction(routeRevision, usr);
+    if (isStandardRoute(routeRevision.id)) {
+      Status status = StormEntity.findByIDRO(Status.class, routeRevision.status_id);
+      if (status != null && status.is_stopped) {
+        List<RouteRevisionRestrictionModel> restrictions = StormEntity.asList(RouteRevisionRestrictionModel.class, usr, "",
+          new Search().eqUnquoted("routerevision_id", routeRevision.id));
+        for (RouteRevisionRestrictionModel rrrm : restrictions) {
+          StormResult res = rrrm.delete(usr, false, false, context);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
+      }
     }
   }
 
