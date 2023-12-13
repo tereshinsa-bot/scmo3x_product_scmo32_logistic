@@ -208,7 +208,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 90, useOnEdit = false,
     widgetParms = @StormWidgetParams(
-      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDate")
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateStart")
     ))
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
@@ -220,7 +220,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
+    ))
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
@@ -422,9 +425,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public Integer qtyPackages;
 
 
-  public String getColoredStatusDate() {
+  public String getColoredStatusDateStart() {
     return this.dateStart != null && this.dateCalcStart != null &&
       this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
+  }
+
+  public String getColoredStatusDateEnd() {
+    return this.dateDue != null && this.dateCalcEnd != null &&
+      this.dateCalcEnd.isAfter(this.dateDue) ? ColorClass.base_red.getCode() : "";
   }
 
   public String getColoredStatus() {
