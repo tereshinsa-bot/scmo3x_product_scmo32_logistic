@@ -55,8 +55,7 @@ import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
-import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
-import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.models.scmo_sys.*;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -687,14 +686,17 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 //  public String attachments;
 
   @StormColumn(orderNum = 2070, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable
-//TODO
-//    , widgetParms = @StormWidgetParams(
-//      links = @StormEntityRef(
-//        lazyLinkTo = .class,
-//        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
-//      )
-//    )
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+  		blockDetailedView = false,
+  		links = @StormEntityRef(
+        lazyLinkTo = ObjectMessage.class,
+        backFilterJS = "bf()"
+        		+ ".eqUnq('!objectId', O.id)"
+        		+ ".eqUnq('!me_id', O.metaentity_id)"
+        		+ ".endBf"
+      )
+    )
   )
   @StormFieldGroup(fieldGroupName = COMMENTS)
   @StormLang(ru = "Комментарии", en = "Comments")
