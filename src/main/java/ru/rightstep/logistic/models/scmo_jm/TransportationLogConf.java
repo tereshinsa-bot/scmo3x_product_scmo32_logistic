@@ -55,7 +55,6 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormLang(ru = "Программа", en = "Program")
   @StormEntityRef(lazyLinkTo = Classifier.class,
     backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
-  @StormJPA("projectClassificationList_ids")
   public Long programClassification_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
@@ -77,10 +76,10 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
           lazyLinkTo = TransportationLog.class,
           backFilterJS = "bf()" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
-            ".eqUnq('!planner_contact_id', O.employee_id)" +
+            ".eqUnq('!foreman_id', O.employee_id)" +
             ".eqUnq('!programClassification_id', O.programClassification_id)" +
-            ".gte('!date_start', O.period_from)" +
-            ".lte('!date_start', O.period_to)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
             ".endBf")
       }
     ))
@@ -97,10 +96,10 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
           lazyLinkTo = TransportationDocument.class,
           backFilterJS = "bf()" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
-            ".eqUnq('!planner_contact_id', O.employee_id)" +
+            ".eqUnq('!foreman_id', O.employee_id)" +
             ".eqUnq('!programClassification_id', O.programClassification_id)" +
-            ".gte('!date_start', O.period_from)" +
-            ".lte('!date_start', O.period_to)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
             ".endBf")
       }
     ))

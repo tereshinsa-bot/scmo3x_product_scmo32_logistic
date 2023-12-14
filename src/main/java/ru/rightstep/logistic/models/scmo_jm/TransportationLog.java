@@ -208,7 +208,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 90, useOnEdit = false,
     widgetParms = @StormWidgetParams(
-      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDate")
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateStart")
     ))
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
@@ -220,7 +220,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
+    ))
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
@@ -422,9 +425,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public Integer qtyPackages;
 
 
-  public String getColoredStatusDate() {
+  public String getColoredStatusDateStart() {
     return this.dateStart != null && this.dateCalcStart != null &&
       this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
+  }
+
+  public String getColoredStatusDateEnd() {
+    return this.dateDue != null && this.dateCalcEnd != null &&
+      this.dateCalcEnd.isAfter(this.dateDue) ? ColorClass.base_red.getCode() : "";
   }
 
   public String getColoredStatus() {
@@ -479,7 +487,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     mefs.forEach(mef -> {
       switch (mef.field_name) {
         case "transportationType_id":
-          mef.use_on_edit = this.document_id == null;
+          Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+          mef.use_on_edit = this.document_id == null &&
+            (status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) < 0);
+          mef.is_screen_required = status != null &&
+            status.compareToMinInternalFlag(Status.InternalFlags.IS_STOPPED) > 0 &&
+            status.compareToMaxInternalFlag(Status.InternalFlags.IS_CLOSED) < 0;
           break;
       }
     });
@@ -495,6 +508,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     List<Long> foremanIds = models.stream()
       .map(m -> ((TransportationLog) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
+    foremanIds.add(StormEntity.EMPTY_ID); //если foremanIds пустой
     Map<Long, UserEntity> foremanUserMap = em // Для сотрудника берем первого попавшегося пользователя, связанного с ним
       .createQuery("select e from UserEntity e " +
         "join fetch e.employee empl " +
