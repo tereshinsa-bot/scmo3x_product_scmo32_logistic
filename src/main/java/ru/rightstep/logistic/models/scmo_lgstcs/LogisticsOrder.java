@@ -30,6 +30,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevision_SSS;
@@ -960,6 +961,17 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       fundingSource = StormEntity.findByIDRO(FundingSource.class, this.funding_source_id);
     }
     return fundingSource != null && FundingSourceEntity.Codes.OTHER.equals(fundingSource.str_code);
+  }
+
+  @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    LogisticsOrder m = (LogisticsOrder) super.initRecord(copyFromId, usr, locale);
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    m.logisticsorder_type_id = ds.executeInCommonTransaction((em, l) -> em
+      .createQuery("select e.id from LogisticsOrderTypeEntity e where e.code = :code", Long.class)
+      .setParameter("code", LogisticsOrderTypeEntity.Codes.PLANNED)
+      .getResultStream().findAny().orElse(null), null);
+    return m;
   }
 
   @Override
