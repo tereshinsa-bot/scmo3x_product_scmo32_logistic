@@ -734,60 +734,82 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
 
   @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    List<String> pdMefs = MetaEntityField.getEntityBaseColumns(PrimaryDemand.class).stream()
+      .map(col -> col.field_name).collect(Collectors.toList());
+    switch (mef.field_name) {
+      case "stepRoute":
+      case "auditlog":
+        break;
+      case "workflowStep_id":
+        mef.order_num = 25;
+        mef.show_on_detail = false;
+        break;
+      case "date_due":
+        mef.order_num = 40;
+        mef.use_on_edit = true;
+        mef.use_on_create = true;
+        mef.show_on_table = true;
+        mef.use_on_table = true;
+        mef.is_screen_required = true;
+        mef.screen_validator_js = "function (x,o,oo) { " +
+          "var currDate = new Date(); " +
+          "var dateReady = new Date(x.date_ready_to_ship); " +
+          "var dateDue = new Date(x.date_due); " +
+          "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
+          "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
+          "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
+          "return " +
+          "Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateDueWoTime > dateReadyWoTime)) ? true : " +
+          "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}";
+        mef.columnNameRU = "Требуемая дата доставки";
+        break;
+      case "status_id":
+        mef.order_num = 60;
+        mef.use_on_create = false;
+        mef.use_on_edit = false;
+        mef.use_on_copy = false;
+        mef.show_on_table = true;
+        mef.use_on_table = true;
+        mef.columnNameRU = "Статус заявки";
+        break;
+      case "routerevision_id":
+        mef.order_num = 70;
+        mef.use_on_create = false;
+        mef.use_on_edit = false;
+        mef.use_on_copy = false;
+        mef.show_on_table = true;
+        mef.use_on_table = true;
+        mef.back_filter_js = "bf()" +
+          ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
+          ".eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "')" +
+          ".endBf";
+        mef.columnNameRU = "Маршрут";
+        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(RouteRevision_SSS.class)).map(i -> i.id).orElse(null);
+        break;
+      case "customerorder_id":
+        mef.order_num = 870;
+        mef.group_name = ANALYTICS;
+        mef.columnNameRU = "Номер заказа";
+        break;
+      default:
+        if (pdMefs.contains(mef.field_name)) {
+          mef.use_on_create = false;
+          mef.use_on_edit = false;
+          mef.use_on_table = false;
+          mef.use_on_lookup = false;
+        }
+        break;
+    }
+  }
+
+  @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
-    List<String> pdMefs = MetaEntityField.getEntityBaseColumns(PrimaryDemand.class).stream()
-      .map(mef -> mef.field_name).collect(Collectors.toList());
     mefs.forEach(mef -> {
       switch (mef.field_name) {
-        case "status_id":
-          mef.order_num = 60;
-          mef.use_on_create = false;
-          mef.use_on_edit = false;
-          mef.use_on_copy = false;
-          mef.show_on_table = true;
-          mef.use_on_table = true;
-          mef.columnNameRU = "Статус заявки";
-          break;
-        case "routerevision_id":
-          mef.order_num = 70;
-          mef.use_on_create = false;
-          mef.use_on_edit = false;
-          mef.use_on_copy = false;
-          mef.show_on_table = true;
-          mef.use_on_table = true;
-          mef.back_filter_js = "bf()" +
-            ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
-            ".eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "')" +
-            ".endBf";
-//        mef.screen_validator_js = "" //TODO Обязательный=Да, кроме статусов «Новый» и «Обработка»
-          mef.columnNameRU = "Маршрут";
-          mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(RouteRevision_SSS.class)).map(i -> i.id).orElse(null);
-          break;
-        case "date_due":
-          mef.order_num = 40;
-          mef.use_on_create = false;
-          mef.show_on_table = true;
-          mef.use_on_table = true;
-          mef.is_screen_required = true;
-          mef.screen_validator_js = "function (x,o,oo) { " +
-            "var currDate = new Date(); " +
-            "var dateReady = new Date(x.date_ready_to_ship); " +
-            "var dateDue = new Date(x.date_due); " +
-            "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
-            "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
-            "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
-            "return " +
-            "Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateDueWoTime > dateReadyWoTime)) ? true : " +
-            "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}";
-          mef.columnNameRU = "Требуемая дата доставки";
-          break;
-        case "customerorder_id":
-          mef.order_num = 870;
-          mef.group_name = ANALYTICS;
-          mef.columnNameRU = "Номер заказа";
-          break;
         case "funding_source_other":
           mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && isEditableFSO());
           break;
@@ -811,22 +833,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           break;
         case "insurance":
           mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.hasCost);
-          break;
-        case "workflowStep_id":
-          mef.order_num = 25;
-          mef.show_on_detail = false;
-          break;
-        case "stepRoute":
-          break;
-        case "auditlog":
-        	break;
-        default:
-          if (pdMefs.contains(mef.field_name)) {
-            mef.use_on_create = false;
-            mef.use_on_edit = false;
-            mef.use_on_table = false;
-            mef.use_on_lookup = false;
-          }
           break;
       }
     });
