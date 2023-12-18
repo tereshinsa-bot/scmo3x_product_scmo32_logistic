@@ -17,10 +17,7 @@ package ru.rightstep.logistic.init;
  */
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.GoodsOwnerEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.IncotermEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
 import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
@@ -93,6 +90,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		syncServiceType();
 		syncFundingSource();
 		syncGoodsOwner();
+		syncLogisticsOrderType();
 
 		syncItem();
 
@@ -422,6 +420,14 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new GoodsOwnerEntity(GoodsOwnerEntity.Codes.OWN, "Собственное имущество"));
 		list.add(new GoodsOwnerEntity(GoodsOwnerEntity.Codes.OTHER, "Иное (указать)"));
 		stdSyncDict(GoodsOwnerEntity.class, list);
+	}
+
+	private void syncLogisticsOrderType() {
+		List<LogisticsOrderTypeEntity> list = new ArrayList<>();
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.EMERGENCY, "Аварийная"));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Плановая"));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.UNPLANNED, "Внеплановая"));
+		stdSyncDict(LogisticsOrderTypeEntity.class, list);
 	}
 
 }

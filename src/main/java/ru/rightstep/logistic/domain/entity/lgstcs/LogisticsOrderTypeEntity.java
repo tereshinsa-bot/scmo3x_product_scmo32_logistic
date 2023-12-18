@@ -9,4 +9,24 @@ import javax.persistence.Table;
 @Entity
 @Table(name="lgstcs_order_type")
 public class LogisticsOrderTypeEntity extends DictEntityBase {
+
+  public static class Codes {
+    /** Аварийная */
+    public static final String EMERGENCY = "EMERGENCY";
+    /** Плановая */
+    public static final String PLANNED = "PLANNED";
+    /** Внеплановая */
+    public static final String UNPLANNED = "UNPLANNED";
+  }
+
+  public LogisticsOrderTypeEntity() {
+  }
+
+  public LogisticsOrderTypeEntity(String code, String name) {
+    super();
+    setCode(code);
+    setName(name);
+    setSystem(true);
+  }
+
 }
