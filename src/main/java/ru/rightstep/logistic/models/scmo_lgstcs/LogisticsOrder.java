@@ -143,7 +143,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null ||
-      Stream.of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code")
+      Stream.of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code", "routerevision_id")
         .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
@@ -211,7 +211,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormJPA("parentPrimaryDemand_id")
   public Long parent_primarydemand_id;
 
-  @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Вид заявки", en = "Order type")
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
   @StormJPA("logisticsOrderType_id")
@@ -330,7 +330,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long shipper_address_id;
 
-  @StormColumn(orderNum = 320)
+  @StormColumn(orderNum = 320, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузоотправителя", en = "Shipper contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
@@ -368,7 +368,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long receiver_address_id;
 
-  @StormColumn(orderNum = 420)
+  @StormColumn(orderNum = 420, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузополучателя", en = "Receiver contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
@@ -553,7 +553,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormValidator(screenRequired = true)
   public Long projectClassification_id;
 
-  @StormColumn(orderNum = 875)
+  @StormColumn(orderNum = 875, refreshFormOnChange = true)
   @StormLang(ru = "№ ВС", en = "Customer order line")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = CustomerOrderLine.class,
@@ -800,6 +800,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       case "customerorder_id":
         mef.order_num = 870;
         mef.group_name = ANALYTICS;
+        mef.refreshFormOnChange = true;
         mef.columnNameRU = "Номер заказа";
         break;
       default:
@@ -817,34 +818,39 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
-    mefs.forEach(mef -> {
-      switch (mef.field_name) {
-        case "funding_source_other":
-          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && isEditableFSO());
-          break;
-        case "shipper_address_id":
-        case "shipper_contact_id":
-          mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.shipper_id != null);
-          break;
-        case "receiver_address_id":
-        case "receiver_contact_id":
-          mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.receiver_id != null);
-          break;
-        case "hazard_class_id":
-          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.hazardous != null && this.hazardous);
-          break;
-        case "number_stacking_tiers":
-          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.stacking_control != null && this.stacking_control);
-          break;
-        case "temperature_min":
-        case "temperature_max":
-          mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.temperature_control != null && this.temperature_control);
-          break;
-        case "insurance":
-          mef.use_on_edit = (mef.use_on_edit && ScmoTools.isNotEmptyId(entId) && this.hasCost);
-          break;
-      }
-    });
+    if (ScmoTools.isNotEmptyId(entId)) {
+      mefs.forEach(mef -> {
+        switch (mef.field_name) {
+          case "funding_source_other":
+            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && isEditableFSO());
+            break;
+          case "shipper_address_id":
+          case "shipper_contact_id":
+            mef.use_on_edit = (mef.use_on_edit && this.shipper_id != null);
+            break;
+          case "receiver_address_id":
+          case "receiver_contact_id":
+            mef.use_on_edit = (mef.use_on_edit && this.receiver_id != null);
+            break;
+          case "hazard_class_id":
+            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.hazardous != null && this.hazardous);
+            break;
+          case "number_stacking_tiers":
+            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.stacking_control != null && this.stacking_control);
+            break;
+          case "temperature_min":
+          case "temperature_max":
+            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.temperature_control != null && this.temperature_control);
+            break;
+          case "insurance":
+            mef.use_on_edit = (mef.use_on_edit && this.hasCost);
+            break;
+//          case "customerorder_id":
+//            mef.use_on_edit = (mef.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));
+//            break;
+        }
+      });
+    }
     return mefs;
   }
 
@@ -905,11 +911,35 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         this.shipper_email = null;
         this.shipper_phone = null;
         break;
+      case "shipper_contact_id":
+        if (this.shipper_contact_id == null) {
+          this.shipper_email = null;
+          this.shipper_phone = null;
+        } else {
+          ContractorContact contact = StormEntity.findByIDRO(ContractorContact.class, this.shipper_contact_id);
+          if (contact != null) {
+            this.shipper_email = contact.email;
+            this.shipper_phone = contact.phone;
+          }
+        }
+        break;
       case "receiver_id":
         this.receiver_contact_id = null;
         this.receiver_address_id = null;
         this.receiver_email = null;
         this.receiver_phone = null;
+        break;
+      case "receiver_contact_id":
+        if (this.receiver_contact_id == null) {
+          this.receiver_email = null;
+          this.receiver_phone = null;
+        } else {
+          ContractorContact contact = StormEntity.findByIDRO(ContractorContact.class, this.receiver_contact_id);
+          if (contact != null) {
+            this.receiver_email = contact.email;
+            this.receiver_phone = contact.phone;
+          }
+        }
         break;
       case "shipment_RF":
         if (Boolean.TRUE.equals(this.shipment_RF)) {
@@ -920,6 +950,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         if (Boolean.TRUE.equals(this.shipment_abroad)) {
           this.shipment_RF = null;
         }
+        break;
+      case "customerorder_id":
+        this.colList_ids = null;
+        break;
+      case "colList_ids":
+        setCustomerOrderId(ds);
         break;
     }
 
@@ -958,6 +994,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
             this.temperature_min = this.temperature_max = null;
           }
           break;
+//        case "customerorder_id":
+//          col.use_on_edit = (col.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));
+//          break;
       }
     });
     return cols;
@@ -1104,7 +1143,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     IDataSource ds = Storm.getBean(IDataSource.class);
 
     if (ScmoTools.isNotEmptyId(this.copyFrom_id)) {
-      this.date_ready_to_ship = this.date_receive = null;
+      this.date_receive = null;
     }
     if (this.isJustCreated) {
       if (this.demand_type == null) {
@@ -1138,16 +1177,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         this.colList_ids = null;
       }
     }
-    if (this.customerorder_id == null && StringUtils.isNotBlank(this.colList_ids)) {
-      List<Long> coIds = ds.executeInCommonTransaction((em, l) -> em
-        .createQuery("select distinct e.customerorder.id from CustomerOrderLineEntity e " +
-          "where e.id in (:ids)", Long.class)
-        .setParameter("ids", ScmoTools.StringToIds(this.colList_ids))
-        .getResultList(), null);
-      if (coIds.size() == 1) {
-        this.customerorder_id = coIds.get(0);
-      }
-    }
+    setCustomerOrderId(ds);
     if (this.programClassification_id == null) {
       this.projectClassification_id = null;
     }
@@ -1187,6 +1217,19 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       this.checkChangeItem = false; //Не проверять изменение ТМЦ в строке до утверждения заявки
     }
     return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  private void setCustomerOrderId(IDataSource ds) {
+    if (this.customerorder_id == null && StringUtils.isNotBlank(this.colList_ids)) {
+      List<Long> coIds = ds.executeInCommonTransaction((em, l) -> em
+        .createQuery("select distinct e.customerorder.id from CustomerOrderLineEntity e " +
+          "where e.id in (:ids)", Long.class)
+        .setParameter("ids", ScmoTools.StringToIds(this.colList_ids))
+        .getResultList(), null);
+      if (coIds.size() == 1) {
+        this.customerorder_id = coIds.get(0);
+      }
+    }
   }
 
   @Override

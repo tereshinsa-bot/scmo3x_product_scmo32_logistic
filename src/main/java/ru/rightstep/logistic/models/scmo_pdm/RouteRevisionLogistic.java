@@ -423,7 +423,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
             .setParameter("id", routeRevision.id)
             .setMaxResults(1).getResultStream().findAny().isPresent();
           if (logisticsOrderExists) {
-            throw new ApplicationException("Перевод в статус \"Новый\" запрещен. Существуют заявки данным эталонным маршрутом.");
+            throw new ApplicationException("Перевод в статус \"Новый\" запрещен. Существуют заявки с данным эталонным маршрутом.");
           }
         }
         if (statusChanged && statusIsApproved) {
