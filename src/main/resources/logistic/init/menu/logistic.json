@@ -103,6 +103,12 @@
                 "order_num": 150
               },
               {
+                "code": "mServiceType",
+                "menu_name": "Типы услуг",
+                "page_url": "/vue/crud/scmo_lgstcs/ServiceType",
+                "order_num": 160
+              },
+              {
                 "code": "mOwnTransport",
                 "menu_name": "Транспорт собственный",
                 "page_url": "/vue/crud/scmo_lgstcs/OwnTransport",
@@ -112,13 +118,13 @@
                 "code": "mTransportationType",
                 "menu_name": "Вид транспорта",
                 "page_url": "/vue/crud/scmo_lgstcs/TransportationType",
-                "order_num": 170
+                "order_num": 180
               },
               {
                 "code": "mElement",
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
-                "order_num": 180
+                "order_num": 190
               }
             ]
           },

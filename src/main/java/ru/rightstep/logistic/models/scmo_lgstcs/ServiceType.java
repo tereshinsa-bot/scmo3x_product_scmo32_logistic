@@ -20,14 +20,33 @@ import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.ITEMS;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+
 @StormLang(ru = "Типы услуг", en = "Service type")
 @StormCachedEntity
+@StormFieldGroupDef(fieldGroupName = ITEMS, ru = "Услуги по умолчанию")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "name")})
 public class ServiceType extends StormEntityJPADict<ServiceTypeEntity> { //StormEntitySQL
+
+  public static final String ITEMS = "Items";
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Описание", en = "Description")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
   public String description;
+
+  @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = ServiceItem.class,
+        backFilterJS = "bf().eqUnq('!serviceType_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = ITEMS)
+  @StormLang(ru = "Услуги по умолчанию", en = "Default services")
+  public String serviceItems;
 
 }

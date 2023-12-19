@@ -19,6 +19,7 @@
       "mSectionBDDS",
       "mPropertyCodes",
       "mOwnTransport",
+      "mServiceType",
       "mTransportationType"
     ],
     "entities": [
@@ -88,6 +89,14 @@
       },
       {
         "name": "scmo_lgstcs.OwnTransport",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.ServiceType",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.ServiceItem",
         "canView": true
       },
       {
@@ -115,6 +124,7 @@
       "mSectionBDDS",
       "mPropertyCodes",
       "mOwnTransport",
+      "mServiceType",
       "mTransportationType"
     ],
     "entities": [
@@ -232,6 +242,20 @@
       },
       {
         "name": "scmo_lgstcs.OwnTransport",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.ServiceType",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.ServiceItem",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
