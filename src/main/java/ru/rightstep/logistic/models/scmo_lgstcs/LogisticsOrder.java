@@ -41,9 +41,15 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
-import ru.rightstep.scmo.models.scmo_adm.*;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
@@ -53,10 +59,12 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
-import ru.rightstep.scmo.models.scmo_sys.*;
+import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -266,7 +274,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 200, refreshFormOnChange = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   public Long supplier_id;
 
@@ -309,7 +317,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 300, refreshFormOnChange = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   public Long shipper_id;
 
@@ -347,7 +355,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormColumn(orderNum = 400, refreshFormOnChange = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   public Long receiver_id;
 
@@ -1107,7 +1115,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
     }
     if (this.routerevision_id != null) {
-      RouteRevision revision = StormEntity.findByIDRO(RouteRevision.class, this.routerevision_id);
+      RouteRevisionLog revision = StormEntity.findByIDRO(RouteRevisionLog.class, this.routerevision_id);
       if (revision != null) {
         this.item_id = revision.item_id;
       }

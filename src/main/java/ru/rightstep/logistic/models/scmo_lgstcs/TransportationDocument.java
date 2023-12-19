@@ -87,7 +87,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormColumn(orderNum = 50)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   @StormJPA("contractor_id")
   public Long contractor_id;
@@ -172,7 +172,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormColumn(orderNum = 140, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   @StormJPA("shipper_id")
   public Long shipper_id;
@@ -214,7 +214,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   /* Грузополучатель */
   @StormColumn(orderNum = 150, useOnEdit = false)
   @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormJPA("receiver_id")
   public Long receiver_id;

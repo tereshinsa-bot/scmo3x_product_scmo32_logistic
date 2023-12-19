@@ -5,6 +5,7 @@ import ru.rightstep.logistic.domain.entity.mdm.ContractorLogisticEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.annotation.*;
 
@@ -12,7 +13,7 @@ import java.time.LocalDateTime;
 
 import static ru.rightstep.scmo.models.scmo_mdm.Contractor.*;
 
-public class ContractorLogistic extends AbstractStormExtension<Contractor> {
+public class ContractorLogistic extends AbstractStormExtension<ContractorLog> {
 
   @StormColumn(orderNum = 75, useOnEdit = false)
   @StormLang(ru = "Дата снятия с учета", en = "Date off")

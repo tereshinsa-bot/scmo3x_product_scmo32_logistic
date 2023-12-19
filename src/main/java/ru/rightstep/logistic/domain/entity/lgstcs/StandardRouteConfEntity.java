@@ -3,8 +3,6 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
-import ru.rightstep.scmo.models.scmo_mdm.Status;
 
 import javax.persistence.Entity;
 import javax.persistence.JoinColumn;

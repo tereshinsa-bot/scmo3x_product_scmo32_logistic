@@ -4,10 +4,10 @@ import ru.rightstep.logistic.domain.entity.lgstcs.StandardRouteConfEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.meta.StormEntityRefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
@@ -20,7 +20,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 public class StandardRouteConf extends AbstractReportConf<StandardRouteConfEntity> {
 
   @StormColumn(orderNum = 10)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   public Long shipper_id;
 
@@ -30,7 +30,7 @@ public class StandardRouteConf extends AbstractReportConf<StandardRouteConfEntit
 //  public Long address_for_dispatch_id;
 
   @StormColumn(orderNum = 30)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   public Long receiver_id;
 
@@ -66,7 +66,7 @@ public class StandardRouteConf extends AbstractReportConf<StandardRouteConfEntit
       mef.wdg_pars = new StormWidgetParamsMeta()
         .assignBlockDetailedView(false)
         .addLink(new StormEntityRefMeta()
-          .assignLazyLink(RouteRevision.class)
+          .assignLazyLink(RouteRevisionLog.class)
           .assignFilter(bf))
         .toJson();
     }

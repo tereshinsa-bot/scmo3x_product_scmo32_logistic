@@ -40,20 +40,15 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobStep;
 import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
 import ru.rightstep.scmo.models.scmo_mdm.*;
-import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -70,7 +65,10 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -130,7 +128,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 30, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Поставщик", en = "Supplier")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormJPA("logisticsorder_supplier_id")
   public Long supplier_id;
 
@@ -144,7 +142,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 50)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractor_id")
   public Long contractor_id;
@@ -233,7 +231,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 140, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   @StormJPA("itemLogistic_shipper_id")
   public Long shipper_id;
@@ -275,7 +273,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   /* Грузополучатель */
   @StormColumn(orderNum = 150, useOnEdit = false)
   @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormJPA("itemLogistic_receiver_id")
   public Long receiver_id;

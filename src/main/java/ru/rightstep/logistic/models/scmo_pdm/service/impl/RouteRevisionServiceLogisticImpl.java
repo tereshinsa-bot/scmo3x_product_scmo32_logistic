@@ -89,7 +89,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public Long findOrCreateRoute(RouteRevision routeRevision, UserBase usr) {
+  public Long findOrCreateRoute(RouteRevisionLog routeRevision, UserBase usr) {
     if (routeRevision == null ||
       StringUtils.isBlank(routeRevision.name) ||
       routeRevision.externalCols.get("logisticOrderType_id") == null ||
@@ -105,28 +105,28 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       // Если маршрут найден, то аннулируем другие ревизии
       Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowedRouteRevision.class, usr);
       if (stoppedStatusId != null) {
-        List<RouteRevision> rrList = entityManager
+        List<RouteRevisionLog> rrList = entityManager
           .createQuery("select e from RouteRevisionEntity e " +
             "where e.route.id = :routeId " +
             " and e.status.isStopped = false", RouteRevisionEntity.class)
           .setParameter("routeId", routeId)
           .getResultStream()
-          .map(rr -> dataSource.entity2Model(rr, RouteRevision.class, null, null, entityManager))
+          .map(rr -> dataSource.entity2Model(rr, RouteRevisionLog.class, null, null, entityManager))
           .collect(Collectors.toList());
-        for (RouteRevision rr : rrList) {
+        for (RouteRevisionLog rr : rrList) {
           rr.status_id = stoppedStatusId;
           res = rr.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
           }
         }
-        Item item = entityManager
+        ItemLog item = entityManager
           .createQuery("select e.item from RouteEntity e " +
             "where e.id = :id" +
             " and e.item.status.isStopped = true", ItemEntity.class)
           .setParameter("id", routeId)
           .getResultStream().findAny()
-          .map(i -> dataSource.entity2Model(i, Item.class, null, null, entityManager))
+          .map(i -> dataSource.entity2Model(i, ItemLog.class, null, null, entityManager))
           .orElse(null);
         if (item != null) {
           item.status_id = stService.getInitStatusId(StatusAllowedItem.class, usr);
@@ -159,14 +159,14 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       .setParameter("code", ClassifierCodes.ROUTE_ITEM)
       .getResultStream().findAny().orElse(null);
 
-    Item item = new Item();
+    ItemLog item = new ItemLog();
     item.name = routeRevision.name;
     item.itemtype_id = itemtypeId;
     item.itemplanninggroup_id = itemplanninggroupId;
     item.iteminventorygroup_id = iteminventorygroupId;
     item.unitmeasure_id = umId;
-    setItemExternalCols(routeRevision, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов RouteRevision
-    MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
+    setItemExternalCols(routeRevision, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов RouteRevisionLog
+    MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
     mefItem.fld(item, logisticClassificationId);
     res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
@@ -188,11 +188,11 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   }
 
   /** Заполнение значений атрибутов классификатора.<br>
-   *  <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevision !!!</b> */
-  private void setClassifierAttrValues(RouteRevision routeRevision, Long logisticClassificationId, Long entityId) {
+   *  <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevisionLog !!!</b> */
+  private void setClassifierAttrValues(RouteRevisionLog routeRevision, Long logisticClassificationId, Long entityId) {
     if (logisticClassificationId != null && entityId != null &&
       routeRevision.externalCols != null && !routeRevision.externalCols.isEmpty()) {
-      Map<String, String> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+      Map<String, String> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevisionLog.class).stream()
         .filter(mef -> routeRevision.externalCols.keySet().contains(mef.field_name))
         .collect(Collectors.toMap(mef -> mef.columnNameRU, mef -> mef.field_name, (f, s) -> f));
       Map<String, ClassifierAttributeEntity> attributes = classifierService.getMapClassifierAttr(logisticClassificationId);
@@ -227,7 +227,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public Long findRoute(RouteRevision routeRevision) {
+  public Long findRoute(RouteRevisionLog routeRevision) {
     if (routeRevision == null) {
       return null;
     }
@@ -269,7 +269,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void createStepAndRestriction(RouteRevision routeRevision, UserBase usr) {
+  public void createStepAndRestriction(RouteRevisionLog routeRevision, UserBase usr) {
     if (routeRevision == null) {
       return;
     }
@@ -425,7 +425,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         .setParameter("code", ClassifierCodes.VERTEX_ITEM)
         .getResultStream().findAny().orElse(null);
 
-      Item item = new Item();
+      ItemLog item = new ItemLog();
       item.name = String.format("Плечо %s %s %s - %s %s", serviceType.getName(),
         shipper.getName(), shipperAddress.getFullAddress(), receiver.getName(), receiverAddress.getFullAddress());
       item.itemtype_id = itemtypeId;
@@ -464,7 +464,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
 
     // Ревизия (плечо маршрута)
-    RouteRevision routeRevision = new RouteRevision();
+    RouteRevisionLog routeRevision = new RouteRevisionLog();
     routeRevision.route_id = route.id;
     routeRevision.name = nextRevisionName(route);
     routeRevision.description = leverage.leverage_name;
@@ -518,7 +518,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
     StormResult res;
     Long routeRevisionId = leverage.id;
-    RouteRevision routeRevision = StormEntity.findByID(RouteRevision.class, routeRevisionId);
+    RouteRevisionLog routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevisionId);
     if (routeRevision == null) {
       // Если вдруг пришло плечо которого нет, надо его создать
       return self.createLeverage(leverage, usr);
@@ -581,14 +581,14 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
 
     // Обновить прочие атрибуты плеча
     StormCache.remove(RouteRevision.class, routeRevisionId);
-    routeRevision = StormEntity.findByID(RouteRevision.class, routeRevisionId); //ревизия могла измениться
+    routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevisionId); //ревизия могла измениться
     routeRevision.description = leverage.leverage_name;
     setRouteRevisionExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
-    Item item = StormEntity.findByID(Item.class, leverage.component_item_id);
+    ItemLog item = StormEntity.findByID(ItemLog.class, leverage.component_item_id);
     setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
     res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
@@ -699,8 +699,8 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   }
 
   /** Копирование значений атрибутов из LogisticLeverage в RouteRevisionLogistic по совпадению наименования атрибута */
-  private static void setRouteRevisionExternalCols(LogisticLeverage leverage, RouteRevision routeRevision) {
-    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+  private static void setRouteRevisionExternalCols(LogisticLeverage leverage, RouteRevisionLog routeRevision) {
+    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevisionLog.class).stream()
       .filter(mef -> RouteRevisionLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
     for (MetaEntityField mefRrev : rrevCols) {
@@ -712,8 +712,8 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   }
 
   /** Копирование значений атрибутов из LogisticLeverage/RouteRevision в ItemLogistic по совпадению наименования атрибута */
-  private static <T extends StormEntity> void setItemExternalCols(T fromEntity, Item item) {
-    List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(Item.class).stream()
+  private static <T extends StormEntity> void setItemExternalCols(T fromEntity, ItemLog item) {
+    List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(ItemLog.class).stream()
       .filter(mef -> ItemLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
     for (MetaEntityField mefItem : itemCols) {
@@ -732,7 +732,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       return;
     }
     StormResult res;
-    RouteRevision routeRevision = StormEntity.findByID(RouteRevision.class, leverage.id);
+    RouteRevisionLog routeRevision = StormEntity.findByID(RouteRevisionLog.class, leverage.id);
     if (routeRevision == null) {
       return;
     }
@@ -765,7 +765,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     } else if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
       // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
       StormCache.remove(RouteRevision.class, routeRevision.id);
-      routeRevision = StormEntity.findByID(RouteRevision.class, routeRevision.id); //запись могла измениться
+      routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id); //запись могла измениться
       routeRevision.status_id = obsoleteStatusId;
       res = routeRevision.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -797,7 +797,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
   }
 
   @Override
-  public void afterDelete(RouteRevision routeRevision, UserBase usr) {
+  public void deleteStandardRouteItem(RouteRevisionLog routeRevision, UserBase usr) {
     if (routeRevision == null) {
       return;
     }
@@ -808,7 +808,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
       .setMaxResults(1).getResultStream().findAny().isPresent();
     if (isStandardRoute) {
-      Item item = StormEntity.findByID(Item.class, routeRevision.item_id);
+      ItemLog item = StormEntity.findByID(ItemLog.class, routeRevision.item_id);
       StormResult res = item.delete(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());

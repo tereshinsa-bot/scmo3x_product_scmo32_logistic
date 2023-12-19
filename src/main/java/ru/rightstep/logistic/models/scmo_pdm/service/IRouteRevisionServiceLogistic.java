@@ -18,7 +18,7 @@ package ru.rightstep.logistic.models.scmo_pdm.service;
 
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 
 public interface IRouteRevisionServiceLogistic {
 
@@ -28,7 +28,7 @@ public interface IRouteRevisionServiceLogistic {
    * @param routeRevision эталонный маршрут (ревизия маршрута)
    * @return ID маршрута ТМЦ
    */
-  Long findRoute(RouteRevision routeRevision);
+  Long findRoute(RouteRevisionLog routeRevision);
 
   /**
    * Поиск Route по атрибутам RouteRevision ("эталонного маршрута"): shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id.
@@ -38,7 +38,7 @@ public interface IRouteRevisionServiceLogistic {
    * @param usr           пользователь
    * @return ID найденного/созданного маршрута ТМЦ
    */
-  Long findOrCreateRoute(RouteRevision routeRevision, UserBase usr);
+  Long findOrCreateRoute(RouteRevisionLog routeRevision, UserBase usr);
 
   /**
    * Создание захода и ограничения ревизии "эталонного маршрута"/"плеча маршрута"
@@ -46,7 +46,7 @@ public interface IRouteRevisionServiceLogistic {
    * @param routeRevision ревизия "эталонного маршрута"/"плеча маршрута"
    * @param usr           пользователь
    */
-  void createStepAndRestriction(RouteRevision routeRevision, UserBase usr);
+  void createStepAndRestriction(RouteRevisionLog routeRevision, UserBase usr);
 
   /**
    * Создание плеча эталонного маршрута
@@ -83,5 +83,13 @@ public interface IRouteRevisionServiceLogistic {
    * @param usr             пользователь
    */
   void deleteLeverages(Long routeRevisionId, UserBase usr);
+
+  /**
+   * Удаление ТМЦ эталонного маршрута.
+   *
+   * @param routeRevision ревизия "эталонного маршрута"
+   * @param usr           пользователь
+   */
+  void deleteStandardRouteItem(RouteRevisionLog routeRevision, UserBase usr);
 
 }

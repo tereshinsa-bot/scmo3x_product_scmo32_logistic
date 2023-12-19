@@ -73,7 +73,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   public Long serviceType_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
   @StormJPA(value = "shipperId", queryField="il_shipper_id")
@@ -88,7 +88,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 50, useOnCreate = true)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
   @StormJPA(value = "receiverId", queryField="il_receiver_id")
@@ -129,7 +129,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 90, useOnCreate = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormJPA(value = "contractorId", queryField="jcl_contractor_id")
   public Long contractor_id;
 
@@ -179,7 +179,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы
   @StormLang(ru = "ТМЦ", en = "Item")
-  @StormEntityRef(lazyLinkTo = Item.class)
+  @StormEntityRef(lazyLinkTo = ItemLog.class)
   @StormValidator(required = true, screenRequired = true)
   public Long item_id;
 

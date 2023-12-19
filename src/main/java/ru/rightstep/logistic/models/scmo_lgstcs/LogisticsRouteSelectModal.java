@@ -26,10 +26,10 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -58,13 +58,13 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
 
   @StormColumn(orderNum = 10)
   @StormLang(ru = "Маршрут", en = "Route revision")
-  @StormEntityRef(lazyLinkTo = RouteRevision.class)
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   public Long routerevision_id;
 
   @StormColumn(orderNum = 20)
   @StormFieldGroup(fieldGroupName = FILTER)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long shipper_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true)
@@ -83,7 +83,7 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   @StormColumn(orderNum = 50)
   @StormFieldGroup(fieldGroupName = FILTER)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long receiver_id;
 
   @StormColumn(orderNum = 60, useOnCreate = true)

@@ -58,7 +58,7 @@ import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
@@ -256,7 +256,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .setParameter("code", ClassifierCodes.VERTEX_ITEM)
         .getResultStream().findAny().orElse(null);
 
-      Item item = new Item();
+      ItemLog item = new ItemLog();
       item.name = String.format("Плечо %s %s %s - %s %s", serviceType.getName(),
         shipper.getName(), shipperAddress.getFullAddress(), receiver.getName(), receiverAddress.getFullAddress());
       item.itemtype_id = itemtypeId;
@@ -264,7 +264,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       item.iteminventorygroup_id = iteminventorygroupId;
       item.unitmeasure_id = umId;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
-      MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
+      MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
       mefItem.fld(item, vertexItemClassificationId);
       res = item.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -293,7 +293,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       entityManager.persist(routeEn);
       route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
       // Ревизия (плечо маршрута)
-      RouteRevision routeRevision = new RouteRevision();
+      RouteRevisionLog routeRevision = new RouteRevisionLog();
       routeRevision.route_id = route.id;
       routeRevision.name = routeRevisionService.nextRevisionName(route);
       routeRevision.routerevision_version = 0L;
@@ -470,7 +470,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jcExt.setDocumentsReceived(leverage.documentsReceived);
     jcExt.setDocument(document);
 
-    Item item = StormEntity.findByID(Item.class, leverage.item_id);
+    ItemLog item = StormEntity.findByID(ItemLog.class, leverage.item_id);
     setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
     res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
@@ -803,8 +803,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /**
    * Копирование значений атрибутов из JobLeverage в RouteRevisionLogistic по совпадению наименования атрибута
    */
-  private void setRouteRevisionExternalCols(JobLeverage leverage, RouteRevision routeRevision) {
-    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+  private void setRouteRevisionExternalCols(JobLeverage leverage, RouteRevisionLog routeRevision) {
+    List<MetaEntityField> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevisionLog.class).stream()
       .filter(mef -> RouteRevisionLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
     for (MetaEntityField mefRrev : rrevCols) {
@@ -818,8 +818,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /**
    * Копирование значений атрибутов из JobLeverage в ItemLogistic по совпадению наименования атрибута
    */
-  private void setItemExternalCols(JobLeverage leverage, Item item) {
-    List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(Item.class).stream()
+  private void setItemExternalCols(JobLeverage leverage, ItemLog item) {
+    List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(ItemLog.class).stream()
       .filter(mef -> ItemLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
     for (MetaEntityField mefItem : itemCols) {
@@ -832,12 +832,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
   /**
    * Заполнение значений атрибутов классификатора.<br>
-   * <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevision !!!</b>
+   * <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevisionLog !!!</b>
    */
-  private void setClassifierAttrValues(RouteRevision routeRevision, Long logisticClassificationId, Long entityId) {
+  private void setClassifierAttrValues(RouteRevisionLog routeRevision, Long logisticClassificationId, Long entityId) {
     if (logisticClassificationId != null && entityId != null &&
       routeRevision.externalCols != null && !routeRevision.externalCols.isEmpty()) {
-      Map<String, String> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevision.class).stream()
+      Map<String, String> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevisionLog.class).stream()
         .filter(mef -> routeRevision.externalCols.keySet().contains(mef.field_name))
         .collect(Collectors.toMap(mef -> mef.columnNameRU, mef -> mef.field_name, (f, s) -> f));
       Map<String, ClassifierAttributeEntity> attributes = classifierService.getMapClassifierAttr(logisticClassificationId);

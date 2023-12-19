@@ -34,10 +34,7 @@ import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
-import ru.rightstep.scmo.models.scmo_pdm.Component;
-import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
-import ru.rightstep.scmo.models.scmo_pdm.Step;
+import ru.rightstep.scmo.models.scmo_pdm.*;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -87,7 +84,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   @StormJPA("componentItemLogistic_shipper_id")
   public Long shipper_id;
@@ -102,7 +99,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
   @StormJPA("componentItemLogistic_receiver_id")
   public Long receiver_id;
@@ -123,7 +120,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 80, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   @StormJPA("componentRevisionLogistic_contractor_id")
   public Long contractor_id;
 
@@ -169,7 +166,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Integer sn;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Item.class)
+  @StormEntityRef(lazyLinkTo = ItemLog.class)
   @StormJPA("topItem_id")
   public Long top_item_id;
 
@@ -179,12 +176,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long top_route_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = RouteRevision.class)
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   @StormJPA("topRevision_id")
   public Long top_revision_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Item.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = ItemLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
   public Long item_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -192,7 +189,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long route_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = RouteRevision.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
   public Long routerevision_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -204,7 +201,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long component_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Item.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = ItemLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
   @StormJPA("componentItem_id")
   public Long component_item_id;
 
@@ -214,7 +211,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long component_route_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = RouteRevision.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
   @StormJPA("componentRevision_id")
   public Long component_revision_id;
 
@@ -286,12 +283,15 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       .setParameter("topRevision", leverage.top_revision_id)
       .setMaxResults(1).getResultStream().findAny().isPresent(), null);
     if (!hasLeverage) {
-      RouteRevision rr = StormEntity.findByIDRO(RouteRevision.class, leverage.top_revision_id);
+      RouteRevisionLog rr = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
       if (rr != null && rr.findRouteRO() != null) {
-        Item item = rr.findRouteRO().findItemRO();
-        if (item != null) {
-          leverage.shipper_id = (Long) item.externalCols.get("shipper_id");
-          leverage.shipperAddress_id = (Long) item.externalCols.get("shipperAddress_id");
+        Route route = rr.findRouteRO();
+        if (route != null) {
+          ItemLog item = StormEntity.findByIDRO(ItemLog.class, route.item_id);
+          if (item != null) {
+            leverage.shipper_id = (Long) item.externalCols.get("shipper_id");
+            leverage.shipperAddress_id = (Long) item.externalCols.get("shipperAddress_id");
+          }
         }
       }
     }
@@ -354,12 +354,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
     }
     if (this.sn == null) {
-      RouteRevision topRevision = StormEntity.findByIDRO(RouteRevision.class, this.top_revision_id);
+      RouteRevisionLog topRevision = StormEntity.findByIDRO(RouteRevisionLog.class, this.top_revision_id);
       if (topRevision == null) {
         return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
           ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
-      Item topItem = StormEntity.findByIDRO(Item.class, topRevision.item_id);
+      ItemLog topItem = StormEntity.findByIDRO(ItemLog.class, topRevision.item_id);
       if (topItem == null) {
         return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
           ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
@@ -435,7 +435,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       if (usr != null) {
         Long topRevisionId = colSearch.getSearchElementLongValue("!top_revision_id");
         if (!NumbersHelper.isEmptyId(topRevisionId)) {
-          RouteRevision routeRevision = StormEntity.findByIDRO(RouteRevision.class, topRevisionId);
+          RouteRevisionLog routeRevision = StormEntity.findByIDRO(RouteRevisionLog.class, topRevisionId);
           Boolean isNew = routeRevision != null &&
             StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_new).orElse(false);
           if (!isNew) {

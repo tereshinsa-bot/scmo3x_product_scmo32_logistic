@@ -28,7 +28,6 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
-import ru.rightstep.scmo.components.api.exchange.models.RouteRevisionModel;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
@@ -43,6 +42,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionRestrictionModel;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
@@ -68,7 +68,7 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.LEVERA
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = LEVERAGES, ru = "Плечи маршрута")
-public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision> {
+public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionLog> {
 
   public static final String LEVERAGES = "Leverages";
 
@@ -88,7 +88,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   public Long logisticOrderType_id;
 
   @StormColumn(orderNum = 70, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
   @StormJPA(value = "viewLeverage_shipper_id",
@@ -107,7 +107,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 100, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
   @StormJPA(value = "viewLeverage_receiver_id",
@@ -171,7 +171,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
   @StormColumn(orderNum = 730, useOnTable = false)
   @StormLang(ru = "Исполнитель", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long contractor_id;
 
   @StormColumn(orderNum = 740, useOnTable = false)
@@ -259,7 +259,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
       boolean standardRoute = isStandardRoute(model.id);
       boolean isNew;
       if (standardRoute) {
-        RouteRevision routeRevision = (RouteRevision) model;
+        RouteRevisionLog routeRevision = (RouteRevisionLog) model;
         isNew = StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_new).orElse(false);
       } else {
         isNew = false;
@@ -318,7 +318,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @Override
   public void refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp, StormEntity model, List<MetaEntityField> newCols) {
     super.refreshOnDataChange(fieldName, usr, search, contextWp, model, newCols);
-    RouteRevision routeRevision = (RouteRevision) model;
+    RouteRevisionLog routeRevision = (RouteRevisionLog) model;
     switch (fieldName) {
       case "shipper_id":
         routeRevision.externalCols.remove("shipperAddress_id");
@@ -333,7 +333,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
 
   @Override
   public void preBeforeDelete(StormEntity model, HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
-    RouteRevision routeRevision = (RouteRevision) model;
+    RouteRevisionLog routeRevision = (RouteRevisionLog) model;
     if (!routeRevision.isNew()) {
       StormResult res = StormResult.validationError(StormResult.Action.DELETE, usr, true, RouteRevision.ERR_ROUTEREVISION_STATUS_CONSTRAINT,
         RouteRevision.STR_ROUTEREVISION_CHANGE_RESTRICTION, routeRevision.presentAsSingleString());
@@ -354,6 +354,15 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
         }
       }));
     }
+    // Удаление ТМЦ эталонного маршрута
+    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+      IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
+      try {
+        revisionService.deleteStandardRouteItem(routeRevision, usr);
+      } catch (Exception ex) {
+        throw new ApplicationException(ex.getLocalizedMessage(), ex);
+      }
+    }));
     routeRevision.setParentContext(true); //для обхода ограничения удаления последней ревизии
     super.preBeforeDelete(model, request, context, entityManager, appContext, usr);
   }
@@ -361,7 +370,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @Override
   public void preValidateBeforeSave(StormEntity model, EntityBase entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.preValidateBeforeSave(model, entity, locale, context, em, appContext, usr);
-    RouteRevision routeRevision = (RouteRevision) model;
+    RouteRevisionLog routeRevision = (RouteRevisionLog) model;
     boolean standardRoute = ScmoTools.isEmptyId(routeRevision.route_id) || isStandardRoute(model.id); //для эталонных маршрутов route_id изначально не известен
 
     if (routeRevision.externalCols.get("logisticClassification_id") == null) {
@@ -472,7 +481,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevision>
   @Override
   public void afterSave(StormEntity model, EntityBase entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(model, entity, httpRequest, context, em, appContext, usr);
-    RouteRevision routeRevision = (RouteRevision) model;
+    RouteRevisionLog routeRevision = (RouteRevisionLog) model;
     getRevisionService().createStepAndRestriction(routeRevision, usr);
     if (isStandardRoute(routeRevision.id)) {
       Status status = StormEntity.findByIDRO(Status.class, routeRevision.status_id);

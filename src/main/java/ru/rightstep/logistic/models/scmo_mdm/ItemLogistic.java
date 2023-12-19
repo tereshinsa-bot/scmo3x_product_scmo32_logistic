@@ -42,7 +42,7 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER;
 import static ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity.Codes.STANDARD_ROUTES;
 
-public class ItemLogistic extends AbstractStormExtension<Item> {
+public class ItemLogistic extends AbstractStormExtension<ItemLog> {
 
   @StormColumn(orderNum = 123, showOnTable = false, widgetType = StormColumn.widget.treeselect,
     widgetParms = @StormWidgetParams(
@@ -90,7 +90,7 @@ public class ItemLogistic extends AbstractStormExtension<Item> {
   public Long serviceType_id;
 
   @StormColumn(useOnTable = false)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
   public Long shipper_id;
@@ -103,7 +103,7 @@ public class ItemLogistic extends AbstractStormExtension<Item> {
   public Long shipperAddress_id;
 
   @StormColumn(useOnTable = false)
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
   public Long receiver_id;
@@ -121,7 +121,7 @@ public class ItemLogistic extends AbstractStormExtension<Item> {
     super.overrideCols(usr, cols, colSearch, model, contextWp);
 
     if (ScmoTools.isNotEmptyId(model.id)) {
-      Item item = (Item) model;
+      ItemLog item = (ItemLog) model;
       cols.forEach(mef -> {
         switch (mef.field_name) {
           case "str_code":
@@ -141,7 +141,7 @@ public class ItemLogistic extends AbstractStormExtension<Item> {
 
   @Override
   public void validateBeforeSave(StormEntity model, EntityBase entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    Item item = (Item) model;
+    ItemLog item = (ItemLog) model;
     if (item.str_code != null) {
       try {
         Integer.parseInt(item.str_code);

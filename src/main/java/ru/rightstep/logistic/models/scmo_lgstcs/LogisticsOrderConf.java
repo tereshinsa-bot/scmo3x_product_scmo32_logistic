@@ -18,11 +18,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderConfEntity;
-import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.annotation.*;
 
@@ -52,22 +52,22 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
 
   @StormColumn(orderNum = 10, useOnCreate = true)
   @StormLang(ru = "Заказчик", en = "Customer")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long contractor_id;
 
   @StormColumn(orderNum = 20, useOnCreate = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long shipper_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long receiver_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
-  @StormEntityRef(lazyLinkTo = Contractor.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long supplier_id;
 
   @StormColumn(orderNum = 50, useOnCreate = true)
