@@ -99,6 +99,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (logisticsOrder == null) {
       return;
     }
+    logisticsOrder.checkChangeItem = false; //Не проверять изменение ТМЦ в строке
     logisticsOrder.routerevision_id = routerevisionId;
     StormResult res = logisticsOrder.save(usr, true, true, null);
     if (!res.wasSuccessful()) {
