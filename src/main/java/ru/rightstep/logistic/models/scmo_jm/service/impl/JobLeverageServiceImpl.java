@@ -430,7 +430,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (jsId != null && dbLeverage != null) {
       JobStepEntity js = entityManager.find(JobStepEntity.class, jsId);
       if (!Objects.equals(leverage.production_time, dbLeverage.production_time)) {
-        js.setProductionTime(leverage.production_time);
+        js.setProductionTime(leverage.production_time != null ? leverage.production_time : BigDecimal.ZERO);
       }
       if (!Objects.equals(leverage.foreman_id, dbLeverage.foreman_id)) {
         MlmNodeEntity mlmNode = getMlmNodeByForeman(leverage.foreman_id);
@@ -678,7 +678,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 //TODO    js.setSteptype(JPAHelper.getReference(StepTypeEntity.class, step.steptype_id, entityManager));
     js.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
     js.setControlIssue(Site.CONTROL_ISSUE.NOT);
-    js.setProductionTime(leverage.production_time);
+    js.setProductionTime(leverage.production_time != null ? leverage.production_time : BigDecimal.ZERO);
     js.setIsProductionTimeFixed(false);
     String jsSS = jc.getItem().getName() + ": " + js.getNumber();
     js.setStormSingleString(jsSS);

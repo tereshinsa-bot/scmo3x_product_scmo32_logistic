@@ -327,7 +327,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @Override
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
+    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : BigDecimal.ZERO;
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
