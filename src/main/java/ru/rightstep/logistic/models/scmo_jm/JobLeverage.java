@@ -281,6 +281,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
+      this.production_time_edit = getProduction_time_edit();
     }
   }
 
@@ -327,7 +328,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @Override
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : BigDecimal.ZERO;
+    if (this.production_time_edit != null) {
+      this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
+    }
+    this.production_time = this.production_time != null ? this.production_time : BigDecimal.ZERO;
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
