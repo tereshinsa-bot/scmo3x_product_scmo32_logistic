@@ -167,7 +167,9 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     item.unitmeasure_id = umId;
     setItemExternalCols(routeRevision, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов RouteRevisionLog
     MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
-    mefItem.fld(item, logisticClassificationId);
+    if (mefItem != null) {
+      mefItem.fld(item, logisticClassificationId);
+    }
     res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
@@ -433,8 +435,10 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       item.iteminventorygroup_id = iteminventorygroupId;
       item.unitmeasure_id = umId;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
-      MetaEntityField mefItem = MetaEntityField.getFieldMeta(Item.class, "logisticClassification_id");
-      mefItem.fld(item, vertexItemClassificationId);
+      MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
+      if (mefItem != null) {
+        mefItem.fld(item, vertexItemClassificationId);
+      }
       res = item.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());

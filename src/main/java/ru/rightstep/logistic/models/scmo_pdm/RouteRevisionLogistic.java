@@ -61,6 +61,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.CUSTOMS_CLEARANCE;
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.STORING;
@@ -231,6 +232,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
         mef.columnNameRU = "Наименование маршрута";
         mef.use_on_table = true;
         mef.show_on_table = true;
+        mef.use_on_create = true;
         mef.use_on_edit = true;
         break;
       case "route_id":
@@ -482,12 +484,17 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public void afterSave(StormEntity model, EntityBase entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(model, entity, httpRequest, context, em, appContext, usr);
     RouteRevisionLog routeRevision = (RouteRevisionLog) model;
-    getRevisionService().createStepAndRestriction(routeRevision, usr);
-    if (isStandardRoute(routeRevision.id)) {
-      Status status = StormEntity.findByIDRO(Status.class, routeRevision.status_id);
-      if (status != null && status.is_stopped) {
+    Status status = StormEntity.findByIDRO(Status.class, routeRevision.status_id);
+    if (status != null && !status.is_stopped) {
+      getRevisionService().createStepAndRestriction(routeRevision, usr);
+    } else if (status != null && status.is_stopped) {
+      if (isStandardRoute(routeRevision.id)) {
+        List<Long> rrIds = StormEntity
+          .asList(LogisticLeverage.class, usr, "", new Search().eqUnquoted("top_revision_id", routeRevision.id))
+          .stream().map(l -> l.component_revision_id).collect(Collectors.toList());
+        rrIds.add(routeRevision.id);
         List<RouteRevisionRestrictionModel> restrictions = StormEntity.asList(RouteRevisionRestrictionModel.class, usr, "",
-          new Search().eqUnquoted("routerevision_id", routeRevision.id));
+          new Search().in("routerevision_id", rrIds));
         for (RouteRevisionRestrictionModel rrrm : restrictions) {
           StormResult res = rrrm.delete(usr, false, false, context);
           if (!res.wasSuccessful()) {
