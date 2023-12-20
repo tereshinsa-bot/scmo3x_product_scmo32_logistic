@@ -26,12 +26,15 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
@@ -138,9 +141,18 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
         protected ResponseEntity<?> execute(LogisticsRouteSelectModal model, UserBase usr) {
           try {
             LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
+            IJobBomBuilder jobBomBuilder = Storm.getBean(IJobBomBuilder.class);
             List<Long> selectedIds = obtainParentData(model._parentData, Long.class, usr);
             for (Long logisticsorderId : selectedIds) {
               logisticsOrderService.updateRouteRevision(logisticsorderId, model.routerevision_id, usr);
+              if (model.routerevision_id != null) {
+                logisticsOrderService.createJobBOM(logisticsorderId, usr);
+                StormCache.remove(PrimaryDemand.class, logisticsorderId);
+                PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, logisticsorderId);
+                if (pd != null) {
+                  jobBomBuilder.runPlanningASync(usr, false, pd, 1);
+                }
+              }
             }
             return BaseController.ok();
           } catch (Exception ex) {

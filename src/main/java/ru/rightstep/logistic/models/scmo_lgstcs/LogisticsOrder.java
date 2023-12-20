@@ -138,7 +138,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
-  public static final String CREATE_JOBBOM_ACTION = "createJobBOM";
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
@@ -174,7 +173,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_JOBBOM_ACTION), "Создать маршрут", "Create route");
   }
 
 
@@ -1280,22 +1278,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           }
           return BaseController.ok();
         }
-      },
-
-      new StormAction<LogisticsOrder>(
-        CREATE_JOBBOM_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_JOBBOM_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
-          LogisticsOrderService logisticsOrderService = appContext.getBean(LogisticsOrderService.class);
-          try {
-            logisticsOrderService.createJobBOM(model.id, usr);
-          } catch (Exception e) {
-            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
-            return BaseController.internalServerError(usr, false, aex);
-          }
-          return BaseController.ok();
-        }
       }
     );
   }
@@ -1307,7 +1289,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     //TODO избавиться от хардкода, когда появится соответствующая настройка workflow
     boolean isProcessingStep = ds.executeInCommonTransaction((em, locale) -> em
       .createQuery("select wfs from WorkflowStepEntity wfs " +
-        "where wfs.id =: wfsId and wfs.orderNum = 30", WorkflowStepEntity.class)
+        "where wfs.id =: wfsId and wfs.orderNum = 40", WorkflowStepEntity.class)
       .setParameter("wfsId", this.workflowStep_id)
       .getResultStream().findAny().isPresent(), null);
     if (!isProcessingStep) {
