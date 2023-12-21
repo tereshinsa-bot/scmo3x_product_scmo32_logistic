@@ -25,10 +25,12 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.SiteTypeEntity;
 import ru.rightstep.scmo.init.AbstractInitScmoClass;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
+import javax.persistence.EntityManager;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -77,8 +79,11 @@ public class InitLogisticData extends AbstractInitScmoClass {
 	protected void init(String appName) throws Exception {
 		log.info("InitLogisticData");
 
+		StatusTransitionService statusTransitionService = applicationContext.getBean(StatusTransitionService.class);
+
 		syncStatuses();
 		createDefaultStatusTransition(); // Добавим дополнительные статусы в матрицу переходов
+		statusTransitionService.refreshCache();
 
 		// Добавляем классификаторы
 		syncClassifier();
@@ -98,7 +103,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("#15003", (em)-> Storm.sysRepareSingleString(ServiceType.class, true));
 		runOnce("#15162", (em)-> Storm.sysRepareSingleString(FundingSource.class, true));
 		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
+
 		runOnce("delete_menu_mTypeOfDemand", (em)-> deleteMenu("mTypeOfDemand"));
+		runOnce("#15705_delete", this::runOnce_deleteStatusTransition);
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.
@@ -152,10 +159,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		List<CreateTransitionByNames> lst = new ArrayList<>();
 
-		List<StatusTransition.ENTITIES> entityNamesToRemove = new ArrayList<>(); //список entity, для которых удалять лишние переходы
-
 		// Ревизия маршрута
-		List<StatusTransition.ENTITIES> entityNamesRR = Arrays.asList(StatusTransition.ENTITIES.ROUTEREVISION);
+		List<StatusTransition.ENTITIES> entityNamesRR = Arrays.asList(StatusTransition.ENTITIES.ROUTEREVISIONLOG);
 		for (StatusTransition.ENTITIES entity : entityNamesRR) {
 			String entityName = entity.name();
 
@@ -168,10 +173,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			lst.add(new CreateTransitionByNames(entityName, Status.OBSOLETE, Status.NEW));
 		}
-		entityNamesToRemove.addAll(entityNamesRR);
 
 		// Заход
-		List<StatusTransition.ENTITIES> entityNamesJS = Arrays.asList(StatusTransition.ENTITIES.JOBSTEP);
+		List<StatusTransition.ENTITIES> entityNamesJS = Arrays.asList(StatusTransition.ENTITIES.JOBSTEPLOG);
 		for (StatusTransition.ENTITIES entity : entityNamesJS) {
 			String entityName = entity.name();
 
@@ -208,7 +212,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			lst.add(new CreateTransitionByNames(entityName, UNREADY, ENROUTE));
 			lst.add(new CreateTransitionByNames(entityName, UNREADY, HALTED));
 		}
-		entityNamesToRemove.addAll(entityNamesJS);
 
 		// Документ исполнения
 		List<StatusTransition.ENTITIES> entityNamesTD = Arrays.asList(StatusTransition.ENTITIES.TRANSPORTATIONDOCUMENT);
@@ -293,16 +296,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			mapExistsStatusTransitionsCodes.put(code, newStatusTransition);
 			statusTransitionsIds.add(newStatusTransition.getId());
-		}
-		//Удалить лишние переходы статусов
-		List<StatusTransitionEntity> statusTransitionsToRemove = em
-			.createQuery("select e from StatusTransitionEntity e " +
-				"where e.entityName in (:entityNames) and e.id not in (:ids) and e.system = true", StatusTransitionEntity.class)
-			.setParameter("entityNames", entityNamesToRemove)
-			.setParameter("ids", statusTransitionsIds)
-			.getResultList();
-		for (StatusTransitionEntity st:statusTransitionsToRemove) {
-			em.remove(st);
 		}
 
 		em.getTransaction().commit();
@@ -428,6 +421,13 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Плановая"));
 		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.UNPLANNED, "Внеплановая"));
 		stdSyncDict(LogisticsOrderTypeEntity.class, list);
+	}
+
+	/** Удалить лишние переходы статусов */
+	private void runOnce_deleteStatusTransition(EntityManager em) {
+		em.createQuery("delete from StatusTransitionEntity where entityName in (:entityNames) and system = false")
+			.setParameter("entityNames", Arrays.asList(StatusTransition.ENTITIES.JOBSTEP, StatusTransition.ENTITIES.ROUTEREVISION))
+			.executeUpdate();
 	}
 
 }

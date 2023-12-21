@@ -29,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
+import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.INSURANCE;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -47,7 +48,6 @@ import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
-import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
@@ -193,7 +193,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     PrimaryDemandEntity pd = jobComponent.getPrimarydemand();
     Long jbprimarydemand_id = pd.getId();
 
-    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStep.class, usr);
+    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
     if (jsNewStatusId == null) {
       msg = String.format("Заход: %s %s Маршрут %s",
         LangRU.get(StatusTransition.ERR_STATUS_NEW), jobComponent.getStormSingleString(), routeRevision.getStormSingleString());

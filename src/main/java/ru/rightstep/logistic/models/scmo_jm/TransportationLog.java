@@ -45,8 +45,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_jm.JobStep;
-import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
+import ru.rightstep.scmo.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -181,7 +180,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
     ))
   @StormLang(ru = "Статус", en = "Status")
-  @StormEntityRef(lazyLinkTo = StatusAllowedJobStep.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).endBf")
+  @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("firstJobstep_status_id")
   public Long status_id;
@@ -345,7 +344,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
   ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
-  @StormEntityRef(lazyLinkTo = StatusAllowedJobStep.class)
+  @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class)
   public Long prevStatus_id;
 
   @StormColumn(orderNum = 190, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -623,7 +622,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       return res;
     }
     if (this.firstJobstep_id != null && !Objects.equals(this.status_id, this.oldStatus_id)) {
-      JobStep jobStep = StormEntity.findByID(JobStep.class, this.firstJobstep_id);
+      JobStepLog jobStep = StormEntity.findByID(JobStepLog.class, this.firstJobstep_id);
       jobStep.status_id = this.status_id;
       res = jobStep.save(usr, isSilent, disableSec, contextWp);
       if (!res.wasSuccessful()) {

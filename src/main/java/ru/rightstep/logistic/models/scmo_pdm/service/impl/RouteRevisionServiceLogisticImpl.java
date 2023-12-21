@@ -29,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
+import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
@@ -103,7 +104,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     Long routeId = self.findRoute(routeRevision);
     if (routeId != null) {
       // Если маршрут найден, то аннулируем другие ревизии
-      Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowedRouteRevision.class, usr);
+      Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowedRouteRevisionLog.class, usr);
       if (stoppedStatusId != null) {
         List<RouteRevisionLog> rrList = entityManager
           .createQuery("select e from RouteRevisionEntity e " +
@@ -752,7 +753,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         throw new ApplicationException(res.getLastMessage());
       }
     }
-    Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowedRouteRevision.class, usr);
+    Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowedRouteRevisionLog.class, usr);
     boolean isLastRevision = entityManager
       .createQuery("select e.id from RouteRevisionEntity e " +
         "where e.route.id = :routeId and e.id != :id", Long.class)

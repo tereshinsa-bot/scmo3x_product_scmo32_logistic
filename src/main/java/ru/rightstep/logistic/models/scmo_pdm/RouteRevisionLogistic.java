@@ -27,6 +27,7 @@ import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -34,12 +35,14 @@ import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
@@ -57,10 +60,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.CUSTOMS_CLEARANCE;
@@ -216,6 +216,13 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
 
 
   @Override
+  public void initRecord(StormEntity model, Long copyFromId, UserBase usr, Locale locale) {
+    super.initRecord(model, copyFromId, usr, locale);
+    RouteRevisionLog m = (RouteRevisionLog) model;
+    m.status_id = Storm.getBean(StatusTransitionService.class).getInitStatusId(StatusAllowedRouteRevisionLog.class, usr);
+  }
+
+  @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
       case "logisticOrderType_id":
@@ -224,9 +231,13 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       case "receiver_id":
       case "receiverAddress_id":
       case "created_at":
+        mef.use_on_table = true;
+        mef.show_on_table = true;
+        break;
       case "status_id":
         mef.use_on_table = true;
         mef.show_on_table = true;
+        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(StatusAllowedRouteRevisionLog.class)).map(i -> i.id).orElse(null);
         break;
       case "name":
         mef.columnNameRU = "Наименование маршрута";

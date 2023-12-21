@@ -31,6 +31,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.StatusAllowedJTransportationDocument;
@@ -49,7 +50,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
-import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
@@ -667,7 +667,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     entityManager.persist(jcExt);
 
     // Заход компонента
-    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStep.class, usr);
+    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
 
     JobStepEntity js = new JobStepEntity();
     js.setJobcomponent(jc);
