@@ -26,14 +26,11 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
-import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
-import ru.rightstep.logistic.models.scmo_pdm.RouteRevision_SSS;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -793,7 +790,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           ".eq('!route_type', '" + Route.ROUTE_TYPE.LOGISTIC_ROUTE.name() + "')" +
           ".endBf";
         mef.columnNameRU = "Маршрут";
-        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(RouteRevision_SSS.class)).map(i -> i.id).orElse(null);
+        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(RouteRevisionLog.class)).map(i -> i.id).orElse(null);
         break;
       case "customerorder_id":
         mef.order_num = 870;

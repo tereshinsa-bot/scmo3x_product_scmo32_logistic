@@ -32,7 +32,6 @@ import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
-import ru.rightstep.logistic.models.scmo_pdm.RouteRevision_SSS;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -49,6 +48,7 @@ import ru.rightstep.scmo.models.scmo_jm.JobStep;
 import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStep;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -375,7 +375,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 220, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Маршрут", en = "Route revision")
-  @StormEntityRef(lazyLinkTo = RouteRevision_SSS.class)
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   @StormJPA("logisticsorder_routerevision_id")
   public Long routerevision_id;
 
