@@ -45,6 +45,7 @@ import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobStepLog;
+import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;

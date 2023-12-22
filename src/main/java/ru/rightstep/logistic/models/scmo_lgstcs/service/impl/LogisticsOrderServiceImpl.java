@@ -29,7 +29,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
-import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
+import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.INSURANCE;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;

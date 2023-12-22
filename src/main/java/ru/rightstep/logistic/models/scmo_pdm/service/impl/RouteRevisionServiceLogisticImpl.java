@@ -29,7 +29,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
-import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
@@ -500,10 +500,13 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     // Перевесить дочерние плечи с родителя на это плечо
     Long exclCompId = component.id;
     Long oldStepId = component.step_id;
-    //TODO убедиться, что так работает, иначе определять заход через ревизии, компоненты...
-    StormCache.remove(LogisticLeverage.class, routeRevision.id);
-    LogisticLeverageEntity newLeverage = entityManager.find(LogisticLeverageEntity.class, routeRevision.id);
-    Long newStepId = newLeverage.getComponentStep().getId();
+    Long newStepId = entityManager
+      .createQuery("select e.id from StepEntity e " +
+        "join e.routeRevision rr " +
+        "where rr.id = :rrId " +
+        "order by e.number", Long.class)
+      .setParameter("rrId", routeRevision.id)
+      .getResultStream().findFirst().orElse(null);
     moveLeverages(oldStepId, newStepId, routeRevision.id, exclCompId, usr);
 
     return routeRevision.id;
