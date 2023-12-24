@@ -31,7 +31,7 @@ import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
-import ru.rightstep.scmo.models.scmo_mdm.StatusAllowedRouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;

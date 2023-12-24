@@ -18,7 +18,6 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.scmo.models.scmo_jm.JobStep;
-import ru.rightstep.scmo.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 
 /** Модель для расширения в модуле Логистика */

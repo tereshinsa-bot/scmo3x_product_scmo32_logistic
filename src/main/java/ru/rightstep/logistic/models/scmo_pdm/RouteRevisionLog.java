@@ -18,7 +18,7 @@ package ru.rightstep.logistic.models.scmo_pdm;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
-import ru.rightstep.scmo.models.scmo_mdm.StatusAllowedRouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 
