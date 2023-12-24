@@ -24,6 +24,7 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;

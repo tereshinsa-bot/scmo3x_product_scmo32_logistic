@@ -30,7 +30,7 @@ import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;

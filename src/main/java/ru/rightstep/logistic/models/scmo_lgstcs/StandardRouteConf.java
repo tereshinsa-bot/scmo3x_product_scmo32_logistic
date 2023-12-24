@@ -7,7 +7,7 @@ import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.meta.StormEntityRefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
