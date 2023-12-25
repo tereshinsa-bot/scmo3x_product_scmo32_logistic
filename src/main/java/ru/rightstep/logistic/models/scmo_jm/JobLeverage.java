@@ -220,6 +220,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "documentId", queryField="jcl_document_id")
   public Long document_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA(value = "extensionType", queryField="jcl_extensionType")
+  public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
+
 
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends JobComponentEntity> entities, List<? extends StormEntity> models, Search search) {
@@ -289,7 +293,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = colSearch == null ? new Search() : colSearch;
-    return colSearch.gt("bom_level", "1");
+    if (colSearch.getSearchElement("bom_level") == null) {
+      colSearch.gt("bom_level", "1");
+    }
+    if (colSearch.getSearchElement("extensionType") == null) {
+      colSearch.eqQuoted("extensionType", "LEVERAGE");
+    }
+    return colSearch;
   }
 
   @Override

@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -24,14 +25,18 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -44,9 +49,9 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -63,22 +68,23 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.PACKAGES;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = SHIPPER, ru = "Грузоотправитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001)
 @StormFieldGroupDef(fieldGroupName = RECEIVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002)
 @StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004)
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
+@StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
+@StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> {
@@ -88,6 +94,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public static final String DATES = "Dates";
   public static final String EXECUTOR = "Executor";
   public static final String TRANSPORTATION = "Transportation";
+  public static final String SERVICES = "Services";
+  public static final String PACKAGES = "Packages";
 
   public final static String ERR_TRANSPORTATION_ATTRIBUTES = "Transportation details are not specified.";
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
@@ -387,6 +395,33 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("jobComponentLogistic_document_id")
   public Long document_id;
 
+  @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = ServiceJobComponent.class,
+        backFilterJS = "bf().eqUnq('!parent_jobcomponent_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = SERVICES)
+  @StormLang(ru = "Детализация", en = "Details")
+  public String services;
+
+  @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(contextGetter = "packagesContext"),
+      links = @StormEntityRef(
+        lazyLinkTo = LogisticsOrderPackages.class,
+        backFilterJS = "bf().eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormLang(ru = "Тарные места", en = "Packages")
+  public String packages;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -419,6 +454,13 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Количество мест", en = "Number of units")
   public Integer qtyPackages;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("jobComponentLogistic_extensionType")
+  public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean isNotFirstLeverage = false;
 
 
   public String getColoredStatusDateStart() {
@@ -461,6 +503,19 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     }
   }
 
+  public JsonNode getPackagesContext() {
+    Long userId = Security.getInstance().getCurrentUserId();
+    UserBase usr = UserBase.findByIDInNewTrans(UserBase.class, userId);
+    MetaEntityField mef = this.getEntityColumns(usr).stream()
+      .filter(m -> m.field_name.equals("packages")).findAny().orElse(null);
+    StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts().assignLookupMef(mef);
+    if (this.isNotFirstLeverage) {
+      context.assignContext(ClassifierAttrEntityValueComplex.CONTEXT_MODE, ClassifierAttrEntityValueComplex.DISABLE_EDIT);
+    }
+    return JsonHelper.objectToJsonNode(context.getContext());
+  }
+
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
@@ -493,6 +548,18 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       }
     });
     return mefs;
+  }
+
+  @Override
+  public void entity2Model(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    this.isNotFirstLeverage = em
+      .createQuery("select e.id from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.parentJobComponent.id = :jcId " +
+        "  and e.extensionType = :extType", Long.class)
+      .setParameter("jcId", entity.getId())
+      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+      .getResultStream().findAny().isPresent();
   }
 
   @Override
@@ -584,7 +651,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     return colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
-      .in("serviceType_id", serviceTypes);
+      .in("serviceType_id", serviceTypes)
+      .eqQuoted("extensionType", "LEVERAGE");
   }
 
   @Override

@@ -21,18 +21,28 @@ import ru.rightstep.core.annotations.SetNullOnTargetDelete;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 
 import javax.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "jm_jobcomponentlogistic",
   uniqueConstraints = @UniqueConstraint(columnNames = "jobcomponent_id"))
 public class JobComponentLogisticEntity extends EntityBase {
+
+  /**
+   * Тип записи расширения JobComponent<br>
+   * <b>ВНИМАНИЕ:</b> если добавляется новый тип, то надо внести изменения в JobComponentLogisticEntity::doPrePersist !!!
+   */
+  public enum EXTENSION_TYPE {
+    LEVERAGE,
+    /** Услуга плеча логистической заявки */
+    SERVICE
+  }
 
   @OneToOne(fetch = FetchType.LAZY)
   private JobComponentEntity jobcomponent;  //Компонент
@@ -73,6 +83,32 @@ public class JobComponentLogisticEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @SetNullOnTargetDelete
   private TransportationDocumentEntity document;
+
+  @Column(name = "calculation_rule")
+  @Enumerated(EnumType.STRING)
+  private ServiceItem.CALCULATION_RULE calculationRule; //Правило расчета
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private CurrencyEntity currency;  //Валюта
+
+  @Column(length = 22, precision = 20, scale = 8)
+  private BigDecimal amount; //Тариф
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private TaxEntity tax; //Налог
+
+  @Column(name="extension_type")
+  @Enumerated(EnumType.STRING)
+  private EXTENSION_TYPE extensionType; //Тип расширения
+
+  @Override
+  protected void doPrePersist() {
+    super.doPrePersist();
+    if (getExtensionType() == null) {
+      EXTENSION_TYPE extType = getCalculationRule() != null ? EXTENSION_TYPE.SERVICE : EXTENSION_TYPE.LEVERAGE;
+      setExtensionType(extType);
+    }
+  }
 
 
   public JobComponentEntity getJobcomponent() {
@@ -161,6 +197,46 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   public void setDocument(TransportationDocumentEntity document) {
     this.document = document;
+  }
+
+  public ServiceItem.CALCULATION_RULE getCalculationRule() {
+    return calculationRule;
+  }
+
+  public void setCalculationRule(ServiceItem.CALCULATION_RULE calculationRule) {
+    this.calculationRule = calculationRule;
+  }
+
+  public CurrencyEntity getCurrency() {
+    return currency;
+  }
+
+  public void setCurrency(CurrencyEntity currency) {
+    this.currency = currency;
+  }
+
+  public BigDecimal getAmount() {
+    return amount;
+  }
+
+  public void setAmount(BigDecimal amount) {
+    this.amount = amount;
+  }
+
+  public TaxEntity getTax() {
+    return tax;
+  }
+
+  public void setTax(TaxEntity tax) {
+    this.tax = tax;
+  }
+
+  public EXTENSION_TYPE getExtensionType() {
+    return extensionType;
+  }
+
+  public void setExtensionType(EXTENSION_TYPE extensionType) {
+    this.extensionType = extensionType;
   }
 
 }
