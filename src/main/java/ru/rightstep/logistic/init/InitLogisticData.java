@@ -83,6 +83,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		syncStatuses();
 		createDefaultStatusTransition(); // Добавим дополнительные статусы в матрицу переходов
+		runOnce("#15705_delete", this::runOnce_deleteStatusTransition);
 		statusTransitionService.refreshCache();
 
 		// Добавляем классификаторы
@@ -105,7 +106,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
 
 		runOnce("delete_menu_mTypeOfDemand", (em)-> deleteMenu("mTypeOfDemand"));
-		runOnce("#15705_delete", this::runOnce_deleteStatusTransition);
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.

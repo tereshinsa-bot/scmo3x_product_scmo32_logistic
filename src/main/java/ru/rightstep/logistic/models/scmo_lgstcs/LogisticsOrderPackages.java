@@ -33,6 +33,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
@@ -47,6 +48,9 @@ import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 @StormLang(ru = "Тарные места", en = "Packages")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
 public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackagesEntity> implements IHaveTableFooter, IWorkflowObjectLine {
+
+  public static final String CONTEXT_MODE = "mode";
+  public static final String DISABLE_EDIT = "DisableEdit";
 
   @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
@@ -207,6 +211,20 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     Storm.getInstance().getApplicationContext()
       .publishEvent(new TransactionAfterCommitEvent(() -> logisticsOrderService.renumberPackages(this.logisticsorder_id)));
     return super.checkDelete(usr, isSilent);
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    boolean disableEdit = contextWp != null && DISABLE_EDIT.equals(contextWp.getString(CONTEXT_MODE));
+    if (disableEdit) {
+      entityConfigMeta.setDisableCreate(true);
+      entityConfigMeta.setDisableEdit(true);
+      entityConfigMeta.setDisableSave(true);
+      entityConfigMeta.setDisableDelete(true);
+      entityConfigMeta.setDisableCopy(true);
+    }
   }
 
 }

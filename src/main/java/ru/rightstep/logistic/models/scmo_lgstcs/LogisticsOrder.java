@@ -56,7 +56,7 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;

@@ -18,7 +18,7 @@ package ru.rightstep.logistic.models.scmo_pdm.service;
 
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 
 public interface IRouteRevisionServiceLogistic {
 

@@ -31,6 +31,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
@@ -58,7 +59,7 @@ import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
@@ -345,6 +346,18 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (jc.getJobstep() != null) {
       newJsId = jc.getJobstep().getId();
     }
+    // Удалить услуги плеча
+    List<JobComponentLogisticEntity> jcServicelList = entityManager
+      .createQuery("select e from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.parentJobComponent.id = :jcId and e.extensionType = :extType", JobComponentLogisticEntity.class)
+      .setParameter("jcId", leverage.id)
+      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.SERVICE)
+      .getResultList();
+    for (JobComponentLogisticEntity jcServiceExt : jcServicelList) {
+      JobComponentEntity jcService = jcServiceExt.getJobcomponent();
+      entityManager.remove(jcServiceExt);
+      entityManager.remove(jcService);
+    }
     // Перевесить дочерние плечи на родительское плечо
     moveLeverages(jsId, newJsId, null, null);
     // Исключение плеча из маршрута логистической заявки
@@ -419,6 +432,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
     }
     if (keyChanged) {
+      //ВНИМАНИЕ! Услуги плеча будут удалены
       // Необходимо пересоздать плечо, т.к это уже новая ТМЦ.
       self.deleteLeverage(leverage, usr); //тут же перевешиваются дочерние плечи на родительское плечо, если еще нет (if (indexChanged))
       // Обновлять уже ничего не надо, поэтому сразу выходим
@@ -758,10 +772,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       exclJobCompId = StormEntity.EMPTY_ID;
     }
     List<JobComponentEntity> jcs = entityManager
-      .createQuery("select e from JobComponentEntity e " +
-        "where e.jobstep.id = :jsId and e.id != :exclJcId", JobComponentEntity.class)
+      .createQuery("select jc from JobComponentLogisticEntity e " +
+        "join e.jobcomponent jc " +
+        "where jc.jobstep.id = :jsId and jc.id != :exclJcId " +
+        "  and e.extensionType = :extType", JobComponentEntity.class)
       .setParameter("jsId", oldJobStepId)
       .setParameter("exclJcId", exclJobCompId)
+      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
       .getResultList();
     if (inclJobCompId != null) {
       jcs = jcs.stream().filter(jc -> jc.getId().equals(inclJobCompId)).collect(Collectors.toList());

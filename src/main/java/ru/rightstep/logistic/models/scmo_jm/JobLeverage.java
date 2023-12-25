@@ -26,6 +26,7 @@ import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -219,6 +220,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "documentId", queryField="jcl_document_id")
   public Long document_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA(value = "extensionType", queryField="jcl_extensionType")
+  public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
+
 
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends JobComponentEntity> entities, List<? extends StormEntity> models, Search search) {
@@ -228,10 +233,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     }
     List<Long> pdIds = models.stream().map(m -> ((JobLeverage) m).primarydemand_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
     Map<Long, Integer> maxLevelMap = em
-      .createQuery("select e.primarydemand.id, max(e.bomLevel) from JobComponentEntity e " +
-        "where e.primarydemand.id in (:pdIds) and e.bomLevel is not null " +
-        "group by e.primarydemand.id", Object[].class)
+      .createQuery("select jc.primarydemand.id, max(jc.bomLevel) from JobComponentLogisticEntity e " +
+        "join e.jobcomponent jc " +
+        "where jc.primarydemand.id in (:pdIds) and jc.bomLevel is not null " +
+        "  and e.extensionType = :extType " +
+        "group by jc.primarydemand.id", Object[].class)
       .setParameter("pdIds", pdIds)
+      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
       .getResultStream()
       .collect(Collectors.toMap(o -> (Long) o[0], o -> (Integer) o[1]));
 
@@ -288,7 +296,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = colSearch == null ? new Search() : colSearch;
-    return colSearch.gt("bom_level", "1");
+    if (colSearch.getSearchElement("bom_level") == null) {
+      colSearch.gt("bom_level", "1");
+    }
+    if (colSearch.getSearchElement("extensionType") == null) {
+      colSearch.eqQuoted("extensionType", "LEVERAGE");
+    }
+    return colSearch;
   }
 
   @Override
