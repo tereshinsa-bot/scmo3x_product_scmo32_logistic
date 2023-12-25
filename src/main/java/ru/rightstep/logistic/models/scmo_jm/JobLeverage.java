@@ -233,10 +233,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     }
     List<Long> pdIds = models.stream().map(m -> ((JobLeverage) m).primarydemand_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
     Map<Long, Integer> maxLevelMap = em
-      .createQuery("select e.primarydemand.id, max(e.bomLevel) from JobComponentEntity e " +
-        "where e.primarydemand.id in (:pdIds) and e.bomLevel is not null " +
-        "group by e.primarydemand.id", Object[].class)
+      .createQuery("select jc.primarydemand.id, max(jc.bomLevel) from JobComponentLogisticEntity e " +
+        "join e.jobcomponent jc " +
+        "where jc.primarydemand.id in (:pdIds) and jc.bomLevel is not null " +
+        "  and e.extensionType = :extType " +
+        "group by jc.primarydemand.id", Object[].class)
       .setParameter("pdIds", pdIds)
+      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
       .getResultStream()
       .collect(Collectors.toMap(o -> (Long) o[0], o -> (Integer) o[1]));
 
