@@ -809,24 +809,4 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     });
   }
 
-  @Override
-  public void deleteStandardRouteItem(RouteRevisionLog routeRevision, UserBase usr) {
-    if (routeRevision == null) {
-      return;
-    }
-    boolean isStandardRoute = entityManager
-      .createQuery("select e.id from RouteRevisionEntity e " +
-        "where id = :id and e.route.item.itemtype.code = :itemType", Long.class)
-      .setParameter("id", routeRevision.id)
-      .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
-      .setMaxResults(1).getResultStream().findAny().isPresent();
-    if (isStandardRoute) {
-      ItemLog item = StormEntity.findByID(ItemLog.class, routeRevision.item_id);
-      StormResult res = item.delete(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
-      }
-    }
-  }
-
 }

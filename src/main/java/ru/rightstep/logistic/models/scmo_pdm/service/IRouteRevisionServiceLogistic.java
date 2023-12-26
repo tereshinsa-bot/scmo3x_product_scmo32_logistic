@@ -77,12 +77,4 @@ public interface IRouteRevisionServiceLogistic {
    */
   void deleteLeverages(Long routeRevisionId, UserBase usr);
 
-  /**
-   * Удаление ТМЦ эталонного маршрута.
-   *
-   * @param routeRevision ревизия "эталонного маршрута"
-   * @param usr           пользователь
-   */
-  void deleteStandardRouteItem(RouteRevisionLog routeRevision, UserBase usr);
-
 }

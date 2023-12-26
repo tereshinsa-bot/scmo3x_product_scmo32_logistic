@@ -27,6 +27,7 @@ import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -345,25 +346,24 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     } catch (Exception ex) {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
-    // При удалении последней ревизии удалить маршрут
-    if (routeRevision.findParent().listChildren(null).size() == 1) {
-      appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
-        Route route = StormEntity.findByID(Route.class, routeRevision.route_id);
-        StormResult res = route.delete(usr, true, false, context);
-        if (!res.wasSuccessful()) {
-          usr.createMessage(UserMessageLevel.ERROR, res.getLastMessage()); //TODO проверить, что сообщение не дублирует стандартное поведение
-        }
-      }));
-    }
-    // Удаление ТМЦ эталонного маршрута
+    boolean standardRoute = isStandardRoute(routeRevision.id);
+    boolean lastRevision = routeRevision.findParent().listChildren(null).size() == 1;
     appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
-      IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
-      try {
-        revisionService.deleteStandardRouteItem(routeRevision, usr);
-      } catch (Exception ex) {
-        throw new ApplicationException(ex.getLocalizedMessage(), ex);
+      StormResult res = StormResult.emptySuccess();
+      if (standardRoute) {
+        // Удалить ТМЦ эталонного маршрута
+        ItemLog item = StormEntity.findByID(ItemLog.class, routeRevision.item_id);
+        res = item.delete(usr, true, false, null);
+      } else if (lastRevision) {
+        // При удалении последней ревизии удалить маршрут
+        Route route = StormEntity.findByID(Route.class, routeRevision.route_id);
+        res = route.delete(usr, true, false, context);
+      }
+      if (!res.wasSuccessful()) {
+        usr.createMessage(UserMessageLevel.ERROR, res.getLastMessage()); //TODO проверить, что сообщение не дублирует стандартное поведение
       }
     }));
+    // Удаление ТМЦ эталонного маршрута
     routeRevision.setParentContext(true); //для обхода ограничения удаления последней ревизии
     super.preBeforeDelete(model, request, context, entityManager, appContext, usr);
   }
