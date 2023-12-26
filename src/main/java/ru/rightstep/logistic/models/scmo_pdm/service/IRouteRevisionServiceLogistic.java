@@ -23,15 +23,8 @@ import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 public interface IRouteRevisionServiceLogistic {
 
   /**
-   * Поиск Route по атрибутам RouteRevision ("эталонного маршрута") shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id.
-   *
-   * @param routeRevision эталонный маршрут (ревизия маршрута)
-   * @return ID маршрута ТМЦ
-   */
-  Long findRoute(RouteRevisionLog routeRevision);
-
-  /**
-   * Поиск Route по атрибутам RouteRevision ("эталонного маршрута"): shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id.
+   * Поиск Route "эталонного маршрута") по атрибутам RouteRevision:
+   * name, shipper_id, shipper_address_id, receiver_id, receiver_address_id, logisticOrderType_id.<br>
    * Если такой ревизии нет, то создается новая ТМЦ с технологическим маршрутом типа "Логистический маршрут".
    *
    * @param routeRevision эталонный маршрут (ревизия маршрута)

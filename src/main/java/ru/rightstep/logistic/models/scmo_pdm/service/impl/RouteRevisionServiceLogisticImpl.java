@@ -103,7 +103,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       return null;
     }
     StormResult res;
-    Long routeId = self.findRoute(routeRevision);
+    Long routeId = findRoute(routeRevision);
     if (routeId != null) {
       // Если маршрут найден, то аннулируем другие ревизии
       Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowedRouteRevisionLog.class, usr);
@@ -229,21 +229,33 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     return siteEn;
   }
 
-  /** {@inheritDoc} */
-  @Override
-  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public Long findRoute(RouteRevisionLog routeRevision) {
+  /**
+   * Поиск Route "эталонного маршрута" по атрибутам RouteRevision
+   *
+   * @param routeRevision эталонный маршрут (ревизия маршрута)
+   * @return ID маршрута ТМЦ
+   */
+  private Long findRoute(RouteRevisionLog routeRevision) {
     if (routeRevision == null) {
       return null;
+    }
+    if (StringUtils.isNotBlank(routeRevision.name)) {
+      return entityManager
+        .createQuery("select e.id from RouteEntity e " +
+          "where e.item.name = :name " +
+          "  and e.routeType = :type", Long.class)
+        .setParameter("name", routeRevision.name)
+        .setParameter("type", Route.ROUTE_TYPE.LOGISTIC_ROUTE)
+        .setMaxResults(1).getResultStream().findAny().orElse(null);
     }
     Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
     Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
     Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
     Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
     Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
-    Long routeId = null;
-    if (logisticOrderTypeId != null || shipperId != null || receiverId != null) {
-      routeId = entityManager
+    if (logisticOrderTypeId != null &&
+      shipperId != null && shipperAddressId != null && receiverId != null && receiverAddressId != null) {
+      return entityManager
         .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
             "join e.viewLeverage v " +
             "where e.logisticOrderType.id = :loTypeId " +
@@ -259,16 +271,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         .setParameter("receiverAddressId", receiverAddressId)
         .setMaxResults(1).getResultStream().findAny().orElse(null);
     }
-    if (routeId == null && StringUtils.isNotBlank(routeRevision.name)) {
-      routeId = entityManager
-        .createQuery("select e.id from RouteEntity e " +
-          "where e.item.name = :name " +
-          "  and e.routeType = :type", Long.class)
-        .setParameter("name", routeRevision.name)
-        .setParameter("type", Route.ROUTE_TYPE.LOGISTIC_ROUTE)
-        .setMaxResults(1).getResultStream().findAny().orElse(null);
-    }
-    return routeId;
+    return null;
   }
 
   /** {@inheritDoc} */
