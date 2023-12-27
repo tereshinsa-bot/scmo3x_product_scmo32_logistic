@@ -119,6 +119,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
     "return o.shipment_RF || o.shipment_abroad" +
     " ? true" +
     " : \"@{Shipment RF or shipment abroad must be filled_@@_Необходимо выбрать один из атрибутов - либо Транспортировка РФ, либо Транспортировка м/н}@\"; }";
+  private final static String JS_VALIDATOR_TEMPERATURE = "function (x,o,oo) {" +
+    "return !x.temperature_max || !x.temperature_min || (x.temperature_max - x.temperature_min > 0)" +
+    " ? true" +
+    " : \"@{The minimum temperature must be less than the maximum temperature_@@_\"Минимальная температура должна быть меньше максимальной}@\";}";
 
   public static final String CONTRACTORS = "Supplier";
   public static final String CUSTOMER = "Customer";
@@ -488,14 +492,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureMin")
-  @StormValidator(valGE = -100, valLE = 100)
+  @StormValidator(valGE = -100, valLE = 100, js = JS_VALIDATOR_TEMPERATURE)
   public BigDecimal temperature_min;
 
   @StormColumn(orderNum = 790)
   @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureMax")
-  @StormValidator(valGE = -100, valLE = 100)
+  @StormValidator(valGE = -100, valLE = 100, js = JS_VALIDATOR_TEMPERATURE)
   public BigDecimal temperature_max;
 
   @StormColumn(orderNum = 800)
