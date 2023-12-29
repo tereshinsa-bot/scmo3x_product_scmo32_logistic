@@ -18,13 +18,19 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.domain.entity.wm.AnalyticsGroupEntity;
 import ru.rightstep.scmo.interfaces.IHasStatus;
 import ru.rightstep.scmo.interfaces.IWorkflowEntity;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.*;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Документ исполнения */
 @Entity
@@ -88,6 +94,18 @@ public class TransportationDocumentEntity extends EntityBase implements IWorkflo
   @Column(name = "documents_received")
   @ColumnDefault("false")
   private Boolean documentsReceived = false;
+
+  @OneToMany(mappedBy = "document")
+  private Set<TransportationLogViewEntity> lines; //Строки
+
+
+  @Transient
+  public Set<LogisticsOrderEntity> getLogisticsOrders() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLines().stream().map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toSet());
+  }
 
 
   public String getCode() {
@@ -220,6 +238,14 @@ public class TransportationDocumentEntity extends EntityBase implements IWorkflo
 
   public void setDocumentsReceived(Boolean documentsReceived) {
     this.documentsReceived = documentsReceived;
+  }
+
+  public Set<TransportationLogViewEntity> getLines() {
+    return lines;
+  }
+
+  public void setLines(Set<TransportationLogViewEntity> lines) {
+    this.lines = lines;
   }
 
 }

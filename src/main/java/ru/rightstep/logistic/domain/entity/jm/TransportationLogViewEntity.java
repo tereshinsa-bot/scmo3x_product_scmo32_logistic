@@ -17,8 +17,10 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import org.hibernate.annotations.Subselect;
+import ru.rightstep.core.annotations.SetNullOnTargetDelete;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
@@ -77,6 +79,10 @@ public class TransportationLogViewEntity extends EntityBase {
 
   @Column(name="bom_level")
   private Integer bomLevel; //Уровень вложенности
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @SetNullOnTargetDelete
+  private TransportationDocumentEntity document; //Документ исполнения
 
 
   public LogisticsOrderEntity getLogisticsorder() {
@@ -189,6 +195,14 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setBomLevel(Integer bomLevel) {
     this.bomLevel = bomLevel;
+  }
+
+  public TransportationDocumentEntity getDocument() {
+    return document;
+  }
+
+  public void setDocument(TransportationDocumentEntity document) {
+    this.document = document;
   }
 
 }

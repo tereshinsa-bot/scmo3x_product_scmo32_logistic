@@ -57,6 +57,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004)
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
+@StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> {
@@ -67,6 +68,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   public static final String EXECUTOR = "Executor";
   public static final String TRANSPORTATION = "Transportation";
   public static final String LINES = "Lines";
+  public static final String PACKAGES = "Packages";
 
 //  public final static String ERR_TRANSPORTATION_ATTRIBUTES = "Transportation details are not specified.";
 
@@ -298,7 +300,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
-  @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
+  @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = {
@@ -310,6 +312,24 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormFieldGroup(fieldGroupName = LINES)
   @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
   public String lines;
+
+  @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(contextGetter = "packagesContext"),
+      links = @StormEntityRef(
+        lazyLinkTo = TransportationDocumentPackage.class,
+        backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormLang(ru = "Тарные места", en = "Packages")
+  public String packages;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true)
+  public String logisticsOrders_ids;
 
 
 //  public String getColoredStatusDate() {

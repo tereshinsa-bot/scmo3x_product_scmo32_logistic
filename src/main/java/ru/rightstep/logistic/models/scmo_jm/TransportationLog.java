@@ -396,7 +396,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 240, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = TransportationDocument.class)
-  @StormJPA("jobComponentLogistic_document_id")
   public Long document_id;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
