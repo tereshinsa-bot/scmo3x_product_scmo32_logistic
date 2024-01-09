@@ -16,7 +16,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -27,6 +29,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.Storm;
@@ -40,10 +43,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -145,12 +145,12 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
 
   /* Даты */
-  @StormColumn(orderNum = 80, useOnEdit = false)
+  @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false)
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "ПД отгрузки", en = "Start date")
   public LocalDateTime dateStart;
 
-  @StormColumn(orderNum = 90, useOnEdit = false,
+  @StormColumn(orderNum = 90, useOnEdit = false, isPersisted = false,
     widgetParms = @StormWidgetParams(
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDate")
     ))
@@ -158,13 +158,13 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
 
-  @StormColumn(orderNum = 91, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 91, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
@@ -386,6 +386,13 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     if (models == null || models.isEmpty()) {
       return;
     }
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+    Map<Long, List<TransportationLogViewEntity>> leverageMap = em // Для сотрудника берем первого попавшегося пользователя, связанного с ним
+      .createQuery("select e from TransportationLogViewEntity e where e.document.id in (:ids)", TransportationLogViewEntity.class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy(l -> l.getDocument().getId()));
+
     List<Long> foremanIds = models.stream()
       .map(m -> ((TransportationDocument) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
@@ -424,6 +431,17 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
+      if (leverageMap.containsKey(m.id)) {
+        TransportationLogViewEntity leverage = leverageMap.get(m.id).stream()
+          .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+          .findAny().orElse(null);
+        if (leverage != null) {
+          m.dateStart = leverage.getDateStart();
+          m.dateCalcStart = leverage.getDateCalcStart();
+          m.dateDue = leverage.getDateDue();
+          m.dateCalcEnd = leverage.getDateCalcEnd();
+        }
+      }
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
         m.foremanEmail = user.getEmail();
