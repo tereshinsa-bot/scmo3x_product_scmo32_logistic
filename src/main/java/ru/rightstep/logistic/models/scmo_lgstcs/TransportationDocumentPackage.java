@@ -131,7 +131,6 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
       .peek(model -> {
         model.num = i.getAndIncrement();
         model.id = Long.valueOf(model.num);
-        model.isJustCreated = false; //TODO выяснить почему не работает!!!
       });
     res = StormEntityComplex.filterByCols(TransportationDocumentPackage.class, res, colSearch);
     res = StormEntityComplex.orderByComparator(TransportationDocumentPackage.class, res, orderBy);
@@ -200,27 +199,11 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
         ERR_LOGISTICSORDER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
     }
     LogisticsOrderPackages oldPackage = null;
-    if (!this.isJustCreated) {
-      if (this.loPackage_id == null) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_LOGISTICSORDER_PACKAGE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
-      } else {
-        oldPackage = StormEntity.findByID(LogisticsOrderPackages.class, this.loPackage_id);
-        if (oldPackage == null) {
-          return StormResult.validationError(StormResult.Action.DELETE, usr, isSilent,
-            ERR_PACKAGE_NOT_EXISTS, null, this.presentAsSingleString());
-        }
-      }
-      // Если у тарного места заявки кол-во == 1, то просто обновим его. Больше ничего не надо делать.
-      if (oldPackage.qty == null || oldPackage.qty <= 1) { //на всякий случай проверим на NULL и <1
-        oldPackage.dim_length = this.dim_length;
-        oldPackage.container_id = this.container_id;
-        oldPackage.dim_width = this.dim_width;
-        oldPackage.dim_height = this.dim_height;
-        oldPackage.net_weight = this.net_weight;
-        oldPackage.gross_weight = this.gross_weight;
-        oldPackage.qty = ScmoTools.coalesce(oldPackage.qty, 1);
-        return oldPackage.save(usr, isSilent, disableSec, contextWp);
+    if (this.loPackage_id != null) {
+      oldPackage = StormEntity.findByID(LogisticsOrderPackages.class, this.loPackage_id);
+      if (oldPackage == null) {
+        return StormResult.validationError(StormResult.Action.DELETE, usr, isSilent,
+          ERR_PACKAGE_NOT_EXISTS, null, this.presentAsSingleString());
       }
     }
     LogisticsOrderPackages newPackage = StormEntity.asStream(LogisticsOrderPackages.class, usr, "",
@@ -234,11 +217,20 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
           .eqUnquoted("gross_weight", this.gross_weight))
       .findAny().orElse(null);
     if (newPackage != null) {
-      // Ничего не изменилось, как так-то?
-      if (!this.isJustCreated && Objects.equals(newPackage.id, this.loPackage_id)) {
-        return StormResult.emptySuccess();
+      if (this.loPackage_id != null && Objects.equals(newPackage.id, oldPackage.id)) {
+        // Если у тарного места заявки кол-во == 1, то просто обновим его. Больше ничего не надо делать.
+        if (oldPackage.qty == null || oldPackage.qty <= 1) { //на всякий случай проверим на NULL и <1
+          oldPackage.dim_length = this.dim_length;
+          oldPackage.container_id = this.container_id;
+          oldPackage.dim_width = this.dim_width;
+          oldPackage.dim_height = this.dim_height;
+          oldPackage.net_weight = this.net_weight;
+          oldPackage.gross_weight = this.gross_weight;
+          oldPackage.qty = ScmoTools.coalesce(oldPackage.qty, 1);
+          return oldPackage.save(usr, isSilent, disableSec, contextWp);
+        }
       }
-      // Либо добавили новою место, либо изменили атрибуты другого так, что они совпали с этим
+      // Либо добавили новоё место, либо изменили атрибуты другого так, что они совпали с этим
       newPackage.qty = newPackage.qty != null ? newPackage.qty + 1 : 1;
     } else {
       // Не нашли подходящее место, сделаем новое
@@ -250,15 +242,20 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
       newPackage.dim_height = this.dim_height;
       newPackage.net_weight = this.net_weight;
       newPackage.gross_weight = this.gross_weight;
+      newPackage.qty = 1;
     }
     res = newPackage.save(usr, isSilent, disableSec, contextWp);
     if (!res.wasSuccessful()) {
       return res;
     }
     // У прежнего места уменьшим кол-во
-    if (!this.isJustCreated && oldPackage != null) {
-      oldPackage.qty -= 1;
-      return oldPackage.save(usr, isSilent, disableSec, contextWp);
+    if (this.loPackage_id != null) {
+      if (oldPackage.qty == null || oldPackage.qty <= 1) {
+        return oldPackage.delete(usr, isSilent, disableSec, contextWp);
+      } else {
+        oldPackage.qty -= 1;
+        return oldPackage.save(usr, isSilent, disableSec, contextWp);
+      }
     }
     return super.save(usr, isSilent, disableSec, contextWp);
   }
