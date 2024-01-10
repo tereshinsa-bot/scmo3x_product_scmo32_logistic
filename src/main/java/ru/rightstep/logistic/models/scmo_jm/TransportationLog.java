@@ -17,14 +17,10 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
-import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -37,7 +33,6 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
-import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -48,6 +43,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -55,8 +51,6 @@ import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -65,7 +59,6 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -105,16 +98,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
   public final static String ERR_NOTIFICATION = "No transportation documents attached.";
 
-  public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
-
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(ERR_TRANSPORTATION_ATTRIBUTES, "Реквизиты транспортировки \"ТЭК\", \"Договор\", \"Ответственный\", \"Вид транспорта\" должны быть заполнены.");
     LangRU.put(ERR_FOREMAN, "Не указан ответственный Транспортник.");
     LangRU.put(ERR_NOTIFICATION, "Не приложены документы транспортировки.");
-
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
   }
 
 
@@ -680,10 +669,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
+    StormResult res;
+    boolean needCreateDoc = false; //необходимо создание ДИ
     if (this.firstJobstep_id != null && !Objects.equals(this.status_id, this.oldStatus_id)) {
       Status status = StormEntity.findByIDRO(Status.class, this.status_id);
       Status oldStatus = StormEntity.findByIDRO(Status.class, this.oldStatus_id);
+      needCreateDoc = (oldStatus == null || oldStatus.is_new) &&
+        status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) <= 0;
       if (status != null && status.is_approved && (oldStatus == null || oldStatus.is_new || oldStatus.is_approving)) {
         if (this.contractor_id == null || this.contract_id == null ||
           this.contractorContact_id == null || this.transportationType_id == null) {
@@ -702,17 +695,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
             ERR_NOTIFICATION, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
         }
       }
-    }
-    return super.validateBeforeSave(usr, isSilent, contextWp);
-  }
-
-  @Override
-  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult res = this.validateBeforeSave(usr, isSilent, contextWp);
-    if (!res.wasSuccessful()) {
-      return res;
-    }
-    if (this.firstJobstep_id != null && !Objects.equals(this.status_id, this.oldStatus_id)) {
+      // Изменение статуса плеча
       JobStepLog jobStep = StormEntity.findByID(JobStepLog.class, this.firstJobstep_id);
       jobStep.status_id = this.status_id;
       res = jobStep.save(usr, isSilent, disableSec, contextWp);
@@ -720,6 +703,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         return res;
       }
     }
+    // Изменение атрибутов плеча
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.id);
     jobLeverage.contractor_id = this.contractor_id;
     jobLeverage.contract_id = this.contract_id;
@@ -731,34 +715,22 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     jobLeverage.contractorContact_id = this.contractorContact_id;
     jobLeverage.transportationType_id = this.transportationType_id;
     jobLeverage.document_id = this.document_id;
-    return jobLeverage.save(usr, isSilent, disableSec, contextWp);
+    res = jobLeverage.save(usr, isSilent, disableSec, contextWp);
+    // Создание ДИ
+    if (res.wasSuccessful() && needCreateDoc) {
+      JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+      try {
+        jobLeverageService.createDocuments(Arrays.asList(this), usr);
+      } catch (Exception e) {
+        usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+      }
+    }
+    return res;
   }
 
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
     return true; //!!! Означает не вызывать стандартную операцию удаления
-  }
-
-  @Override
-  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
-    return Lists.newArrayList(
-      new StormMultiLineAction<TransportationLog>(
-        CREATE_DOCUMENTS_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(List<TransportationLog> model, UserBase usr) {
-          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
-          try {
-            jobLeverageService.createDocuments(model, usr);
-          } catch (Exception e) {
-            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
-            return BaseController.internalServerError(usr, false, aex);
-          }
-          return BaseController.ok();
-        }
-      }
-    );
   }
 
 }
