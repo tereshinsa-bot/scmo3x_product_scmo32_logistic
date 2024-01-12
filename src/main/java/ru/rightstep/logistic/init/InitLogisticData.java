@@ -218,12 +218,17 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		for (StatusTransition.ENTITIES entity : entityNamesTD) {
 			String entityName = entity.name();
 
-			lst.add(new CreateTransitionByNames(entityName, null, UNREADY));
+			lst.add(new CreateTransitionByNames(entityName, null, WAITING));
+
+			lst.add(new CreateTransitionByNames(entityName, WAITING, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, UNREADY));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE));
 
 			lst.add(new CreateTransitionByNames(entityName, UNREADY, SHIPMENT));
 
 			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, UNREADY));
 			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, ENROUTE));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, STORING));
 			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, DELIVERED));
 			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, HALTED));
 			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, Status.OBSOLETE));

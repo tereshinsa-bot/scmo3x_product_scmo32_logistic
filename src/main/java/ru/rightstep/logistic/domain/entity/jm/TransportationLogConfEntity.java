@@ -17,6 +17,7 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
@@ -48,6 +49,10 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
 	private EmployeeEntity employee; //Ответственный
+
+	@Enumerated(EnumType.STRING)
+	@Column(name="status_mode")
+	private TransportationLogConf.STATUS_MODE statusMode = TransportationLogConf.STATUS_MODE.TO_LAUNCH; //Режим отображения плеч
 
 
 	public LocalDateTime getPeriodFrom() {
@@ -88,6 +93,14 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 
 	public void setEmployee(EmployeeEntity employee) {
 		this.employee = employee;
+	}
+
+	public TransportationLogConf.STATUS_MODE getStatusMode() {
+		return statusMode;
+	}
+
+	public void setStatusMode(TransportationLogConf.STATUS_MODE statusMode) {
+		this.statusMode = statusMode;
 	}
 
 }

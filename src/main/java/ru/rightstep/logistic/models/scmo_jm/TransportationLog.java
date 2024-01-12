@@ -63,6 +63,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -480,6 +481,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("jobComponentLogistic_extensionType")
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_status_isNew")
+  public Boolean isNew;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isNotFirstLeverage = false;
 
@@ -673,11 +678,17 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         .setParameter("codes", Arrays.asList(ServiceTypeEntity.Codes.RF_TRANSPORTATION, ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION))
         .getResultList()
       , null);
-    return colSearch
+    colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
       .in("serviceType_id", serviceTypes)
       .eqQuoted("extensionType", "LEVERAGE");
+    SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
+    String statusMode = (seStatusMode == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(TransportationLogConf.class);
+    if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      colSearch.eqUnquoted("isNew", true);
+    }
+    return colSearch;
   }
 
   @Override

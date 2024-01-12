@@ -35,6 +35,13 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormEntityConfig(liteLoadMode = true)
 public class TransportationLogConf extends AbstractReportConf<TransportationLogConfEntity> {
 
+  public enum STATUS_MODE {
+    @StormLang(en = "TO_LAUNCH", ru = "К запуску")
+    TO_LAUNCH,
+    @StormLang(en = "All", ru = "Все")
+    ALL
+  }
+
   @StormColumn(orderNum = 10, useOnCreate = true,
     widgetType = StormColumn.widget.datepicker,
     widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
@@ -62,10 +69,17 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormEntityRef(lazyLinkTo = Vendor.class)
   public Long supplier_id;
 
-  @StormColumn(orderNum = 100, useOnCreate = true)
+  @StormColumn(orderNum = 50, useOnCreate = true)
   @StormLang(ru = "Ответственный", en = "Employee")
   @StormEntityRef(lazyLinkTo = Employee.class)
   public Long employee_id;
+
+  @StormColumn(orderNum = 60, useOnCreate = true, widgetType = StormColumn.widget.select)
+  @StormLang(ru = "Отображать плечи", en = "Show leverages")
+  @StormFixedSelect(enumClass = STATUS_MODE.class)
+  @StormValidator(required = true, screenRequired = true)
+  @StormJPA("statusMode")
+  public String status_mode = STATUS_MODE.TO_LAUNCH.name();
 
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -80,6 +94,7 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
+            ".eqUnq('!status_mode', O.status_mode)" +
             ".endBf")
       }
     ))

@@ -504,21 +504,23 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // У плеч должны совпадать контрагент-грузоотправитель, адрес отгрузки, контрагент-грузополучатель, адрес доставки,
     // вид транспорта, исполнитель и контракт (либо у плеча атрибуты исполнитель и контракт не заполнены).
     // Плечи с пустыми атрибутами исполнитель/контракт консолидируются с плечом с заполненными атрибутами с самой ранней ПД начала.
-    // Если в двух плечах указаны контракты, связанные отношение "Головной контракт"-"Доп.соглашение", то они тоже попадают в консолидацию.
-    // В ДИ в таком случае прописывать "Головной контракт".
+    // Контракты, указанные в плечах должны совпадать, или плечи должны иметь одинаковое значение атрибута "Головной контракт",
+    // или один из договоров в плечах является Головным контрактом к договорам в остальных плечах,
+    // или у как минимум у одного плеча контракт с Исполнителем указан, а в остальных контракт не указан.
+    // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
     Map<DocAggregator, List<TransportationLog>> aggMap = models.stream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-        return status != null && (status.getIsApproving() || status.getIsApproved());
+        return status != null && status.getIsNew();
       })
       .collect(Collectors.groupingBy(DocAggregator::new));
     if (aggMap.isEmpty()) {
       return;
     }
 
-    Long initStatusId = stService.getApprovedStatusId(StatusAllowedJTransportationDocument.class, usr);
+    Long initStatusId = stService.getInitStatusId(StatusAllowedJTransportationDocument.class, usr);
     if (initStatusId == null) {
       throw new ApplicationException("Для документов исполнения не настроена матрица допустимых переходов статусов.");
     }
