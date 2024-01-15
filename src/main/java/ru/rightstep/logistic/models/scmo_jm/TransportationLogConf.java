@@ -36,7 +36,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 public class TransportationLogConf extends AbstractReportConf<TransportationLogConfEntity> {
 
   public enum STATUS_MODE {
-    @StormLang(en = "TO_LAUNCH", ru = "К запуску")
+    @StormLang(en = "To launch", ru = "К запуску")
     TO_LAUNCH,
     @StormLang(en = "All", ru = "Все")
     ALL
