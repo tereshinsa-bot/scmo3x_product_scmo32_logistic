@@ -35,6 +35,8 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.Objects;
 
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
+
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
 public class TransportationDocumentLine extends TransportationLog {
@@ -80,6 +82,49 @@ public class TransportationDocumentLine extends TransportationLog {
   public BigDecimal transportation_percent;
 
 
+  /* Особые требования */
+  @StormColumn(orderNum = 700, useOnEdit = false)
+  @StormLang(ru = "Хрупкий", en = "Fragile")
+  @StormJPA("logisticsorder_fragile")
+  public Boolean fragile;
+
+  @StormColumn(orderNum = 710, useOnEdit = false)
+  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
+  @StormJPA("logisticsorder_proneToBroke")
+  public Boolean prone_to_broke;
+
+  @StormColumn(orderNum = 720, useOnEdit = false)
+  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
+  @StormJPA("logisticsorder_doNotTilt")
+  public Boolean do_not_tilt;
+
+  @StormColumn(orderNum = 730, useOnEdit = false)
+  @StormLang(ru = "Класс опасности", en = "Hazard class")
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true)
+  @StormJPA("logisticsorder_hazardClass_id")
+  public Long hazard_class_id;
+
+  @StormColumn(orderNum = 740, useOnEdit = false)
+  @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
+  @StormJPA("logisticsorder_numberStackingTiers")
+  public Integer number_stacking_tiers;
+
+  @StormColumn(orderNum = 750, useOnEdit = false)
+  @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
+  @StormJPA("logisticsorder_temperatureMin")
+  public BigDecimal temperature_min;
+
+  @StormColumn(orderNum = 760, useOnEdit = false)
+  @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
+  @StormJPA("logisticsorder_temperatureMax")
+  public BigDecimal temperature_max;
+
+  @StormColumn(orderNum = 770, useOnEdit = false, showOnTable = false, widgetType = textArea)
+  @StormLang(ru = "Особые отметки", en = "Special notes")
+  @StormJPA("logisticsorder_note")
+  public String note;
+
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     mef.use_on_table = true;
@@ -88,6 +133,14 @@ public class TransportationDocumentLine extends TransportationLog {
     switch (mef.field_name) {
       case "logisticsorder_id":
       case "transportationLog_id":
+      case "fragile":
+      case "prone_to_broke":
+      case "do_not_tilt":
+      case "hazard_class_id":
+      case "number_stacking_tiers":
+      case "temperature_min":
+      case "temperature_max":
+      case "note":
         break;
       case "shipmentName":
         mef.order_num = 10;

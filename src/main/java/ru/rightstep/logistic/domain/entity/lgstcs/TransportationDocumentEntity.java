@@ -22,10 +22,8 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
-import ru.rightstep.scmo.domain.entity.wm.AnalyticsGroupEntity;
 import ru.rightstep.scmo.interfaces.IHasStatus;
 import ru.rightstep.scmo.interfaces.IWorkflowEntity;
-import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.*;
 import java.util.Objects;
@@ -97,6 +95,43 @@ public class TransportationDocumentEntity extends EntityBase implements IWorkflo
 
   @OneToMany(mappedBy = "document")
   private Set<TransportationLogViewEntity> lines; //Строки
+
+  @Column(name = "own_transport")
+  @ColumnDefault("false")
+  private Boolean ownTransport = false; //Собственный транспорт
+
+  @Column(name="driver_fullname", length = DESCRIPTION_LENGTH)
+  private String driverFullName; //ФИО водителя
+
+  @Column(name="driver_passport_series")
+  private String driverPassportSeries; //Серия паспорта водителя
+
+  @Column(name="driver_passport_number")
+  private String driverPassportNumber; //Номер паспорта водителя
+
+  @Column(name="driver_passport_data", length = 4000)
+  private String driverPassportData; //Данные паспорта водителя
+
+  @Column(name="driver_phone")
+  private String driverPhone; //Телефон водителя
+
+  @Column(name="vehicle_make", length = 4000)
+  private String vehicleMake; //Марка а/м
+
+  @Column(name="vehicle_no")
+  private String vehicleNo; //№ а/м
+
+  @Column(name="foreman_signatory")
+  private String foremanSignatory; //Подписант (Исполнитель)
+
+  @Column(name="foreman_mandate")
+  private String foremanMandate; //Доверенность (Исполнитель)
+
+  @Column(name="contractor_signatory")
+  private String contractorSignatory; //Подписант (Транспортировка)
+
+  @Column(name="contractor_mandate")
+  private String contractorMandate; //Доверенность (Транспортировка)
 
 
   @Transient
@@ -246,6 +281,102 @@ public class TransportationDocumentEntity extends EntityBase implements IWorkflo
 
   public void setLines(Set<TransportationLogViewEntity> lines) {
     this.lines = lines;
+  }
+
+  public Boolean getOwnTransport() {
+    return ownTransport;
+  }
+
+  public void setOwnTransport(Boolean ownTransport) {
+    this.ownTransport = ownTransport;
+  }
+
+  public String getDriverFullName() {
+    return driverFullName;
+  }
+
+  public void setDriverFullName(String driverFullName) {
+    this.driverFullName = driverFullName;
+  }
+
+  public String getDriverPassportSeries() {
+    return driverPassportSeries;
+  }
+
+  public void setDriverPassportSeries(String driverPassportSeries) {
+    this.driverPassportSeries = driverPassportSeries;
+  }
+
+  public String getDriverPassportNumber() {
+    return driverPassportNumber;
+  }
+
+  public void setDriverPassportNumber(String driverPassportNumber) {
+    this.driverPassportNumber = driverPassportNumber;
+  }
+
+  public String getDriverPassportData() {
+    return driverPassportData;
+  }
+
+  public void setDriverPassportData(String driverPassportData) {
+    this.driverPassportData = driverPassportData;
+  }
+
+  public String getDriverPhone() {
+    return driverPhone;
+  }
+
+  public void setDriverPhone(String driverPhone) {
+    this.driverPhone = driverPhone;
+  }
+
+  public String getVehicleMake() {
+    return vehicleMake;
+  }
+
+  public void setVehicleMake(String vehicleMake) {
+    this.vehicleMake = vehicleMake;
+  }
+
+  public String getVehicleNo() {
+    return vehicleNo;
+  }
+
+  public void setVehicleNo(String vehicleNo) {
+    this.vehicleNo = vehicleNo;
+  }
+
+  public String getForemanSignatory() {
+    return foremanSignatory;
+  }
+
+  public void setForemanSignatory(String foremanSignatory) {
+    this.foremanSignatory = foremanSignatory;
+  }
+
+  public String getForemanMandate() {
+    return foremanMandate;
+  }
+
+  public void setForemanMandate(String foremanMandate) {
+    this.foremanMandate = foremanMandate;
+  }
+
+  public String getContractorSignatory() {
+    return contractorSignatory;
+  }
+
+  public void setContractorSignatory(String contractorSignatory) {
+    this.contractorSignatory = contractorSignatory;
+  }
+
+  public String getContractorMandate() {
+    return contractorMandate;
+  }
+
+  public void setContractorMandate(String contractorMandate) {
+    this.contractorMandate = contractorMandate;
   }
 
 }

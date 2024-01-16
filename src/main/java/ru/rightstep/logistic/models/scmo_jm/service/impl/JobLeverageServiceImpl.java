@@ -26,6 +26,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
@@ -510,6 +511,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
     Map<DocAggregator, List<TransportationLog>> aggMap = models.stream()
       .filter(l -> l.document_id == null)
+      .filter(l -> l.logisticsorder_id != null)
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
@@ -562,6 +564,18 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
               leverageList.addAll(lst);
               lst.clear();
             });
+        }
+
+        BigDecimal temperatureMax = leverageList.stream()
+          .map(l -> entityManager.find(LogisticsOrderEntity.class, l.logisticsorder_id))
+          .map(LogisticsOrderEntity::getTemperatureMax).filter(Objects::nonNull)
+          .min(BigDecimal::compareTo).orElse(null);
+        BigDecimal temperatureMin = leverageList.stream()
+          .map(l -> entityManager.find(LogisticsOrderEntity.class, l.logisticsorder_id))
+          .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
+          .max(BigDecimal::compareTo).orElse(null);
+        if (temperatureMax != null && temperatureMin != null && temperatureMin.compareTo(temperatureMax) > 0) {
+          throw new ApplicationException("Создание документа исполнения невозможно из-за несовместимых условий температурного контроля в заявках.");
         }
 
         long cntContracts = leverageList.stream().map(l -> l.contract_id).filter(Objects::nonNull).distinct().count();
