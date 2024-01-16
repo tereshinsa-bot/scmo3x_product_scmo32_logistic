@@ -42,6 +42,15 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
     ALL
   }
 
+  public enum DOC_CLOSED_MODE {
+    @StormLang(en = "Not closed", ru = "Не закрыто")
+    NOT_CLOSED,
+    @StormLang(en = "Closed", ru = "Закрыто")
+    CLOSED,
+    @StormLang(en = "All", ru = "Все")
+    ALL
+  }
+
   @StormColumn(orderNum = 10, useOnCreate = true,
     widgetType = StormColumn.widget.datepicker,
     widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
@@ -81,6 +90,13 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormJPA("statusMode")
   public String status_mode = STATUS_MODE.TO_LAUNCH.name();
 
+  @StormColumn(orderNum = 60, useOnCreate = true, widgetType = StormColumn.widget.select)
+  @StormLang(ru = "Закрыто", en = "Closed")
+  @StormFixedSelect(enumClass = DOC_CLOSED_MODE.class)
+  @StormValidator(required = true, screenRequired = true)
+  @StormJPA("docClosedMode")
+  public String doc_closed_mode = DOC_CLOSED_MODE.NOT_CLOSED.name();
+
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -115,6 +131,7 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
+            ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
             ".endBf")
       }
     ))

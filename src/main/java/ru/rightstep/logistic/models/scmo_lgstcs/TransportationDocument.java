@@ -24,6 +24,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -33,6 +34,8 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.models.scmo_mlm.Site;
+import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -40,6 +43,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -219,16 +223,26 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
 
-  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormColumn(orderNum = 92)
+  @StormFieldGroup(fieldGroupName = DATES)
+  @StormLang(ru = "ФД отгрузки", en = "Actual start date")
+  public LocalDateTime dateActualStart;
+
+  @StormColumn(orderNum = 93, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 93, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormColumn(orderNum = 94, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
+
+  @StormColumn(orderNum = 95)
+  @StormFieldGroup(fieldGroupName = DATES)
+  @StormLang(ru = "ФД доставки", en = "Actual end date")
+  public LocalDateTime dateActualEnd;
 
 
   /* Грузоотправитель */
@@ -247,7 +261,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormJPA("shipperAddress_country_id")
   public Long shipperCountry_id;
 
-  @StormColumn(orderNum = 142,useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 142, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Адрес", en = "Address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class)
@@ -366,6 +380,10 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormLang(ru = "Документы получены", en = "Documents received")
   @StormJPA("documentsReceived")
   public Boolean documentsReceived;
+
+  @StormColumn(orderNum = 197)
+  @StormLang(ru = "Закрыто", en = "Is closed")
+  public Boolean isClosed = false;
 
   @StormColumn(orderNum = 230, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
@@ -501,6 +519,11 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     if (ScmoTools.isNotEmptyId(entId)) {
       mefs.forEach(col -> {
         switch (col.field_name) {
+          case "contractorNotification":
+            if (TRUE.equals(this.contractorNotification) && isSiteContractor()) {
+              col.use_on_edit = false;
+            }
+            break;
           case "contractorMandate":
             col.use_on_edit = (col.use_on_edit && this.contractorSignatory != null);
             break;
@@ -661,10 +684,20 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
         .setParameter("codes", Arrays.asList(ServiceTypeEntity.Codes.RF_TRANSPORTATION, ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION))
         .getResultList()
       , null);
-    return colSearch
+    colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
       .in("serviceType_id", serviceTypes);
+    SearchElement seDocClosedMode = colSearch.deleteSearchElement("!doc_closed_mode");
+    if (seDocClosedMode != null) {
+      String docClosedMode = seDocClosedMode.readFilterValFS(TransportationLogConf.class);
+      if (TransportationLogConf.DOC_CLOSED_MODE.CLOSED.name().equals(docClosedMode)) {
+        colSearch.eqUnquoted("isClosed", true);
+      } else if (TransportationLogConf.DOC_CLOSED_MODE.NOT_CLOSED.name().equals(docClosedMode)) {
+        colSearch.eqUnquoted("isClosed", false);
+      }
+    }
+    return colSearch;
   }
 
   @Override
@@ -672,7 +705,30 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     if (this.str_code == null) {
       this.str_code = LastFieldKey.createLastFieldKey(usr, TransportationDocument.class, "str_code", "", STR_EMPTY);
     }
+    if (!TRUE.equals(this.contractorNotification)) {
+      this.contractorNotification = isSiteContractor();
+    }
+    Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+    if (status != null && status.is_completed) {
+      if (this.dateActualEnd == null) {
+        this.dateActualEnd = LocalDateTime.now();
+      }
+      if (!TRUE.equals(this.isClosed)) {
+        this.isClosed = isSiteContractor();
+
+      }
+    }
     return super.validateBeforeSave(usr, isSilent, contextWp);
+  }
+
+  private boolean isSiteContractor() {
+    if (this.contractor_id == null) {
+      return false;
+    }
+    return StormEntity.asList(Site.class, null, "", new Search()
+        .eqUnquoted("contractor_id", this.contractor_id)
+        .eqQuoted("site_type", SiteType.SITE_TYPE.LOGISTIC_SITE.name()))
+      .stream().findAny().isPresent();
   }
 
   @Override

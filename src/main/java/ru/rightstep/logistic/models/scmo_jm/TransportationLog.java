@@ -32,10 +32,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -138,6 +135,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("logisticsorder_code")
   public String str_code;
 
+  @StormColumn(orderNum = 25, useOnEdit = false, showOnTable = false)
+  @StormLang(ru = "Вид заявки", en = "Order type")
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormJPA("logisticsorder_logisticsOrderType_id")
+  public Long logisticsOrderType_id;
+
   @StormColumn(orderNum = 30, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
@@ -148,6 +151,11 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   @StormJPA("logisticsorder_shipmentName")
   public String shipmentName;
+
+  @StormColumn(orderNum = 45, useOnEdit = false)
+  @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
+  @StormJPA("logisticsorder_shipmentAbroad")
+  public Boolean shipment_abroad;
 
 
   /* Транспортировка */
@@ -224,19 +232,30 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
 
-  @StormColumn(orderNum = 91, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 91)
+  @StormFieldGroup(fieldGroupName = DATES)
+  @StormLang(ru = "ФД отгрузки", en = "Actual start date")
+  @StormJPA("document_dateActualStart")
+  public LocalDateTime dateActualStart;
+
+  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 92, useOnEdit = false, showOnTable = false,
+  @StormColumn(orderNum = 93, useOnEdit = false, showOnTable = false,
     widgetParms = @StormWidgetParams(
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
     ))
   @StormFieldGroup(fieldGroupName = DATES)
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
+
+  @StormColumn(orderNum = 94, useOnEdit = false)
+  @StormLang(ru = "ФД доставки", en = "Actual end date")
+  @StormJPA("document_dateActualEnd")
+  public LocalDateTime dateActualEnd;
 
 
   /* Грузоотправитель */

@@ -26,6 +26,7 @@ import ru.rightstep.scmo.interfaces.IHasStatus;
 import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
 import javax.persistence.*;
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -132,6 +133,16 @@ public class TransportationDocumentEntity extends EntityBase implements IWorkflo
 
   @Column(name="contractor_mandate")
   private String contractorMandate; //Доверенность (Транспортировка)
+
+  @Column(name="date_actual_start")
+  private LocalDateTime dateActualStart; //ФД отгрузки
+
+  @Column(name="date_actual_end")
+  private LocalDateTime dateActualEnd; //ФД доставки
+
+  @Column(name="is_closed")
+  @ColumnDefault("false")
+  private Boolean isClosed = false; //Закрыто
 
 
   @Transient
@@ -377,6 +388,30 @@ public class TransportationDocumentEntity extends EntityBase implements IWorkflo
 
   public void setContractorMandate(String contractorMandate) {
     this.contractorMandate = contractorMandate;
+  }
+
+  public LocalDateTime getDateActualStart() {
+    return dateActualStart;
+  }
+
+  public void setDateActualStart(LocalDateTime dateActualStart) {
+    this.dateActualStart = dateActualStart;
+  }
+
+  public LocalDateTime getDateActualEnd() {
+    return dateActualEnd;
+  }
+
+  public void setDateActualEnd(LocalDateTime dateActualEnd) {
+    this.dateActualEnd = dateActualEnd;
+  }
+
+  public Boolean getIsClosed() {
+    return isClosed;
+  }
+
+  public void setIsClosed(Boolean closed) {
+    isClosed = closed;
   }
 
 }

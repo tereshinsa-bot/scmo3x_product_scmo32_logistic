@@ -17,7 +17,7 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
-import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf.*;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
@@ -52,7 +52,11 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name="status_mode")
-	private TransportationLogConf.STATUS_MODE statusMode = TransportationLogConf.STATUS_MODE.TO_LAUNCH; //Режим отображения плеч
+	private STATUS_MODE statusMode = STATUS_MODE.TO_LAUNCH; //Режим отображения плеч
+
+	@Enumerated(EnumType.STRING)
+	@Column(name="doc_closed_mode")
+	private DOC_CLOSED_MODE docClosedMode = DOC_CLOSED_MODE.NOT_CLOSED; //Режим отображения ДИ
 
 
 	public LocalDateTime getPeriodFrom() {
@@ -95,12 +99,20 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 		this.employee = employee;
 	}
 
-	public TransportationLogConf.STATUS_MODE getStatusMode() {
+	public STATUS_MODE getStatusMode() {
 		return statusMode;
 	}
 
-	public void setStatusMode(TransportationLogConf.STATUS_MODE statusMode) {
+	public void setStatusMode(STATUS_MODE statusMode) {
 		this.statusMode = statusMode;
+	}
+
+	public DOC_CLOSED_MODE getDocClosedMode() {
+		return docClosedMode;
+	}
+
+	public void setDocClosedMode(DOC_CLOSED_MODE docClosedMode) {
+		this.docClosedMode = docClosedMode;
 	}
 
 }

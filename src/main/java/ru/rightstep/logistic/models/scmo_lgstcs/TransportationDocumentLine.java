@@ -132,6 +132,8 @@ public class TransportationDocumentLine extends TransportationLog {
     mef.use_on_edit = false;
     switch (mef.field_name) {
       case "logisticsorder_id":
+      case "logisticsOrderType_id":
+      case "shipment_abroad":
       case "transportationLog_id":
       case "fragile":
       case "prone_to_broke":
