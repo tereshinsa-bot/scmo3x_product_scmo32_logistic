@@ -35,7 +35,6 @@ import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -1281,22 +1280,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         }
       }
     );
-  }
-
-  @Override
-  public List<String> getDisabledActions() {
-    List<String> listDisabledActions = new ArrayList<>();
-    IDataSource ds = Storm.getBean(IDataSource.class);
-    //TODO избавиться от хардкода, когда появится соответствующая настройка workflow
-    boolean isProcessingStep = ds.executeInCommonTransaction((em, locale) -> em
-      .createQuery("select wfs from WorkflowStepEntity wfs " +
-        "where wfs.id =: wfsId and wfs.orderNum = 40", WorkflowStepEntity.class)
-      .setParameter("wfsId", this.workflowStep_id)
-      .getResultStream().findAny().isPresent(), null);
-    if (!isProcessingStep) {
-      listDisabledActions.add(ROUTE_SELECTION_ACTION);
-    }
-    return listDisabledActions;
   }
 
   @Override
