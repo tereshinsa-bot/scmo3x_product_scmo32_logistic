@@ -46,9 +46,11 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -71,6 +73,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
@@ -414,10 +417,25 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
-  @StormColumn(orderNum = 240, useOnEdit = false, showOnDetail = false)
+  @StormColumn(orderNum = 240)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class,
+    backFilterJS = "bf()" +
+      ".in('!status_id', O.docStatusIds)" +
+      ".eqUnq('!shipper_id', O.shipper_id)" +
+      ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
+      ".eqUnq('!receiver_id', O.receiver_id)" +
+      ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
+      ".eqUnq('!transportationType_id', O.transportationType_id)" +
+      ".eqUnq('!contractor_id', O.contractor_id)" +
+      ".eqUnq('!mainContractId', O.contract_id)" +
+      ".endBf")
   public Long document_id;
+
+  @StormColumn(orderNum = 250, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -507,6 +525,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isNotFirstLeverage = false;
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public String docStatusIds;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Long mainContractId;
+
 
   public String getColoredStatusDateStart() {
     return this.dateStart != null && this.dateCalcStart != null &&
@@ -586,6 +610,13 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     }
     mefs.forEach(mef -> {
       switch (mef.field_name) {
+        case "document_id":
+          if (this.document_id != null) {
+            TransportationDocument doc = StormEntity.findByIDRO(TransportationDocument.class, this.document_id);
+            Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
+            mef.use_on_edit = (status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) < 0);
+          }
+          break;
         case "transportationType_id":
           Status status = StormEntity.findByIDRO(Status.class, this.status_id);
           mef.use_on_edit = this.document_id == null &&
@@ -654,8 +685,28 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
+    User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+    StatusTransitionService stService = Storm.getBean(StatusTransitionService.class);
+    String documentStatusIds = Stream.of(
+        stService.getNewStatusId(StatusAllowedJTransportationDocument.class, usr),
+        stService.getApprovedStatusId(StatusAllowedJTransportationDocument.class, usr)
+      )
+      .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
+
+    Map<Long, Long> contractMap = models.stream()
+      .map(m -> ((TransportationLog) m).contract_id).filter(Objects::nonNull).distinct()
+      .map(id -> StormEntity.findByIDRO(Contract.class, id)).filter(Objects::nonNull)
+      .collect(Collectors.toMap(
+        StormEntity::getId,
+        c -> {
+          Long topContractId = c.top_contract_id.getVal(c).val;
+          return topContractId != null ? topContractId : c.id;
+        },
+        (f, s) -> f));
+
     for (StormEntity model : models) {
       TransportationLog m = (TransportationLog) model;
+      m.docStatusIds = documentStatusIds;
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
         m.foremanEmail = user.getEmail();
@@ -678,12 +729,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
             .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
           SystemParams systemParams = SystemParams.obtainRO();
-          User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
           m.currency_id = systemParams.currency_id;
           m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
               new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()
             .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
+      }
+      if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
+        m.mainContractId = contractMap.get(m.contract_id);
       }
     }
   }

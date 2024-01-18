@@ -460,9 +460,13 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
 
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true)
   public String logisticsOrders_ids;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Long mainContractId;
 
 
 //  public String getColoredStatusDate() {
@@ -584,6 +588,17 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
       .getResultStream()
       .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
 
+    Map<Long, Long> contractMap = models.stream()
+      .map(m -> ((TransportationDocument) m).contract_id).filter(Objects::nonNull).distinct()
+      .map(id -> StormEntity.findByIDRO(Contract.class, id)).filter(Objects::nonNull)
+      .collect(Collectors.toMap(
+        StormEntity::getId,
+        c -> {
+          Long topContractId = c.top_contract_id.getVal(c).val;
+          return topContractId != null ? topContractId : c.id;
+        },
+        (f, s) -> f));
+
 //    List<Long> customerUserIds = entities.stream()
 //      .map(m -> m.getLogisticsorder()).filter(Objects::nonNull)
 //      .map(EntityBase::getCreatedById).filter(Objects::nonNull)
@@ -647,6 +662,9 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
         m.foremanEmail = user.getEmail();
         m.foremanPhone = user.getPhone();
+      }
+      if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
+        m.mainContractId = contractMap.get(m.contract_id);
       }
 //      if (m.logisticsorder_id != null && logisticsorderMap.containsKey(m.logisticsorder_id)) {
 //        Long customerUserId = logisticsorderMap.get(m.logisticsorder_id);
