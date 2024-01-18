@@ -144,6 +144,26 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("logisticsorder_logisticsOrderType_id")
   public Long logisticsOrderType_id;
 
+  @StormColumn(orderNum = 26)
+  @StormLang(ru = "Документ исполнения", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class,
+    backFilterJS = "bf()" +
+      ".in('!status_id', O.docStatusIds)" +
+      ".eqUnq('!shipper_id', O.shipper_id)" +
+      ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
+      ".eqUnq('!receiver_id', O.receiver_id)" +
+      ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
+      ".eqUnq('!transportationType_id', O.transportationType_id)" +
+      ".eqUnq('!contractor_id', O.contractor_id)" +
+      ".eqUnq('!mainContractId', O.contract_id)" +
+      ".endBf")
+  public Long document_id;
+
+  @StormColumn(orderNum = 27, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long document_workflowStep_id;
+
   @StormColumn(orderNum = 30, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
@@ -416,26 +436,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 230, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
-
-  @StormColumn(orderNum = 240)
-  @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class,
-    backFilterJS = "bf()" +
-      ".in('!status_id', O.docStatusIds)" +
-      ".eqUnq('!shipper_id', O.shipper_id)" +
-      ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
-      ".eqUnq('!receiver_id', O.receiver_id)" +
-      ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
-      ".eqUnq('!transportationType_id', O.transportationType_id)" +
-      ".eqUnq('!contractor_id', O.contractor_id)" +
-      ".eqUnq('!mainContractId', O.contract_id)" +
-      ".endBf")
-  public Long document_id;
-
-  @StormColumn(orderNum = 250, useOnEdit = false)
-  @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
-  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
