@@ -42,6 +42,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -101,7 +102,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
-public class LogisticsOrder extends PrimaryDemand implements ICopyable {
+public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView {
 
   public enum INSURANCE {
     @StormLang(en = "Bordereau", ru = "Бордеро")
@@ -1280,6 +1281,34 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         }
       }
     );
+  }
+
+  public List<LogisticsOrderInvoice> lstLogisticsOrderInvoice() {
+    return StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+      new Search().eqUnquoted("logisticsorder_id", this.id));
+  }
+
+  public List<LogisticsOrderPackages> lstLogisticsOrderPackage() {
+    return StormEntity.asList(LogisticsOrderPackages.class, null, "",
+      new Search().eqUnquoted("logisticsorder_id", this.id));
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    Stream<ITreeView> res = lstLogisticsOrderInvoice()
+      .stream()
+      .map(invoice -> invoice);
+    return Stream.concat(res, lstLogisticsOrderPackage().stream());
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
   }
 
   @Override

@@ -26,6 +26,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
@@ -48,10 +49,11 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Stream;
 
 @StormLang(ru = "Товарные накладные/инвойсы", en = "Invoices")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
-public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceEntity> implements IHaveTableFooter, IWorkflowObjectLine {
+public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
 
   public static final String CURRENCY_LOOKUP_FIELDS = "str_code,name,code_en";
 
@@ -313,4 +315,18 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     return StormResult.emptySuccess();
   }
 
+  @Override
+  public ITreeView findParent() {
+    return StormEntity.findByID(LogisticsOrder.class, this.logisticsorder_id);
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return Stream.empty();
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
 }
