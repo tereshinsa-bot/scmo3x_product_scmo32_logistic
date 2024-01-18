@@ -20,7 +20,9 @@
       "mPropertyCodes",
       "mOwnTransport",
       "mServiceType",
-      "mTransportationType"
+      "mTransportationType",
+      "mShippingReason",
+      "mInsurance"
     ],
     "entities": [
       {
@@ -101,6 +103,14 @@
       },
       {
         "name": "scmo_lgstcs.TransportationType",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.ShippingReason",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.Insurance",
         "canView": true
       }
     ]
@@ -125,7 +135,9 @@
       "mPropertyCodes",
       "mOwnTransport",
       "mServiceType",
-      "mTransportationType"
+      "mTransportationType",
+      "mShippingReason",
+      "mInsurance"
     ],
     "entities": [
       {
@@ -263,6 +275,20 @@
       },
       {
         "name": "scmo_lgstcs.TransportationType",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.ShippingReason",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.Insurance",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

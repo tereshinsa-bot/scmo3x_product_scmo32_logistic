@@ -31,7 +31,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.INSURANCE;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -122,8 +121,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         "where e.logisticsOrder.id = :id and e.amount > 0", Long.class)
       .setParameter("id", logisticsorderId)
       .setMaxResults(1).getResultStream().findAny().isPresent();
-    if (!hasCost && !INSURANCE.NOT.name().equals(logisticsOrder.insurance)) {
-      logisticsOrder.insurance = INSURANCE.NOT.name();
+    if (!hasCost && logisticsOrder.insurance_id != null) {
+      logisticsOrder.insurance_id = null;
       StormResult res = logisticsOrder.save(usr, true, true, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getMessage());
