@@ -17,6 +17,8 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationContext;
+
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -45,6 +47,7 @@ import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
@@ -718,8 +721,11 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return colSearch;
   }
 
-  @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+
+	@Override
+	public void validateBeforeSave(TransportationDocumentEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
     if (this.str_code == null) {
       this.str_code = LastFieldKey.createLastFieldKey(usr, TransportationDocument.class, "str_code", "", STR_EMPTY);
     }
@@ -736,8 +742,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
       }
     }
-    return super.validateBeforeSave(usr, isSilent, contextWp);
-  }
+	}
 
   private boolean isSiteContractor() {
     if (this.contractor_id == null) {
@@ -767,4 +772,6 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     }
     return super.checkSave(usr, isSilent);
   }
+
+
 }

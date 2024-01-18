@@ -347,7 +347,6 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
   }
 
-  @Override
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
     IDataSource ds = Storm.getBean(IDataSource.class);
     if (ScmoTools.isEmptyId(this.top_revision_id)) {
@@ -386,7 +385,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     this.number = this.number == null ? 1 : this.number;
     this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
 
-    return super.validateBeforeSave(usr, isSilent, contextWp);
+    return StormResult.emptySuccess();
   }
 
   @Override

@@ -1137,8 +1137,17 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    IDataSource ds = Storm.getBean(IDataSource.class);
+  public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
+    IDataSource ds = appContext.getBean(IDataSource.class);
+
+    if (!this.isJustCreated) {
+      this.old_item_id = entity.getItem().getId();
+    }
+    if (this.getQty() == null) {
+      this.setQty(BigDecimal.ONE);
+    }
 
     if (ScmoTools.isNotEmptyId(this.copyFrom_id)) {
       this.date_receive = null;
@@ -1158,19 +1167,19 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       }
     }
     if (this.item_id == null) {
-      this.item_id = ds.executeInCommonTransaction((em, l) -> em
+      this.item_id = em
         .createQuery("select e.id from ItemEntity e where e.code = :code", Long.class)
         .setParameter("code", ItemTypeEntity.Codes.STANDARD_ROUTES)
-        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+        .setMaxResults(1).getResultStream().findAny().orElse(null);
     }
     if (this.customerorder_id != null && StringUtils.isNotBlank(this.colList_ids)) {
-      Boolean mismatch = ds.executeInCommonTransaction((em, l) -> em
+      Boolean mismatch = em
         .createQuery("select e.id from CustomerOrderLineEntity e " +
           "where e.customerorder.id != :coId " +
           "  and e.id in (:ids)", Long.class)
         .setParameter("coId", this.customerorder_id)
         .setParameter("ids", ScmoTools.StringToIds(this.colList_ids))
-        .getResultStream().findAny().isPresent(), null);
+        .getResultStream().findAny().isPresent();
       if (mismatch) {
         this.colList_ids = null;
       }
@@ -1205,16 +1214,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       }
       if (mlmnodeId != null) {
         Long finalMlmNodeId = mlmnodeId;
-        this.mlm_node_id = ds.executeInCommonTransaction((em, l) -> Optional
+        this.mlm_node_id = Optional
           .ofNullable(em.find(MlmNodeEntity.class, finalMlmNodeId))
-          .map(MlmNodeEntity::getSite).filter(Objects::nonNull).map(EntityBase::getId).orElse(null), null);
+          .map(MlmNodeEntity::getSite).filter(Objects::nonNull).map(EntityBase::getId).orElse(null);
       }
     }
     Status status = Status.findByIDRO(Status.class, this.status_id);
     if (status.compareToMaxInternalFlag(Status.InternalFlags.IS_APPROVED) < 0) {
       this.checkChangeItem = false; //Не проверять изменение ТМЦ в строке до утверждения заявки
     }
-    return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
   private void setCustomerOrderId(IDataSource ds) {
@@ -1227,17 +1235,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       if (coIds.size() == 1) {
         this.customerorder_id = coIds.get(0);
       }
-    }
-  }
-
-  @Override
-  public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
-    if (!this.isJustCreated) {
-      this.old_item_id = entity.getItem().getId();
-    }
-    if (this.getQty() == null) {
-      this.setQty(BigDecimal.ONE);
     }
   }
 

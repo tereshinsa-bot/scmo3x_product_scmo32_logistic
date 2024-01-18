@@ -1,5 +1,13 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
+import java.util.Locale;
+
+import javax.persistence.EntityManager;
+
+import org.springframework.context.ApplicationContext;
+
+import ru.rightstep.core.exceptions.ApplicationException;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -64,15 +72,16 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+	public void validateBeforeSave(LogisticsOrderServicesEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
     if (this.logisticsorder_id == null) {
-      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
     }
     if (this.number == null) {
       this.number = getNextNumber();
     }
-    return super.validateBeforeSave(usr, isSilent, contextWp);
-  }
+	}
 
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {

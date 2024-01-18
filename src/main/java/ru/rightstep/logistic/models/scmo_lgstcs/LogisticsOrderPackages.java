@@ -17,6 +17,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationContext;
+
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -38,9 +41,9 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+
+import javax.persistence.EntityManager;
 
 import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
@@ -185,10 +188,13 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .setMaxResults(1).getResultStream().findFirst().orElse(0), null);
   }
 
+
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+	public void validateBeforeSave(LogisticsOrderPackagesEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
     if (this.logisticsorder_id == null) {
-      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
     }
     if (this.number == null) {
       this.number = getNextNumber();
@@ -202,8 +208,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(coalesce(this.gross_weight, ZERO))
       .multiply(BigDecimal.valueOf(this.qty));
-    return super.validateBeforeSave(usr, isSilent, contextWp);
-  }
+	}
 
   @Override
   public StormResult checkDelete(UserBase usr, boolean isSilent) {

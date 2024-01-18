@@ -182,7 +182,7 @@ public class TransportationDocumentLine extends TransportationLog {
     return colSearch;
   }
 
-  @Override
+
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
     StormResult res = StormResult.emptySuccess();
     if (this.isJustCreated) {
