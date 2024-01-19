@@ -39,6 +39,7 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -182,10 +183,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
 
   /* Транспортировка */
-  @StormColumn(orderNum = 50)
+  @StormColumn(orderNum = 50, refreshFormOnChange = true)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractor_id")
   public Long contractor_id;
@@ -628,6 +629,21 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       }
     });
     return mefs;
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    switch (fieldName) {
+      case "contractor_id":
+        this.contract_id = this.contractorContact_id = null;
+        this.contractorEmail = this.contractorPhone = null;
+        this.contractorNotification = false;
+        break;
+    }
+    return cols;
   }
 
   @Override

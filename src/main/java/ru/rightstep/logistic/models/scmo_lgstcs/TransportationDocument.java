@@ -580,6 +580,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     List<Long> foremanIds = models.stream()
       .map(m -> ((TransportationDocument) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
+    foremanIds.add(EMPTY_ID);
     Map<Long, UserEntity> foremanUserMap = em // Для сотрудника берем первого попавшегося пользователя, связанного с ним
       .createQuery("select e from UserEntity e " +
         "join fetch e.employee empl " +
