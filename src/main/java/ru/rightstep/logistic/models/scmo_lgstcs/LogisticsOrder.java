@@ -26,10 +26,14 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -42,6 +46,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -83,11 +88,12 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
-//TODO вынести в LogisticsOrderVisible расчетные поля
 @StormFieldGroupDef(fieldGroupName = CONTRACTORS, ru = "Контрагенты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CUSTOMER, ru = "Заказчик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false)
@@ -166,14 +172,30 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     js = "function (x,o,oo) { " +
       "var currDate = new Date(); " +
       "var dateReady = new Date(x.date_ready_to_ship); " +
-      "var dateDue = new Date(x.date_due); " +
+      "var dateRequested = new Date(x.requested_date); " +
       "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
       "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
-      "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
+      "var dateRequestedWoTime = (new Date(dateRequested.getFullYear(), dateRequested.getMonth(), dateRequested.getDate())).getTime(); " +
       "return " +
-      "Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
+      "Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateRequestedWoTime) ? true : " +
       "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
+
+  @StormColumn(orderNum = 35, refreshFormOnChange = true)
+  @StormLang(ru = "Требуемая дата доставки", en = "Requested date")
+  @StormJPA("requestedDate")
+  @StormValidator(screenRequired = true,
+    js = "function (x,o,oo) { " +
+      "var currDate = new Date(); " +
+      "var dateReady = new Date(x.date_ready_to_ship); " +
+      "var dateRequested = new Date(x.requested_date); " +
+      "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
+      "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
+      "var dateRequestedWoTime = (new Date(dateRequested.getFullYear(), dateRequested.getMonth(), dateRequested.getDate())).getTime(); " +
+      "return " +
+      "Date.parse(oo.requested_date) === Date.parse(x.requested_date) || (dateRequestedWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateRequestedWoTime > dateReadyWoTime)) ? true : " +
+      "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}")
+  public LocalDateTime requested_date;
 
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Связанная заявка", en = "Parent logistics order")
@@ -732,17 +754,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         mef.show_on_table = true;
         mef.use_on_table = true;
         mef.is_screen_required = true;
-        mef.screen_validator_js = "function (x,o,oo) { " +
-          "var currDate = new Date(); " +
-          "var dateReady = new Date(x.date_ready_to_ship); " +
-          "var dateDue = new Date(x.date_due); " +
-          "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
-          "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
-          "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
-          "return " +
-          "Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateDueWoTime > dateReadyWoTime)) ? true : " +
-          "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}";
-        mef.columnNameRU = "Требуемая дата доставки";
+        mef.columnNameRU = "Утвержденная дата доставки";
         break;
       case "status_id":
         mef.order_num = 60;
@@ -931,6 +943,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     cols.forEach(col -> {
       switch (col.field_name) {
+        case "requested_date":
+          if (this.requested_date != null) {
+            this.date_due = this.requested_date;
+          }
+          break;
         case "shipper_address_id":
         case "shipper_contact_id":
           col.use_on_edit = (col.use_on_edit && this.shipper_id != null);
@@ -1242,6 +1259,76 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
         @Override
         protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
+          StormResult res = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> {
+            List<String> transportationTypes = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION);
+            List<String> otherTypes = Arrays.asList(CUSTOMS_CLEARANCE, STORING, INSURANCE);
+            Integer maxLevel = em
+              .createQuery("select coalesce(max(e.jobcomponent.bomLevel), 0) from JobComponentLogisticEntity e " +
+                "where e.jobcomponent.primarydemand.id = :pdId and e.extensionType = :type", Integer.class)
+              .setParameter("pdId", model.id)
+              .setParameter("type", LEVERAGE)
+              .getSingleResult();
+            TransportationLogViewEntity wrongLeverage = em
+              .createQuery("select e from TransportationLogViewEntity e " +
+                "join e.itemLogistic il " +
+                "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+                "  and e.jobComponentLogistic.extensionType = :type " +
+                "  and (e.bomLevel = :maxLevel and (il.shipper.id != :shipperId or il.shipperAddress.id != :shipperAddressId) " +
+                "    or e.bomLevel = 2 and (il.receiver.id != :receiverId or il.receiverAddress.id != :receiverAddressId) " +
+                "    or e.bomLevel > 2 and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
+                "    or il.serviceType.code in (:otherTypes) and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
+                "    or il.serviceType.code in (:transportationTypes) and il.receiver = il.shipper and il.receiverAddress = il.shipperAddress) " +
+                "order by e.bomLevel desc", TransportationLogViewEntity.class)
+              .setParameter("pdId", model.id)
+              .setParameter("type", LEVERAGE)
+              .setParameter("maxLevel", maxLevel)
+              .setParameter("shipperId", model.shipper_id)
+              .setParameter("shipperAddressId", model.shipper_address_id)
+              .setParameter("receiverId", model.receiver_id)
+              .setParameter("receiverAddressId", model.receiver_address_id)
+              .setParameter("transportationTypes", transportationTypes)
+              .setParameter("otherTypes", otherTypes)
+              .getResultStream().findFirst().orElse(null);
+            if (wrongLeverage != null) {
+              String msg = "Не соблюдается правило:";
+              ItemLogisticEntity itemLogistic = wrongLeverage.getItemLogistic();
+              Long wlShipperId = itemLogistic.getShipper().getId();
+              Long wlShipperAddressId = itemLogistic.getShipperAddress().getId();
+              Long wlReceiverId = itemLogistic.getReceiver().getId();
+              Long wlReceiverAddressId = itemLogistic.getReceiverAddress().getId();
+              Integer number = maxLevel - wrongLeverage.getBomLevel() + 1;
+              if (wrongLeverage.getBomLevel() == maxLevel &&
+                (!Objects.equals(wlShipperId, model.shipper_id) || !Objects.equals(wlShipperAddressId, model.shipper_address_id))) {
+                return StormResult.processError(StormResult.Action.EXEC, usr, false,
+                  String.format(
+                    "%s Грузоотправитель и его адрес в плече с номером 1 не равны Грузоотправителю и его адресу в заявке.",
+                    msg));
+              } else if (wrongLeverage.getBomLevel() == 2 &&
+                (!Objects.equals(wlReceiverId, model.receiver_id) || !Objects.equals(wlReceiverAddressId, model.receiver_address_id))) {
+                return StormResult.processError(StormResult.Action.EXEC, usr, false,
+                  String.format(
+                    "%s Грузополучатель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в заявке.",
+                    msg, number));
+              } else if (otherTypes.contains(itemLogistic.getServiceType().getCode()) && (!Objects.equals(wlReceiverId, wlShipperId) || !Objects.equals(wlReceiverAddressId, wlShipperAddressId))) {
+                return StormResult.processError(StormResult.Action.EXEC, usr, false,
+                  String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес не равны Грузополучателю и его адресу.",
+                    msg, number, itemLogistic.getServiceType().getStormSingleString()));
+              } else if (transportationTypes.contains(itemLogistic.getServiceType().getCode()) && Objects.equals(wlReceiverId, wlShipperId) && Objects.equals(wlReceiverAddressId, wlShipperAddressId)) {
+                return StormResult.processError(StormResult.Action.EXEC, usr, false,
+                  String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес равны Грузополучателю и его адресу.",
+                    msg, number, itemLogistic.getServiceType().getStormSingleString()));
+              } else {
+                return StormResult.processError(StormResult.Action.EXEC, usr, false,
+                  String.format(
+                    "%s Грузоотправитель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в плече с номером %s.",
+                    msg, number + 1, number));
+              }
+            }
+            return StormResult.emptySuccess();
+          }, null);
+          if (!res.wasSuccessful()) {
+            return BaseController.internalServerError(res);
+          }
           IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
           StormCache.remove(PrimaryDemand.class, model.id);
           PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);

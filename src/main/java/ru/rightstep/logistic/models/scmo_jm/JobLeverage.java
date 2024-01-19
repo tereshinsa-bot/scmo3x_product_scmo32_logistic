@@ -18,28 +18,38 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
-import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -128,13 +138,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
   }
 
-  @StormColumn(orderNum = 90, useOnCreate = true)
+  @StormColumn(orderNum = 90, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Исполнитель", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   @StormJPA(value = "contractorId", queryField="jcl_contractor_id")
   public Long contractor_id;
 
-  @StormColumn(orderNum = 100, useOnCreate = true)
+  @StormColumn(orderNum = 100, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Договор", en = "Contract")
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
   @StormJPA(value = "contractId", queryField="jcl_contract_id")
@@ -224,6 +234,27 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "extensionType", queryField="jcl_extensionType")
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    switch (fieldName) {
+      case "contractor_id":
+        this.contract_id = null;
+        break;
+      case "contract_id":
+        if (this.contract_id != null && this.contractor_id == null) {
+          this.contractor_id = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(ContractEntity.class, this.contract_id))
+            .map(ContractEntity::getContractor).filter(Objects::nonNull)
+            .map(EntityBase::getId).orElse(null), null);
+        }
+        break;
+    }
+    return cols;
+  }
 
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends JobComponentEntity> entities, List<? extends StormEntity> models, Search search) {
@@ -381,6 +412,29 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    if (!Search.isEmpty(colSearch)) {
+      if (usr != null) {
+        Long pdId = colSearch.getSearchElementLongValue("!primarydemand_id");
+        if (!NumbersHelper.isEmptyId(pdId)) {
+          PrimaryDemand pd = StormEntity.findByIDRO(PrimaryDemand.class, pdId);
+          Boolean isApproved = pd != null &&
+            StormEntity.byIDRO(Status.class, pd.status_id).map(s -> s.is_approved).orElse(false);
+          if (!isApproved) {
+            entityConfigMeta.setDisableCreate(true);
+            entityConfigMeta.setDisableEdit(true);
+            entityConfigMeta.setDisableSave(true);
+            entityConfigMeta.setDisableDelete(true);
+            entityConfigMeta.setDisableCopy(true);
+          }
+        }
+      }
+    }
   }
 
 }
