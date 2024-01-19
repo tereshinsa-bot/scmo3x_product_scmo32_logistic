@@ -125,6 +125,18 @@
                 "menu_name": "Элементы",
                 "page_url": "/vue/crud/scmo_lgstcs/Element?bf=|!itemtype_itemType =LOGISTICS_PSEUDOPRODUCTS",
                 "order_num": 190
+              },
+              {
+                "code": "mShippingReason",
+                "menu_name": "Назначение груза",
+                "page_url": "/vue/crud/scmo_lgstcs/ShippingReason",
+                "order_num": 200
+              },
+              {
+                "code": "mInsurance",
+                "menu_name": "Страхование",
+                "page_url": "/vue/crud/scmo_lgstcs/Insurance",
+                "order_num": 210
               }
             ]
           },

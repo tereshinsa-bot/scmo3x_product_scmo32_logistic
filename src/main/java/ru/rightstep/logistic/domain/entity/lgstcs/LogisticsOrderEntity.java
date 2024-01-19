@@ -22,7 +22,6 @@ import ru.rightstep.core.annotations.ReferenceSearchIgnored;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.interfaces.IParent;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -68,8 +67,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ManyToOne(fetch = FetchType.LAZY)
   private IncotermEntity incoterm; //Условия поставки
 
-  @Enumerated(EnumType.STRING)
-  private LogisticsOrder.BASIS basis; //Основание
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipping_reason_id")
+  private ShippingReasonEntity shippingReason; //Основание
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity shipper; //Грузоотправитель
@@ -195,9 +195,8 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private Boolean customs = false; //Таможенное оформление
 
-  @Column(name = "insurance_str")
-  @Enumerated(EnumType.STRING)
-  private LogisticsOrder.INSURANCE insurance = LogisticsOrder.INSURANCE.NOT; //Страхование
+  @ManyToOne(fetch = FetchType.LAZY)
+  private InsuranceEntity insurance; //Страхование
 
   @Lob
   @Type(type = "text")
@@ -287,12 +286,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.incoterm = incoterm;
   }
 
-  public LogisticsOrder.BASIS getBasis() {
-    return basis;
+  public ShippingReasonEntity getShippingReason() {
+    return shippingReason;
   }
 
-  public void setBasis(LogisticsOrder.BASIS basis) {
-    this.basis = basis;
+  public void setShippingReason(ShippingReasonEntity shippingReason) {
+    this.shippingReason = shippingReason;
   }
 
   public ContractorEntity getShipper() {
@@ -559,11 +558,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.customs = customs;
   }
 
-  public LogisticsOrder.INSURANCE getInsurance() {
+  public InsuranceEntity getInsurance() {
     return insurance;
   }
 
-  public void setInsurance(LogisticsOrder.INSURANCE insurance) {
+  public void setInsurance(InsuranceEntity insurance) {
     this.insurance = insurance;
   }
 

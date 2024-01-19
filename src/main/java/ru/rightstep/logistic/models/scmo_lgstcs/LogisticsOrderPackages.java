@@ -27,6 +27,7 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.storm.Storm;
@@ -42,6 +43,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Stream;
 
 import javax.persistence.EntityManager;
 
@@ -50,7 +52,7 @@ import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места", en = "Packages")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
-public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackagesEntity> implements IHaveTableFooter, IWorkflowObjectLine {
+public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackagesEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
 
   public static final String CONTEXT_MODE = "mode";
   public static final String DISABLE_EDIT = "DisableEdit";
@@ -232,4 +234,18 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     }
   }
 
+  @Override
+  public ITreeView findParent() {
+    return StormEntity.findByID(LogisticsOrder.class, this.logisticsorder_id);
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return Stream.empty();
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
 }

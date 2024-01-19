@@ -42,6 +42,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -101,18 +102,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
-public class LogisticsOrder extends PrimaryDemand implements ICopyable {
-
-  public enum INSURANCE {
-    @StormLang(en = "Bordereau", ru = "Бордеро")
-    BORDEREAU,
-    @StormLang(en = "Policy 100%", ru = "Полис 100%")
-    POLICY_100,
-    @StormLang(en = "Policy 110%", ru = "Полис 110%")
-    POLICY_110,
-    @StormLang(en = "Not", ru = "Не страховать")
-    NOT
-  }
+public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView {
 
   public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +
     "return o.shipment_RF || o.shipment_abroad" +
@@ -149,24 +139,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
       return !mef.useOnCopy() && mef.isPersisted();
     }
   };
-
-  public enum BASIS {
-    @StormLang(en = "Series", ru = "Серия")
-    SERIES,
-    @StormLang(en = "PPO", ru = "ППО")
-    PPO,
-    @StormLang(en = "Sending for repair", ru = "Отправка в ремонт")
-    REPAIR_SEND,
-    @StormLang(en = "Return from repair", ru = "Возврат из ремонта")
-    REPAIR_RETURN;
-
-    public static class CONST {
-      public final static String SERIES = "SERIES";
-      public final static String PPO = "PPO";
-      public final static String REPAIR_SEND = "REPAIR_SEND";
-      public final static String REPAIR_RETURN = "REPAIR_RETURN";
-    }
-  }
 
   @Override
   public void checkEntityStructure() {
@@ -244,8 +216,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   @StormColumn(orderNum = 104)
   @StormLang(ru = "Страхование", en = "Insurance")
-  @StormFixedSelect(enumClass = INSURANCE.class)
-  public String insurance = INSURANCE.NOT.name();
+  @StormEntityRef(lazyLinkTo = Insurance.class)
+  public Long insurance_id;
 
   //TODO кандидат на перенос в LogisticsOrderVisible
   @StormColumn(orderNum = 110, useOnTable = false, useOnEdit = false, showOnTable = false, isPersisted = false)
@@ -297,10 +269,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
 
   @StormColumn(orderNum = 230)
   @StormLang(ru = "Назначение груза", en = "Destination of the shipment")
-  @StormFixedSelect(enumClass = BASIS.class)
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormEntityRef(lazyLinkTo = ShippingReason.class)
   @StormValidator(screenRequired = true)
-  public String basis;
+  public Long shippingReason_id;
 
   @StormColumn(orderNum = 231, refreshFormOnChange = true)
   @StormLang(ru = "Собственник имущества", en = "Goods owner")
@@ -840,7 +812,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
           case "temperature_max":
             mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.temperature_control != null && this.temperature_control);
             break;
-          case "insurance":
+          case "insurance_id":
             mef.use_on_edit = (mef.use_on_edit && this.hasCost);
             break;
 //          case "customerorder_id":
@@ -1277,6 +1249,34 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable {
         }
       }
     );
+  }
+
+  public List<LogisticsOrderInvoice> lstLogisticsOrderInvoice() {
+    return StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+      new Search().eqUnquoted("logisticsorder_id", this.id));
+  }
+
+  public List<LogisticsOrderPackages> lstLogisticsOrderPackage() {
+    return StormEntity.asList(LogisticsOrderPackages.class, null, "",
+      new Search().eqUnquoted("logisticsorder_id", this.id));
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    Stream<ITreeView> res = lstLogisticsOrderInvoice()
+      .stream()
+      .map(invoice -> invoice);
+    return Stream.concat(res, lstLogisticsOrderPackage().stream());
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
   }
 
   @Override
