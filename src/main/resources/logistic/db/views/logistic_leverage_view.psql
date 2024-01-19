@@ -1,5 +1,4 @@
-drop view if exists logistic_leverage_view;
-
+drop view if exists logistic_leverage_view cascade;
 create view logistic_leverage_view as
 with recursive
 cte as (
@@ -75,13 +74,14 @@ cte as (
       crr.id
     from pdm_routerevision crr
     where crr.route_id = cr.id
+      and crr.id != cte.component_routerevision_id -- в случае возникновения цикла
       and exists (select 1 from pdm_routerevision_restriction_model rm
                   where rm.routerevision_id = crr.id
                     and rm.model_id = model.id
                     and cte.sn between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
     limit 1
   ) crr on true
---  where cte.bom_level < 100 -- Ограничили глубину в случае возникновения цикла
+  where cte.bom_level < 100 -- ограничение глубины в случае возникновения цикла
 )
 select
   crr.id,
