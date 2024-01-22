@@ -93,7 +93,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   }
 
 
-  @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true)
+  @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "№ ДИ", en = "#")
   @StormJPA("code")
   public String str_code;

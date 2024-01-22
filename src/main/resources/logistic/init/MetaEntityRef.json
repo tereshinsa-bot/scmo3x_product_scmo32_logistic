@@ -1,0 +1,11 @@
+[
+  {
+    "entity": "scmo_lgstcs.TransportationDocument",
+    "name": "Документ исполнения",
+    "targetEntity": "scmo_lgstcs.TransportationDocument",
+    "url": "/vue/crud/scmo_lgstcs/TransportationDocument?id={id}",
+    "inNewTab": true,
+    "orderNum": 10,
+    "useAsAction": false
+  }
+]

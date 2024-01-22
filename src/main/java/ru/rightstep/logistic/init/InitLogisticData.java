@@ -16,14 +16,23 @@ package ru.rightstep.logistic.init;
  * #L%
  */
 
+import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.commons.io.IOUtils;
+import org.springframework.core.io.Resource;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.utils.ClassFindUtils;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
 import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
+import ru.rightstep.scmo.domain.entity.adm.StormMetaEntityRef;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.SiteTypeEntity;
 import ru.rightstep.scmo.init.AbstractInitScmoClass;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
+import ru.rightstep.scmo.models.scmo_adm.load.MetaEntityRefModel;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
@@ -31,6 +40,7 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
 import javax.persistence.EntityManager;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -85,6 +95,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		createDefaultStatusTransition(); // Добавим дополнительные статусы в матрицу переходов
 		runOnce("#15705_delete", this::runOnce_deleteStatusTransition);
 		statusTransitionService.refreshCache();
+
+		syncMetaEntityRef();
 
 		// Добавляем классификаторы
 		syncClassifier();
@@ -424,6 +436,93 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		em.createQuery("delete from StatusTransitionEntity where entityName in (:entityNames) and system = false")
 			.setParameter("entityNames", Arrays.asList(StatusTransition.ENTITIES.JOBSTEP, StatusTransition.ENTITIES.ROUTEREVISION))
 			.executeUpdate();
+	}
+
+	/**
+	 * Синхронизация контекстных переходов
+	 *
+	 * Префикс backFilter в параметрах контекстного перехода укажет, что значение нужно взять из bf адресной строки
+	 * (на формах документов там находятся bprocess_code), на основе которых можно подфильтровать
+	 * */
+	private void syncMetaEntityRef() throws Exception {
+		//Формируем эталонный список из файла
+		Resource[] resArr = ClassFindUtils.getInstance().getResourcesByPattern("classpath*:logistic/init/MetaEntityRef.json");
+		if (resArr.length==0) return;
+		String data = IOUtils.toString(resArr[0].getInputStream(), StandardCharsets.UTF_8);
+
+		List<MetaEntityRefModel> refs = new ArrayList<>();
+		List<JsonNode> rawList = JsonHelper.JSON2List(data);
+		for (JsonNode node:rawList){
+			if (node.isObject()){
+				MetaEntityRefModel refModel = JsonHelper.jsonNodeToObject(node, MetaEntityRefModel.class);
+				refs.add(refModel);
+			}
+		}
+
+		em.getTransaction().begin();
+		List<StormMetaEntityRef> lst = em.createQuery("select e from StormMetaEntityRef e", StormMetaEntityRef.class).getResultList();
+		Map<String, StormMetaEntityRef> existKeysMap = new HashMap<>();
+		for (StormMetaEntityRef ref:lst) {
+			Class<? extends StormEntity> c = MetaEntity.getClassByMetaEntityId(ref.getEntity().getId());
+			if (c==null) {
+				em.remove(ref);
+				continue;
+			}
+			String moen = StormEntity.entityFullName(c);
+			String key = String.join("_", moen, ref.getName());
+			existKeysMap.put(key, ref);
+		}
+		for (MetaEntityRefModel refModel: refs) {
+			String key =  String.join("_", refModel.getEntity(), refModel.getName());
+			Class<? extends StormEntity> c = null;
+			try {
+				c = StormEntity.getStormEntityClass(refModel.getEntity());
+			}
+			catch (ClassNotFoundException e) {
+				log.error(e.getLocalizedMessage(), e);
+				continue;
+			}
+
+			StormMetaEntityRef ref = existKeysMap.get(key);
+			if (ref==null) {
+				MetaEntity me = MetaEntity.getForEntityClass(c);
+
+				ref = new StormMetaEntityRef();
+				ref.setEntity(em.getReference(StormMetaEntity.class, me.id));
+				ref.setName(refModel.getName());
+				em.persist(ref);
+			}
+
+			if (!Objects.equals(ref.getOrderNum(), refModel.getOrderNum()))
+				ref.setOrderNum(refModel.getOrderNum());
+
+			if (!Objects.equals(ref.getUrl(), refModel.getUrl()))
+				ref.setUrl(refModel.getUrl());
+
+			if (!Objects.equals(ref.getInNewTab(), refModel.getInNewTab()))
+				ref.setInNewTab(refModel.getInNewTab());
+
+			if (!Objects.equals(ref.getUseAsAction(), refModel.getUseAsAction()))
+				ref.setUseAsAction(refModel.getUseAsAction());
+
+			if (ref.getTargetEntity()!=null && refModel.getTargetEntity()==null)
+				ref.setTargetEntity(null);
+
+			if (refModel.getTargetEntity()!=null) {
+				try {
+					Class<? extends StormEntity> tc = StormEntity.getStormEntityClass(refModel.getTargetEntity());
+					MetaEntity targetMe = MetaEntity.getForEntityClass(tc);
+					if (ref.getTargetEntity()==null || !ref.getTargetEntity().getId().equals(targetMe.id)) {
+						ref.setTargetEntity(em.getReference(StormMetaEntity.class, targetMe.id));
+					}
+				}
+				catch (ClassNotFoundException e) {
+					log.error(e.getLocalizedMessage(), e);
+					continue;
+				}
+			}
+		}
+		em.getTransaction().commit();
 	}
 
 }
