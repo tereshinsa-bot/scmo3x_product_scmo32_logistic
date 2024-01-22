@@ -81,11 +81,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       grossWeight = grossWeight.add(line.grossWeight != null ? line.grossWeight : BigDecimal.ZERO);
 
       LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-      if (LogisticsOrder.INSURANCE.NOT.equals(lo.getInsurance())) {
-        insuranceAmount = insuranceAmount.add(getAmountByCurrency(currency, line));
-      } else {
-        notInsuranceAmount = notInsuranceAmount.add(getAmountByCurrency(currency, line));
-      }
+//      if (LogisticsOrder.INSURANCE.NOT.equals(lo.getInsurance())) {
+//        insuranceAmount = insuranceAmount.add(getAmountByCurrency(currency, line));
+//      } else {
+//        notInsuranceAmount = notInsuranceAmount.add(getAmountByCurrency(currency, line));
+//      }
       grossAmount = grossAmount.add(getAmountByCurrency(currency, line));
 
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
@@ -121,7 +121,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setQtyPackages(totalQtyPackages.toString());
     model.setCurrencyName(currency.getName());
     model.setShipmentName(builder.toString());
-    model.setHasInsurance(docStorm.hasInsurance(entityManager));
+//    model.setHasInsurance(docStorm.hasInsurance(entityManager));
 
     ContractEntity contract = doc.getContract();
 

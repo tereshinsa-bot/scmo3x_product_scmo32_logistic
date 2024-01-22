@@ -764,10 +764,10 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.joining(System.lineSeparator()));
   }
 
-  public Boolean hasInsurance(EntityManager em) {
-    return getLogisticsOrders(em).stream()
-            .anyMatch(lo -> !lo.getInsurance().equals(LogisticsOrder.INSURANCE.NOT));
-  }
+//  public Boolean hasInsurance(EntityManager em) {
+//    return getLogisticsOrders(em).stream()
+//            .anyMatch(lo -> !lo.getInsurance().equals(LogisticsOrder.INSURANCE.NOT));
+//  }
 
   public Boolean isFragile(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
