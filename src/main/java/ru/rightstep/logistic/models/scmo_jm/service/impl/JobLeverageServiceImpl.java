@@ -515,6 +515,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     Map<DocAggregator, List<TransportationLog>> aggMap = models.stream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.logisticsorder_id != null)
+      .filter(l -> {
+        LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, l.logisticsorder_id);
+        if (lo.getStatus() == null) {
+          return false;
+        }
+        StatusEntity status = entityManager.find(StatusEntity.class, lo.getStatus().getId());
+        return status != null && status.getIsProcessing();
+      })
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);

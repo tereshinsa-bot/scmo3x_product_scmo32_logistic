@@ -39,7 +39,6 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -523,6 +522,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("firstJobstep_status_isNew")
   public Boolean isNew;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("logisticsorder_status_isApproved")
+  public Boolean logisticsorder_isApproved;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("logisticsorder_status_isProcessing")
+  public Boolean logisticsorder_isProcessing;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isNotFirstLeverage = false;
 
@@ -770,11 +777,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
       .in("serviceType_id", serviceTypes)
-      .eqQuoted("extensionType", "LEVERAGE");
+      .eqQuoted("extensionType", "LEVERAGE")
+      .eqUnquoted("logisticsorder_isApproved", false);
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(TransportationLogConf.class);
     if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
-      colSearch.eqUnquoted("isNew", true);
+      colSearch
+        .eqUnquoted("logisticsorder_isProcessing", true)
+        .eqUnquoted("isNew", true);
     }
     return colSearch;
   }
