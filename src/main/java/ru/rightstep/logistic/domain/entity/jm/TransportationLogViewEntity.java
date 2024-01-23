@@ -22,6 +22,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 
@@ -44,6 +45,10 @@ public class TransportationLogViewEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "jobcomponentlogistic_id")
   private JobComponentLogisticEntity jobComponentLogistic;
+
+  @ManyToOne(fetch=FetchType.LAZY)
+  @JoinColumn(name="parent_jobcomponent_id")
+  private JobComponentEntity parentJobComponent;  //Входит в компонент
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "first_jobstep_id")
@@ -107,6 +112,14 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setJobComponentLogistic(JobComponentLogisticEntity jobComponentLogistic) {
     this.jobComponentLogistic = jobComponentLogistic;
+  }
+
+  public JobComponentEntity getParentJobComponent() {
+    return parentJobComponent;
+  }
+
+  public void setParentJobComponent(JobComponentEntity parentJobComponent) {
+    this.parentJobComponent = parentJobComponent;
   }
 
   public JobStepEntity getFirstJobstep() {

@@ -32,13 +32,14 @@ import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.StatusAllowedJTransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -52,7 +53,10 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
-import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
+import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.ItemInventoryGroup;
+import ru.rightstep.scmo.models.scmo_mdm.ItemPlanningGroup;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -60,7 +64,6 @@ import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
@@ -512,6 +515,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     Map<DocAggregator, List<TransportationLog>> aggMap = models.stream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.logisticsorder_id != null)
+      .filter(l -> {
+        LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, l.logisticsorder_id);
+        if (lo.getStatus() == null) {
+          return false;
+        }
+        StatusEntity status = entityManager.find(StatusEntity.class, lo.getStatus().getId());
+        return status != null && status.getIsProcessing();
+      })
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
@@ -639,11 +650,39 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
    * @return созданный компонент
    */
   private JobComponentEntity addLeverageToBom(JobLeverage leverage, Long itemId, UserBase usr) {
+    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
     JobComponentEntity parentJc = getParentLeverage(leverage);
+    JobStepEntity jobStep;
     if (parentJc.getJobSteps() == null || parentJc.getJobSteps().isEmpty()) {
-      throw new ApplicationException("У следующего плеча отсутствует заход.");
+      if (parentJc.getBomLevel() == 1) {
+        // При формировании ПСИ не из ТСИ, у компонента 1-го уровня может не оказаться захода. Значит надо создать его.
+        LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, parentJc.getPrimarydemand().getId());
+        if (lo == null) {
+          throw new ApplicationException("Не найдена логистическая заявка!");
+        }
+        if (parentJc.getDateDue() == null) { //такое возможно если создаем ПСИ в непланируемом статусе
+          parentJc.setDateDue(lo.getDateDue() != null ? lo.getDateDue() :  LocalDateTime.now().withNano(0));
+        }
+        jobStep = new JobStepEntity();
+        jobStep.setJobcomponent(parentJc);
+        jobStep.setQtyProduction(parentJc.getQtyProduction());
+        jobStep.setNumber(10);
+        jobStep.setStatus(entityManager.getReference(StatusEntity.class, jsNewStatusId));
+        jobStep.setMlmNode(lo.getMlmNode() != null ? lo.getMlmNode() : getLogisticSite());
+        jobStep.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
+        jobStep.setControlIssue(Site.CONTROL_ISSUE.NOT);
+        jobStep.setProductionTime(BigDecimal.ZERO);
+        jobStep.setIsProductionTimeFixed(false);
+        jobStep.setDateArrival(parentJc.getDateDue());
+        String jsSS = parentJc.getItem().getName() + ": " + jobStep.getNumber();
+        jobStep.setStormSingleString(jsSS);
+        entityManager.persist(jobStep);
+      } else {
+        throw new ApplicationException("У следующего плеча отсутствует заход.");
+      }
+    } else {
+      jobStep = parentJc.getJobSteps().get(0);
     }
-    JobStepEntity jobStep = parentJc.getJobSteps().get(0);
     ItemEntity item = entityManager.find(ItemEntity.class, itemId);
     MlmNodeEntity mlmNode = getMlmNodeByForeman(leverage.foreman_id);
 
@@ -697,8 +736,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     entityManager.persist(jcExt);
 
     // Заход компонента
-    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
-
     JobStepEntity js = new JobStepEntity();
     js.setJobcomponent(jc);
     js.setQtyProduction(jc.getQtyProduction());

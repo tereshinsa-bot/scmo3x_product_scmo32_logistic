@@ -31,6 +31,8 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -56,7 +58,6 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
@@ -87,7 +88,6 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
-//TODO вынести в LogisticsOrderVisible расчетные поля
 @StormFieldGroupDef(fieldGroupName = CONTRACTORS, ru = "Контрагенты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CUSTOMER, ru = "Заказчик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false)
@@ -128,6 +128,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
+  public static final String CREATE_ROUTE_ACTION = "createRoute";
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
@@ -145,6 +146,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION), "Создать Эталонный маршрут", "Create Standard Route");
   }
 
 
@@ -166,14 +168,30 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     js = "function (x,o,oo) { " +
       "var currDate = new Date(); " +
       "var dateReady = new Date(x.date_ready_to_ship); " +
-      "var dateDue = new Date(x.date_due); " +
+      "var dateRequested = new Date(x.requested_date); " +
       "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
       "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
-      "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
+      "var dateRequestedWoTime = (new Date(dateRequested.getFullYear(), dateRequested.getMonth(), dateRequested.getDate())).getTime(); " +
       "return " +
-      "Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateDueWoTime) ? true : " +
+      "Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateRequestedWoTime) ? true : " +
       "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
+
+  @StormColumn(orderNum = 35, refreshFormOnChange = true)
+  @StormLang(ru = "Требуемая дата доставки", en = "Requested date")
+  @StormJPA("requestedDate")
+  @StormValidator(screenRequired = true,
+    js = "function (x,o,oo) { " +
+      "var currDate = new Date(); " +
+      "var dateReady = new Date(x.date_ready_to_ship); " +
+      "var dateRequested = new Date(x.requested_date); " +
+      "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
+      "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
+      "var dateRequestedWoTime = (new Date(dateRequested.getFullYear(), dateRequested.getMonth(), dateRequested.getDate())).getTime(); " +
+      "return " +
+      "Date.parse(oo.requested_date) === Date.parse(x.requested_date) || (dateRequestedWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateRequestedWoTime > dateReadyWoTime)) ? true : " +
+      "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}")
+  public LocalDateTime requested_date;
 
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Связанная заявка", en = "Parent logistics order")
@@ -640,6 +658,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 2050, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
       links = @StormEntityRef(
         lazyLinkTo = JobLeverage.class,
         backFilterJS = "bf().eqUnq('!primarydemand_id', O.id || 0).endBf"
@@ -732,17 +751,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         mef.show_on_table = true;
         mef.use_on_table = true;
         mef.is_screen_required = true;
-        mef.screen_validator_js = "function (x,o,oo) { " +
-          "var currDate = new Date(); " +
-          "var dateReady = new Date(x.date_ready_to_ship); " +
-          "var dateDue = new Date(x.date_due); " +
-          "var currDateWoTime = (new Date(currDate.getFullYear(), currDate.getMonth(), currDate.getDate())).getTime(); " +
-          "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
-          "var dateDueWoTime = (new Date(dateDue.getFullYear(), dateDue.getMonth(), dateDue.getDate())).getTime(); " +
-          "return " +
-          "Date.parse(oo.date_due) === Date.parse(x.date_due) || (dateDueWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateDueWoTime > dateReadyWoTime)) ? true : " +
-          "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}";
-        mef.columnNameRU = "Требуемая дата доставки";
+        mef.columnNameRU = "Утвержденная дата доставки";
         break;
       case "status_id":
         mef.order_num = 60;
@@ -931,6 +940,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     cols.forEach(col -> {
       switch (col.field_name) {
+        case "requested_date":
+          if (this.requested_date != null) {
+            this.date_due = this.requested_date;
+          }
+          break;
         case "shipper_address_id":
         case "shipper_contact_id":
           col.use_on_edit = (col.use_on_edit && this.shipper_id != null);
@@ -1239,6 +1253,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
         @Override
         protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
+          LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
+          StormResult res = loService.validateRoute(model.id, usr);
+          if (!res.wasSuccessful()) {
+            return BaseController.internalServerError(res);
+          }
           IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
           StormCache.remove(PrimaryDemand.class, model.id);
           PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
@@ -1247,7 +1266,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           }
           return BaseController.ok();
         }
-      }
+      },
+
+    new StormModalAction(
+      CREATE_ROUTE_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION)),
+      StandardRouteCreateModal.class)
     );
   }
 

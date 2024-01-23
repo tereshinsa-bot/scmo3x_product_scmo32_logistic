@@ -47,6 +47,7 @@ import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.ComponentEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
+import ru.rightstep.scmo.domain.entity.pdm.StepEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -646,15 +647,23 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       //самое верхнее плечо
       RouteRevisionEntity parentRevision = entityManager.find(RouteRevisionEntity.class, leverage.top_revision_id);
       if (parentRevision == null) {
-        res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
+        res = StormResult.processError(StormResult.Action.EXEC, usr, true,
+          String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
         throw new ApplicationException(res.getLastMessage());
       }
-      if (parentRevision.getFirstStep() == null) {
-        res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE_STEP), leverage.presentAsSingleString()));
+      StepEntity step = entityManager //parentRevision.getFirstStep() м.б. NULL, если одновременно создаются эталонный маршрут и плечи
+        .createQuery("select e from StepEntity e " +
+          "where e.routeRevision.id = :rrId " +
+          "order by e.number", StepEntity.class)
+        .setParameter("rrId", parentRevision.getId())
+        .setMaxResults(1).getResultStream().findFirst().orElse(null);
+      if (step == null) {
+        res = StormResult.processError(StormResult.Action.EXEC, usr, true,
+          String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE_STEP), leverage.presentAsSingleString()));
         throw new ApplicationException(res.getLastMessage());
       }
       routerevisionId = parentRevision.getId();
-      stepId = parentRevision.getFirstStep().getId();
+      stepId = step.getId();
     }
     Component component = new Component();
     component.routerevision_id = routerevisionId;

@@ -182,10 +182,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
 
   /* Транспортировка */
-  @StormColumn(orderNum = 50)
+  @StormColumn(orderNum = 50, refreshFormOnChange = true)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractor_id")
   public Long contractor_id;
@@ -522,6 +522,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("firstJobstep_status_isNew")
   public Boolean isNew;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("logisticsorder_status_isApproved")
+  public Boolean logisticsorder_isApproved;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("logisticsorder_status_isProcessing")
+  public Boolean logisticsorder_isProcessing;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isNotFirstLeverage = false;
 
@@ -628,6 +636,21 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       }
     });
     return mefs;
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    switch (fieldName) {
+      case "contractor_id":
+        this.contract_id = this.contractorContact_id = null;
+        this.contractorEmail = this.contractorPhone = null;
+        this.contractorNotification = false;
+        break;
+    }
+    return cols;
   }
 
   @Override
@@ -754,11 +777,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
       .in("serviceType_id", serviceTypes)
-      .eqQuoted("extensionType", "LEVERAGE");
+      .eqQuoted("extensionType", "LEVERAGE")
+      .eqUnquoted("logisticsorder_isApproved", false);
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(TransportationLogConf.class);
     if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
-      colSearch.eqUnquoted("isNew", true);
+      colSearch
+        .eqUnquoted("logisticsorder_isProcessing", true)
+        .eqUnquoted("isNew", true);
     }
     return colSearch;
   }

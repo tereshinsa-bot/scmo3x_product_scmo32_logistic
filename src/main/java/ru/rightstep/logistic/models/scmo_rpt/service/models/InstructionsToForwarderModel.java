@@ -1,0 +1,422 @@
+package ru.rightstep.logistic.models.scmo_rpt.service.models;
+
+import java.util.List;
+
+public class InstructionsToForwarderModel {
+
+  private String contractName;
+  private String contractDate;
+  private String shipperName;
+  private String contractSiteName;
+  private String docDate;
+  private String docNumber;
+  private String shipperTaxpayerNumber;
+  private String shipperLegalAddress;
+  private String shipperFullName;
+  private String shipperPosition;
+  private String shipperPhone;
+  private String shipperEmail;
+  private String shipperAddress;
+  private String dateCalcStart;
+  private String dateCalcEnd;
+  private String shipmentName;
+  private String currencyName;
+  private String qtyPackages;
+  private String note;
+  private String totalGrossWeight;
+  private String totalGrossAmount;
+  private String receiverName;
+  private String receiverLegalAddress;
+  private String receiverFullName;
+  private String receiverPosition;
+  private String receiverPhone;
+  private String receiverEmail;
+  private String receiverAddress;
+  private String invoicesName;
+  private String transportationType;
+  private String deliveryTime;
+  private String driverFullName;
+  private String driverPhone;
+  private String foremanFullName;
+  private String foremanPhone;
+  private String foremanEmail;
+  private String governmentContractNames;
+  private String contractorSignatory;
+  private String foremanSignatory;
+  private String contractorMandate;
+  private String foremanMandate;
+  private String insuranceAmount;
+  private String notInsuranceAmount;
+  private String comment;
+  private List<InstructionsToForwarderTableModel> table;
+
+  public List<InstructionsToForwarderTableModel> getTable() {
+    return table;
+  }
+
+  public void setTable(List<InstructionsToForwarderTableModel> table) {
+    this.table = table;
+  }
+
+  public String getComment() {
+    return comment;
+  }
+
+  public void setComment(String comment) {
+    this.comment = comment;
+  }
+
+  public String getInsuranceAmount() {
+    return insuranceAmount;
+  }
+
+  public void setInsuranceAmount(String insuranceAmount) {
+    this.insuranceAmount = insuranceAmount;
+  }
+
+  public String getNotInsuranceAmount() {
+    return notInsuranceAmount;
+  }
+
+  public void setNotInsuranceAmount(String notInsuranceAmount) {
+    this.notInsuranceAmount = notInsuranceAmount;
+  }
+
+  public String getTotalGrossAmount() {
+    return totalGrossAmount;
+  }
+
+  public void setTotalGrossAmount(String totalGrossAmount) {
+    this.totalGrossAmount = totalGrossAmount;
+  }
+
+  public String getContractorMandate() {
+    return contractorMandate;
+  }
+
+  public void setContractorMandate(String contractorMandate) {
+    this.contractorMandate = contractorMandate;
+  }
+
+  public String getForemanMandate() {
+    return foremanMandate;
+  }
+
+  public void setForemanMandate(String foremanMandate) {
+    this.foremanMandate = foremanMandate;
+  }
+
+  private Boolean hasInsurance;
+
+  public String getContractorSignatory() {
+    return contractorSignatory;
+  }
+
+  public void setContractorSignatory(String contractorSignatory) {
+    this.contractorSignatory = contractorSignatory;
+  }
+
+  public String getForemanSignatory() {
+    return foremanSignatory;
+  }
+
+  public void setForemanSignatory(String foremanSignatory) {
+    this.foremanSignatory = foremanSignatory;
+  }
+
+  public Boolean getHasInsurance() {
+    return hasInsurance;
+  }
+
+  public void setHasInsurance(Boolean hasInsurance) {
+    this.hasInsurance = hasInsurance;
+  }
+
+  public String getGovernmentContractNames() {
+    return governmentContractNames;
+  }
+
+  public void setGovernmentContractNames(String governmentContractNames) {
+    this.governmentContractNames = governmentContractNames;
+  }
+
+  public String getDriverFullName() {
+    return driverFullName;
+  }
+
+  public void setDriverFullName(String driverFullName) {
+    this.driverFullName = driverFullName;
+  }
+
+  public String getDriverPhone() {
+    return driverPhone;
+  }
+
+  public void setDriverPhone(String driverPhone) {
+    this.driverPhone = driverPhone;
+  }
+
+  public String getForemanFullName() {
+    return foremanFullName;
+  }
+
+  public void setForemanFullName(String foremanFullName) {
+    this.foremanFullName = foremanFullName;
+  }
+
+  public String getForemanPhone() {
+    return foremanPhone;
+  }
+
+  public void setForemanPhone(String foremanPhone) {
+    this.foremanPhone = foremanPhone;
+  }
+
+  public String getForemanEmail() {
+    return foremanEmail;
+  }
+
+  public void setForemanEmail(String foremanEmail) {
+    this.foremanEmail = foremanEmail;
+  }
+
+  public String getDeliveryTime() {
+    return deliveryTime;
+  }
+
+  public void setDeliveryTime(String deliveryTime) {
+    this.deliveryTime = deliveryTime;
+  }
+
+  public String getTransportationType() {
+    return transportationType;
+  }
+
+  public void setTransportationType(String transportationType) {
+    this.transportationType = transportationType;
+  }
+
+  public String getInvoicesName() {
+    return invoicesName;
+  }
+
+  public void setInvoicesName(String invoicesName) {
+    this.invoicesName = invoicesName;
+  }
+
+  public String getReceiverName() {
+    return receiverName;
+  }
+
+  public void setReceiverName(String receiverName) {
+    this.receiverName = receiverName;
+  }
+
+  public String getReceiverLegalAddress() {
+    return receiverLegalAddress;
+  }
+
+  public void setReceiverLegalAddress(String receiverLegalAddress) {
+    this.receiverLegalAddress = receiverLegalAddress;
+  }
+
+  public String getReceiverFullName() {
+    return receiverFullName;
+  }
+
+  public void setReceiverFullName(String receiverFullName) {
+    this.receiverFullName = receiverFullName;
+  }
+
+  public String getReceiverPosition() {
+    return receiverPosition;
+  }
+
+  public void setReceiverPosition(String receiverPosition) {
+    this.receiverPosition = receiverPosition;
+  }
+
+  public String getReceiverPhone() {
+    return receiverPhone;
+  }
+
+  public void setReceiverPhone(String receiverPhone) {
+    this.receiverPhone = receiverPhone;
+  }
+
+  public String getReceiverEmail() {
+    return receiverEmail;
+  }
+
+  public void setReceiverEmail(String receiverEmail) {
+    this.receiverEmail = receiverEmail;
+  }
+
+  public String getReceiverAddress() {
+    return receiverAddress;
+  }
+
+  public void setReceiverAddress(String receiverAddress) {
+    this.receiverAddress = receiverAddress;
+  }
+
+  public String getTotalGrossWeight() {
+    return totalGrossWeight;
+  }
+
+  public void setTotalGrossWeight(String totalGrossWeight) {
+    this.totalGrossWeight = totalGrossWeight;
+  }
+
+  public String getNote() {
+    return note;
+  }
+
+  public void setNote(String note) {
+    this.note = note;
+  }
+
+  public String getQtyPackages() {
+    return qtyPackages;
+  }
+
+  public void setQtyPackages(String qtyPackages) {
+    this.qtyPackages = qtyPackages;
+  }
+
+  public String getCurrencyName() {
+    return currencyName;
+  }
+
+  public void setCurrencyName(String currencyName) {
+    this.currencyName = currencyName;
+  }
+
+  public String getShipmentName() {
+    return shipmentName;
+  }
+
+  public void setShipmentName(String shipmentName) {
+    this.shipmentName = shipmentName;
+  }
+
+  public String getDateCalcEnd() {
+    return dateCalcEnd;
+  }
+
+  public void setDateCalcEnd(String dateCalcEnd) {
+    this.dateCalcEnd = dateCalcEnd;
+  }
+
+  public String getDateCalcStart() {
+    return dateCalcStart;
+  }
+
+  public void setDateCalcStart(String dateCalcStart) {
+    this.dateCalcStart = dateCalcStart;
+  }
+
+  public String getDocNumber() {
+    return docNumber;
+  }
+
+  public void setDocNumber(String docNumber) {
+    this.docNumber = docNumber;
+  }
+
+  public String getShipperAddress() {
+    return shipperAddress;
+  }
+
+  public void setShipperAddress(String shipperAddress) {
+    this.shipperAddress = shipperAddress;
+  }
+
+  public String getShipperPosition() {
+    return shipperPosition;
+  }
+
+  public void setShipperPosition(String shipperPosition) {
+    this.shipperPosition = shipperPosition;
+  }
+
+  public String getShipperPhone() {
+    return shipperPhone;
+  }
+
+  public void setShipperPhone(String shipperPhone) {
+    this.shipperPhone = shipperPhone;
+  }
+
+  public String getShipperEmail() {
+    return shipperEmail;
+  }
+
+  public void setShipperEmail(String shipperEmail) {
+    this.shipperEmail = shipperEmail;
+  }
+
+  public String getShipperFullName() {
+    return shipperFullName;
+  }
+
+  public void setShipperFullName(String shipperFullName) {
+    this.shipperFullName = shipperFullName;
+  }
+
+  public String getDocDate() {
+    return docDate;
+  }
+
+  public void setDocDate(String docDate) {
+    this.docDate = docDate;
+  }
+
+  public String getShipperTaxpayerNumber() {
+    return shipperTaxpayerNumber;
+  }
+
+  public void setShipperTaxpayerNumber(String shipperTaxpayerNumber) {
+    this.shipperTaxpayerNumber = shipperTaxpayerNumber;
+  }
+
+  public String getShipperLegalAddress() {
+    return shipperLegalAddress;
+  }
+
+  public void setShipperLegalAddress(String shipperLegalAddress) {
+    this.shipperLegalAddress = shipperLegalAddress;
+  }
+
+  public String getContractName() {
+    return contractName;
+  }
+
+  public void setContractName(String contractName) {
+    this.contractName = contractName;
+  }
+
+  public String getContractDate() {
+    return contractDate;
+  }
+
+  public void setContractDate(String contractDate) {
+    this.contractDate = contractDate;
+  }
+
+  public String getShipperName() {
+    return shipperName;
+  }
+
+  public void setShipperName(String shipperName) {
+    this.shipperName = shipperName;
+  }
+
+  public String getContractSiteName() {
+    return contractSiteName;
+  }
+
+  public void setContractSiteName(String contractSiteName) {
+    this.contractSiteName = contractSiteName;
+  }
+}

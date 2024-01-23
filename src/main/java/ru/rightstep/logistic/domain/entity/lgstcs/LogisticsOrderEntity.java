@@ -53,6 +53,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @Column(name = "date_ready_to_ship")
   private LocalDateTime dateReadyToShip; //Готовность груза
 
+  @Column(name = "requested_date")
+  private LocalDateTime requestedDate; //Требуемая дата доставки
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "parent_primarydemand_id")
   private LogisticsOrderEntity parentPrimaryDemand; //Связанная заявка
@@ -252,6 +255,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setDateReadyToShip(LocalDateTime dateReadyToShip) {
     this.dateReadyToShip = dateReadyToShip;
+  }
+
+  public LocalDateTime getRequestedDate() {
+    return requestedDate;
+  }
+
+  public void setRequestedDate(LocalDateTime requestedDate) {
+    this.requestedDate = requestedDate;
   }
 
   public LogisticsOrderEntity getParentPrimaryDemand() {
