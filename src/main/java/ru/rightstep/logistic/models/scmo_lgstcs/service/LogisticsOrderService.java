@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  */
 
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.storm.StormResult;
 
 public interface LogisticsOrderService {
 
@@ -53,4 +54,12 @@ public interface LogisticsOrderService {
    * @param logisticsorderId ID логистической заявки
    */
   void renumberPackages(Long logisticsorderId);
+
+  /**
+   * Проверка на соответствие грузоотправителя и грузополучателя между плечами и с исходными данными Заявки.
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  StormResult validateRoute(Long logisticsorderId, UserBase usr);
 }
