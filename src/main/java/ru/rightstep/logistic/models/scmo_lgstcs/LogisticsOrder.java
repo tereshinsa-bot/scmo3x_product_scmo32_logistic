@@ -662,6 +662,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 2050, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
       links = @StormEntityRef(
         lazyLinkTo = JobLeverage.class,
         backFilterJS = "bf().eqUnq('!primarydemand_id', O.id || 0).endBf"
