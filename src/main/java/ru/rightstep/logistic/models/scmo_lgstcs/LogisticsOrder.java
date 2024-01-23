@@ -1271,11 +1271,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             TransportationLogViewEntity wrongLeverage = em
               .createQuery("select e from TransportationLogViewEntity e " +
                 "join e.itemLogistic il " +
+                "join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " +
                 "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
                 "  and e.jobComponentLogistic.extensionType = :type " +
                 "  and (e.bomLevel = :maxLevel and (il.shipper.id != :shipperId or il.shipperAddress.id != :shipperAddressId) " +
                 "    or e.bomLevel = 2 and (il.receiver.id != :receiverId or il.receiverAddress.id != :receiverAddressId) " +
-                "    or e.bomLevel > 2 and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
+                "    or e.bomLevel > 2 and (il.receiver != pil.shipper or il.receiverAddress != pil.shipperAddress) " +
                 "    or il.serviceType.code in (:otherTypes) and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
                 "    or il.serviceType.code in (:transportationTypes) and il.receiver = il.shipper and il.receiverAddress = il.shipperAddress) " +
                 "order by e.bomLevel desc", TransportationLogViewEntity.class)

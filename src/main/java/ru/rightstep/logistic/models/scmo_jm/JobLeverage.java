@@ -83,7 +83,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "serviceTypeId", queryField="il_serviceType_id")
   public Long serviceType_id;
 
-  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
@@ -98,7 +98,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "shipperAddressId", queryField="il_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 50, useOnCreate = true)
+  @StormColumn(orderNum = 50, useOnCreate = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
@@ -241,6 +241,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
     IDataSource ds = Storm.getBean(IDataSource.class);
     switch (fieldName) {
+      case "shipper_id":
+        this.shipperAddress_id = null;
+        break;
+      case "receiver_id":
+        this.receiverAddress_id = null;
+        break;
       case "contractor_id":
         this.contract_id = null;
         break;
