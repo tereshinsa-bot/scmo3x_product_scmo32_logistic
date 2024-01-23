@@ -20,14 +20,14 @@ import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.GovernmentContractEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -629,35 +629,24 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
       TransportationDocument m = (TransportationDocument) model;
       if (leverageMap.containsKey(m.id)) {
         List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
-        TransportationLogViewEntity earliestLeverage = leverages.stream()
-          .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
-          .findAny().orElse(null);
+        TransportationLogViewEntity earliestLeverage = getEarliestLeverage(leverages);
         if (earliestLeverage != null) {
           m.dateStart = earliestLeverage.getDateStart();
           m.dateCalcStart = earliestLeverage.getDateCalcStart();
           m.dateDue = earliestLeverage.getDateDue();
           m.dateCalcEnd = earliestLeverage.getDateCalcEnd();
         }
-        List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
-          .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
-        m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
-        m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
-        m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
+        List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders(em);
+        m.fragile = isFragile(logisticsOrders);
+        m.prone_to_broke = isProneToBroke(logisticsOrders);
+        m.do_not_tilt = isDoNotTilt(logisticsOrders);
         m.hazard_class_ids = logisticsOrders.stream()
           .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
           .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
-        m.number_stacking_tiers = logisticsOrders.stream()
-          .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
-          .min(Integer::compareTo).orElse(null);
-        m.temperature_max = logisticsOrders.stream()
-          .map(LogisticsOrderEntity::getTemperatureMax).filter(Objects::nonNull)
-          .min(BigDecimal::compareTo).orElse(null);
-        m.temperature_min = logisticsOrders.stream()
-          .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
-          .max(BigDecimal::compareTo).orElse(null);
-        m.note = logisticsOrders.stream()
-          .map(lo -> lo.getNote()).filter(n -> StringUtils.isNotBlank(n))
-          .collect(Collectors.joining(System.lineSeparator()));
+        m.number_stacking_tiers = getNumberStackingTiers(logisticsOrders);
+        m.temperature_max = getTemperatureMax(logisticsOrders);
+        m.temperature_min = getTemperatureMin(logisticsOrders);
+        m.note = getNote(logisticsOrders);
       }
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
@@ -692,6 +681,131 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 //        }
 //      }
     }
+  }
+
+  private List<TransportationLogViewEntity> getLeverages(EntityManager em) {
+    return em.createQuery("select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
+            .setParameter("id", this.id)
+            .getResultList();
+  }
+
+  private TransportationLogViewEntity getEarliestLeverage(List<TransportationLogViewEntity> leverages) {
+    return leverages.stream()
+            .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+            .findAny().orElse(null);
+  }
+
+  public List<LogisticsOrderEntity> getLogisticsOrders(EntityManager em) {
+    return getLeverages(em).stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toList());
+  }
+
+  public String getGovernmentContractNames(EntityManager em) {
+    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders(em);
+    StringBuilder governmentContractNames = new StringBuilder();
+    for (LogisticsOrderEntity logisticsOrder : logisticsOrders) {
+      ContractEntity supplierContract = logisticsOrder.getSupplierContract();
+      if (supplierContract == null) {
+        continue;
+      }
+      GovernmentContractEntity governmentContract = supplierContract.getGovernmentContract();
+      if (governmentContract == null) {
+        continue;
+      }
+      governmentContractNames.append(governmentContract.getName()).append(STR_COMMA_SPACE);
+    }
+    String result = governmentContractNames.toString();
+    if (result.contains(STR_COMMA)) {
+      result = result.substring(0, result.lastIndexOf(STR_COMMA));
+    }
+    return result;
+  }
+
+  public String getInvoicesNames(EntityManager em) {
+    List<Long> logisticsOrderIds = getLogisticsOrders(em).stream()
+            .map(EntityBase::getId).distinct().collect(Collectors.toList());
+
+    List<LogisticsOrderInvoiceEntity> invoices = em.createQuery("select e from LogisticsOrderInvoiceEntity e " +
+                    "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+            .setParameter("ids", logisticsOrderIds)
+            .getResultList();
+    StringBuilder invoicesNames = new StringBuilder();
+    for (LogisticsOrderInvoiceEntity invoice : invoices) {
+      String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getNumber();
+      invoicesNames.append(documentsName).append(STR_COMMA_SPACE);
+    }
+    String result = invoicesNames.toString();
+    if (result.contains(STR_COMMA)) {
+      result = result.substring(0, invoicesNames.lastIndexOf(STR_COMMA));
+    }
+    return result;
+  }
+
+  public LocalDateTime getDateCalcStart(EntityManager em) {
+    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
+    return earliestLeverage.getDateCalcStart();
+  }
+
+  public LocalDateTime getDateCalcEnd(EntityManager em) {
+    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
+    return earliestLeverage.getDateCalcEnd();
+  }
+
+  public String getNote(EntityManager em) {
+    return getNote(getLogisticsOrders(em));
+  }
+
+  private String getNote(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream()
+            .map(LogisticsOrderEntity::getNote)
+            .filter(StringUtils::isNotBlank)
+            .collect(Collectors.joining(System.lineSeparator()));
+  }
+
+//  public Boolean hasInsurance(EntityManager em) {
+//    return getLogisticsOrders(em).stream()
+//            .anyMatch(lo -> !lo.getInsurance().equals(LogisticsOrder.INSURANCE.NOT));
+//  }
+
+  public Boolean isFragile(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
+  }
+
+  public Boolean isProneToBroke(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
+  }
+
+  public Boolean isDoNotTilt(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
+  }
+
+  public String getHazardClassNames(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream()
+            .map(LogisticsOrderEntity::getHazardClass)
+            .filter(Objects::nonNull)
+            .map(DangerClassesEntity::getHazardClass)
+            .distinct()
+            .collect(Collectors.joining(STR_COMMA_SPACE));
+  }
+
+  public Integer getNumberStackingTiers(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream()
+            .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
+            .min(Integer::compareTo).orElse(null);
+  }
+
+  public BigDecimal getTemperatureMax(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream()
+            .map(LogisticsOrderEntity::getTemperatureMax).filter(Objects::nonNull)
+            .min(BigDecimal::compareTo).orElse(null);
+  }
+
+  public BigDecimal getTemperatureMin(List<LogisticsOrderEntity> logisticsOrders) {
+    return logisticsOrders.stream()
+            .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
+            .max(BigDecimal::compareTo).orElse(null);
   }
 
   @Override
