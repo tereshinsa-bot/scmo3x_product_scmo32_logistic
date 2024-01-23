@@ -128,6 +128,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
+  public static final String CREATE_ROUTE_ACTION = "createRoute";
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
@@ -145,6 +146,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION), "Создать Эталонный маршрут", "Create Standard Route");
   }
 
 
@@ -1267,7 +1269,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           }
           return BaseController.ok();
         }
-      }
+      },
+
+    new StormModalAction(
+      CREATE_ROUTE_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION)),
+      StandardRouteCreateModal.class)
     );
   }
 

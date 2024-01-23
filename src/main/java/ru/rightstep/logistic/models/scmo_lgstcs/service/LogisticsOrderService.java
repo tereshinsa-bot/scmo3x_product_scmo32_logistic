@@ -62,4 +62,14 @@ public interface LogisticsOrderService {
    * @param usr              пользователь
    */
   StormResult validateRoute(Long logisticsorderId, UserBase usr);
+
+  /**
+   * Создание эталонного маршрута на основе "маршрута" логистической заявки
+   *
+   * @param name             наименование эталонного маршрута
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  void createStandardRoute(String name, Long logisticsorderId, UserBase usr);
+
 }

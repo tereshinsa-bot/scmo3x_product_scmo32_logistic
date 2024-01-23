@@ -31,10 +31,12 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
@@ -48,6 +50,7 @@ import ru.rightstep.scmo.domain.entity.pdm.ComponentEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
@@ -62,6 +65,7 @@ import ru.rightstep.scmo.models.scmo_pdm.Step;
 import ru.rightstep.scmo.models.scmo_sys.SCMOLog;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
@@ -746,6 +750,73 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
     }
     return StormResult.emptySuccess();
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void createStandardRoute(String name, Long logisticsorderId, UserBase usr) {
+    if (StringUtils.isBlank(name)) {
+      throw new ApplicationException("Не заполнено наименование маршрута.");
+    }
+    LogisticsOrder logisticsOrder = null;
+    if (ScmoTools.isNotEmptyId(logisticsorderId)) {
+      logisticsOrder = StormEntity.findByID(LogisticsOrder.class, logisticsorderId);
+    }
+    if (logisticsOrder == null) {
+      throw new ApplicationException("Не найдена логистическая заявка.");
+    }
+    boolean hasJobLeverages = entityManager
+      .createQuery("select e.id from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.primarydemand.id = :pdId " +
+        "  and e.extensionType = :type", Long.class)
+      .setParameter("pdId", logisticsorderId)
+      .setParameter("type", LEVERAGE)
+      .getResultStream().findAny().isPresent();
+    if (!hasJobLeverages) {
+      throw new ApplicationException("В заявке отсутствуют плечи.");
+    }
+
+    // Эталонный маршрут
+    RouteRevisionLog routeRevision = new RouteRevisionLog();
+    routeRevision.name = name;
+    routeRevision.externalCols.put("logisticOrderType_id", logisticsOrder.logisticsorder_type_id);
+    routeRevision.externalCols.put("shipper_id", logisticsOrder.shipper_id);
+    routeRevision.externalCols.put("shipperAddress_id", logisticsOrder.shipper_address_id);
+    routeRevision.externalCols.put("receiver_id", logisticsOrder.receiver_id);
+    routeRevision.externalCols.put("receiverAddress_id", logisticsOrder.receiver_address_id);
+    routeRevision.routerevision_version = 0L;
+    routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
+    routeRevision.copyBOM = false;
+    routeRevision.copyOperations = false;
+    StormResult res = routeRevision.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    // Плечи эталонного маршрута
+    List<JobLeverage> jobLeverages = StormEntity.asList(JobLeverage.class, usr, "index",
+      new Search()
+        .eqUnquoted("primarydemand_id", logisticsorderId)
+        .gt("bom_level", "1"));
+    for (JobLeverage jobLeverage : jobLeverages) {
+      LogisticLeverage logisticLeverage = new LogisticLeverage();
+      logisticLeverage.top_revision_id = routeRevision.id;
+      logisticLeverage.serviceType_id = jobLeverage.serviceType_id;
+      logisticLeverage.shipper_id = jobLeverage.shipper_id;
+      logisticLeverage.shipperAddress_id = jobLeverage.shipperAddress_id;
+      logisticLeverage.receiver_id = jobLeverage.receiver_id;
+      logisticLeverage.receiverAddress_id = jobLeverage.receiverAddress_id;
+      logisticLeverage.transportationType_id = jobLeverage.transportationType_id;
+      logisticLeverage.contractor_id = jobLeverage.contractor_id;
+      logisticLeverage.contract_id = jobLeverage.contract_id;
+      logisticLeverage.foreman_id = jobLeverage.foreman_id;
+      logisticLeverage.production_time_edit = jobLeverage.production_time_edit;
+      res = logisticLeverage.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    usr.createMessage(UserMessageLevel.INFO, String.format("Создан эталонный маршрут %s", routeRevision.presentAsSingleString()));
   }
 
 }
