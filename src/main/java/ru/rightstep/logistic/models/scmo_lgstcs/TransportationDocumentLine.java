@@ -21,6 +21,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
@@ -39,7 +40,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class TransportationDocumentLine extends TransportationLog {
+public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -257,6 +258,16 @@ public class TransportationDocumentLine extends TransportationLog {
       }
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public Long getWorkflowStep_id(Search colSearch) {
+    Long parentId = this.document_id;
+    if (parentId == null && colSearch != null) {
+      parentId = colSearch.getSearchElementLongValue("!document_id");
+    }
+    TransportationDocument parent = StormEntity.findByID(TransportationDocument.class, parentId);
+    return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
 }
