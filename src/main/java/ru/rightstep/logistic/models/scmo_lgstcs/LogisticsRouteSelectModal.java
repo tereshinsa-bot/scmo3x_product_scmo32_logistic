@@ -141,18 +141,9 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
         protected ResponseEntity<?> execute(LogisticsRouteSelectModal model, UserBase usr) {
           try {
             LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
-            IJobBomBuilder jobBomBuilder = Storm.getBean(IJobBomBuilder.class);
             List<Long> selectedIds = obtainParentData(model._parentData, Long.class, usr);
             for (Long logisticsorderId : selectedIds) {
               logisticsOrderService.updateRouteRevision(logisticsorderId, model.routerevision_id, usr);
-              if (model.routerevision_id != null) {
-                logisticsOrderService.createJobBOM(logisticsorderId, usr);
-                StormCache.remove(PrimaryDemand.class, logisticsorderId);
-                PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, logisticsorderId);
-                if (pd != null) {
-                  jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-                }
-              }
             }
             return BaseController.ok();
           } catch (Exception ex) {
