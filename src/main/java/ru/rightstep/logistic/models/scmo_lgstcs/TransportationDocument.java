@@ -629,24 +629,35 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
       TransportationDocument m = (TransportationDocument) model;
       if (leverageMap.containsKey(m.id)) {
         List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
-        TransportationLogViewEntity earliestLeverage = getEarliestLeverage(leverages);
+        TransportationLogViewEntity earliestLeverage = leverages.stream()
+                .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+                .findAny().orElse(null);
         if (earliestLeverage != null) {
           m.dateStart = earliestLeverage.getDateStart();
           m.dateCalcStart = earliestLeverage.getDateCalcStart();
           m.dateDue = earliestLeverage.getDateDue();
           m.dateCalcEnd = earliestLeverage.getDateCalcEnd();
         }
-        List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders(em);
-        m.fragile = isFragile(logisticsOrders);
-        m.prone_to_broke = isProneToBroke(logisticsOrders);
-        m.do_not_tilt = isDoNotTilt(logisticsOrders);
+        List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
+                .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
+        m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
+        m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
+        m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
         m.hazard_class_ids = logisticsOrders.stream()
-          .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
-          .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
-        m.number_stacking_tiers = getNumberStackingTiers(logisticsOrders);
-        m.temperature_max = getTemperatureMax(logisticsOrders);
-        m.temperature_min = getTemperatureMin(logisticsOrders);
-        m.note = getNote(logisticsOrders);
+                .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
+                .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
+        m.number_stacking_tiers = logisticsOrders.stream()
+                .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
+                .min(Integer::compareTo).orElse(null);
+        m.temperature_max = logisticsOrders.stream()
+                .map(LogisticsOrderEntity::getTemperatureMax).filter(Objects::nonNull)
+                .min(BigDecimal::compareTo).orElse(null);
+        m.temperature_min = logisticsOrders.stream()
+                .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
+                .max(BigDecimal::compareTo).orElse(null);
+        m.note = logisticsOrders.stream()
+                .map(lo -> lo.getNote()).filter(n -> StringUtils.isNotBlank(n))
+                .collect(Collectors.joining(System.lineSeparator()));
       }
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
