@@ -211,10 +211,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("view_dateCalcEnd")
   public LocalDateTime date_calc_end;
 
-  @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Заявка скорректирована", en = "Is changed")
-//  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
-  public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
+  @StormJPA("isChanged")
+  public Boolean is_changed = false;
 
   @StormColumn(orderNum = 101, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка РФ", en = "Shipment RF")
