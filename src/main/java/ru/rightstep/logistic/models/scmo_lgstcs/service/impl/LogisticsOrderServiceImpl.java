@@ -52,8 +52,10 @@ import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
+import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
+import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -105,6 +107,12 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   private IJobBomBuilder jobBomBuilder;
+
+  @Autowired
+  private JobComponentService jobComponentService;
+
+  @Autowired
+  PrimaryDemandService primaryDemandService;
 
 
   @Override
@@ -187,13 +195,26 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
 
     StormResult res;
-
     int sn;
     try {
       sn = Integer.parseInt(lo.getItem().getCode());
     } catch (NumberFormatException e) {
       res = StormResult.processError(usr, true, LogisticLeverage.ERR_STANDARD_ROUTE_SN, lo.getStormSingleString());
       throw new ApplicationException(res.getMessage());
+    }
+
+    // Если уже есть ПСИ, удалим его, чтобы создать заново
+    boolean bomExists = entityManager
+      .createQuery("select e.id from JobStepEntity e where e.jobcomponent.primarydemand.id = :pdId", Long.class)
+      .setParameter("pdId", logisticsorderId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    if (bomExists) {
+      try {
+        jobComponentService.deleteByPD(logisticsorderId); //удалить ПСИ
+        primaryDemandService.setQty(lo, lo.getQty(), false); //здесь создается компонент 1-го уровня
+      } catch (Exception ex) {
+        throw new ApplicationException(ex.getLocalizedMessage(), ex);
+      }
     }
 
     JobComponentEntity jc = entityManager
@@ -205,9 +226,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       res = StormResult.processError(usr, true, JobOrderVisible.ERR_CANT_CREATE_BOM, "Не найден JobComponent первого уровня.", lo.getStormSingleString());
       throw new ApplicationException(res.getMessage());
     }
-    if (jc.getJobSteps() == null || jc.getJobSteps().isEmpty()) {
-      createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
-    }
+    createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
   }
 
   private void createJobComponentBOM(JobComponentEntity jobComponent, RouteRevisionEntity routeRevision,
