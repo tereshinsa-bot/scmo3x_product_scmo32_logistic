@@ -114,7 +114,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     WaybillModel model = new WaybillModel();
     model.setDocDate(doc.getCreateDate().format(formatter));
     model.setDocNumber(doc.getCode());
-    model.setIsExpeditor(doc.getOwnTransport() ? String.valueOf(checkmark) : null);
+    model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? String.valueOf(checkmark) : null);
     model.setContractorRequisites(getContractorRequisites(doc));
     model.setForemanName(doc.getOwnTransport() ? null : getForemanName(doc));
     model.setForemanRequisites(getForemanRequisites(doc));
