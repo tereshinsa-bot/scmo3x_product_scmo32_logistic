@@ -213,6 +213,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @JoinColumn(name = "id", insertable = false, updatable = false)
   private LogisticsOrderViewEntity view;
 
+  @ColumnDefault("false")
+  private boolean isChanged = false; //Заявка скорректирована
+
 
   @Override
   protected void doPrePersist() {
@@ -601,4 +604,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.view = view;
   }
 
+  public boolean getIsChanged() {
+    return isChanged;
+  }
+
+  public void setIsChanged(boolean isChanged) {
+    this.isChanged = isChanged;
+  }
 }
