@@ -44,25 +44,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy");
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     LocalDateTime dateCalcStart = docStorm.getDateCalcStart(entityManager);
     LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd(entityManager);
-    long duration = Duration.between(dateCalcStart, dateCalcEnd).toMillis();
-    String deliveryTime = String.format("%02d:%02d",
-            TimeUnit.MILLISECONDS.toHours(duration),
-            TimeUnit.MILLISECONDS.toMinutes(duration) - TimeUnit.HOURS.toMinutes(TimeUnit.MILLISECONDS.toHours(duration)));
-
-    InstructionsToForwarderModel model = new InstructionsToForwarderModel();
-    model.setDocDate(doc.getCreateDate().format(formatter));
-    model.setDocNumber(doc.getCode());
-    model.setDateCalcStart(dateCalcStart.format(formatter));
-    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
-    model.setNote(docStorm.getNote(entityManager));
-    model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : null);
-    model.setDeliveryTime(deliveryTime);
-    model.setGovernmentContractNames(docStorm.getGovernmentContractNames(entityManager));
-    model.setInvoicesName(docStorm.getInvoicesNames(entityManager));
-
+    long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
+    String deliveryTime = String.format("%02d", TimeUnit.MILLISECONDS.toHours(duration) + 1);
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", docId));
     StringBuilder builder = new StringBuilder();
@@ -71,8 +57,15 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     BigDecimal grossAmount = BigDecimal.ZERO;
     BigDecimal insuranceAmount = BigDecimal.ZERO;
     BigDecimal notInsuranceAmount = BigDecimal.ZERO;
-
     CurrencyEntity currency = getCurrency(lines);
+    ContractEntity contract = doc.getContract();
+    ContractorEntity shipper = doc.getShipper();
+    ContractorEntity receiver = doc.getContractor();
+    EmployeeEntity foreman = doc.getForeman();
+    ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
+    ContractorContactEntity receiverContact = doc.getReceiverContact();
+    ContractorContactEntity shipperContact = doc.getShipperContact();
+    ContractorAddressEntity shipperAddress = doc.getShipperAddress();
     List<InstructionsToForwarderTableModel> table = new ArrayList<>();
 
     for (TransportationDocumentLine line : lines) {
@@ -112,6 +105,16 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       table.add(row);
     }
 
+    InstructionsToForwarderModel model = new InstructionsToForwarderModel();
+    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
+    model.setDocNumber(doc.getCode());
+    model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : null);
+    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
+    model.setNote(docStorm.getNote(entityManager));
+    model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : null);
+    model.setDeliveryTime(deliveryTime);
+    model.setGovernmentContractNames(docStorm.getGovernmentContractNames(entityManager));
+    model.setInvoicesName(docStorm.getInvoicesNames(entityManager));
     model.setTable(table);
     model.setComment(getComment(docStorm));
     model.setInsuranceAmount(insuranceAmount.toPlainString());
@@ -122,60 +125,33 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setCurrencyName(currency.getName());
     model.setShipmentName(builder.toString());
 //    model.setHasInsurance(docStorm.hasInsurance(entityManager));
-
-    ContractEntity contract = doc.getContract();
-
     model.setContractName(contract != null ? contract.getName() : null);
-    model.setContractDate(contract != null ? contract.getContractDate().format(formatter) : null);
+    model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
             ? String.format("\"%s\"", contract.getSite().getContractor().getName())
             : null);
-
-    ContractorEntity shipper = doc.getShipper();
-
     model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : null);
     model.setShipperTaxpayerNumber(shipper != null ? shipper.getTaxpayerNumber() : null);
     model.setShipperLegalAddress(shipper != null ? getFullAddress(shipper.getId()) : null);
-
-    ContractorContactEntity shipperContact = doc.getShipperContact();
-
     model.setShipperFullName(shipperContact != null ? getContactShortFullName(shipperContact) : null);
     model.setShipperPhone(shipperContact != null ? shipperContact.getPhone() : null);
     model.setShipperPosition(shipperContact != null ? shipperContact.getPosition() : null);
     model.setShipperEmail(shipperContact != null ? shipperContact.getEmail() : null);
-
-    ContractorAddressEntity shipperAddress = doc.getShipperAddress();
-
     model.setShipperAddress(shipperAddress != null ? shipperAddress.getFullAddress() : null);
-
-    ContractorEntity receiver = doc.getContractor();
-
     model.setReceiverName(receiver != null ? String.format("\"%s\"", receiver.getName()) : null);
     model.setReceiverLegalAddress(receiver != null ? getFullAddress(receiver.getId()) : null);
-
-    ContractorContactEntity receiverContact = doc.getReceiverContact();
-
     model.setReceiverFullName(receiverContact != null ? getContactShortFullName(receiverContact) : null);
     model.setReceiverPhone(receiverContact != null ? receiverContact.getPhone() : null);
     model.setReceiverPosition(receiverContact != null ? receiverContact.getPosition() : null);
     model.setReceiverEmail(receiverContact != null ? receiverContact.getEmail() : null);
-
-    ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
-
     model.setReceiverAddress(receiverAddress != null ? receiverAddress.getFullAddress() : null);
-
     model.setDriverFullName(doc.getDriverFullName());
     model.setDriverPhone(docStorm.driverPhone);
-
-    EmployeeEntity foreman = doc.getForeman();
-
     model.setForemanFullName(foreman != null ? getEmployeeShortFullName(foreman) : null);
     model.setForemanPhone(docStorm.foremanPhone);
     model.setForemanEmail(docStorm.foremanEmail);
-
     model.setContractorSignatory(doc.getContractorSignatory());
     model.setForemanSignatory(doc.getForemanSignatory());
-
     model.setForemanMandate(doc.getForemanMandate());
     model.setContractorMandate(doc.getContractorMandate());
 
