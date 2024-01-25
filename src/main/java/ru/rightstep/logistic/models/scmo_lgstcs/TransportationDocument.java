@@ -645,7 +645,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
         m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
         m.hazard_class_ids = logisticsOrders.stream()
                 .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
-                .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
+                .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA));
         m.number_stacking_tiers = logisticsOrders.stream()
                 .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
                 .min(Integer::compareTo).orElse(null);
