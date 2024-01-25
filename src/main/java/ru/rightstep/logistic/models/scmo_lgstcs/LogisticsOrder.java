@@ -132,9 +132,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
-    if (mef == null ||
-      Stream.of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code", "routerevision_id")
-        .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
+    if (mef == null || Stream
+      .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code", "routerevision_id", "is_changed")
+      .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
       return !mef.useOnCopy() && mef.isPersisted();
