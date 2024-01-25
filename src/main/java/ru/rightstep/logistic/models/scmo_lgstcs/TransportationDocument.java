@@ -69,6 +69,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.*;
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые требования")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
+@StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> implements ITreeView {
@@ -80,6 +81,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   public static final String TRANSPORTATION = "Transportation";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
+  public static final String SERVICES = "Services";
   public static final String SHIPMENT_INFORMATION = "Special requirements";
 
   private static final String JS_DRIVERPHONE = "function (x,o,oo) " +
@@ -447,6 +449,19 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormFieldGroup(fieldGroupName = LINES)
   @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
   public String lines;
+
+  @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = TransportationDocumentService.class,
+        backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = SERVICES)
+  @StormLang(ru = "Детализация", en = "Services")
+  public String services;
 
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
