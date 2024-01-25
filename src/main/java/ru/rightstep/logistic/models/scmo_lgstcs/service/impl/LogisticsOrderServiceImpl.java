@@ -35,6 +35,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -811,6 +812,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (!hasJobLeverages) {
       throw new ApplicationException("В заявке отсутствуют плечи.");
     }
+    StormResult res = self.validateRoute(logisticsorderId, usr);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
 
     // Эталонный маршрут
     RouteRevisionLog routeRevision = new RouteRevisionLog();
@@ -824,7 +829,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
     routeRevision.copyBOM = false;
     routeRevision.copyOperations = false;
-    StormResult res = routeRevision.save(usr, true, false, null);
+    res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
@@ -852,6 +857,14 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         throw new ApplicationException(res.getLastMessage());
       }
     }
+
+    routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id);
+    routeRevision.status_id = stService.getApprovedStatusId(StatusAllowedRouteRevisionLog.class, usr);
+    res = routeRevision.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
     self.updateRouteRevision(logisticsorderId, routeRevision.id, usr);
     usr.createMessage(UserMessageLevel.INFO, String.format("Создан эталонный маршрут %s", routeRevision.presentAsSingleString()));
   }

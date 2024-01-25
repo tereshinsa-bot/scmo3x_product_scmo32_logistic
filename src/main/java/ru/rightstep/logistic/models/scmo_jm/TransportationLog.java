@@ -494,6 +494,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public Integer bomLevel;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Заявка", en = "Logistics order")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
   public Long logisticsorder_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -505,6 +507,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("firstJobstep_status_id")
   public Long oldStatus_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("document_id")
+  public Long oldDocument_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
@@ -709,7 +715,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
-    StatusTransitionService stService = Storm.getBean(StatusTransitionService.class);
+    StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
         stService.getNewStatusId(StatusAllowedJTransportationDocument.class, usr),
         stService.getApprovedStatusId(StatusAllowedJTransportationDocument.class, usr)
@@ -764,6 +770,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     }
   }
 
+  private static StatusTransitionService getStatusTransitionService() {
+    return Storm.getBean(StatusTransitionService.class);
+  }
+
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = colSearch == null ? new Search() : colSearch;
@@ -793,35 +803,41 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
     StormResult res;
     boolean needCreateDoc = false; //необходимо создание ДИ
-    if (this.firstJobstep_id != null && !Objects.equals(this.status_id, this.oldStatus_id)) {
-      Status status = StormEntity.findByIDRO(Status.class, this.status_id);
-      Status oldStatus = StormEntity.findByIDRO(Status.class, this.oldStatus_id);
-      needCreateDoc = (oldStatus == null || oldStatus.is_new) &&
-        status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) <= 0;
-      if (status != null && status.is_approved && (oldStatus == null || oldStatus.is_new || oldStatus.is_approving)) {
-        if (this.contractor_id == null || this.contract_id == null ||
-          this.contractorContact_id == null || this.transportationType_id == null) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_TRANSPORTATION_ATTRIBUTES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
-        }
-        if (this.foreman_id == null) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_FOREMAN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
-        }
+    if (this.firstJobstep_id != null) {
+      if (this.oldDocument_id != null && this.document_id == null) {
+        StatusTransitionService stService = getStatusTransitionService();
+        this.status_id = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
       }
-      if (status != null && status.is_completed &&
-        oldStatus != null && InitLogisticData.StatusCodes.ENROUTE.equals(oldStatus.str_code)) {
-        if (!Boolean.TRUE.equals(this.contractorNotification) || !Boolean.TRUE.equals(this.documentsReceived)) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_NOTIFICATION, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      if (!Objects.equals(this.status_id, this.oldStatus_id)) {
+        Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+        Status oldStatus = StormEntity.findByIDRO(Status.class, this.oldStatus_id);
+        needCreateDoc = (oldStatus == null || oldStatus.is_new) &&
+          status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) <= 0;
+        if (status != null && status.is_approved && (oldStatus == null || oldStatus.is_new || oldStatus.is_approving)) {
+          if (this.contractor_id == null || this.contract_id == null ||
+            this.contractorContact_id == null || this.transportationType_id == null) {
+            return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+              ERR_TRANSPORTATION_ATTRIBUTES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+          }
+          if (this.foreman_id == null) {
+            return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+              ERR_FOREMAN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+          }
         }
-      }
-      // Изменение статуса плеча
-      JobStepLog jobStep = StormEntity.findByID(JobStepLog.class, this.firstJobstep_id);
-      jobStep.status_id = this.status_id;
-      res = jobStep.save(usr, isSilent, disableSec, contextWp);
-      if (!res.wasSuccessful()) {
-        return res;
+        if (status != null && status.is_completed &&
+          oldStatus != null && InitLogisticData.StatusCodes.ENROUTE.equals(oldStatus.str_code)) {
+          if (!Boolean.TRUE.equals(this.contractorNotification) || !Boolean.TRUE.equals(this.documentsReceived)) {
+            return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+              ERR_NOTIFICATION, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+          }
+        }
+        // Изменение статуса плеча
+        JobStepLog jobStep = StormEntity.findByID(JobStepLog.class, this.firstJobstep_id);
+        jobStep.status_id = this.status_id;
+        res = jobStep.save(usr, isSilent, disableSec, contextWp);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
       }
     }
     // Изменение атрибутов плеча
