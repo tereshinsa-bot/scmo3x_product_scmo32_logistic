@@ -17,14 +17,18 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -35,12 +39,13 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine {
+public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine, ITreeView {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -62,11 +67,6 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
   }
-
-  @StormColumn(orderNum = 20, useOnEdit = false)
-  @StormLang(ru = "Заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
-  public Long logisticsorder_id;
 
   @StormColumn(orderNum = 30, useOnEdit = false)
   @StormLang(ru = "№ плеча", en = "#")
@@ -132,7 +132,6 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     mef.show_on_table = true;
     mef.use_on_edit = false;
     switch (mef.field_name) {
-      case "logisticsorder_id":
       case "logisticsOrderType_id":
       case "shipment_abroad":
       case "transportationLog_id":
@@ -147,6 +146,10 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
         break;
       case "shipmentName":
         mef.order_num = 10;
+        break;
+      case "logisticsorder_id":
+        mef.order_num = 20;
+        mef.use_on_table = true;
         break;
       case "dateStart":
         mef.order_num = 40;
@@ -234,28 +237,12 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   }
 
   @Override
-  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult res = this.validateBeforeSave(usr, isSilent, contextWp);
-    if (!res.wasSuccessful()) {
-      return res;
-    }
-    if (this.isJustCreated && this.transportationLog_id != null && this.document_id != null) {
-      JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.transportationLog_id);
-      jobLeverage.document_id = this.document_id;
-      jobLeverage.contractor_id = ScmoTools.coalesce(jobLeverage.contractor_id, this.contractor_id);
-      jobLeverage.contract_id = ScmoTools.coalesce(jobLeverage.contract_id, this.contract_id);
-      res = jobLeverage.save(usr, isSilent, disableSec, contextWp);
-    }
-    return res;
-  }
-
-  @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
-    if (this.jobComponentLogistic_id != null) {
-      JobComponentLogisticEntity jcl = em.find(JobComponentLogisticEntity.class, this.jobComponentLogistic_id);
-      if (jcl != null) {
-        jcl.setDocument(null);
-      }
+    User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+    this.document_id = null;
+    StormResult res = super.save(usr, false, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
   }
@@ -270,4 +257,18 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
+  @Override
+  public ITreeView findParent() {
+    return StormEntity.findByID(TransportationDocument.class, this.document_id);
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return Stream.empty();
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
 }

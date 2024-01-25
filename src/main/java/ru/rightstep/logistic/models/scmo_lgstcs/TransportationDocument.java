@@ -28,6 +28,7 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.GovernmentContractEntity;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -53,6 +54,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
@@ -69,7 +71,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.*;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> {
+public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> implements ITreeView {
 
   public static final String SHIPPER = "Shipper";
   public static final String RECEIVER = "Receiver";
@@ -892,5 +894,28 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
       }
     }
     return super.checkSave(usr, isSilent);
+  }
+
+  public List<TransportationDocumentLine> lstTransportationDocumentLine() {
+    return StormEntity.asList(TransportationDocumentLine.class, null, "",
+      new Search().eqUnquoted("document_id", this.id));
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    Stream<ITreeView> res = lstTransportationDocumentLine()
+      .stream()
+      .map(line -> line);
+    return res; //TODO Stream.conmcat(res, <прочие подколлекции>)
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
   }
 }
