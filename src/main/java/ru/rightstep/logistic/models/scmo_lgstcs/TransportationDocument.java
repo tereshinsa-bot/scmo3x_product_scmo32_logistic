@@ -771,12 +771,12 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
   public LocalDateTime getDateCalcStart(EntityManager em) {
     TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
-    return earliestLeverage.getDateCalcStart();
+    return earliestLeverage != null ? earliestLeverage.getDateCalcStart() : null;
   }
 
   public LocalDateTime getDateCalcEnd(EntityManager em) {
     TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
-    return earliestLeverage.getDateCalcEnd();
+    return earliestLeverage != null ? earliestLeverage.getDateCalcEnd() : null;
   }
 
   public String getNote(EntityManager em) {
@@ -790,10 +790,10 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.joining(System.lineSeparator()));
   }
 
-//  public Boolean hasInsurance(EntityManager em) {
-//    return getLogisticsOrders(em).stream()
-//            .anyMatch(lo -> !lo.getInsurance().equals(LogisticsOrder.INSURANCE.NOT));
-//  }
+  public Boolean hasInsurance(EntityManager em) {
+    return getLogisticsOrders(em).stream()
+            .anyMatch(lo -> lo.getInsurance() != null);
+  }
 
   public Boolean isFragile(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
@@ -811,7 +811,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getHazardClass)
             .filter(Objects::nonNull)
-            .map(DangerClassesEntity::getHazardClass)
+            .map(DangerClassesEntity::getUnNumber)
             .distinct()
             .collect(Collectors.joining(STR_COMMA_SPACE));
   }
