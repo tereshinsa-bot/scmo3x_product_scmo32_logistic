@@ -110,24 +110,24 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
       totalCargoСharacteristics.append(сargoСharacteristics).append("\n");
     }
+    String containerPlaceTypeQtyPackages = сontainerPlaceTypeQtyPackages.entrySet().stream()
+            .map(pair -> pair.getKey() + " - " + pair.getValue())
+            .collect(Collectors.joining(", "));
 
     WaybillModel model = new WaybillModel();
-    model.setDocDate(doc.getCreateDate().format(formatter));
+    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
     model.setDocNumber(doc.getCode());
     model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? String.valueOf(checkmark) : null);
     model.setContractorRequisites(getContractorRequisites(doc));
-    model.setForemanName(doc.getOwnTransport() ? null : getForemanName(doc));
+    model.setForemanName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanName(doc));
     model.setForemanRequisites(getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
     model.setRecieverRequisites(getRecieverRequisites(doc));
     model.setRecieverAddress(getRecieverAddress(doc));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
-    String containerPlaceTypeQtyPackages = сontainerPlaceTypeQtyPackages.entrySet().stream()
-            .map(pair -> pair.getKey() + " - " + pair.getValue())
-            .collect(Collectors.joining(", "));
     model.setСontainerPlaceTypeQtyPackages(containerPlaceTypeQtyPackages);
     model.setTotalCargoСharacteristics(totalCargoСharacteristics.toString());
-    model.setCargoAmountAndCurrency(cargoAmount.toPlainString() + ", " + currency.getName());
+    model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
     model.setInvoicesName(docStorm.getInvoicesNames(entityManager));
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
     model.setForemanContact(getForemanContact(docStorm, doc));
@@ -140,7 +140,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setDateCalcStart(docStorm.getDateCalcStart(entityManager) != null ? docStorm.getDateCalcStart(entityManager).format(formatter) : null);
     model.setReceiverAddress(receiver != null ? getFullActualAddress(receiver.getId()) : null);
     model.setDateCalcEnd(docStorm.getDateCalcEnd(entityManager) != null ? docStorm.getDateCalcEnd(entityManager).format(formatter) : null);
-
 
     data.add(model);
 
