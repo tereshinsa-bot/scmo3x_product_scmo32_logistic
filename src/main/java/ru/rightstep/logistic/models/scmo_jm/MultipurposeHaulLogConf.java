@@ -1,0 +1,134 @@
+package ru.rightstep.logistic.models.scmo_jm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.jm.MultipurposeHaulLogConfEntity;
+import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
+import ru.rightstep.scmo.storm.annotation.*;
+
+import java.time.LocalDateTime;
+
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+
+@StormFieldGroupDef(fieldGroupName = "MultipurposeHaulLog", ru = "Журнал универсальных плеч")
+@StormFieldGroupDef(fieldGroupName = "MultipurposeHaulDocs", ru = "Документы исполнения")
+@StormLang(ru = "Журнал универсальных плеч. Конфигурация", en = "Multipurpose haul log. Preset")
+@StormEntityConfig(liteLoadMode = true)
+public class MultipurposeHaulLogConf extends AbstractReportConf<MultipurposeHaulLogConfEntity> {
+
+  public enum STATUS_MODE {
+    @StormLang(en = "To launch", ru = "К запуску")
+    TO_LAUNCH,
+    @StormLang(en = "All", ru = "Все")
+    ALL
+  }
+
+  public enum DOC_CLOSED_MODE {
+    @StormLang(en = "Not closed", ru = "Не закрыто")
+    NOT_CLOSED,
+    @StormLang(en = "Closed", ru = "Закрыто")
+    CLOSED,
+    @StormLang(en = "All", ru = "Все")
+    ALL
+  }
+
+  @StormColumn(orderNum = 10, useOnCreate = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+  @StormLang(ru = "Период с", en = "Period from")
+  @StormValidator(js = DATE_VALIDATOR_PERIOD_FROM_TO)
+  @StormJPA("periodFrom")
+  public LocalDateTime period_from;
+
+  @StormColumn(orderNum = 20, useOnCreate = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.EndOfDate))
+  @StormLang(ru = "Период по", en = "Period to")
+  @StormValidator(js = DATE_VALIDATOR_PERIOD_FROM_TO)
+  @StormJPA("periodTo")
+  public LocalDateTime period_to;
+
+  @StormColumn(orderNum = 30, useOnCreate = true, widgetType = StormColumn.widget.treeselect)
+  @StormLang(ru = "Программа", en = "Program")
+  @StormEntityRef(lazyLinkTo = Classifier.class,
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+  public Long programClassification_id;
+
+  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormLang(ru = "Исполнитель", en = "Contractor")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  public Long contractor_id;
+
+  @StormColumn(orderNum = 50, useOnCreate = true)
+  @StormLang(ru = "Ответственный", en = "Foreman")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  public Long foreman_id;
+
+  @StormColumn(orderNum = 60, useOnCreate = true, widgetType = StormColumn.widget.select)
+  @StormLang(ru = "Отображать плечи", en = "Show leverages")
+  @StormFixedSelect(enumClass = STATUS_MODE.class)
+  @StormValidator(required = true, screenRequired = true)
+  @StormJPA("statusMode")
+  public String status_mode = STATUS_MODE.TO_LAUNCH.name();
+
+  @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = MultipurposeHaulLog.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".eqUnq('!programClassification_id', O.programClassification_id)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
+            ".eqUnq('!status_mode', O.status_mode)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "MultipurposeHaulLog")
+  @StormLang(ru = "Журнал универсальных плеч", en = "Multipurpose haul log")
+  public String leverages;
+
+//  @StormColumn(orderNum = 910, showOnTable = false, isPersisted = false, useOnEdit = false,
+//    widgetType = extTable,
+//    widgetParms = @StormWidgetParams(
+//      blockDetailedView = false,
+//      links = {
+//        @StormEntityRef(
+//          lazyLinkTo = TransportationDocument.class,
+//          backFilterJS = "bf()" +
+//            ".eqUnq('!supplier_id', O.supplier_id)" +
+//            ".eqUnq('!foreman_id', O.employee_id)" +
+//            ".eqUnq('!programClassification_id', O.programClassification_id)" +
+//            ".gte('!dateStart', O.period_from)" +
+//            ".lte('!dateStart', O.period_to)" +
+//            ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
+//            ".endBf")
+//      }
+//    ))
+//  @StormFieldGroup(fieldGroupName = "TransportationDocs")
+//  @StormLang(ru = "Документы исполнения", en = "Transportation documents")
+//  public String documents;
+
+}
