@@ -18,16 +18,19 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentServiceEntity;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
@@ -40,10 +43,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 @StormLang(ru = "Услуги документа исполнения", en = "Transportation document services")
 public class TransportationDocumentService extends StormEntityJPA<TransportationDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter {
@@ -74,7 +74,7 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
   @StormEntityRef(lazyLinkTo = TransportationDocument.class)
   public Long document_id;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, useOnCreate = true)
+  @StormColumn(useOnTable = false, useOnEdit = false, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Строка спецификации", en = "Contract service")
   @StormEntityRef(lazyLinkTo = Service2Contract.class, backFilterJS = "bf().eqUnq('!rootContract_id', O.rootContract_id).endBf")
   @StormValidator(required = true, screenRequired = true)
@@ -140,6 +140,33 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
   }
 
   @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    switch (fieldName) {
+      case "service2Contract_id":
+        if (this.service2Contract_id != null && this.document_id != null) {
+          Boolean isKg = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(Service2ContractEntity.class, this.service2Contract_id))
+            .map(Service2ContractEntity::getUnitmeasure).filter(Objects::nonNull)
+            .map(UnitMeasureEntity::getCode).filter(um -> "166".equals(um))
+            .isPresent(), null);
+          if (isKg) {
+            this.qty = ds.executeInCommonTransaction((em, l) -> em
+              .createQuery("select coalesce(sum(e.paidWeight), 0) from LogisticsOrderPackagesEntity e " +
+                "where exists(select 1 from TransportationLogViewEntity tl " +
+                "             where tl.logisticsorder = e.logisticsOrder and tl.document.id = :docId)", BigDecimal.class)
+              .setParameter("docId", this.document_id)
+              .getSingleResult(), null);
+          }
+        }
+        break;
+    }
+    return cols;
+  }
+
+  @Override
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
     if (!Search.isEmpty(colSearch)) {
@@ -158,14 +185,15 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
     super.entity2Model(entity, locale, context, em, appContext);
     if (this.qty != null && this.cost != null) {
       this.amount = this.qty.multiply(this.cost);
+      BigDecimal taxAmount = null;
       if (this.tax_id != null && this.currency_id != null) {
         TaxEntity tax = em.find(TaxEntity.class, this.tax_id);
         CurrencyEntity currency = em.find(CurrencyEntity.class, this.currency_id);
         if (tax != null && currency != null) {
-          this.total_amount = this.amount
-            .add(FinanceHelper.calcTax(this.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore()));
+          taxAmount = FinanceHelper.calcTax(this.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
         }
       }
+      this.total_amount = this.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
     }
   }
 
@@ -195,21 +223,16 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
   @Override
   public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, StormWidgetParamsMeta.Contexts contextWp, List<? extends StormEntity> data) {
     Map<String, Object> res = new HashMap<>();
-    BigDecimal sumAmount = BigDecimal.ZERO;
     BigDecimal sumTotalAmount = BigDecimal.ZERO;
     res.put("service_id", "ИТОГО:");
     if (data != null) {
       for (StormEntity rec : data) {
         TransportationDocumentService model = (TransportationDocumentService) rec;
-        if (model.amount != null) {
-          sumAmount = sumAmount.add(model.amount);
-        }
         if (model.total_amount != null) {
           sumTotalAmount = sumTotalAmount.add(model.total_amount);
         }
       }
     }
-    res.put("amount", sumAmount);
     res.put("total_amount", sumTotalAmount);
     return res;
   }
