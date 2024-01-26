@@ -42,6 +42,7 @@ import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
@@ -350,6 +351,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (jc.getJobstep() != null) {
       newJsId = jc.getJobstep().getId();
     }
+    PrimaryDemandEntity pd = jc.getPrimarydemand();
+    Long pdId = pd != null ? pd.getId() : null;
     // Удалить услуги плеча
     List<JobComponentLogisticEntity> jcServicelList = entityManager
       .createQuery("select e from JobComponentLogisticEntity e " +
@@ -377,6 +380,17 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       entityManager.remove(jcExt);
     }
     entityManager.remove(jc);
+    // В логистической заявке при удалении всех плеч убрать значение атрибута Маршрут
+    boolean leverageExists = entityManager
+      .createQuery("select e.id from JobComponentEntity e " +
+        "where e.bomLevel > 1 and e.primarydemand.id = :pdId", Long.class)
+      .setParameter("pdId", pdId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    if (!leverageExists && pd.getRouterevision() != null) {
+      pd.setRoute(null);
+      pd.setRouterevision(null);
+    }
+
   }
 
   /** {@inheritDoc} */

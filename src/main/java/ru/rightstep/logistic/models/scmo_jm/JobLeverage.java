@@ -27,6 +27,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -36,6 +37,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
@@ -179,20 +181,32 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormLang(ru = "ФД завершения", en = "Actual end date")
   public LocalDateTime date_actual_end;
 
-  @StormColumn(orderNum = 170, useOnEdit = false, isPersisted = false)
-  @StormEntityRef(lazyLinkTo = JobComponent.class)
-  @StormLang(ru = "Следующее плечо", en = "Parent component")
-  public Long next_jobcomponent_id;
-
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  public Long primarydemand_id;
-
   @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы
   @StormLang(ru = "ТМЦ", en = "Item")
   @StormEntityRef(lazyLinkTo = ItemLog.class)
   @StormValidator(required = true, screenRequired = true)
   public Long item_id;
+
+  @StormColumn(orderNum = 170, useOnEdit = false, isPersisted = false)
+  @StormEntityRef(lazyLinkTo = JobComponent.class)
+  @StormLang(ru = "Следующее плечо", en = "Parent component")
+  public Long next_jobcomponent_id;
+
+  @StormColumn(orderNum = 180, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormJPA(value = "documentId", queryField="jcl_document_id")
+  public Long document_id;
+
+  @StormColumn(orderNum = 190, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "documentWorkflowStepId", queryField="jcl_document_workflowStep_id")
+  public Long document_workflowStep_id;
+
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long primarydemand_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("bomLevel")
@@ -225,10 +239,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormColumn(useOnTable = false)
   @StormJPA(value = "contractorContactId", queryField="jcl_contractorContact_id")
   public Long contractorContact_id;
-
-  @StormColumn(useOnTable = false)
-  @StormJPA(value = "documentId", queryField="jcl_document_id")
-  public Long document_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA(value = "extensionType", queryField="jcl_extensionType")
@@ -323,6 +333,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       this.contractorContact_id = jcLogistic.getContractorContact() != null ? jcLogistic.getContractorContact().getId() : null;
       this.contractorNotification = jcLogistic.getContractorNotification();
       this.documentsReceived = jcLogistic.getDocumentsReceived();
+      this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
+        ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.production_time = entity.getJobSteps().get(0).getProductionTime();

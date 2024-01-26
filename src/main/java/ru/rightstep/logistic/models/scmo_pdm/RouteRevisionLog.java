@@ -20,10 +20,14 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.storm.annotation.StormDefaultOrder;
+import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 
 /** Модель для расширения в модуле Логистика */
 @StormLang(ru = "Эталонный маршрут", en = "Standard route")
+@StormEntityConfig(openDetailOnCreate = true,
+	defaultOrder = {@StormDefaultOrder(column = "route_id"), @StormDefaultOrder(column = "name")})
 public class RouteRevisionLog extends RouteRevision {
 
 	@Override

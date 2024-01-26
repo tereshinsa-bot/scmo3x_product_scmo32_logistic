@@ -330,5 +330,40 @@
         "canExecute": true
       }
     ]
+  },
+  {
+    "name": "Универсальное плечо. Просмотр",
+    "menus": [
+      "mMultipurposeHaulLogConf"
+    ],
+    "entities": [
+      {
+        "name": "scmo_jm.mMultipurposeHaulLogConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_jm.mMultipurposeHaulLog",
+        "canView": true
+      }
+    ]
+  },
+  {
+    "name": "Универсальное плечо. Редактирование",
+    "entities": [
+      {
+        "name": "scmo_jm.mMultipurposeHaulLogConf",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_jm.mMultipurposeHaulLog",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      }
+    ]
   }
 ]

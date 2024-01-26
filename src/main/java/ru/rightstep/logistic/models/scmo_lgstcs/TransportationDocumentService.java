@@ -1,0 +1,240 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentServiceEntity;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
+import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.FinanceHelper;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import javax.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.util.*;
+
+@StormLang(ru = "Услуги документа исполнения", en = "Transportation document services")
+public class TransportationDocumentService extends StormEntityJPA<TransportationDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter {
+
+  public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
+  public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
+  public final static String ERR_RECEIVER = "Receiver does not correspond to the document.";
+  public final static String ERR_RECEIVER_ADDRESS = "Receiver's address does not correspond to the document.";
+  public final static String ERR_TRANSPORTATION_TYPE = "Transportation type does not correspond to the document.";
+  public final static String ERR_CONTRACTOR = "Contractor does not correspond to the document.";
+  public final static String ERR_CONTRACT = "Contract does not correspond to the document.";
+
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_SHIPPER, "Грузоотправитель не соответствует документу.");
+    LangRU.put(ERR_SHIPPER_ADDRESS, "Адрес грузоотправителя не соответствует документу.");
+    LangRU.put(ERR_RECEIVER, "Грузополучатель не соответствует документу.");
+    LangRU.put(ERR_RECEIVER_ADDRESS, "Адрес грузополучателя не соответствует документу.");
+    LangRU.put(ERR_TRANSPORTATION_TYPE, "Вид транспорта не соответствует документу.");
+    LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
+    LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
+  }
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  public Long document_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, useOnCreate = true, refreshFormOnChange = true)
+  @StormLang(ru = "Строка спецификации", en = "Contract service")
+  @StormEntityRef(lazyLinkTo = Service2Contract.class, backFilterJS = "bf().eqUnq('!rootContract_id', O.rootContract_id).endBf")
+  @StormValidator(required = true, screenRequired = true)
+  public Long service2Contract_id;
+
+  @StormColumn(orderNum = 10, useOnEdit = false)
+  @StormLang(ru = "Услуга", en = "Service")
+  @StormEntityRef(lazyLinkTo = Service.class)
+  @StormValidator(required = true, screenRequired = true)
+  @StormJPA("service2Contract_service_id")
+  public Long service_id;
+
+  @StormColumn(orderNum = 20, useOnEdit = false)
+  @StormLang(ru = "ЕИ", en = "UM")
+  @StormEntityRef(lazyLinkTo = UnitMeasureAllowed.class)
+  @StormJPA("service2Contract_unitmeasure_id")
+  public Long unitmeasure_id;
+
+  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormLang(ru = "Количество", en = "Quantity")
+  @StormValidator(required = true, screenRequired = true, valGT = 0)
+  public BigDecimal qty;
+
+  @StormColumn(orderNum = 40, useOnEdit = false)
+  @StormLang(ru = "Валюта", en = "Currency")
+  @StormEntityRef(lazyLinkTo = Currency.class)
+  @StormJPA("service2Contract_contract_currency_id")
+  public Long currency_id;
+
+  @StormColumn(orderNum = 50, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Тариф", en = "Amount")
+  public BigDecimal amount;
+
+  @StormColumn(orderNum = 60, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = Tax.class)
+  @StormLang(ru = "НДС, %", en = "Tax")
+  @StormJPA("service2Contract_contract_tax_id")
+  public Long tax_id;
+
+  @StormColumn(orderNum = 70, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Сумма с НДС", en = "Total amount")
+  public BigDecimal total_amount;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("service2Contract_cost")
+  public BigDecimal cost;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Long rootContract_id;
+
+
+  @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    TransportationDocumentService model = (TransportationDocumentService) super.initRecord(copyFromId, usr, locale);
+    TransportationDocument document = StormEntity.findByIDRO(TransportationDocument.class, model.document_id);
+    if (document != null) {
+      Contract contract = StormEntity.findByIDRO(Contract.class, document.contract_id);
+      if (contract != null) {
+        model.rootContract_id = contract.rootContract_id;
+      }
+    }
+    return model;
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    switch (fieldName) {
+      case "service2Contract_id":
+        if (this.service2Contract_id != null && this.document_id != null) {
+          Boolean isKg = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(Service2ContractEntity.class, this.service2Contract_id))
+            .map(Service2ContractEntity::getUnitmeasure).filter(Objects::nonNull)
+            .map(UnitMeasureEntity::getCode).filter(um -> "166".equals(um))
+            .isPresent(), null);
+          if (isKg) {
+            this.qty = ds.executeInCommonTransaction((em, l) -> em
+              .createQuery("select coalesce(sum(e.paidWeight), 0) from LogisticsOrderPackagesEntity e " +
+                "where exists(select 1 from TransportationLogViewEntity tl " +
+                "             where tl.logisticsorder = e.logisticsOrder and tl.document.id = :docId)", BigDecimal.class)
+              .setParameter("docId", this.document_id)
+              .getSingleResult(), null);
+          }
+        }
+        break;
+    }
+    return cols;
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+    if (!Search.isEmpty(colSearch)) {
+      Long documentId = colSearch.getSearchElementLongValue("!document_id");
+      if (ScmoTools.isNotEmptyId(documentId)) {
+        TransportationDocument document = StormEntity.findByIDRO(TransportationDocument.class, documentId);
+        if (document != null && document.isClosed != null && document.isClosed) {
+          entityConfigMeta.setDisableDelete(true);
+        }
+      }
+    }
+  }
+
+  @Override
+  public void entity2Model(TransportationDocumentServiceEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    if (this.qty != null && this.cost != null) {
+      this.amount = this.qty.multiply(this.cost);
+      BigDecimal taxAmount = null;
+      if (this.tax_id != null && this.currency_id != null) {
+        TaxEntity tax = em.find(TaxEntity.class, this.tax_id);
+        CurrencyEntity currency = em.find(CurrencyEntity.class, this.currency_id);
+        if (tax != null && currency != null) {
+          taxAmount = FinanceHelper.calcTax(this.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+        }
+      }
+      this.total_amount = this.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+    }
+  }
+
+  @Override
+  public Long getWorkflowStep_id(Search colSearch) {
+    Long parentId = this.document_id;
+    if (parentId == null && colSearch != null) {
+      parentId = colSearch.getSearchElementLongValue("!document_id");
+    }
+    TransportationDocument parent = StormEntity.findByID(TransportationDocument.class, parentId);
+    return (parent == null) ? null : parent.getWorkflowStep_id();
+  }
+
+  @Override
+  public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    StormWidgetParamsMeta params;
+    if (StringUtils.isBlank(mef.wdg_pars)) {
+      params = new StormWidgetParamsMeta();
+    } else {
+      params = JsonHelper.jsonNodeToObject(JsonHelper.parse(mef.wdg_pars), StormWidgetParamsMeta.class);
+    }
+    params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.total));
+
+    mef.wdg_pars = params.toJson();
+  }
+
+  @Override
+  public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, StormWidgetParamsMeta.Contexts contextWp, List<? extends StormEntity> data) {
+    Map<String, Object> res = new HashMap<>();
+    BigDecimal sumTotalAmount = BigDecimal.ZERO;
+    res.put("service_id", "ИТОГО:");
+    if (data != null) {
+      for (StormEntity rec : data) {
+        TransportationDocumentService model = (TransportationDocumentService) rec;
+        if (model.total_amount != null) {
+          sumTotalAmount = sumTotalAmount.add(model.total_amount);
+        }
+      }
+    }
+    res.put("total_amount", sumTotalAmount);
+    return res;
+  }
+
+}

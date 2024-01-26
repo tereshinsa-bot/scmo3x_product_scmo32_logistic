@@ -35,6 +35,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -51,8 +52,11 @@ import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
+import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
+import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -62,7 +66,9 @@ import ru.rightstep.scmo.models.scmo_mlm.service.JobCalendarService;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.models.scmo_pdm.Step;
+import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_sys.SCMOLog;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -86,6 +92,9 @@ import static ru.rightstep.scmo.storm.base.StormEntity.findByIDRO;
 public class LogisticsOrderServiceImpl extends ServiceCommon implements LogisticsOrderService {
 
   @Autowired
+  private LogisticsOrderService self;
+
+  @Autowired
   private IDataSource dataSource;
 
   @Autowired
@@ -96,6 +105,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   private JStepLoadService jStepLoadService;
+
+  @Autowired
+  private IJobBomBuilder jobBomBuilder;
+
+  @Autowired
+  private JobComponentService jobComponentService;
+
+  @Autowired
+  PrimaryDemandService primaryDemandService;
 
 
   @Override
@@ -113,6 +131,14 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     StormResult res = logisticsOrder.save(usr, true, true, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getMessage());
+    }
+    if (routerevisionId != null) {
+      self.createJobBOM(logisticsorderId, usr);
+      StormCache.remove(PrimaryDemand.class, logisticsorderId);
+      PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, logisticsorderId);
+      if (pd != null) {
+        jobBomBuilder.runPlanningASync(usr, false, pd, 1);
+      }
     }
   }
 
@@ -170,13 +196,26 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
 
     StormResult res;
-
     int sn;
     try {
       sn = Integer.parseInt(lo.getItem().getCode());
     } catch (NumberFormatException e) {
       res = StormResult.processError(usr, true, LogisticLeverage.ERR_STANDARD_ROUTE_SN, lo.getStormSingleString());
       throw new ApplicationException(res.getMessage());
+    }
+
+    // Если уже есть ПСИ, удалим его, чтобы создать заново
+    boolean bomExists = entityManager
+      .createQuery("select e.id from JobStepEntity e where e.jobcomponent.primarydemand.id = :pdId", Long.class)
+      .setParameter("pdId", logisticsorderId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    if (bomExists) {
+      try {
+        jobComponentService.deleteByPD(logisticsorderId); //удалить ПСИ
+        primaryDemandService.setQty(lo, lo.getQty(), false); //здесь создается компонент 1-го уровня
+      } catch (Exception ex) {
+        throw new ApplicationException(ex.getLocalizedMessage(), ex);
+      }
     }
 
     JobComponentEntity jc = entityManager
@@ -188,9 +227,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       res = StormResult.processError(usr, true, JobOrderVisible.ERR_CANT_CREATE_BOM, "Не найден JobComponent первого уровня.", lo.getStormSingleString());
       throw new ApplicationException(res.getMessage());
     }
-    if (jc.getJobSteps() == null || jc.getJobSteps().isEmpty()) {
-      createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
-    }
+    createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
   }
 
   private void createJobComponentBOM(JobComponentEntity jobComponent, RouteRevisionEntity routeRevision,
@@ -775,6 +812,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (!hasJobLeverages) {
       throw new ApplicationException("В заявке отсутствуют плечи.");
     }
+    StormResult res = self.validateRoute(logisticsorderId, usr);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
 
     // Эталонный маршрут
     RouteRevisionLog routeRevision = new RouteRevisionLog();
@@ -788,7 +829,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
     routeRevision.copyBOM = false;
     routeRevision.copyOperations = false;
-    StormResult res = routeRevision.save(usr, true, false, null);
+    res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
@@ -816,6 +857,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         throw new ApplicationException(res.getLastMessage());
       }
     }
+
+    routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id);
+    routeRevision.status_id = stService.getApprovedStatusId(StatusAllowedRouteRevisionLog.class, usr);
+    res = routeRevision.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    self.updateRouteRevision(logisticsorderId, routeRevision.id, usr);
     usr.createMessage(UserMessageLevel.INFO, String.format("Создан эталонный маршрут %s", routeRevision.presentAsSingleString()));
   }
 

@@ -30,6 +30,7 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.GovernmentContractEntity;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -56,31 +57,32 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.*;
 
-@StormFieldGroupDef(fieldGroupName = SHIPPER, ru = "Грузоотправитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001)
-@StormFieldGroupDef(fieldGroupName = RECEIVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002)
-@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003)
-@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004)
-@StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
+@StormFieldGroupDef(fieldGroupName = SHIPPER_RECEIVER, ru = "Грузоотправитель&Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые требования")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
+@StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> {
+public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> implements ITreeView {
 
-  public static final String SHIPPER = "Shipper";
-  public static final String RECEIVER = "Receiver";
+  public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
   public static final String DATES = "Dates";
   public static final String EXECUTOR = "Executor";
   public static final String TRANSPORTATION = "Transportation";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
+  public static final String SERVICES = "Services";
   public static final String SHIPMENT_INFORMATION = "Special requirements";
 
   private static final String JS_DRIVERPHONE = "function (x,o,oo) " +
@@ -250,7 +252,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
   /* Грузоотправитель */
   @StormColumn(orderNum = 140, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
@@ -258,57 +260,57 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   public Long shipper_id;
 
   @StormColumn(orderNum = 141, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Страна", en = "Country")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Страна отгрузки", en = "Country")
   @StormEntityRef(lazyLinkTo = Country.class)
   @StormJPA("shipperAddress_country_id")
   public Long shipperCountry_id;
 
   @StormColumn(orderNum = 142, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Адрес", en = "Address")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Адрес отгрузки", en = "Address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class)
   @StormJPA("shipperAddress_id")
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 143, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Контакт", en = "Contact")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
   @StormJPA("shipperContact_id")
   public Long shipperContact_id;
 
   @StormColumn(orderNum = 144, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "E-mail", en = "E-mail")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "E-mail грузоотправителя", en = "E-mail")
   @StormJPA("shipperContact_email")
   public String shipperEmail;
 
   @StormColumn(orderNum = 145, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Телефон", en = "Phone")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Телефон грузоотправителя", en = "Phone")
   @StormJPA("shipperContact_phone")
   public String shipperPhone;
 
 
   /* Грузополучатель */
   @StormColumn(orderNum = 150, useOnEdit = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormJPA("receiver_id")
   public Long receiver_id;
 
   @StormColumn(orderNum = 151, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Страна", en = "Country")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Страна доставки", en = "Country")
   @StormEntityRef(lazyLinkTo = Country.class)
   @StormJPA("receiverAddress_country_id")
   public Long receiverCountry_id;
 
   @StormColumn(orderNum = 152, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Адрес", en = "Receiver address")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
@@ -316,21 +318,21 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 153, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Контакт", en = "Contact")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Контакт грузополучателя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
   @StormJPA("receiverContact_id")
   public Long receiverContact_id;
 
   @StormColumn(orderNum = 154, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "E-mail", en = "E-mail")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "E-mail грузополучателя", en = "E-mail")
   @StormJPA("receiverContact_email")
   public String receiverEmail;
 
   @StormColumn(orderNum = 155, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Телефон", en = "Phone")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Телефон грузополучателя", en = "Phone")
   @StormJPA("receiverContact_phone")
   public String receiverPhone;
 
@@ -448,6 +450,19 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   @StormFieldGroup(fieldGroupName = LINES)
   @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
   public String lines;
+
+  @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = TransportationDocumentService.class,
+        backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = SERVICES)
+  @StormLang(ru = "Детализация", en = "Services")
+  public String services;
 
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -632,24 +647,35 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
       TransportationDocument m = (TransportationDocument) model;
       if (leverageMap.containsKey(m.id)) {
         List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
-        TransportationLogViewEntity earliestLeverage = getEarliestLeverage(leverages);
+        TransportationLogViewEntity earliestLeverage = leverages.stream()
+                .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+                .findAny().orElse(null);
         if (earliestLeverage != null) {
           m.dateStart = earliestLeverage.getDateStart();
           m.dateCalcStart = earliestLeverage.getDateCalcStart();
           m.dateDue = earliestLeverage.getDateDue();
           m.dateCalcEnd = earliestLeverage.getDateCalcEnd();
         }
-        List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders(em);
-        m.fragile = isFragile(logisticsOrders);
-        m.prone_to_broke = isProneToBroke(logisticsOrders);
-        m.do_not_tilt = isDoNotTilt(logisticsOrders);
+        List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
+                .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
+        m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
+        m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
+        m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
         m.hazard_class_ids = logisticsOrders.stream()
-          .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
-          .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
-        m.number_stacking_tiers = getNumberStackingTiers(logisticsOrders);
-        m.temperature_max = getTemperatureMax(logisticsOrders);
-        m.temperature_min = getTemperatureMin(logisticsOrders);
-        m.note = getNote(logisticsOrders);
+                .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
+                .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA));
+        m.number_stacking_tiers = logisticsOrders.stream()
+                .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
+                .min(Integer::compareTo).orElse(null);
+        m.temperature_max = logisticsOrders.stream()
+                .map(LogisticsOrderEntity::getTemperatureMax).filter(Objects::nonNull)
+                .min(BigDecimal::compareTo).orElse(null);
+        m.temperature_min = logisticsOrders.stream()
+                .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
+                .max(BigDecimal::compareTo).orElse(null);
+        m.note = logisticsOrders.stream()
+                .map(lo -> lo.getNote()).filter(n -> StringUtils.isNotBlank(n))
+                .collect(Collectors.joining(System.lineSeparator()));
       }
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
@@ -748,12 +774,12 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
   public LocalDateTime getDateCalcStart(EntityManager em) {
     TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
-    return earliestLeverage.getDateCalcStart();
+    return earliestLeverage != null ? earliestLeverage.getDateCalcStart() : null;
   }
 
   public LocalDateTime getDateCalcEnd(EntityManager em) {
     TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
-    return earliestLeverage.getDateCalcEnd();
+    return earliestLeverage != null ? earliestLeverage.getDateCalcEnd() : null;
   }
 
   public String getNote(EntityManager em) {
@@ -767,10 +793,10 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.joining(System.lineSeparator()));
   }
 
-//  public Boolean hasInsurance(EntityManager em) {
-//    return getLogisticsOrders(em).stream()
-//            .anyMatch(lo -> !lo.getInsurance().equals(LogisticsOrder.INSURANCE.NOT));
-//  }
+  public Boolean hasInsurance(EntityManager em) {
+    return getLogisticsOrders(em).stream()
+            .anyMatch(lo -> lo.getInsurance() != null);
+  }
 
   public Boolean isFragile(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
@@ -788,7 +814,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getHazardClass)
             .filter(Objects::nonNull)
-            .map(DangerClassesEntity::getHazardClass)
+            .map(DangerClassesEntity::getUnNumber)
             .distinct()
             .collect(Collectors.joining(STR_COMMA_SPACE));
   }
@@ -888,5 +914,26 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return super.checkSave(usr, isSilent);
   }
 
+  public List<TransportationDocumentLine> lstTransportationDocumentLine() {
+    return StormEntity.asList(TransportationDocumentLine.class, null, "",
+      new Search().eqUnquoted("document_id", this.id));
+  }
 
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    Stream<ITreeView> res = lstTransportationDocumentLine()
+      .stream()
+      .map(line -> line);
+    return res; //TODO Stream.conmcat(res, <прочие подколлекции>)
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
 }

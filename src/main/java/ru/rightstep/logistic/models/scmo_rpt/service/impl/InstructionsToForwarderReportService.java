@@ -5,7 +5,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Container;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
@@ -31,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 public class InstructionsToForwarderReportService extends AbstractReportDataService<InstructionsToForwarderModel> {
 
   public static final String RPT_CODE = "InstructionsToForwarder";
+  public static final String TAB = "  ";
 
   @Override
   protected List<? extends InstructionsToForwarderModel> makeReportData(ScmoReport scmoReport, Map<String, Object> params, Long usrId) {
@@ -44,48 +44,42 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy");
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     LocalDateTime dateCalcStart = docStorm.getDateCalcStart(entityManager);
     LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd(entityManager);
-    long duration = Duration.between(dateCalcStart, dateCalcEnd).toMillis();
-    String deliveryTime = String.format("%02d:%02d",
-            TimeUnit.MILLISECONDS.toHours(duration),
-            TimeUnit.MILLISECONDS.toMinutes(duration) - TimeUnit.HOURS.toMinutes(TimeUnit.MILLISECONDS.toHours(duration)));
-
-    InstructionsToForwarderModel model = new InstructionsToForwarderModel();
-    model.setDocDate(doc.getCreateDate().format(formatter));
-    model.setDocNumber(doc.getCode());
-    model.setDateCalcStart(dateCalcStart.format(formatter));
-    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
-    model.setNote(docStorm.getNote(entityManager));
-    model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : null);
-    model.setDeliveryTime(deliveryTime);
-    model.setGovernmentContractNames(docStorm.getGovernmentContractNames(entityManager));
-    model.setInvoicesName(docStorm.getInvoicesNames(entityManager));
-
+    long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
+    String deliveryTime = String.format("%02d", TimeUnit.MILLISECONDS.toHours(duration) + 1);
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", docId));
-    StringBuilder builder = new StringBuilder();
+    StringBuilder shipmentNames = new StringBuilder();
     Integer totalQtyPackages = 0;
     BigDecimal grossWeight = BigDecimal.ZERO;
     BigDecimal grossAmount = BigDecimal.ZERO;
     BigDecimal insuranceAmount = BigDecimal.ZERO;
     BigDecimal notInsuranceAmount = BigDecimal.ZERO;
-
     CurrencyEntity currency = getCurrency(lines);
+    ContractEntity contract = doc.getContract();
+    ContractorEntity shipper = doc.getShipper();
+    ContractorEntity receiver = doc.getContractor();
+    EmployeeEntity foreman = doc.getForeman();
+    ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
+    ContractorContactEntity receiverContact = doc.getReceiverContact();
+    ContractorContactEntity shipperContact = doc.getShipperContact();
+    ContractorAddressEntity shipperAddress = doc.getShipperAddress();
     List<InstructionsToForwarderTableModel> table = new ArrayList<>();
+    String comment = getComment(docStorm);
 
     for (TransportationDocumentLine line : lines) {
-      builder.append(line.shipmentName).append("\n");
+      shipmentNames.append(line.shipmentName).append("\n");
       totalQtyPackages += line.qtyPackages != null ? line.qtyPackages : 0;
       grossWeight = grossWeight.add(line.grossWeight != null ? line.grossWeight : BigDecimal.ZERO);
 
       LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-//      if (LogisticsOrder.INSURANCE.NOT.equals(lo.getInsurance())) {
-//        insuranceAmount = insuranceAmount.add(getAmountByCurrency(currency, line));
-//      } else {
-//        notInsuranceAmount = notInsuranceAmount.add(getAmountByCurrency(currency, line));
-//      }
+      if (lo.getInsurance() != null) {
+        insuranceAmount = insuranceAmount.add(getAmountByCurrency(currency, line));
+      } else {
+        notInsuranceAmount = notInsuranceAmount.add(getAmountByCurrency(currency, line));
+      }
       grossAmount = grossAmount.add(getAmountByCurrency(currency, line));
 
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
@@ -98,86 +92,69 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       if (pack != null) {
         Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
         Container container = Container.findByID(Container.class, containerId);
-        String length = pack.getDimLength() != null ? pack.getDimLength().toPlainString() : null;
-        String width = pack.getDimWidth() != null ? pack.getDimWidth().toPlainString() : null;
-        String height = pack.getDimHeight() != null ? pack.getDimHeight().toPlainString() : null;
+        String length = pack.getDimLength() != null ? pack.getDimLength().stripTrailingZeros().toPlainString() : null;
+        String width = pack.getDimWidth() != null ? pack.getDimWidth().stripTrailingZeros().toPlainString() : null;
+        String height = pack.getDimHeight() != null ? pack.getDimHeight().stripTrailingZeros().toPlainString() : null;
         String dimensions = String.format("%s * %s * %s", length, width, height);
 
         row.setDimensions(dimensions);
         row.setContainerSSS(container.presentAsSingleString());
       }
 
-      row.setGrossWeight(line.grossWeight != null ? line.grossWeight.toPlainString() : BigDecimal.ZERO.toPlainString());
+      row.setGrossWeight(line.grossWeight != null ? line.grossWeight.stripTrailingZeros().toPlainString() : BigDecimal.ZERO.toPlainString());
       row.setQtyPackages(line.qtyPackages != null ? line.qtyPackages.toString() : null);
       table.add(row);
     }
 
+    InstructionsToForwarderModel model = new InstructionsToForwarderModel();
+    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : TAB);
+    model.setDocNumber(doc.getCreateDate() != null ? doc.getCode() : TAB);
+    model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : TAB);
+    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
+    model.setNote(docStorm.getNote(entityManager).equals("") ? TAB : docStorm.getNote(entityManager));
+    model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
+    model.setDeliveryTime(deliveryTime);
+    model.setGovernmentContractNames(docStorm.getGovernmentContractNames(entityManager).equals("") ? docStorm.getGovernmentContractNames(entityManager) : TAB);
+    model.setInvoicesName(docStorm.getInvoicesNames(entityManager).equals("") ? docStorm.getInvoicesNames(entityManager) : TAB);
     model.setTable(table);
-    model.setComment(getComment(docStorm));
+    model.setComment(!comment.equals("") ? comment : TAB);
     model.setInsuranceAmount(insuranceAmount.toPlainString());
     model.setNotInsuranceAmount(notInsuranceAmount.toPlainString());
     model.setTotalGrossAmount(grossAmount.toPlainString());
-    model.setTotalGrossWeight(grossWeight.multiply(BigDecimal.valueOf(totalQtyPackages)).toPlainString());
+    model.setTotalGrossWeight(grossWeight.multiply(BigDecimal.valueOf(totalQtyPackages)).stripTrailingZeros().toPlainString());
     model.setQtyPackages(totalQtyPackages.toString());
-    model.setCurrencyName(currency.getName());
-    model.setShipmentName(builder.toString());
-//    model.setHasInsurance(docStorm.hasInsurance(entityManager));
-
-    ContractEntity contract = doc.getContract();
-
-    model.setContractName(contract != null ? contract.getName() : null);
-    model.setContractDate(contract != null ? contract.getContractDate().format(formatter) : null);
+    model.setCurrencyName(currency != null ? currency.getName() : TAB);
+    model.setShipmentName(shipmentNames.toString().equals("") ? TAB : shipmentNames.toString());
+    model.setHasInsurance(docStorm.hasInsurance(entityManager));
+    model.setContractName(contract != null ? contract.getName() : TAB);
+    model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
             ? String.format("\"%s\"", contract.getSite().getContractor().getName())
-            : null);
-
-    ContractorEntity shipper = doc.getShipper();
-
-    model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : null);
-    model.setShipperTaxpayerNumber(shipper != null ? shipper.getTaxpayerNumber() : null);
-    model.setShipperLegalAddress(shipper != null ? getFullAddress(shipper.getId()) : null);
-
-    ContractorContactEntity shipperContact = doc.getShipperContact();
-
-    model.setShipperFullName(shipperContact != null ? getContactShortFullName(shipperContact) : null);
-    model.setShipperPhone(shipperContact != null ? shipperContact.getPhone() : null);
-    model.setShipperPosition(shipperContact != null ? shipperContact.getPosition() : null);
-    model.setShipperEmail(shipperContact != null ? shipperContact.getEmail() : null);
-
-    ContractorAddressEntity shipperAddress = doc.getShipperAddress();
-
-    model.setShipperAddress(shipperAddress != null ? shipperAddress.getFullAddress() : null);
-
-    ContractorEntity receiver = doc.getContractor();
-
-    model.setReceiverName(receiver != null ? String.format("\"%s\"", receiver.getName()) : null);
-    model.setReceiverLegalAddress(receiver != null ? getFullAddress(receiver.getId()) : null);
-
-    ContractorContactEntity receiverContact = doc.getReceiverContact();
-
-    model.setReceiverFullName(receiverContact != null ? getContactShortFullName(receiverContact) : null);
-    model.setReceiverPhone(receiverContact != null ? receiverContact.getPhone() : null);
-    model.setReceiverPosition(receiverContact != null ? receiverContact.getPosition() : null);
-    model.setReceiverEmail(receiverContact != null ? receiverContact.getEmail() : null);
-
-    ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
-
-    model.setReceiverAddress(receiverAddress != null ? receiverAddress.getFullAddress() : null);
-
-    model.setDriverFullName(doc.getDriverFullName());
-    model.setDriverPhone(docStorm.driverPhone);
-
-    EmployeeEntity foreman = doc.getForeman();
-
-    model.setForemanFullName(foreman != null ? getEmployeeShortFullName(foreman) : null);
-    model.setForemanPhone(docStorm.foremanPhone);
-    model.setForemanEmail(docStorm.foremanEmail);
-
-    model.setContractorSignatory(doc.getContractorSignatory());
-    model.setForemanSignatory(doc.getForemanSignatory());
-
-    model.setForemanMandate(doc.getForemanMandate());
-    model.setContractorMandate(doc.getContractorMandate());
+            : TAB);
+    model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : TAB);
+    model.setShipperTaxpayerNumber(shipper != null ? shipper.getTaxpayerNumber() : TAB);
+    model.setShipperLegalAddress(shipper != null ? getFullAddress(shipper.getId()) : TAB);
+    model.setShipperFullName(shipperContact != null ? getContactShortFullName(shipperContact) : TAB);
+    model.setShipperPhone(shipperContact != null ? shipperContact.getPhone() : TAB);
+    model.setShipperPosition(shipperContact != null ? shipperContact.getPosition() : TAB);
+    model.setShipperEmail(shipperContact != null ? shipperContact.getEmail() : TAB);
+    model.setShipperAddress(shipperAddress != null ? shipperAddress.getFullAddress() : TAB);
+    model.setReceiverName(receiver != null ? String.format("\"%s\"", receiver.getName()) : TAB);
+    model.setReceiverLegalAddress(receiver != null ? getFullAddress(receiver.getId()) : TAB);
+    model.setReceiverFullName(receiverContact != null ? getContactShortFullName(receiverContact) : TAB);
+    model.setReceiverPhone(receiverContact != null ? receiverContact.getPhone() : TAB);
+    model.setReceiverPosition(receiverContact != null ? receiverContact.getPosition() : TAB);
+    model.setReceiverEmail(receiverContact != null ? receiverContact.getEmail() : TAB);
+    model.setReceiverAddress(receiverAddress != null ? receiverAddress.getFullAddress() : TAB);
+    model.setDriverFullName(doc.getDriverFullName() != null ? doc.getDriverFullName() : TAB);
+    model.setDriverPhone(docStorm.driverPhone != null ? docStorm.driverPhone : TAB);
+    model.setForemanFullName(foreman != null ? getEmployeeShortFullName(foreman) : TAB);
+    model.setForemanPhone(docStorm.foremanPhone != null ? docStorm.foremanPhone : TAB);
+    model.setForemanEmail(docStorm.foremanEmail != null ? docStorm.foremanEmail : TAB);
+    model.setContractorSignatory(doc.getContractorSignatory() != null ? doc.getContractorSignatory() : TAB);
+    model.setForemanSignatory(doc.getForemanSignatory() != null ? doc.getForemanSignatory() : TAB);
+    model.setForemanMandate(doc.getForemanMandate() != null ? doc.getForemanMandate() : TAB);
+    model.setContractorMandate(doc.getContractorMandate() != null ? doc.getContractorMandate() : TAB);
 
     data.add(model);
 
@@ -241,24 +218,34 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders(entityManager);
     String isFragile = docStorm.isFragile(logisticsOrders) != null ? (docStorm.isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
     String isProneToBroke = docStorm.isProneToBroke(logisticsOrders) != null ? (docStorm.isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
-    String isDoNotTilt = docStorm.isDoNotTilt(logisticsOrders) != null ? (docStorm.isDoNotTilt(logisticsOrders) ? "Запрещено кантовать - Да": "Запрещено кантовать - Нет") : null;
+    String isDoNotTilt = docStorm.isDoNotTilt(logisticsOrders) != null ? (docStorm.isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;
     String hazardClassNames = docStorm.getHazardClassNames(logisticsOrders) != null && !docStorm.getHazardClassNames(logisticsOrders).equals("")
             ? "Класс опасности - " + docStorm.getHazardClassNames(logisticsOrders) : null;
     String numberStackingTiers = docStorm.getNumberStackingTiers(logisticsOrders) != null ? "Кол-во ярусов штабелирования - " + docStorm.getNumberStackingTiers(logisticsOrders) : null;
-    String temperatureMin = docStorm.getTemperatureMin(logisticsOrders) != null ? "Минимальная температура, °C: " + docStorm.getTemperatureMin(logisticsOrders).toPlainString() : null;
-    String temperatureMax = docStorm.getTemperatureMax(logisticsOrders) != null ? "Максимальная температура, °C: " + docStorm.getTemperatureMax(logisticsOrders).toPlainString() : null;
+    String temperatureMin = docStorm.getTemperatureMin(logisticsOrders) != null ? "Минимальная t, °C: " + docStorm.getTemperatureMin(logisticsOrders).toPlainString() : null;
+    String temperatureMax = docStorm.getTemperatureMax(logisticsOrders) != null ? "Максимальная t, °C: " + docStorm.getTemperatureMax(logisticsOrders).toPlainString() : null;
     StringBuilder stringBuilder = new StringBuilder();
-    stringBuilder = isFragile != null ? stringBuilder.append(isFragile).append(", ") : stringBuilder;
-    stringBuilder = isProneToBroke != null ? stringBuilder.append(isProneToBroke).append(", ") : stringBuilder;
-    stringBuilder = isDoNotTilt != null ? stringBuilder.append(isDoNotTilt).append(", ") : stringBuilder;
-    stringBuilder = hazardClassNames != null ? stringBuilder.append(hazardClassNames).append(", ") : stringBuilder;
-    stringBuilder = numberStackingTiers != null ? stringBuilder.append(numberStackingTiers).append(", ") : stringBuilder;
-    stringBuilder = temperatureMin != null ? stringBuilder.append(temperatureMin).append(", ") : stringBuilder;
-    stringBuilder = temperatureMax != null ? stringBuilder.append(temperatureMax).append(", ") : stringBuilder;
+    stringBuilder = isFragile != null ? stringBuilder.append(isFragile).append(", \n") : stringBuilder;
+    stringBuilder = isProneToBroke != null ? stringBuilder.append(isProneToBroke).append(", \n") : stringBuilder;
+    stringBuilder = isDoNotTilt != null ? stringBuilder.append(isDoNotTilt).append(", \n") : stringBuilder;
+    stringBuilder = hazardClassNames != null ? stringBuilder.append(hazardClassNames).append(", \n") : stringBuilder;
+    stringBuilder = numberStackingTiers != null ? stringBuilder.append(numberStackingTiers).append(", \n") : stringBuilder;
+    stringBuilder = temperatureMin != null ? stringBuilder.append(temperatureMin).append(", \n") : stringBuilder;
+    stringBuilder = temperatureMax != null ? stringBuilder.append(temperatureMax).append(", \n") : stringBuilder;
     String result = stringBuilder.toString();
     if (result.contains(",")) {
       result = result.substring(0, result.lastIndexOf(","));
     }
     return result;
+  }
+
+  @Override
+  public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
+    Long docId = (Long) params.get("id");
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+    if (doc == null) {
+      return super.getReportFileName(scmoReport, params);
+    }
+    return scmoReport.name + "_" + doc.getCode();
   }
 }

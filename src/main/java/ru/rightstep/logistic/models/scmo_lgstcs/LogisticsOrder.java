@@ -132,9 +132,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
-    if (mef == null ||
-      Stream.of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code", "routerevision_id")
-        .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
+    if (mef == null || Stream
+      .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code", "routerevision_id", "is_changed")
+      .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
       return !mef.useOnCopy() && mef.isPersisted();
@@ -211,10 +211,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("view_dateCalcEnd")
   public LocalDateTime date_calc_end;
 
-  @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Заявка скорректирована", en = "Is changed")
-//  @StormJPA("isChanged") //TODO решить isPersisted = false или true, в первом случае кандидат на перенос в LogisticsOrderVisible
-  public Boolean is_changed = false;  // Указатель, корректировалась ли заявка после того, как маршрут был сформирован
+  @StormJPA("isChanged")
+  public Boolean is_changed = false;
 
   @StormColumn(orderNum = 101, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Транспортировка РФ", en = "Shipment RF")
