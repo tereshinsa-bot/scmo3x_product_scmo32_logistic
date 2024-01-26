@@ -61,11 +61,10 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.*;
 
-@StormFieldGroupDef(fieldGroupName = SHIPPER, ru = "Грузоотправитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001)
-@StormFieldGroupDef(fieldGroupName = RECEIVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002)
-@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003)
-@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004)
-@StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
+@StormFieldGroupDef(fieldGroupName = SHIPPER_RECEIVER, ru = "Грузоотправитель&Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые требования")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
@@ -74,8 +73,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.*;
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 public class TransportationDocument extends StormEntityWorkflow<TransportationDocumentEntity> implements ITreeView {
 
-  public static final String SHIPPER = "Shipper";
-  public static final String RECEIVER = "Receiver";
+  public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
   public static final String DATES = "Dates";
   public static final String EXECUTOR = "Executor";
   public static final String TRANSPORTATION = "Transportation";
@@ -251,7 +249,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
   /* Грузоотправитель */
   @StormColumn(orderNum = 140, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
@@ -259,57 +257,57 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   public Long shipper_id;
 
   @StormColumn(orderNum = 141, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Страна", en = "Country")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Страна отгрузки", en = "Country")
   @StormEntityRef(lazyLinkTo = Country.class)
   @StormJPA("shipperAddress_country_id")
   public Long shipperCountry_id;
 
   @StormColumn(orderNum = 142, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Адрес", en = "Address")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Адрес отгрузки", en = "Address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class)
   @StormJPA("shipperAddress_id")
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 143, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Контакт", en = "Contact")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
   @StormJPA("shipperContact_id")
   public Long shipperContact_id;
 
   @StormColumn(orderNum = 144, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "E-mail", en = "E-mail")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "E-mail грузоотправителя", en = "E-mail")
   @StormJPA("shipperContact_email")
   public String shipperEmail;
 
   @StormColumn(orderNum = 145, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = SHIPPER)
-  @StormLang(ru = "Телефон", en = "Phone")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Телефон грузоотправителя", en = "Phone")
   @StormJPA("shipperContact_phone")
   public String shipperPhone;
 
 
   /* Грузополучатель */
   @StormColumn(orderNum = 150, useOnEdit = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormJPA("receiver_id")
   public Long receiver_id;
 
   @StormColumn(orderNum = 151, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Страна", en = "Country")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Страна доставки", en = "Country")
   @StormEntityRef(lazyLinkTo = Country.class)
   @StormJPA("receiverAddress_country_id")
   public Long receiverCountry_id;
 
   @StormColumn(orderNum = 152, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Адрес", en = "Receiver address")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
@@ -317,21 +315,21 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 153, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Контакт", en = "Contact")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Контакт грузополучателя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
   @StormJPA("receiverContact_id")
   public Long receiverContact_id;
 
   @StormColumn(orderNum = 154, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "E-mail", en = "E-mail")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "E-mail грузополучателя", en = "E-mail")
   @StormJPA("receiverContact_email")
   public String receiverEmail;
 
   @StormColumn(orderNum = 155, useOnEdit = false, showOnTable = false)
-  @StormFieldGroup(fieldGroupName = RECEIVER)
-  @StormLang(ru = "Телефон", en = "Phone")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormLang(ru = "Телефон грузополучателя", en = "Phone")
   @StormJPA("receiverContact_phone")
   public String receiverPhone;
 
