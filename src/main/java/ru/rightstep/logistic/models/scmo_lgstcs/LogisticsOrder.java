@@ -133,7 +133,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null || Stream
-      .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code", "routerevision_id", "is_changed")
+      .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code",
+        "routerevision_id", "is_changed", "insurance_id", "date_due")
       .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
@@ -823,6 +824,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             break;
           case "insurance_id":
             mef.use_on_edit = (mef.use_on_edit && this.hasCost);
+            mef.is_screen_required = (mef.is_screen_required && this.hasCost);
             break;
 //          case "customerorder_id":
 //            mef.use_on_edit = (mef.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));
