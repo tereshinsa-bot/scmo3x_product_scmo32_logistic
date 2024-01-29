@@ -52,7 +52,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     CurrencyEntity currency = getCurrency(lines);
     BigDecimal cargoAmount = BigDecimal.ZERO;
     List<String> shipmentNames = new ArrayList<>();
-    Map<String, Integer> сontainerPlaceTypeQtyPackages = new HashMap<>();
     StringBuilder totalCargoСharacteristics = new StringBuilder();
 
     for (TransportationDocumentLine line : lines) {
@@ -75,16 +74,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
               .getResultList();
 
       for (LogisticsOrderPackagesEntity pack : packages) {
-        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
-        Container container = Container.findByID(Container.class, containerId);
-
-        if (container != null) {
-          if (сontainerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
-            сontainerPlaceTypeQtyPackages.put(container.сontainerPlaceType, сontainerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
-          } else {
-            сontainerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
-          }
-        }
         totalGrossWeight = totalGrossWeight.add(pack.getTotalGrossWeight());
         totalNetWeight = totalNetWeight.add(pack.getTotalNetWeight());
         numbers.add(pack.getNumber());
@@ -110,9 +99,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
       totalCargoСharacteristics.append(сargoСharacteristics).append("\n");
     }
-    String containerPlaceTypeQtyPackages = сontainerPlaceTypeQtyPackages.entrySet().stream()
-            .map(pair -> pair.getKey() + " - " + pair.getValue())
-            .collect(Collectors.joining(", "));
 
     WaybillModel model = new WaybillModel();
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
@@ -125,8 +111,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setRecieverRequisites(getRecieverRequisites(doc));
     model.setRecieverAddress(getRecieverAddress(doc));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
-    model.setСontainerPlaceTypeQtyPackages(containerPlaceTypeQtyPackages);
-    model.setTotalCargoСharacteristics(totalCargoСharacteristics.toString());
+    model.setContainerPlaceTypeQtyPackages(getContainerPlaceTypeQtyPackages(lines));
+    model.setTotalCargoCharacteristics(totalCargoСharacteristics.toString());
     model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
     model.setInvoicesName(docStorm.getInvoicesNames(entityManager));
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
@@ -146,6 +132,33 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return data;
   }
 
+  private String getContainerPlaceTypeQtyPackages(List<TransportationDocumentLine> lines) {
+    Map<String, Integer> сontainerPlaceTypeQtyPackages = new HashMap<>();
+    for (TransportationDocumentLine line : lines) {
+      Integer qtyPackages = line.qtyPackages != null ? line.qtyPackages : 0;
+      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
+      List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
+                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
+              .setParameter("loId", lo.getId())
+              .getResultList();
+
+      for (LogisticsOrderPackagesEntity pack : packages) {
+        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
+        Container container = Container.findByID(Container.class, containerId);
+
+        if (container != null) {
+          if (сontainerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
+            сontainerPlaceTypeQtyPackages.put(container.сontainerPlaceType, сontainerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
+          } else {
+            сontainerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
+          }
+        }
+      }
+    }
+    return сontainerPlaceTypeQtyPackages.entrySet().stream()
+            .map(pair -> pair.getKey() + " - " + pair.getValue())
+            .collect(Collectors.joining(", "));
+  }
 
   private String getFullLegalAddress(Long contractorId) {
     ContractorAddressEntity address = entityManager.createQuery("select e from ContractorAddressEntity e " +

@@ -12,8 +12,8 @@ public class WaybillModel {
   private String recieverRequisites;
   private String recieverAddress;
   private String shipmentNames;
-  private String сontainerPlaceTypeQtyPackages;
-  private String totalCargoСharacteristics;
+  private String containerPlaceTypeQtyPackages;
+  private String totalCargoCharacteristics;
   private String cargoAmountAndCurrency;
   private String invoicesName;
   private String routeAndDeliveryTime;
@@ -108,20 +108,20 @@ public class WaybillModel {
     this.shipmentNames = shipmentNames;
   }
 
-  public String getСontainerPlaceTypeQtyPackages() {
-    return сontainerPlaceTypeQtyPackages;
+  public String getContainerPlaceTypeQtyPackages() {
+    return containerPlaceTypeQtyPackages;
   }
 
-  public void setСontainerPlaceTypeQtyPackages(String сontainerPlaceTypeQtyPackages) {
-    this.сontainerPlaceTypeQtyPackages = сontainerPlaceTypeQtyPackages;
+  public void setContainerPlaceTypeQtyPackages(String containerPlaceTypeQtyPackages) {
+    this.containerPlaceTypeQtyPackages = containerPlaceTypeQtyPackages;
   }
 
-  public String getTotalCargoСharacteristics() {
-    return totalCargoСharacteristics;
+  public String getTotalCargoCharacteristics() {
+    return totalCargoCharacteristics;
   }
 
-  public void setTotalCargoСharacteristics(String totalCargoСharacteristics) {
-    this.totalCargoСharacteristics = totalCargoСharacteristics;
+  public void setTotalCargoCharacteristics(String totalCargoCharacteristics) {
+    this.totalCargoCharacteristics = totalCargoCharacteristics;
   }
 
   public String getCargoAmountAndCurrency() {
