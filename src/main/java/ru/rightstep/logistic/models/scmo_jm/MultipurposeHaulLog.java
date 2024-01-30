@@ -17,37 +17,201 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.StormFieldGroupDef;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
+import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.*;
+
+@StormFieldGroupDef(fieldGroupName = DATES_FOREMAN, ru = "Даты, Ответственный", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
 @StormLang(ru = "Журнал универсальных плеч", en = "Multipurpose haul log")
-public class MultipurposeHaulLog extends TransportationLog {
+public class MultipurposeHaulLog extends AbstractJobLeverageLog {
+
+  public static final String DATES_FOREMAN = "Dates&Executor";
+  public static final String EXECUTOR = "Executor";
+
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "services":
+        mef.use_on_table = false;
+        break;
+      case "contract_id":
+        mef.show_on_table = true;
+        break;
+      case "str_code":
+        mef.order_num = 10;
+        mef.show_on_detail = true;
+        break;
+      case "dateReceive":
+        mef.order_num = 20;
+        mef.show_on_detail = true;
+        break;
+      case "logisticsOrderType_id":
+        mef.order_num = 30;
+        mef.show_on_table = true;
+        break;
+      case "status_id":
+        mef.order_num = 40;
+        break;
+      case "documentsReceived":
+        mef.order_num = 50;
+        break;
+      case "leverage_num":
+        mef.order_num = 60;
+        mef.show_on_table = true;
+        break;
+      case "created_at":
+        mef.order_num = 70;
+        mef.show_on_table = true;
+        break;
+      case "receiver_id":
+        mef.order_num = 80;
+        mef.columnNameRU = "Контрагент";
+        break;
+      case "receiverAddress_id":
+        mef.order_num = 90;
+        mef.columnNameRU = "Контрагент";
+        break;
+      case "document_id":
+        mef.order_num = 100;
+        break;
+      case "document_workflowStep_id":
+        mef.order_num = 110;
+        break;
+      case "dateStart":
+        mef.order_num = 120;
+        mef.columnNameRU = "ПД начала";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "dateActualStart":
+        mef.order_num = 130;
+        mef.columnNameRU = "ФД начала";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "dateDue":
+        mef.order_num = 140;
+        mef.columnNameRU = "ПД завершения";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "dateActualEnd":
+        mef.order_num = 150;
+        mef.columnNameRU = "ФД завершения";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "dateCalcEnd":
+        mef.order_num = 160;
+        mef.columnNameRU = "РД завершения";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "foreman_id":
+        mef.order_num = 170;
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "foreman_mlmNode_id":
+        mef.order_num = 180;
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "foremanEmail":
+        mef.order_num = 190;
+        mef.columnNameRU = "E-mail ответственного";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "foremanPhone":
+        mef.order_num = 200;
+        mef.columnNameRU = "Телефон ответственного";
+        mef.group_name = DATES_FOREMAN;
+        break;
+      case "contractor_id":
+        mef.order_num = 210;
+        mef.columnNameRU = "Исполнитель";
+        mef.group_name = EXECUTOR;
+        break;
+      case "contractorContact_id":
+        mef.order_num = 220;
+        mef.columnNameRU = "Контакт";
+        mef.group_name = EXECUTOR;
+        break;
+      case "contractorEmail":
+        mef.order_num = 230;
+        mef.columnNameRU = "E-mail исполнителя";
+        mef.group_name = EXECUTOR;
+        break;
+      case "contractorPhone":
+        mef.order_num = 240;
+        mef.columnNameRU = "Телефон исполнителя";
+        mef.group_name = EXECUTOR;
+        break;
+      default:
+        mef.show_on_table = false;
+        mef.show_on_detail = false;
+        break;
+    }
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    mefs.forEach(mef -> {
+      switch (mef.field_name) {
+        case "transportationType_id":
+          mef.is_screen_required = false;
+          break;
+      }
+    });
+    return mefs;
+  }
 
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = super.prepareSearch(usr, colSearch);
-    if (Search.isNotEmpty(colSearch)) {
-      colSearch.deleteSearchElement("serviceType_id");
-    }
+
     Long serviceTypeId = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
         .createQuery("select e.id from ServiceTypeEntity e where e.code = :code", Long.class)
         .setParameter("code", ServiceTypeEntity.Codes.MULTIPURPOSE_HAUL_ROUTE)
         .getResultStream().findAny().orElse(null), null);
     colSearch.eqUnquoted("serviceType_id", serviceTypeId);
+
+    SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
+    String statusMode = (seStatusMode == null) ? MultipurposeHaulLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(MultipurposeHaulLogConf.class);
+    if (MultipurposeHaulLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      colSearch
+        .eqUnquoted("logisticsorder_isProcessing", true)
+        .eqUnquoted("isNew", true);
+    }
     return colSearch;
   }
 
   @Override
-  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    return new ArrayList<>();
+  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
+    StormResult res = super.save(usr, isSilent, disableSec, contextWp);
+    //TODO Создание ДИ
+//    if (res.wasSuccessful() && needCreateDoc) {
+//      JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+//      try {
+//        jobLeverageService.createDocuments(Arrays.asList(this), usr);
+//      } catch (Exception e) {
+//        usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+//      }
+//    }
+    return res;
   }
 
 }
