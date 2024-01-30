@@ -9,8 +9,8 @@ public class WaybillModel {
   private String foremanName;
   private String foremanRequisites;
   private String contractName;
-  private String recieverRequisites;
-  private String recieverAddress;
+  private String receiverRequisites;
+  private String receiverAddress;
   private String shipmentNames;
   private String containerPlaceTypeQtyPackages;
   private String totalCargoCharacteristics;
@@ -25,7 +25,7 @@ public class WaybillModel {
   private String shipperRequisites;
   private String dateCalcStart;
   private String shipperAddress;
-  private String receiverAddress;
+  private String receiverActualAddress;
   private String dateCalcEnd;
 
   public String getDocDate() {
@@ -84,20 +84,20 @@ public class WaybillModel {
     this.contractName = contractName;
   }
 
-  public String getRecieverRequisites() {
-    return recieverRequisites;
+  public String getReceiverRequisites() {
+    return receiverRequisites;
   }
 
-  public void setRecieverRequisites(String recieverRequisites) {
-    this.recieverRequisites = recieverRequisites;
+  public void setReceiverRequisites(String receiverRequisites) {
+    this.receiverRequisites = receiverRequisites;
   }
 
-  public String getRecieverAddress() {
-    return recieverAddress;
+  public String getReceiverAddress() {
+    return receiverAddress;
   }
 
-  public void setRecieverAddress(String recieverAddress) {
-    this.recieverAddress = recieverAddress;
+  public void setReceiverAddress(String receiverAddress) {
+    this.receiverAddress = receiverAddress;
   }
 
   public String getShipmentNames() {
@@ -220,11 +220,11 @@ public class WaybillModel {
     this.dateCalcStart = dateCalcStart;
   }
 
-  public String getReceiverAddress() {
-    return receiverAddress;
+  public String getReceiverActualAddress() {
+    return receiverActualAddress;
   }
 
-  public void setReceiverAddress(String receiverAddress) {
-    this.receiverAddress = receiverAddress;
+  public void setReceiverActualAddress(String receiverActualAddress) {
+    this.receiverActualAddress = receiverActualAddress;
   }
 }

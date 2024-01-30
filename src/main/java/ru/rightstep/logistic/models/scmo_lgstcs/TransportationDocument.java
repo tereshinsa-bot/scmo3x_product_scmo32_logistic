@@ -26,6 +26,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -913,38 +914,6 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, finalCurrency_id), null);
   }
 
-  public BigDecimal getInsuranceAmount() {
-    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
-            new Search().eqUnquoted("document_id", this.id));
-    BigDecimal amount = BigDecimal.ZERO;
-    CurrencyEntity finalCurrency = getFinalCurrency();
-    SystemParams systemParams = SystemParams.obtainRO();
-    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
-    for (TransportationDocumentLine line : lines) {
-      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
-      if (lo != null && lo.getInsurance() != null) {
-        amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
-      }
-    }
-    return amount;
-  }
-
-  public BigDecimal getNotInsuranceAmount() {
-    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
-            new Search().eqUnquoted("document_id", this.id));
-    BigDecimal amount = BigDecimal.ZERO;
-    CurrencyEntity finalCurrency = getFinalCurrency();
-    SystemParams systemParams = SystemParams.obtainRO();
-    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
-    for (TransportationDocumentLine line : lines) {
-      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
-      if (lo != null && lo.getInsurance() == null) {
-        amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
-      }
-    }
-    return amount;
-  }
-
   public BigDecimal getAmountByInsurance(Boolean isForInsurance) {
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", this.id));
@@ -994,6 +963,138 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
         throw new ApplicationException("На дату отгрузки отсутствует обменный курс валюты");
       }
     }
+  }
+
+  public String getShipmentInformation(String delimiter) {
+    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders();
+    String isFragile = isFragile(logisticsOrders) != null ? (isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
+    String isProneToBroke = isProneToBroke(logisticsOrders) != null ? (isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
+    String isDoNotTilt = isDoNotTilt(logisticsOrders) != null ? (isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;
+    String hazardClassNames = getHazardClassNames(logisticsOrders) != null && !getHazardClassNames(logisticsOrders).equals("") ? "Класс опасности - " + getHazardClassNames(logisticsOrders) : null;
+    String numberStackingTiers = getNumberStackingTiers(logisticsOrders) != null ? "Кол-во ярусов штабелирования - " + getNumberStackingTiers(logisticsOrders) : null;
+    String temperatureMin = getTemperatureMin(logisticsOrders) != null ? "Минимальная t, °C: " + getTemperatureMin(logisticsOrders).toPlainString() : null;
+    String temperatureMax = getTemperatureMax(logisticsOrders) != null ? "Максимальная t, °C: " + getTemperatureMax(logisticsOrders).toPlainString() : null;
+    StringBuilder stringBuilder = new StringBuilder();
+    if (isFragile != null) {
+      stringBuilder.append(isFragile).append(delimiter);
+    }
+    if (isProneToBroke != null) {
+      stringBuilder.append(isProneToBroke).append(delimiter);
+    }
+    if (isDoNotTilt != null) {
+      stringBuilder.append(isDoNotTilt).append(delimiter);
+    }
+    if (hazardClassNames != null) {
+      stringBuilder.append(hazardClassNames).append(delimiter);
+    }
+    if (numberStackingTiers != null) {
+      stringBuilder.append(numberStackingTiers).append(delimiter);
+    }
+    if (temperatureMin != null) {
+      stringBuilder.append(temperatureMin).append(delimiter);
+    }
+    if (temperatureMax != null) {
+      stringBuilder.append(temperatureMax).append(delimiter);
+    }
+    String shipmentInformation = stringBuilder.toString();
+    if (shipmentInformation.contains(STR_COMMA)) {
+      return shipmentInformation.substring(0, shipmentInformation.lastIndexOf(STR_COMMA));
+    }
+    return shipmentInformation;
+  }
+
+  public String getEmployeeShortFullName() {
+    EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
+    return foreman != null ? String.format("%s%s%s",
+            foreman.getLastName() != null ? foreman.getLastName() : StormEntity.STR_EMPTY,
+            foreman.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getFirstName().charAt(0) + Storm.STR_DOT,
+            foreman.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getMiddleName().charAt(0) + Storm.STR_DOT) : null;
+  }
+
+  public String getShipperContactShortFullName() {
+    ContractorContactEntity shipperContact = this.shipperContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorContactEntity.class, this.shipperContact_id), null) : null;
+    return shipperContact != null ? getContactShortFullName(shipperContact) : null;
+  }
+
+  public String getReceiverContactShortFullName() {
+    ContractorContactEntity receiverContact = this.receiverContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorContactEntity.class, this.receiverContact_id), null) : null;
+    return receiverContact != null ? getContactShortFullName(receiverContact) : null;
+  }
+
+
+  private String getContactShortFullName(ContractorContactEntity contact) {
+    return String.format("%s%s%s",
+            contact.getLastName() != null ? contact.getLastName() : StormEntity.STR_EMPTY,
+            contact.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getFirstName().charAt(0) + Storm.STR_DOT,
+            contact.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getMiddleName().charAt(0) + Storm.STR_DOT);
+  }
+
+  public String getRecieverNameAndTaxpayerNumber() {
+    ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
+    return getNameAndTaxpayerNumberByContractor(receiver);
+  }
+
+  public String getShipperNameAndTaxpayerNumber() {
+    ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
+    return getNameAndTaxpayerNumberByContractor(shipper);
+  }
+
+  public String getForemanNameAndTaxpayerNumber() {
+    EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
+
+    ContractorEntity contractor = foreman != null
+            && foreman.getMlmNode() != null
+            && foreman.getMlmNode().getSite() != null ? foreman.getMlmNode().getSite().getContractor() : null;
+    return getNameAndTaxpayerNumberByContractor(contractor);
+  }
+
+  private String getNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
+    StringBuilder builder = new StringBuilder();
+    String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
+    String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
+    if (name != null) {
+      builder.append(name).append(", ");
+    }
+    if (taxpayerNumber != null) {
+      builder.append(taxpayerNumber);
+    }
+    return builder.toString();
+  }
+
+  public String getContainerPlaceTypeQtyPackages() {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
+    for (TransportationLogViewEntity line : lines) {
+      Integer qtyPackages = line.getQtyPackages() != null ? line.getQtyPackages() : 0;
+      LogisticsOrderEntity lo = line.getLogisticsorder();
+      List<LogisticsOrderPackagesEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
+              entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
+                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
+              .setParameter("loId", lo.getId())
+              .getResultList(), null);
+
+      for (LogisticsOrderPackagesEntity pack : packages) {
+        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
+        Container container = Container.findByID(Container.class, containerId);
+
+        if (container != null) {
+          if (containerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
+            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, containerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
+          } else {
+            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
+          }
+        }
+      }
+    }
+    return containerPlaceTypeQtyPackages.entrySet().stream()
+            .map(pair -> pair.getKey() + " - " + pair.getValue())
+            .collect(Collectors.joining(", "));
   }
 
 
