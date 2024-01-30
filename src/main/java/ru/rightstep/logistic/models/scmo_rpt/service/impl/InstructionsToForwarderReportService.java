@@ -45,19 +45,13 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    LocalDateTime dateCalcStart = docStorm.getDateCalcStart(entityManager);
-    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd(entityManager);
+    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
     String deliveryTime = String.format("%02d", TimeUnit.MILLISECONDS.toHours(duration) + 1);
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", docId));
-    StringBuilder shipmentNames = new StringBuilder();
-    Integer totalQtyPackages = 0;
-    BigDecimal grossWeight = BigDecimal.ZERO;
-    BigDecimal grossAmount = BigDecimal.ZERO;
-    BigDecimal insuranceAmount = BigDecimal.ZERO;
-    BigDecimal notInsuranceAmount = BigDecimal.ZERO;
-    CurrencyEntity currency = getCurrency(lines);
+    CurrencyEntity currency = docStorm.getFinalCurrency();
     ContractEntity contract = doc.getContract();
     ContractorEntity shipper = doc.getShipper();
     ContractorEntity receiver = doc.getContractor();
@@ -70,37 +64,18 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String comment = getComment(docStorm);
 
     for (TransportationDocumentLine line : lines) {
-      shipmentNames.append(line.shipmentName).append("\n");
-      totalQtyPackages += line.qtyPackages != null ? line.qtyPackages : 0;
-      grossWeight = grossWeight.add(line.grossWeight != null ? line.grossWeight : BigDecimal.ZERO);
-
-      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-      if (lo.getInsurance() != null) {
-        insuranceAmount = insuranceAmount.add(getAmountByCurrency(currency, line));
-      } else {
-        notInsuranceAmount = notInsuranceAmount.add(getAmountByCurrency(currency, line));
-      }
-      grossAmount = grossAmount.add(getAmountByCurrency(currency, line));
-
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
-
+      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
       LogisticsOrderPackagesEntity pack = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
                       "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
               .setParameter("loId", lo.getId())
               .getResultStream().findAny().orElse(null);
-
       if (pack != null) {
         Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
         Container container = Container.findByID(Container.class, containerId);
-        String length = pack.getDimLength() != null ? pack.getDimLength().stripTrailingZeros().toPlainString() : null;
-        String width = pack.getDimWidth() != null ? pack.getDimWidth().stripTrailingZeros().toPlainString() : null;
-        String height = pack.getDimHeight() != null ? pack.getDimHeight().stripTrailingZeros().toPlainString() : null;
-        String dimensions = String.format("%s * %s * %s", length, width, height);
-
-        row.setDimensions(dimensions);
-        row.setContainerSSS(container.presentAsSingleString());
+        row.setDimensions(getDimensions(pack));
+        row.setContainerSSS(container != null ? container.presentAsSingleString() : null);
       }
-
       row.setGrossWeight(line.grossWeight != null ? line.grossWeight.stripTrailingZeros().toPlainString() : BigDecimal.ZERO.toPlainString());
       row.setQtyPackages(line.qtyPackages != null ? line.qtyPackages.toString() : null);
       table.add(row);
@@ -111,21 +86,21 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDocNumber(doc.getCreateDate() != null ? doc.getCode() : TAB);
     model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : TAB);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
-    model.setNote(docStorm.getNote(entityManager).equals("") ? TAB : docStorm.getNote(entityManager));
+    model.setNote(docStorm.getNote());
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
     model.setDeliveryTime(deliveryTime);
-    model.setGovernmentContractNames(docStorm.getGovernmentContractNames(entityManager).equals("") ? docStorm.getGovernmentContractNames(entityManager) : TAB);
-    model.setInvoicesName(docStorm.getInvoicesNames(entityManager).equals("") ? docStorm.getInvoicesNames(entityManager) : TAB);
+    model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
+    model.setInvoicesName(docStorm.getInvoicesNames());
     model.setTable(table);
-    model.setComment(!comment.equals("") ? comment : TAB);
-    model.setInsuranceAmount(insuranceAmount.toPlainString());
-    model.setNotInsuranceAmount(notInsuranceAmount.toPlainString());
-    model.setTotalGrossAmount(grossAmount.toPlainString());
-    model.setTotalGrossWeight(grossWeight.multiply(BigDecimal.valueOf(totalQtyPackages)).stripTrailingZeros().toPlainString());
-    model.setQtyPackages(totalQtyPackages.toString());
-    model.setCurrencyName(currency != null ? currency.getName() : TAB);
-    model.setShipmentName(shipmentNames.toString().equals("") ? TAB : shipmentNames.toString());
-    model.setHasInsurance(docStorm.hasInsurance(entityManager));
+    model.setComment(comment);
+    model.setInsuranceAmount(docStorm.getAmountByInsurance(true).stripTrailingZeros().toPlainString());
+    model.setNotInsuranceAmount(docStorm.getAmountByInsurance(false).stripTrailingZeros().toPlainString());
+    model.setTotalGrossAmount(docStorm.getTotalAmount().toPlainString());
+    model.setTotalGrossWeight(docStorm.getTotalGrossWeight().stripTrailingZeros().toPlainString());
+    model.setQtyPackages(docStorm.getTotalQtyPackages().toString());
+    model.setCurrencyName(currency.getName());
+    model.setShipmentName(docStorm.getShipmentNames("\n"));
+    model.setHasInsurance(docStorm.hasInsurance());
     model.setContractName(contract != null ? contract.getName() : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
@@ -161,12 +136,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return data;
   }
 
-  private BigDecimal getAmountByCurrency(CurrencyEntity currency, TransportationDocumentLine line) {
-    if (currency.getCode().equals(CurrencyEntity.Codes.RUB)){
-      return line.amount_basic_currency != null ? line.amount_basic_currency : BigDecimal.ZERO;
-    } else {
-      return line.amount != null ? line.amount : BigDecimal.ZERO;
-    }
+  private String getDimensions(LogisticsOrderPackagesEntity pack) {
+    String length = pack.getDimLength() != null ? pack.getDimLength().stripTrailingZeros().toPlainString() : "";
+    String width = pack.getDimWidth() != null ? pack.getDimWidth().stripTrailingZeros().toPlainString() : "";
+    String height = pack.getDimHeight() != null ? pack.getDimHeight().stripTrailingZeros().toPlainString() : "";
+    return String.format("%s * %s * %s", length, width, height);
   }
 
   private String getContactShortFullName(ContractorContactEntity contact) {
@@ -192,30 +166,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return address != null ? address.getFullAddress() : null;
   }
 
-  private CurrencyEntity getCurrency(List<TransportationDocumentLine> lines) {
-    CurrencyEntity currency;
-    Long currency_id = null;
-    for (TransportationDocumentLine line : lines) {
-      if (currency_id == null) {
-        currency_id = line.currency_id;
-      } else if (!currency_id.equals(line.currency_id)) {
-        currency_id = null;
-        break;
-      }
-    }
-    if (currency_id != null) {
-      currency = entityManager.find(CurrencyEntity.class, currency_id);
-    } else {
-      currency = entityManager.createQuery("select e from CurrencyEntity e where e.code =:code", CurrencyEntity.class)
-              .setParameter("code", CurrencyEntity.Codes.RUB)
-              .getResultStream().findAny().orElse(null);
-    }
-
-    return currency;
-  }
-
   private String getComment(TransportationDocument docStorm) {
-    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders(entityManager);
+    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders();
     String isFragile = docStorm.isFragile(logisticsOrders) != null ? (docStorm.isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
     String isProneToBroke = docStorm.isProneToBroke(logisticsOrders) != null ? (docStorm.isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
     String isDoNotTilt = docStorm.isDoNotTilt(logisticsOrders) != null ? (docStorm.isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;
@@ -225,13 +177,27 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String temperatureMin = docStorm.getTemperatureMin(logisticsOrders) != null ? "Минимальная t, °C: " + docStorm.getTemperatureMin(logisticsOrders).toPlainString() : null;
     String temperatureMax = docStorm.getTemperatureMax(logisticsOrders) != null ? "Максимальная t, °C: " + docStorm.getTemperatureMax(logisticsOrders).toPlainString() : null;
     StringBuilder stringBuilder = new StringBuilder();
-    stringBuilder = isFragile != null ? stringBuilder.append(isFragile).append(", \n") : stringBuilder;
-    stringBuilder = isProneToBroke != null ? stringBuilder.append(isProneToBroke).append(", \n") : stringBuilder;
-    stringBuilder = isDoNotTilt != null ? stringBuilder.append(isDoNotTilt).append(", \n") : stringBuilder;
-    stringBuilder = hazardClassNames != null ? stringBuilder.append(hazardClassNames).append(", \n") : stringBuilder;
-    stringBuilder = numberStackingTiers != null ? stringBuilder.append(numberStackingTiers).append(", \n") : stringBuilder;
-    stringBuilder = temperatureMin != null ? stringBuilder.append(temperatureMin).append(", \n") : stringBuilder;
-    stringBuilder = temperatureMax != null ? stringBuilder.append(temperatureMax).append(", \n") : stringBuilder;
+    if (isFragile != null) {
+      stringBuilder.append(isFragile).append(", \n");
+    }
+    if (isProneToBroke != null) {
+      stringBuilder.append(isProneToBroke).append(", \n");
+    }
+    if (isDoNotTilt != null) {
+      stringBuilder.append(isDoNotTilt).append(", \n");
+    }
+    if (hazardClassNames != null) {
+      stringBuilder.append(hazardClassNames).append(", \n");
+    }
+    if (numberStackingTiers != null) {
+      stringBuilder.append(numberStackingTiers).append(", \n");
+    }
+    if (temperatureMin != null) {
+      stringBuilder.append(temperatureMin).append(", \n");
+    }
+    if (temperatureMax != null) {
+      stringBuilder.append(temperatureMax).append(", \n");
+    }
     String result = stringBuilder.toString();
     if (result.contains(",")) {
       result = result.substring(0, result.lastIndexOf(","));

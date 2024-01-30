@@ -19,25 +19,26 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
-import ru.rightstep.scmo.domain.entity.mdm.GovernmentContractEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -50,6 +51,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -709,10 +711,11 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     }
   }
 
-  private List<TransportationLogViewEntity> getLeverages(EntityManager em) {
-    return em.createQuery("select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
+  private List<TransportationLogViewEntity> getLeverages() {
+    return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
+            "select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
             .setParameter("id", this.id)
-            .getResultList();
+            .getResultList(), null);
   }
 
   private TransportationLogViewEntity getEarliestLeverage(List<TransportationLogViewEntity> leverages) {
@@ -721,15 +724,15 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .findAny().orElse(null);
   }
 
-  public List<LogisticsOrderEntity> getLogisticsOrders(EntityManager em) {
-    return getLeverages(em).stream()
+  public List<LogisticsOrderEntity> getLogisticsOrders() {
+    return getLeverages().stream()
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
   }
 
-  public String getGovernmentContractNames(EntityManager em) {
-    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders(em);
+  public String getGovernmentContractNames() {
+    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders();
     StringBuilder governmentContractNames = new StringBuilder();
     for (LogisticsOrderEntity logisticsOrder : logisticsOrders) {
       ContractEntity supplierContract = logisticsOrder.getSupplierContract();
@@ -749,14 +752,14 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return result;
   }
 
-  public String getInvoicesNames(EntityManager em) {
-    List<Long> logisticsOrderIds = getLogisticsOrders(em).stream()
+  public String getInvoicesNames() {
+    List<Long> logisticsOrderIds = getLogisticsOrders().stream()
             .map(EntityBase::getId).distinct().collect(Collectors.toList());
 
-    List<LogisticsOrderInvoiceEntity> invoices = em.createQuery("select e from LogisticsOrderInvoiceEntity e " +
-                    "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+    List<LogisticsOrderInvoiceEntity> invoices = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
+            "select e from LogisticsOrderInvoiceEntity e " + "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
             .setParameter("ids", logisticsOrderIds)
-            .getResultList();
+            .getResultList(), null);
     StringBuilder invoicesNames = new StringBuilder();
     for (LogisticsOrderInvoiceEntity invoice : invoices) {
       String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getNumber();
@@ -769,29 +772,25 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return result;
   }
 
-  public LocalDateTime getDateCalcStart(EntityManager em) {
-    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
+  public LocalDateTime getDateCalcStart() {
+    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages());
     return earliestLeverage != null ? earliestLeverage.getDateCalcStart() : null;
   }
 
-  public LocalDateTime getDateCalcEnd(EntityManager em) {
-    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
+  public LocalDateTime getDateCalcEnd() {
+    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages());
     return earliestLeverage != null ? earliestLeverage.getDateCalcEnd() : null;
   }
 
-  public String getNote(EntityManager em) {
-    return getNote(getLogisticsOrders(em));
-  }
-
-  private String getNote(List<LogisticsOrderEntity> logisticsOrders) {
-    return logisticsOrders.stream()
+  public String getNote() {
+    return getLogisticsOrders().stream()
             .map(LogisticsOrderEntity::getNote)
             .filter(StringUtils::isNotBlank)
             .collect(Collectors.joining(System.lineSeparator()));
   }
 
-  public Boolean hasInsurance(EntityManager em) {
-    return getLogisticsOrders(em).stream()
+  public Boolean hasInsurance() {
+    return getLogisticsOrders().stream()
             .anyMatch(lo -> lo.getInsurance() != null);
   }
 
@@ -833,6 +832,170 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
             .max(BigDecimal::compareTo).orElse(null);
   }
+
+  /** Получить суммарный вес БРУТТО (кг) по всем заявкам документа */
+
+  public BigDecimal getTotalGrossWeight() {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getGrossWeight)
+            .filter(Objects::nonNull)
+            .reduce(BigDecimal::add)
+            .orElse(BigDecimal.ZERO);
+  }
+
+  /** Получить суммарное кол-во грузовых мест по всем тарным местам всех заявок документа */
+
+  public Integer getTotalQtyPackages() {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getQtyPackages)
+            .filter(Objects::nonNull)
+            .reduce(Integer::sum)
+            .orElse(0);
+  }
+
+  /** Получить строкой наименования грузов всех заявок документа через переданный разделитель
+   *
+   * @param delimiter  - разделитель
+   * 	 */
+
+  public String getShipmentNames(String delimiter) {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getShipmentName)
+            .filter(Objects::nonNull)
+            .collect(Collectors.joining(delimiter));
+  }
+
+  /** Получить строкой номера всех заявок документа через переданный разделитель
+   *
+   * @param delimiter  - разделитель
+   * 	 */
+
+  public String getLogisticOrdersCodes(String delimiter) {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getCode)
+            .filter(Objects::nonNull)
+            .collect(Collectors.joining(delimiter));
+  }
+
+  public CurrencyEntity getFinalCurrency() {
+    List<Long> lineIds = getLeverages().stream()
+            .map(EntityBase::getId)
+            .distinct()
+            .collect(Collectors.toList());
+
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().in("id", lineIds));
+
+    Long currency_id = null;
+    for (TransportationDocumentLine line : lines) {
+      if (currency_id == null) {
+        currency_id = line.currency_id;
+      } else if (!currency_id.equals(line.currency_id)) {
+        currency_id = null;
+        break;
+      }
+    }
+    return findCurrency(currency_id);
+  }
+
+  private CurrencyEntity findCurrency(Long currency_id) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    currency_id = currency_id == null ? systemParams.currency_id : currency_id;
+    Long finalCurrency_id = currency_id;
+    return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, finalCurrency_id), null);
+  }
+
+  public BigDecimal getInsuranceAmount() {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    CurrencyEntity finalCurrency = getFinalCurrency();
+    SystemParams systemParams = SystemParams.obtainRO();
+    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+      if (lo != null && lo.getInsurance() != null) {
+        amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+      }
+    }
+    return amount;
+  }
+
+  public BigDecimal getNotInsuranceAmount() {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    CurrencyEntity finalCurrency = getFinalCurrency();
+    SystemParams systemParams = SystemParams.obtainRO();
+    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+      if (lo != null && lo.getInsurance() == null) {
+        amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+      }
+    }
+    return amount;
+  }
+
+  public BigDecimal getAmountByInsurance(Boolean isForInsurance) {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    CurrencyEntity finalCurrency = getFinalCurrency();
+    SystemParams systemParams = SystemParams.obtainRO();
+    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+      if (isForInsurance) {
+        if (lo != null && lo.getInsurance() != null) {
+          amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+        }
+      } else {
+        if (lo != null && lo.getInsurance() == null) {
+          amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+        }
+      }
+    }
+    return amount;
+  }
+
+  public BigDecimal getTotalAmount() {
+    return getAmountByInsurance(true).add(getAmountByInsurance(false));
+  }
+
+  private BigDecimal getAmountByCurrency(TransportationDocumentLine line, Boolean isNotBaseCurrency) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    Long currency_id = line.currency_id;
+    if (currency_id == null || currency_id.equals(systemParams.currency_id)){
+      return line.amount != null ? line.amount : BigDecimal.ZERO;
+    } else {
+      BigDecimal amountNotBaseCurrancy = line.amount != null ? line.amount : BigDecimal.ZERO;
+      if (isNotBaseCurrency) {
+        return amountNotBaseCurrancy;
+      }
+      ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
+      LocalDateTime dateCalcEnd = getDateCalcEnd();
+      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currency_id, dateCalcEnd);
+      if (exchangeRate != null) {
+        BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
+        BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+        int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null ? exchangeRate.getCurrencybase().getPlacesStore() : 2;
+        return exchangeRateValue != null ? amountNotBaseCurrancy.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
+      }
+      else {
+        throw new ApplicationException("На дату отгрузки отсутствует обменный курс валюты");
+      }
+    }
+  }
+
 
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {

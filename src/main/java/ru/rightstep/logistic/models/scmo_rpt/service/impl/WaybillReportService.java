@@ -52,8 +52,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     CurrencyEntity currency = getCurrency(lines);
     BigDecimal cargoAmount = BigDecimal.ZERO;
     List<String> shipmentNames = new ArrayList<>();
-    Map<String, Integer> сontainerPlaceTypeQtyPackages = new HashMap<>();
-    StringBuilder totalCargoСharacteristics = new StringBuilder();
+    StringBuilder totalCargoCharacteristics = new StringBuilder();
 
     for (TransportationDocumentLine line : lines) {
       shipmentNames.add(line.shipmentName);
@@ -75,16 +74,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
               .getResultList();
 
       for (LogisticsOrderPackagesEntity pack : packages) {
-        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
-        Container container = Container.findByID(Container.class, containerId);
-
-        if (container != null) {
-          if (сontainerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
-            сontainerPlaceTypeQtyPackages.put(container.сontainerPlaceType, сontainerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
-          } else {
-            сontainerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
-          }
-        }
         totalGrossWeight = totalGrossWeight.add(pack.getTotalGrossWeight());
         totalNetWeight = totalNetWeight.add(pack.getTotalNetWeight());
         numbers.add(pack.getNumber());
@@ -104,15 +93,12 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       String heightString = totalHeight.toPlainString();
       String dimensions = String.format("%s м х %s м х %s м x", lengthString, widthString, heightString);
 
-      String сargoСharacteristics = String.format("Места №№ %s - %s : %s кг (нетто) / %s кг (брутто) ; В x Ш x Д * мест: %s %s мест; объем: %s м3\n",
+      String cargoCharacteristics = String.format("Места №№ %s - %s : %s кг (нетто) / %s кг (брутто) ; В x Ш x Д * мест: %s %s мест; объем: %s м3\n",
               numbers.stream().max(Integer::compareTo).orElse(0), numbers.stream().filter(Objects::nonNull).min(Integer::compareTo).orElse(0),
               totalNetWeight, totalGrossWeight, dimensions, qtyPackages, totalVolume);
 
-      totalCargoСharacteristics.append(сargoСharacteristics).append("\n");
+      totalCargoCharacteristics.append(cargoCharacteristics).append("\n");
     }
-    String containerPlaceTypeQtyPackages = сontainerPlaceTypeQtyPackages.entrySet().stream()
-            .map(pair -> pair.getKey() + " - " + pair.getValue())
-            .collect(Collectors.joining(", "));
 
     WaybillModel model = new WaybillModel();
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
@@ -125,10 +111,10 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setRecieverRequisites(getRecieverRequisites(doc));
     model.setRecieverAddress(getRecieverAddress(doc));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
-    model.setСontainerPlaceTypeQtyPackages(containerPlaceTypeQtyPackages);
-    model.setTotalCargoСharacteristics(totalCargoСharacteristics.toString());
+    model.setContainerPlaceTypeQtyPackages(getContainerPlaceTypeQtyPackages(lines));
+    model.setTotalCargoCharacteristics(totalCargoCharacteristics.toString());
     model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
-    model.setInvoicesName(docStorm.getInvoicesNames(entityManager));
+    model.setInvoicesName(docStorm.getInvoicesNames());
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
     model.setForemanContact(getForemanContact(docStorm, doc));
     model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
@@ -137,15 +123,42 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setVehicleNo(doc.getVehicleNo());
     model.setShipperRequisites(getShipperRequisites(doc));
     model.setShipperAddress(shipper != null ? getFullActualAddress(shipper.getId()) : null);
-    model.setDateCalcStart(docStorm.getDateCalcStart(entityManager) != null ? docStorm.getDateCalcStart(entityManager).format(formatter) : null);
+    model.setDateCalcStart(docStorm.getDateCalcStart() != null ? docStorm.getDateCalcStart().format(formatter) : null);
     model.setReceiverAddress(receiver != null ? getFullActualAddress(receiver.getId()) : null);
-    model.setDateCalcEnd(docStorm.getDateCalcEnd(entityManager) != null ? docStorm.getDateCalcEnd(entityManager).format(formatter) : null);
+    model.setDateCalcEnd(docStorm.getDateCalcEnd() != null ? docStorm.getDateCalcEnd().format(formatter) : null);
 
     data.add(model);
 
     return data;
   }
 
+  private String getContainerPlaceTypeQtyPackages(List<TransportationDocumentLine> lines) {
+    Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
+    for (TransportationDocumentLine line : lines) {
+      Integer qtyPackages = line.qtyPackages != null ? line.qtyPackages : 0;
+      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
+      List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
+                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
+              .setParameter("loId", lo.getId())
+              .getResultList();
+
+      for (LogisticsOrderPackagesEntity pack : packages) {
+        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
+        Container container = Container.findByID(Container.class, containerId);
+
+        if (container != null) {
+          if (containerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
+            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, containerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
+          } else {
+            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
+          }
+        }
+      }
+    }
+    return containerPlaceTypeQtyPackages.entrySet().stream()
+            .map(pair -> pair.getKey() + " - " + pair.getValue())
+            .collect(Collectors.joining(", "));
+  }
 
   private String getFullLegalAddress(Long contractorId) {
     ContractorAddressEntity address = entityManager.createQuery("select e from ContractorAddressEntity e " +
@@ -264,8 +277,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getDeliveryTime(TransportationDocument docStorm) {
-    LocalDateTime dateCalcStart = docStorm.getDateCalcStart(entityManager);
-    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd(entityManager);
+    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
     Long duration = dateCalcEnd != null && dateCalcStart != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : null;
     return duration != null ? String.format("%02d", TimeUnit.MILLISECONDS.toDays(duration) + 1) : "";
   }
@@ -300,7 +313,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getTemperatureMinMax(TransportationDocument docStorm) {
-    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders(entityManager);
+    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders();
     String temperatureMin = docStorm.getTemperatureMin(logisticsOrders) != null ? "Минимальная температура, °C: " + docStorm.getTemperatureMin(logisticsOrders).toPlainString() : null;
     String temperatureMax = docStorm.getTemperatureMax(logisticsOrders) != null ? "Максимальная температура, °C: " + docStorm.getTemperatureMax(logisticsOrders).toPlainString() : null;
     StringBuilder builder = new StringBuilder();
