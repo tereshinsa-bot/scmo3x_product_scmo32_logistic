@@ -279,11 +279,13 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LogisticLeverage leverage = (LogisticLeverage) super.initRecord(copyFromId, usr, locale);
     IDataSource ds = getDataSource();
-    Boolean hasLeverage = ds.executeInCommonTransaction((em, l) -> em
-      .createQuery("select e.id from LogisticLeverageEntity e where e.topRevision.id = :topRevision", Long.class)
+    LogisticLeverageEntity lastLeverage = ds.executeInCommonTransaction((em, l) -> em
+      .createQuery("select e from LogisticLeverageEntity e " +
+        "where e.topRevision.id = :topRevision " +
+        "order by e.bomLevel", LogisticLeverageEntity.class)
       .setParameter("topRevision", leverage.top_revision_id)
-      .setMaxResults(1).getResultStream().findAny().isPresent(), null);
-    if (!hasLeverage) {
+      .setMaxResults(1).getResultStream().findFirst().orElse(null), null);
+    if (lastLeverage == null) {
       RouteRevisionLog rr = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
       if (rr != null && rr.findRouteRO() != null) {
         Route route = rr.findRouteRO();
@@ -294,6 +296,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
             leverage.shipperAddress_id = (Long) item.externalCols.get("shipperAddress_id");
           }
         }
+      }
+    } else if (lastLeverage.getComponentItem() != null) {
+      ItemLog item = StormEntity.findByIDRO(ItemLog.class, lastLeverage.getComponentItem().getId());
+      if (item != null) {
+        leverage.shipper_id = (Long) item.externalCols.get("receiver_id");
+        leverage.shipperAddress_id = (Long) item.externalCols.get("receiverAddress_id");
       }
     }
     return leverage;

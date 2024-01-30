@@ -246,6 +246,26 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
 
   @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    JobLeverage model = (JobLeverage) super.initRecord(copyFromId, usr, locale);
+    ItemLogisticEntity il = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select il from JobComponentLogisticEntity e " +
+          "join ItemLogisticEntity il on il.item = e.jobcomponent.item " +
+          "where e.jobcomponent.bomLevel = 2 " +
+          "  and  e.extensionType = :type " +
+          "  and e.jobcomponent.primarydemand.id = :pdId", ItemLogisticEntity.class)
+        .setParameter("type", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+        .setParameter("pdId", model.primarydemand_id)
+        .setMaxResults(1).getResultStream().findAny().orElse(null)
+      , null);
+    if (il != null) {
+      model.shipper_id = il.getReceiver() != null ? il.getReceiver().getId() : null;
+      model.shipperAddress_id = il.getReceiverAddress() != null ? il.getReceiverAddress().getId() : null;
+    }
+    return model;
+  }
+
+  @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
 

@@ -1,0 +1,68 @@
+package ru.rightstep.logistic.models.scmo_rpt.service.impl;
+
+import org.springframework.stereotype.Service;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_rpt.service.models.NotificationModel;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
+import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Service(UnloadingNotificationReportService.RPT_CODE)
+public class UnloadingNotificationReportService extends AbstractReportDataService<NotificationModel> {
+
+  public static final String RPT_CODE = "UnloadingNotification";
+
+  @Override
+  protected List<? extends NotificationModel> makeReportData(ScmoReport scmoReport, Map<String, Object> params, Long usrId) {
+    Long docId = (Long) params.get("id");
+    if (docId == null) {
+      return null;
+    }
+
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+    TransportationDocument docStorm = TransportationDocument.findByID(TransportationDocument.class, docId);
+
+    if (doc == null || docStorm == null) {
+      return null;
+    }
+
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
+    ContractorEntity shipper = doc.getShipper();
+    ContractorEntity receiver = doc.getContractor();
+
+    List<NotificationModel> data = new ArrayList<>();
+
+    NotificationModel model = new NotificationModel();
+    model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : null);
+    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
+    model.setLogisticOrdersCodes(docStorm.getLogisticOrdersCodes(", "));
+    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
+    model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : null);
+    model.setShipperAddress(doc.getShipperAddress() != null ? doc.getShipperAddress().getFullAddress() : null);
+    model.setReceiverName(receiver != null ? String.format("\"%s\"", receiver.getName()) : null);
+    model.setReceiverAddress(doc.getReceiverAddress() != null ? doc.getReceiverAddress().getFullAddress() : null);
+    model.setDriverFullName(doc.getDriverFullName());
+    model.setDriverPassportSeries(doc.getDriverPassportSeries());
+    model.setDriverPassportNumber(doc.getDriverPassportNumber());
+    model.setDriverPassportData(doc.getDriverPassportData());
+    model.setDriverPhone(doc.getDriverPhone());
+    model.setVehicleMake(doc.getVehicleMake());
+    model.setVehicleNo(doc.getVehicleNo());
+    model.setShipmentName(docStorm.getShipmentNames("\n"));
+    model.setQtyPackages(String.valueOf(docStorm.getTotalQtyPackages()));
+    model.setTotalGrossWeight(docStorm.getTotalGrossWeight().stripTrailingZeros().toPlainString());
+
+    data.add(model);
+
+    return data;
+  }
+}

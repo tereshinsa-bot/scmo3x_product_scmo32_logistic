@@ -22,6 +22,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -37,6 +38,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import javax.persistence.EntityManager;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION;
 
 @Service(CheckLogisticsOrderRouteActionImpl.NAME)
 public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
@@ -89,6 +91,26 @@ public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements
     StormResult res = loService.validateRoute(objectId, usr);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
+    }
+
+    LogisticsOrderEntity lo = em.find(LogisticsOrderEntity.class, objectId);
+    if (lo != null) {
+      boolean hasTIR = entityManager
+        .createQuery("select e.id from TransportationLogViewEntity e " +
+          "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+          "  and e.jobComponentLogistic.extensionType = :type " +
+          "  and e.itemLogistic.serviceType.code = :serviceType", Long.class)
+        .setParameter("pdId", objectId)
+        .setParameter("type", LEVERAGE)
+        .setParameter("serviceType", INTERNATIONAL_TRANSPORTATION)
+        .getResultStream().findAny().isPresent();
+      if (Boolean.TRUE.equals(lo.getShipmentRF())) {
+        if (hasTIR) {
+          throw new ApplicationException("Переход не выполнен, так как присутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
+        }
+      } else if (!hasTIR) {
+        throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
+      }
     }
 
     StormCache.remove(PrimaryDemand.class, objectId);
