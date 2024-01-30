@@ -45,6 +45,10 @@ public class MultipurposeHaulLog extends AbstractJobLeverageLog {
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);
     switch (mef.field_name) {
+      case "auditlog":
+      case "packages":
+      case "comments":
+        break;
       case "services":
         mef.use_on_table = false;
         break;
