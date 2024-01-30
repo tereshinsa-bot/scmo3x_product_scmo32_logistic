@@ -19,25 +19,26 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
-import ru.rightstep.scmo.domain.entity.mdm.GovernmentContractEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -50,6 +51,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -781,11 +783,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
   }
 
   public String getNote() {
-    return getNote(getLogisticsOrders());
-  }
-
-  private String getNote(List<LogisticsOrderEntity> logisticsOrders) {
-    return logisticsOrders.stream()
+    return getLogisticsOrders().stream()
             .map(LogisticsOrderEntity::getNote)
             .filter(StringUtils::isNotBlank)
             .collect(Collectors.joining(System.lineSeparator()));
@@ -886,6 +884,118 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .filter(Objects::nonNull)
             .collect(Collectors.joining(delimiter));
   }
+
+  public CurrencyEntity getFinalCurrency() {
+    List<Long> lineIds = getLeverages().stream()
+            .map(EntityBase::getId)
+            .distinct()
+            .collect(Collectors.toList());
+
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().in("id", lineIds));
+
+    Long currency_id = null;
+    for (TransportationDocumentLine line : lines) {
+      if (currency_id == null) {
+        currency_id = line.currency_id;
+      } else if (!currency_id.equals(line.currency_id)) {
+        currency_id = null;
+        break;
+      }
+    }
+    return findCurrency(currency_id);
+  }
+
+  private CurrencyEntity findCurrency(Long currency_id) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    currency_id = currency_id == null ? systemParams.currency_id : currency_id;
+    Long finalCurrency_id = currency_id;
+    return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, finalCurrency_id), null);
+  }
+
+  public BigDecimal getInsuranceAmount() {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    CurrencyEntity finalCurrency = getFinalCurrency();
+    SystemParams systemParams = SystemParams.obtainRO();
+    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+      if (lo != null && lo.getInsurance() != null) {
+        amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+      }
+    }
+    return amount;
+  }
+
+  public BigDecimal getNotInsuranceAmount() {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    CurrencyEntity finalCurrency = getFinalCurrency();
+    SystemParams systemParams = SystemParams.obtainRO();
+    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+      if (lo != null && lo.getInsurance() == null) {
+        amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+      }
+    }
+    return amount;
+  }
+
+  public BigDecimal getAmountByInsurance(Boolean isForInsurance) {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    CurrencyEntity finalCurrency = getFinalCurrency();
+    SystemParams systemParams = SystemParams.obtainRO();
+    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+      if (isForInsurance) {
+        if (lo != null && lo.getInsurance() != null) {
+          amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+        }
+      } else {
+        if (lo != null && lo.getInsurance() == null) {
+          amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+        }
+      }
+    }
+    return amount;
+  }
+
+  public BigDecimal getTotalAmount() {
+    return getAmountByInsurance(true).add(getAmountByInsurance(false));
+  }
+
+  private BigDecimal getAmountByCurrency(TransportationDocumentLine line, Boolean isNotBaseCurrency) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    Long currency_id = line.currency_id;
+    if (currency_id == null || currency_id.equals(systemParams.currency_id)){
+      return line.amount != null ? line.amount : BigDecimal.ZERO;
+    } else {
+      BigDecimal amountNotBaseCurrancy = line.amount != null ? line.amount : BigDecimal.ZERO;
+      if (isNotBaseCurrency) {
+        return amountNotBaseCurrancy;
+      }
+      ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
+      LocalDateTime dateCalcEnd = getDateCalcEnd();
+      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currency_id, dateCalcEnd);
+      if (exchangeRate != null) {
+        BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
+        BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+        int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null ? exchangeRate.getCurrencybase().getPlacesStore() : 2;
+        return exchangeRateValue != null ? amountNotBaseCurrancy.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
+      }
+      else {
+        throw new ApplicationException("На дату отгрузки отсутствует обменный курс валюты");
+      }
+    }
+  }
+
 
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
