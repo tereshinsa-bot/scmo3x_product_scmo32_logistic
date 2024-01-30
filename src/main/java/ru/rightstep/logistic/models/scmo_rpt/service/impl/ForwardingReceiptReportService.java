@@ -228,7 +228,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
         return amountNotBaseCurrancy;
       }
       ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
-      LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd(entityManager);
+      LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
       ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currency_id, dateCalcEnd);
       if (exchangeRate != null) {
         BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
@@ -280,7 +280,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
   }
 
   private String getComment(TransportationDocument docStorm) {
-    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders(entityManager);
+    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders();
     String isFragile = docStorm.isFragile(logisticsOrders) != null ? (docStorm.isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
     String isProneToBroke = docStorm.isProneToBroke(logisticsOrders) != null ? (docStorm.isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
     String isDoNotTilt = docStorm.isDoNotTilt(logisticsOrders) != null ? (docStorm.isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;

@@ -709,10 +709,11 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     }
   }
 
-  private List<TransportationLogViewEntity> getLeverages(EntityManager em) {
-    return em.createQuery("select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
+  private List<TransportationLogViewEntity> getLeverages() {
+    return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
+            "select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
             .setParameter("id", this.id)
-            .getResultList();
+            .getResultList(), null);
   }
 
   private TransportationLogViewEntity getEarliestLeverage(List<TransportationLogViewEntity> leverages) {
@@ -721,15 +722,15 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .findAny().orElse(null);
   }
 
-  public List<LogisticsOrderEntity> getLogisticsOrders(EntityManager em) {
-    return getLeverages(em).stream()
+  public List<LogisticsOrderEntity> getLogisticsOrders() {
+    return getLeverages().stream()
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
   }
 
-  public String getGovernmentContractNames(EntityManager em) {
-    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders(em);
+  public String getGovernmentContractNames() {
+    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders();
     StringBuilder governmentContractNames = new StringBuilder();
     for (LogisticsOrderEntity logisticsOrder : logisticsOrders) {
       ContractEntity supplierContract = logisticsOrder.getSupplierContract();
@@ -749,14 +750,14 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return result;
   }
 
-  public String getInvoicesNames(EntityManager em) {
-    List<Long> logisticsOrderIds = getLogisticsOrders(em).stream()
+  public String getInvoicesNames() {
+    List<Long> logisticsOrderIds = getLogisticsOrders().stream()
             .map(EntityBase::getId).distinct().collect(Collectors.toList());
 
-    List<LogisticsOrderInvoiceEntity> invoices = em.createQuery("select e from LogisticsOrderInvoiceEntity e " +
-                    "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+    List<LogisticsOrderInvoiceEntity> invoices = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
+            "select e from LogisticsOrderInvoiceEntity e " + "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
             .setParameter("ids", logisticsOrderIds)
-            .getResultList();
+            .getResultList(), null);
     StringBuilder invoicesNames = new StringBuilder();
     for (LogisticsOrderInvoiceEntity invoice : invoices) {
       String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getNumber();
@@ -769,18 +770,18 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return result;
   }
 
-  public LocalDateTime getDateCalcStart(EntityManager em) {
-    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
+  public LocalDateTime getDateCalcStart() {
+    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages());
     return earliestLeverage != null ? earliestLeverage.getDateCalcStart() : null;
   }
 
-  public LocalDateTime getDateCalcEnd(EntityManager em) {
-    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages(em));
+  public LocalDateTime getDateCalcEnd() {
+    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages());
     return earliestLeverage != null ? earliestLeverage.getDateCalcEnd() : null;
   }
 
-  public String getNote(EntityManager em) {
-    return getNote(getLogisticsOrders(em));
+  public String getNote() {
+    return getNote(getLogisticsOrders());
   }
 
   private String getNote(List<LogisticsOrderEntity> logisticsOrders) {
@@ -790,8 +791,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.joining(System.lineSeparator()));
   }
 
-  public Boolean hasInsurance(EntityManager em) {
-    return getLogisticsOrders(em).stream()
+  public Boolean hasInsurance() {
+    return getLogisticsOrders().stream()
             .anyMatch(lo -> lo.getInsurance() != null);
   }
 
@@ -832,6 +833,58 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
             .max(BigDecimal::compareTo).orElse(null);
+  }
+
+  /** Получить суммарный вес БРУТТО (кг) по всем заявкам документа */
+
+  public BigDecimal getTotalGrossWeight() {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getGrossWeight)
+            .filter(Objects::nonNull)
+            .reduce(BigDecimal::add)
+            .orElse(BigDecimal.ZERO);
+  }
+
+  /** Получить суммарное кол-во грузовых мест по всем тарным местам всех заявок документа */
+
+  public Integer getTotalQtyPackages() {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getQtyPackages)
+            .filter(Objects::nonNull)
+            .reduce(Integer::sum)
+            .orElse(0);
+  }
+
+  /** Получить строкой наименования грузов всех заявок документа через переданный разделитель
+   *
+   * @param delimiter  - разделитель
+   * 	 */
+
+  public String getShipmentNames(String delimiter) {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getShipmentName)
+            .filter(Objects::nonNull)
+            .collect(Collectors.joining(delimiter));
+  }
+
+  /** Получить строкой номера всех заявок документа через переданный разделитель
+   *
+   * @param delimiter  - разделитель
+   * 	 */
+
+  public String getLogisticOrdersCodes(String delimiter) {
+    List<TransportationLogViewEntity> lines = getLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getCode)
+            .filter(Objects::nonNull)
+            .collect(Collectors.joining(delimiter));
   }
 
   @Override

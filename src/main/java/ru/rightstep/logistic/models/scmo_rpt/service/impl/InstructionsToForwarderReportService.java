@@ -45,8 +45,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    LocalDateTime dateCalcStart = docStorm.getDateCalcStart(entityManager);
-    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd(entityManager);
+    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
     String deliveryTime = String.format("%02d", TimeUnit.MILLISECONDS.toHours(duration) + 1);
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
@@ -111,11 +111,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDocNumber(doc.getCreateDate() != null ? doc.getCode() : TAB);
     model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : TAB);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
-    model.setNote(docStorm.getNote(entityManager).equals("") ? TAB : docStorm.getNote(entityManager));
+    model.setNote(docStorm.getNote().equals("") ? TAB : docStorm.getNote());
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
     model.setDeliveryTime(deliveryTime);
-    model.setGovernmentContractNames(docStorm.getGovernmentContractNames(entityManager).equals("") ? docStorm.getGovernmentContractNames(entityManager) : TAB);
-    model.setInvoicesName(docStorm.getInvoicesNames(entityManager).equals("") ? docStorm.getInvoicesNames(entityManager) : TAB);
+    model.setGovernmentContractNames(docStorm.getGovernmentContractNames().equals("") ? docStorm.getGovernmentContractNames() : TAB);
+    model.setInvoicesName(docStorm.getInvoicesNames().equals("") ? docStorm.getInvoicesNames() : TAB);
     model.setTable(table);
     model.setComment(!comment.equals("") ? comment : TAB);
     model.setInsuranceAmount(insuranceAmount.toPlainString());
@@ -125,7 +125,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setQtyPackages(totalQtyPackages.toString());
     model.setCurrencyName(currency != null ? currency.getName() : TAB);
     model.setShipmentName(shipmentNames.toString().equals("") ? TAB : shipmentNames.toString());
-    model.setHasInsurance(docStorm.hasInsurance(entityManager));
+    model.setHasInsurance(docStorm.hasInsurance());
     model.setContractName(contract != null ? contract.getName() : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
@@ -215,7 +215,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
   private String getComment(TransportationDocument docStorm) {
-    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders(entityManager);
+    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders();
     String isFragile = docStorm.isFragile(logisticsOrders) != null ? (docStorm.isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
     String isProneToBroke = docStorm.isProneToBroke(logisticsOrders) != null ? (docStorm.isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
     String isDoNotTilt = docStorm.isDoNotTilt(logisticsOrders) != null ? (docStorm.isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;
