@@ -1221,6 +1221,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+    if (this.isJustCreated && this.date_due == null) {
+      this.date_due = this.requested_date;
+    }
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();
     }
