@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
@@ -732,6 +733,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.toList());
   }
 
+  @JsonIgnore
   public String getGovernmentContractNames() {
     List<LogisticsOrderEntity> logisticsOrders = findLogisticsOrders();
     StringBuilder governmentContractNames = new StringBuilder();
