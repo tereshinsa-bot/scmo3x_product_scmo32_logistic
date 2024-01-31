@@ -4,16 +4,16 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.Container;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.WaybillModel;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import java.math.BigDecimal;
@@ -21,7 +21,10 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -108,56 +111,28 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setForemanName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanName(doc));
     model.setForemanRequisites(getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
-    model.setRecieverRequisites(getRecieverRequisites(doc));
-    model.setRecieverAddress(getRecieverAddress(doc));
+    model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumber());
+    model.setReceiverAddress(getRecieverAddress(doc));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
-    model.setContainerPlaceTypeQtyPackages(getContainerPlaceTypeQtyPackages(lines));
-    model.setTotalCargoCharacteristics(totalCargoCharacteristics.toString());
+    model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
+    model.setCargoCharacteristics(totalCargoCharacteristics.toString());
     model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
-    model.setInvoicesName(docStorm.getInvoicesNames());
+    model.setInvoicesName(docStorm.findInvoicesNames());
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
-    model.setForemanContact(getForemanContact(docStorm, doc));
+    model.setForemanContact(getForemanContact(docStorm));
     model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
     model.setDriverContact(getDriverContact(docStorm, doc));
     model.setVehicleMake(doc.getVehicleMake());
     model.setVehicleNo(doc.getVehicleNo());
-    model.setShipperRequisites(getShipperRequisites(doc));
+    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
     model.setShipperAddress(shipper != null ? getFullActualAddress(shipper.getId()) : null);
-    model.setDateCalcStart(docStorm.getDateCalcStart() != null ? docStorm.getDateCalcStart().format(formatter) : null);
-    model.setReceiverAddress(receiver != null ? getFullActualAddress(receiver.getId()) : null);
-    model.setDateCalcEnd(docStorm.getDateCalcEnd() != null ? docStorm.getDateCalcEnd().format(formatter) : null);
+    model.setDateCalcStart(docStorm.findDateCalcStart() != null ? docStorm.findDateCalcStart().format(formatter) : null);
+    model.setReceiverActualAddress(receiver != null ? getFullActualAddress(receiver.getId()) : null);
+    model.setDateCalcEnd(docStorm.findDateCalcEnd() != null ? docStorm.findDateCalcEnd().format(formatter) : null);
 
     data.add(model);
 
     return data;
-  }
-
-  private String getContainerPlaceTypeQtyPackages(List<TransportationDocumentLine> lines) {
-    Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
-    for (TransportationDocumentLine line : lines) {
-      Integer qtyPackages = line.qtyPackages != null ? line.qtyPackages : 0;
-      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-      List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
-                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
-              .setParameter("loId", lo.getId())
-              .getResultList();
-
-      for (LogisticsOrderPackagesEntity pack : packages) {
-        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
-        Container container = Container.findByID(Container.class, containerId);
-
-        if (container != null) {
-          if (containerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
-            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, containerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
-          } else {
-            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
-          }
-        }
-      }
-    }
-    return containerPlaceTypeQtyPackages.entrySet().stream()
-            .map(pair -> pair.getKey() + " - " + pair.getValue())
-            .collect(Collectors.joining(", "));
   }
 
   private String getFullLegalAddress(Long contractorId) {
@@ -184,9 +159,15 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
     String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
     String legalAddress = contractor != null ? getFullLegalAddress(contractor.getId()) : null;
-    builder = name != null ? builder.append(name).append("\n") : builder;
-    builder = taxpayerNumber != null ? builder.append(taxpayerNumber).append("\n") : builder;
-    builder = legalAddress != null ? builder.append(legalAddress) : builder;
+    if (name != null) {
+      builder.append(name).append("\n");
+    }
+    if (taxpayerNumber != null) {
+      builder.append(taxpayerNumber).append("\n");
+    }
+    if (legalAddress != null) {
+      builder.append(legalAddress);
+    }
 
     return builder.toString();
   }
@@ -196,8 +177,12 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     StringBuilder builder = new StringBuilder();
     String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
     String legalAddress = contractor != null ? getFullLegalAddress(contractor.getId()) : null;
-    builder = taxpayerNumber != null ? builder.append(taxpayerNumber).append("\n") : builder;
-    builder = legalAddress != null ? builder.append(legalAddress) : builder;
+    if (taxpayerNumber != null) {
+      builder.append(taxpayerNumber).append("\n");
+    }
+    if (legalAddress != null) {
+      builder.append(legalAddress);
+    }
     return builder.toString();
   }
 
@@ -211,25 +196,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return foreman != null
             && foreman.getMlmNode() != null
             && foreman.getMlmNode().getSite() != null ? foreman.getMlmNode().getSite().getContractor() : null;
-  }
-
-  private String getRecieverRequisites(TransportationDocumentEntity doc) {
-    ContractorEntity contractor = doc.getReceiver();
-    return getRequisites(contractor);
-  }
-
-  private String getShipperRequisites(TransportationDocumentEntity doc) {
-    ContractorEntity contractor = doc.getShipper();
-    return getRequisites(contractor);
-  }
-
-  private String getRequisites(ContractorEntity contractor) {
-    StringBuilder builder = new StringBuilder();
-    String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
-    String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
-    builder = name != null ? builder.append(name).append(", ") : builder;
-    builder = taxpayerNumber != null ? builder.append(taxpayerNumber) : builder;
-    return builder.toString();
   }
 
   private String getRecieverAddress(TransportationDocumentEntity doc) {
@@ -277,8 +243,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getDeliveryTime(TransportationDocument docStorm) {
-    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
-    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
+    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     Long duration = dateCalcEnd != null && dateCalcStart != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : null;
     return duration != null ? String.format("%02d", TimeUnit.MILLISECONDS.toDays(duration) + 1) : "";
   }
@@ -287,39 +253,49 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return String.format("Организация перевозки груза по маршруту: %s, сроки доставки груза : %s", getRoute(doc), getDeliveryTime(docStorm));
   }
 
-  private String getForemanContact(TransportationDocument docStorm, TransportationDocumentEntity doc) {
-    EmployeeEntity foreman = doc.getForeman();
-    String name = foreman != null ? getEmployeeShortFullName(foreman) : null;
+  private String getForemanContact(TransportationDocument docStorm) {
+    String name = docStorm.findEmployeeShortFullName();
     StringBuilder builder = new StringBuilder();
-    builder = name != null ? builder.append(name) : builder;
-    builder = name != null && docStorm.foremanPhone != null ? builder.append(", тел. ") : builder;
-    builder = docStorm.foremanPhone != null ? builder.append(docStorm.foremanPhone) : builder;
+    if (name != null) {
+      builder.append(name);
+    }
+    if (name != null && docStorm.foremanPhone != null) {
+      builder.append(", тел. ");
+    }
+    if (docStorm.foremanPhone != null) {
+      builder.append(docStorm.foremanPhone);
+    }
     return builder.toString();
   }
 
   private String getDriverContact(TransportationDocument docStorm, TransportationDocumentEntity doc) {
     StringBuilder builder = new StringBuilder();
-    builder = doc.getDriverFullName() != null ? builder.append(doc.getDriverFullName()) : builder;
-    builder = doc.getDriverFullName() != null && docStorm.driverPhone != null ? builder.append(", тел. ") : builder;
-    builder = docStorm.driverPhone != null ? builder.append(docStorm.driverPhone) : builder;
+    if (doc.getDriverFullName() != null) {
+      builder.append(doc.getDriverFullName());
+    }
+    if (doc.getDriverFullName() != null && docStorm.driverPhone != null) {
+      builder.append(", тел. ");
+    }
+    if (docStorm.driverPhone != null) {
+      builder.append(docStorm.driverPhone);
+    }
     return builder.toString();
   }
 
-  private String getEmployeeShortFullName(EmployeeEntity employee) {
-    return String.format("%s%s%s",
-            employee.getLastName() != null ? employee.getLastName() : StormEntity.STR_EMPTY,
-            employee.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + employee.getFirstName().charAt(0) + Storm.STR_DOT,
-            employee.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + employee.getMiddleName().charAt(0) + Storm.STR_DOT);
-  }
-
   private String getTemperatureMinMax(TransportationDocument docStorm) {
-    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders();
-    String temperatureMin = docStorm.getTemperatureMin(logisticsOrders) != null ? "Минимальная температура, °C: " + docStorm.getTemperatureMin(logisticsOrders).toPlainString() : null;
-    String temperatureMax = docStorm.getTemperatureMax(logisticsOrders) != null ? "Максимальная температура, °C: " + docStorm.getTemperatureMax(logisticsOrders).toPlainString() : null;
+    List<LogisticsOrderEntity> logisticsOrders = docStorm.findLogisticsOrders();
+    String temperatureMin = docStorm.findTemperatureMin(logisticsOrders) != null ? "Минимальная температура, °C: " + docStorm.findTemperatureMin(logisticsOrders).toPlainString() : null;
+    String temperatureMax = docStorm.findTemperatureMax(logisticsOrders) != null ? "Максимальная температура, °C: " + docStorm.findTemperatureMax(logisticsOrders).toPlainString() : null;
     StringBuilder builder = new StringBuilder();
-    builder = temperatureMin != null ? builder.append(temperatureMin) : builder;
-    builder = temperatureMin != null && temperatureMax != null ? builder.append(", \n") : builder;
-    builder = temperatureMax != null ? builder.append(temperatureMax) : builder;
+    if (temperatureMin != null) {
+      builder.append(temperatureMin);
+    }
+    if (temperatureMin != null && temperatureMax != null) {
+      builder.append(", \n");
+    }
+    if (temperatureMax != null) {
+      builder.append(temperatureMax);
+    }
     return builder.toString();
   }
 }

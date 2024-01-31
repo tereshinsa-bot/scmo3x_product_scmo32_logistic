@@ -1130,6 +1130,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     IDataSource ds = appContext.getBean(IDataSource.class);
 
+    if (this.isJustCreated && this.date_due == null) {
+      this.date_due = this.requested_date;
+    }
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();
     }

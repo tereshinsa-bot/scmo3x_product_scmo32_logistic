@@ -9,11 +9,11 @@ public class WaybillModel {
   private String foremanName;
   private String foremanRequisites;
   private String contractName;
-  private String recieverRequisites;
-  private String recieverAddress;
+  private String receiverRequisites;
+  private String receiverAddress;
   private String shipmentNames;
-  private String containerPlaceTypeQtyPackages;
-  private String totalCargoCharacteristics;
+  private String containerPlaceTypeAndQtyPackages;
+  private String cargoCharacteristics;
   private String cargoAmountAndCurrency;
   private String invoicesName;
   private String routeAndDeliveryTime;
@@ -25,7 +25,7 @@ public class WaybillModel {
   private String shipperRequisites;
   private String dateCalcStart;
   private String shipperAddress;
-  private String receiverAddress;
+  private String receiverActualAddress;
   private String dateCalcEnd;
 
   public String getDocDate() {
@@ -84,20 +84,20 @@ public class WaybillModel {
     this.contractName = contractName;
   }
 
-  public String getRecieverRequisites() {
-    return recieverRequisites;
+  public String getReceiverRequisites() {
+    return receiverRequisites;
   }
 
-  public void setRecieverRequisites(String recieverRequisites) {
-    this.recieverRequisites = recieverRequisites;
+  public void setReceiverRequisites(String receiverRequisites) {
+    this.receiverRequisites = receiverRequisites;
   }
 
-  public String getRecieverAddress() {
-    return recieverAddress;
+  public String getReceiverAddress() {
+    return receiverAddress;
   }
 
-  public void setRecieverAddress(String recieverAddress) {
-    this.recieverAddress = recieverAddress;
+  public void setReceiverAddress(String receiverAddress) {
+    this.receiverAddress = receiverAddress;
   }
 
   public String getShipmentNames() {
@@ -108,20 +108,20 @@ public class WaybillModel {
     this.shipmentNames = shipmentNames;
   }
 
-  public String getContainerPlaceTypeQtyPackages() {
-    return containerPlaceTypeQtyPackages;
+  public String getContainerPlaceTypeAndQtyPackages() {
+    return containerPlaceTypeAndQtyPackages;
   }
 
-  public void setContainerPlaceTypeQtyPackages(String containerPlaceTypeQtyPackages) {
-    this.containerPlaceTypeQtyPackages = containerPlaceTypeQtyPackages;
+  public void setContainerPlaceTypeAndQtyPackages(String containerPlaceTypeAndQtyPackages) {
+    this.containerPlaceTypeAndQtyPackages = containerPlaceTypeAndQtyPackages;
   }
 
-  public String getTotalCargoCharacteristics() {
-    return totalCargoCharacteristics;
+  public String getCargoCharacteristics() {
+    return cargoCharacteristics;
   }
 
-  public void setTotalCargoCharacteristics(String totalCargoCharacteristics) {
-    this.totalCargoCharacteristics = totalCargoCharacteristics;
+  public void setCargoCharacteristics(String cargoCharacteristics) {
+    this.cargoCharacteristics = cargoCharacteristics;
   }
 
   public String getCargoAmountAndCurrency() {
@@ -220,11 +220,11 @@ public class WaybillModel {
     this.dateCalcStart = dateCalcStart;
   }
 
-  public String getReceiverAddress() {
-    return receiverAddress;
+  public String getReceiverActualAddress() {
+    return receiverActualAddress;
   }
 
-  public void setReceiverAddress(String receiverAddress) {
-    this.receiverAddress = receiverAddress;
+  public void setReceiverActualAddress(String receiverActualAddress) {
+    this.receiverActualAddress = receiverActualAddress;
   }
 }
