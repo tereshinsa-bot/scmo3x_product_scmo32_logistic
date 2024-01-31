@@ -11,12 +11,12 @@ import javax.persistence.Table;
 public class LogisticsOrderTypeEntity extends DictEntityBase {
 
   public static class Codes {
-    /** Аварийная */
-    public static final String EMERGENCY = "EMERGENCY";
     /** Плановая */
     public static final String PLANNED = "PLANNED";
+    /** Аварийная */
+    public static final String EMERGENCY = "EMERGENCY";
     /** Внеплановая */
-    public static final String UNPLANNED = "UNPLANNED";
+    public static final String URGENT = "URGENT";
   }
 
   public LogisticsOrderTypeEntity() {
@@ -29,4 +29,13 @@ public class LogisticsOrderTypeEntity extends DictEntityBase {
     setSystem(true);
   }
 
+  private Integer number;
+
+  public Integer getNumber() {
+    return number;
+  }
+
+  public void setNumber(Integer number) {
+    this.number = number;
+  }
 }
