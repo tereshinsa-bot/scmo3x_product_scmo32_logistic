@@ -62,6 +62,7 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -305,8 +306,10 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       step.mlm_node_id = mlmNode != null ? mlmNode.getId() : null;
       res = step.save(usr, true, false, null);
     } else if (mlmNode != null && !Objects.equals(mlmNode.getId(), step.mlm_node_id)) {
-      step.mlm_node_id = mlmNode.getId();
-      res = step.save(usr, true, false, null);
+      if (!isStandardRoute(routeRevision.id, entityManager)) {
+        step.mlm_node_id = mlmNode.getId();
+        res = step.save(usr, true, false, null);
+      }
     }
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
@@ -816,6 +819,15 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       LogisticLeverage leverage = dataSource.entity2Model(leverageEn, LogisticLeverage.class, null, null, entityManager);
       self.deleteLeverage(leverage, usr);
     });
+  }
+
+  private static boolean isStandardRoute(Long routeRevisionId, EntityManager em) {
+    return routeRevisionId != null && em
+      .createQuery("select e.id from RouteRevisionEntity e " +
+        "where id = :id and e.route.item.itemtype.code = :itemType", Long.class)
+      .setParameter("id", routeRevisionId)
+      .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
   }
 
 }
