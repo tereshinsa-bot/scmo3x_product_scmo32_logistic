@@ -42,11 +42,11 @@
 	<field name="foremanName" class="java.lang.String"/>
 	<field name="foremanRequisites" class="java.lang.String"/>
 	<field name="contractName" class="java.lang.String"/>
-	<field name="recieverRequisites" class="java.lang.String"/>
-	<field name="recieverAddress" class="java.lang.String"/>
+	<field name="receiverRequisites" class="java.lang.String"/>
+	<field name="receiverAddress" class="java.lang.String"/>
 	<field name="shipmentNames" class="java.lang.String"/>
-	<field name="сontainerPlaceTypeQtyPackages" class="java.lang.String"/>
-	<field name="totalCargoСharacteristics" class="java.lang.String"/>
+	<field name="containerPlaceTypeAndQtyPackages" class="java.lang.String"/>
+	<field name="cargoCharacteristics" class="java.lang.String"/>
 	<field name="cargoAmountAndCurrency" class="java.lang.String"/>
 	<field name="invoicesName" class="java.lang.String"/>
 	<field name="routeAndDeliveryTime" class="java.lang.String"/>
@@ -59,7 +59,7 @@
 	<field name="dateCalcStart" class="java.lang.String"/>
 	<field name="shipperAddress" class="java.lang.String"/>
 	<field name="dateCalcEnd" class="java.lang.String"/>
-	<field name="receiverAddress" class="java.lang.String"/>
+	<field name="receiverActualAddress" class="java.lang.String"/>
 	<detail>
 		<band height="2170">
 			<staticText>
@@ -451,7 +451,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{recieverRequisites}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{receiverRequisites}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="430" width="550" height="20" uuid="748db02a-29c6-4e98-9434-8b7f52dae8e4"/>
@@ -477,7 +477,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{recieverAddress}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{receiverAddress}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="470" width="550" height="20" uuid="aa3a7950-94b0-45cf-ad34-4363f8d10f19"/>
@@ -529,7 +529,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{сontainerPlaceTypeQtyPackages}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{containerPlaceTypeAndQtyPackages}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="530" width="290" height="20" uuid="7f78de42-d8c9-4bfe-a55f-6c6afd59ba29"/>
@@ -568,7 +568,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{totalCargoСharacteristics}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{cargoCharacteristics}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="570" width="550" height="20" uuid="07ffb51c-18fb-4e1d-9380-5bab11f4c39d"/>
@@ -881,7 +881,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{isExpeditor}.equals( "" ) ? null : $F{foremanRequisites} ]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{isExpeditor}.equals( "" ) ? null : $F{foremanRequisites}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="290" y="950" width="260" height="20" uuid="8e8bc52c-1d5f-4726-9572-5dd122a302da"/>
@@ -1540,7 +1540,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{receiverAddress}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{receiverActualAddress}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="290" y="1630" width="260" height="20" uuid="c1c97390-d739-439c-8690-69e14535920c"/>
