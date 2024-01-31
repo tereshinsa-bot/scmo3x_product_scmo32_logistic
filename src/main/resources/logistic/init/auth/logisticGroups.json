@@ -338,11 +338,11 @@
     ],
     "entities": [
       {
-        "name": "scmo_jm.mMultipurposeHaulLogConf",
+        "name": "scmo_jm.MultipurposeHaulLogConf",
         "canView": true
       },
       {
-        "name": "scmo_jm.mMultipurposeHaulLog",
+        "name": "scmo_jm.MultipurposeHaulLog",
         "canView": true
       }
     ]
@@ -351,14 +351,14 @@
     "name": "Универсальное плечо. Редактирование",
     "entities": [
       {
-        "name": "scmo_jm.mMultipurposeHaulLogConf",
+        "name": "scmo_jm.MultipurposeHaulLogConf",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
         "canExecute": true
       },
       {
-        "name": "scmo_jm.mMultipurposeHaulLog",
+        "name": "scmo_jm.MultipurposeHaulLog",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
