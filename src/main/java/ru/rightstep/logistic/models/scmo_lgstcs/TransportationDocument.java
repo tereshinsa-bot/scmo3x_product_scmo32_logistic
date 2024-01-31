@@ -712,28 +712,28 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     }
   }
 
-  private List<TransportationLogViewEntity> getLeverages() {
+  private List<TransportationLogViewEntity> findLeverages() {
     return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
             "select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
             .setParameter("id", this.id)
             .getResultList(), null);
   }
 
-  private TransportationLogViewEntity getEarliestLeverage(List<TransportationLogViewEntity> leverages) {
+  private TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
     return leverages.stream()
             .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
             .findAny().orElse(null);
   }
 
-  public List<LogisticsOrderEntity> getLogisticsOrders() {
-    return getLeverages().stream()
+  public List<LogisticsOrderEntity> findLogisticsOrders() {
+    return findLeverages().stream()
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
   }
 
   public String getGovernmentContractNames() {
-    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders();
+    List<LogisticsOrderEntity> logisticsOrders = findLogisticsOrders();
     StringBuilder governmentContractNames = new StringBuilder();
     for (LogisticsOrderEntity logisticsOrder : logisticsOrders) {
       ContractEntity supplierContract = logisticsOrder.getSupplierContract();
@@ -753,8 +753,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return result;
   }
 
-  public String getInvoicesNames() {
-    List<Long> logisticsOrderIds = getLogisticsOrders().stream()
+  public String findInvoicesNames() {
+    List<Long> logisticsOrderIds = findLogisticsOrders().stream()
             .map(EntityBase::getId).distinct().collect(Collectors.toList());
 
     List<LogisticsOrderInvoiceEntity> invoices = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
@@ -773,25 +773,25 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return result;
   }
 
-  public LocalDateTime getDateCalcStart() {
-    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages());
+  public LocalDateTime findDateCalcStart() {
+    TransportationLogViewEntity earliestLeverage = findEarliestLeverage(findLeverages());
     return earliestLeverage != null ? earliestLeverage.getDateCalcStart() : null;
   }
 
-  public LocalDateTime getDateCalcEnd() {
-    TransportationLogViewEntity earliestLeverage = getEarliestLeverage(getLeverages());
+  public LocalDateTime findDateCalcEnd() {
+    TransportationLogViewEntity earliestLeverage = findEarliestLeverage(findLeverages());
     return earliestLeverage != null ? earliestLeverage.getDateCalcEnd() : null;
   }
 
-  public String getNote() {
-    return getLogisticsOrders().stream()
+  public String findNote() {
+    return findLogisticsOrders().stream()
             .map(LogisticsOrderEntity::getNote)
             .filter(StringUtils::isNotBlank)
             .collect(Collectors.joining(System.lineSeparator()));
   }
 
   public Boolean hasInsurance() {
-    return getLogisticsOrders().stream()
+    return findLogisticsOrders().stream()
             .anyMatch(lo -> lo.getInsurance() != null);
   }
 
@@ -807,7 +807,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
   }
 
-  public String getHazardClassNames(List<LogisticsOrderEntity> logisticsOrders) {
+  public String findHazardClassNames(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getHazardClass)
             .filter(Objects::nonNull)
@@ -816,19 +816,19 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.joining(STR_COMMA_SPACE));
   }
 
-  public Integer getNumberStackingTiers(List<LogisticsOrderEntity> logisticsOrders) {
+  public Integer findNumberStackingTiers(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
             .min(Integer::compareTo).orElse(null);
   }
 
-  public BigDecimal getTemperatureMax(List<LogisticsOrderEntity> logisticsOrders) {
+  public BigDecimal findTemperatureMax(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getTemperatureMax).filter(Objects::nonNull)
             .min(BigDecimal::compareTo).orElse(null);
   }
 
-  public BigDecimal getTemperatureMin(List<LogisticsOrderEntity> logisticsOrders) {
+  public BigDecimal findTemperatureMin(List<LogisticsOrderEntity> logisticsOrders) {
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getTemperatureMin).filter(Objects::nonNull)
             .max(BigDecimal::compareTo).orElse(null);
@@ -836,8 +836,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
   /** Получить суммарный вес БРУТТО (кг) по всем заявкам документа */
 
-  public BigDecimal getTotalGrossWeight() {
-    List<TransportationLogViewEntity> lines = getLeverages();
+  public BigDecimal findTotalGrossWeight() {
+    List<TransportationLogViewEntity> lines = findLeverages();
     return lines.stream()
             .map(TransportationLogViewEntity::getGrossWeight)
             .filter(Objects::nonNull)
@@ -847,8 +847,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
 
   /** Получить суммарное кол-во грузовых мест по всем тарным местам всех заявок документа */
 
-  public Integer getTotalQtyPackages() {
-    List<TransportationLogViewEntity> lines = getLeverages();
+  public Integer findTotalQtyPackages() {
+    List<TransportationLogViewEntity> lines = findLeverages();
     return lines.stream()
             .map(TransportationLogViewEntity::getQtyPackages)
             .filter(Objects::nonNull)
@@ -861,8 +861,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
    * @param delimiter  - разделитель
    * 	 */
 
-  public String getShipmentNames(String delimiter) {
-    List<TransportationLogViewEntity> lines = getLeverages();
+  public String findShipmentNames(String delimiter) {
+    List<TransportationLogViewEntity> lines = findLeverages();
     return lines.stream()
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
@@ -876,8 +876,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
    * @param delimiter  - разделитель
    * 	 */
 
-  public String getLogisticOrdersCodes(String delimiter) {
-    List<TransportationLogViewEntity> lines = getLeverages();
+  public String findLogisticOrdersCodes(String delimiter) {
+    List<TransportationLogViewEntity> lines = findLeverages();
     return lines.stream()
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
@@ -886,8 +886,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             .collect(Collectors.joining(delimiter));
   }
 
-  public CurrencyEntity getFinalCurrency() {
-    List<Long> lineIds = getLeverages().stream()
+  public CurrencyEntity findFinalCurrency() {
+    List<Long> lineIds = findLeverages().stream()
             .map(EntityBase::getId)
             .distinct()
             .collect(Collectors.toList());
@@ -914,33 +914,33 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, finalCurrency_id), null);
   }
 
-  public BigDecimal getAmountByInsurance(Boolean isForInsurance) {
+  public BigDecimal findAmountByInsurance(Boolean isForInsurance) {
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", this.id));
     BigDecimal amount = BigDecimal.ZERO;
-    CurrencyEntity finalCurrency = getFinalCurrency();
+    CurrencyEntity finalCurrency = findFinalCurrency();
     SystemParams systemParams = SystemParams.obtainRO();
     Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
     for (TransportationDocumentLine line : lines) {
       LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
       if (isForInsurance) {
         if (lo != null && lo.getInsurance() != null) {
-          amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
         }
       } else {
         if (lo != null && lo.getInsurance() == null) {
-          amount = amount.add(getAmountByCurrency(line, isNotBaseCurrency));
+          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
         }
       }
     }
     return amount;
   }
 
-  public BigDecimal getTotalAmount() {
-    return getAmountByInsurance(true).add(getAmountByInsurance(false));
+  public BigDecimal findTotalAmount() {
+    return findAmountByInsurance(true).add(findAmountByInsurance(false));
   }
 
-  private BigDecimal getAmountByCurrency(TransportationDocumentLine line, Boolean isNotBaseCurrency) {
+  private BigDecimal findAmountByCurrency(TransportationDocumentLine line, Boolean isNotBaseCurrency) {
     SystemParams systemParams = SystemParams.obtainRO();
     Long currency_id = line.currency_id;
     if (currency_id == null || currency_id.equals(systemParams.currency_id)){
@@ -951,7 +951,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
         return amountNotBaseCurrancy;
       }
       ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
-      LocalDateTime dateCalcEnd = getDateCalcEnd();
+      LocalDateTime dateCalcEnd = findDateCalcEnd();
       ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currency_id, dateCalcEnd);
       if (exchangeRate != null) {
         BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
@@ -965,15 +965,15 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     }
   }
 
-  public String getShipmentInformation(String delimiter) {
-    List<LogisticsOrderEntity> logisticsOrders = getLogisticsOrders();
+  public String findShipmentInformation(String delimiter) {
+    List<LogisticsOrderEntity> logisticsOrders = findLogisticsOrders();
     String isFragile = isFragile(logisticsOrders) != null ? (isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
     String isProneToBroke = isProneToBroke(logisticsOrders) != null ? (isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
     String isDoNotTilt = isDoNotTilt(logisticsOrders) != null ? (isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;
-    String hazardClassNames = getHazardClassNames(logisticsOrders) != null && !getHazardClassNames(logisticsOrders).equals("") ? "Класс опасности - " + getHazardClassNames(logisticsOrders) : null;
-    String numberStackingTiers = getNumberStackingTiers(logisticsOrders) != null ? "Кол-во ярусов штабелирования - " + getNumberStackingTiers(logisticsOrders) : null;
-    String temperatureMin = getTemperatureMin(logisticsOrders) != null ? "Минимальная t, °C: " + getTemperatureMin(logisticsOrders).toPlainString() : null;
-    String temperatureMax = getTemperatureMax(logisticsOrders) != null ? "Максимальная t, °C: " + getTemperatureMax(logisticsOrders).toPlainString() : null;
+    String hazardClassNames = findHazardClassNames(logisticsOrders) != null && !findHazardClassNames(logisticsOrders).equals("") ? "Класс опасности - " + findHazardClassNames(logisticsOrders) : null;
+    String numberStackingTiers = findNumberStackingTiers(logisticsOrders) != null ? "Кол-во ярусов штабелирования - " + findNumberStackingTiers(logisticsOrders) : null;
+    String temperatureMin = findTemperatureMin(logisticsOrders) != null ? "Минимальная t, °C: " + findTemperatureMin(logisticsOrders).toPlainString() : null;
+    String temperatureMax = findTemperatureMax(logisticsOrders) != null ? "Максимальная t, °C: " + findTemperatureMax(logisticsOrders).toPlainString() : null;
     StringBuilder stringBuilder = new StringBuilder();
     if (isFragile != null) {
       stringBuilder.append(isFragile).append(delimiter);
@@ -1003,7 +1003,7 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return shipmentInformation;
   }
 
-  public String getEmployeeShortFullName() {
+  public String findEmployeeShortFullName() {
     EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
     return foreman != null ? String.format("%s%s%s",
@@ -1012,49 +1012,49 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
             foreman.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getMiddleName().charAt(0) + Storm.STR_DOT) : null;
   }
 
-  public String getShipperContactShortFullName() {
+  public String findShipperContactShortFullName() {
     ContractorContactEntity shipperContact = this.shipperContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorContactEntity.class, this.shipperContact_id), null) : null;
-    return shipperContact != null ? getContactShortFullName(shipperContact) : null;
+    return shipperContact != null ? findContactShortFullName(shipperContact) : null;
   }
 
-  public String getReceiverContactShortFullName() {
+  public String findReceiverContactShortFullName() {
     ContractorContactEntity receiverContact = this.receiverContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorContactEntity.class, this.receiverContact_id), null) : null;
-    return receiverContact != null ? getContactShortFullName(receiverContact) : null;
+    return receiverContact != null ? findContactShortFullName(receiverContact) : null;
   }
 
 
-  private String getContactShortFullName(ContractorContactEntity contact) {
+  private String findContactShortFullName(ContractorContactEntity contact) {
     return String.format("%s%s%s",
             contact.getLastName() != null ? contact.getLastName() : StormEntity.STR_EMPTY,
             contact.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getFirstName().charAt(0) + Storm.STR_DOT,
             contact.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getMiddleName().charAt(0) + Storm.STR_DOT);
   }
 
-  public String getRecieverNameAndTaxpayerNumber() {
+  public String findRecieverNameAndTaxpayerNumber() {
     ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
-    return getNameAndTaxpayerNumberByContractor(receiver);
+    return findNameAndTaxpayerNumberByContractor(receiver);
   }
 
-  public String getShipperNameAndTaxpayerNumber() {
+  public String findShipperNameAndTaxpayerNumber() {
     ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
-    return getNameAndTaxpayerNumberByContractor(shipper);
+    return findNameAndTaxpayerNumberByContractor(shipper);
   }
 
-  public String getForemanNameAndTaxpayerNumber() {
+  public String findForemanNameAndTaxpayerNumber() {
     EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
 
     ContractorEntity contractor = foreman != null
             && foreman.getMlmNode() != null
             && foreman.getMlmNode().getSite() != null ? foreman.getMlmNode().getSite().getContractor() : null;
-    return getNameAndTaxpayerNumberByContractor(contractor);
+    return findNameAndTaxpayerNumberByContractor(contractor);
   }
 
-  private String getNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
+  private String findNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
     StringBuilder builder = new StringBuilder();
     String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
     String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
@@ -1067,8 +1067,8 @@ public class TransportationDocument extends StormEntityWorkflow<TransportationDo
     return builder.toString();
   }
 
-  public String getContainerPlaceTypeQtyPackages() {
-    List<TransportationLogViewEntity> lines = getLeverages();
+  public String findContainerPlaceTypeQtyPackages() {
+    List<TransportationLogViewEntity> lines = findLeverages();
     Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
     for (TransportationLogViewEntity line : lines) {
       Integer qtyPackages = line.getQtyPackages() != null ? line.getQtyPackages() : 0;

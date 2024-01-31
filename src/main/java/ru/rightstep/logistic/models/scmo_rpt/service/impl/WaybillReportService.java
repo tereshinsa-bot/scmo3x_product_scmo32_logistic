@@ -111,24 +111,24 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setForemanName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanName(doc));
     model.setForemanRequisites(getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
-    model.setReceiverRequisites(docStorm.getRecieverNameAndTaxpayerNumber());
+    model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumber());
     model.setReceiverAddress(getRecieverAddress(doc));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
-    model.setContainerPlaceTypeQtyPackages(docStorm.getContainerPlaceTypeQtyPackages());
-    model.setTotalCargoCharacteristics(totalCargoCharacteristics.toString());
+    model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
+    model.setCargoCharacteristics(totalCargoCharacteristics.toString());
     model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
-    model.setInvoicesName(docStorm.getInvoicesNames());
+    model.setInvoicesName(docStorm.findInvoicesNames());
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
     model.setForemanContact(getForemanContact(docStorm));
     model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
     model.setDriverContact(getDriverContact(docStorm, doc));
     model.setVehicleMake(doc.getVehicleMake());
     model.setVehicleNo(doc.getVehicleNo());
-    model.setShipperRequisites(docStorm.getShipperNameAndTaxpayerNumber());
+    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
     model.setShipperAddress(shipper != null ? getFullActualAddress(shipper.getId()) : null);
-    model.setDateCalcStart(docStorm.getDateCalcStart() != null ? docStorm.getDateCalcStart().format(formatter) : null);
+    model.setDateCalcStart(docStorm.findDateCalcStart() != null ? docStorm.findDateCalcStart().format(formatter) : null);
     model.setReceiverActualAddress(receiver != null ? getFullActualAddress(receiver.getId()) : null);
-    model.setDateCalcEnd(docStorm.getDateCalcEnd() != null ? docStorm.getDateCalcEnd().format(formatter) : null);
+    model.setDateCalcEnd(docStorm.findDateCalcEnd() != null ? docStorm.findDateCalcEnd().format(formatter) : null);
 
     data.add(model);
 
@@ -243,8 +243,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getDeliveryTime(TransportationDocument docStorm) {
-    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
-    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
+    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     Long duration = dateCalcEnd != null && dateCalcStart != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : null;
     return duration != null ? String.format("%02d", TimeUnit.MILLISECONDS.toDays(duration) + 1) : "";
   }
@@ -254,7 +254,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getForemanContact(TransportationDocument docStorm) {
-    String name = docStorm.getEmployeeShortFullName();
+    String name = docStorm.findEmployeeShortFullName();
     StringBuilder builder = new StringBuilder();
     if (name != null) {
       builder.append(name);
@@ -283,9 +283,9 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getTemperatureMinMax(TransportationDocument docStorm) {
-    List<LogisticsOrderEntity> logisticsOrders = docStorm.getLogisticsOrders();
-    String temperatureMin = docStorm.getTemperatureMin(logisticsOrders) != null ? "Минимальная температура, °C: " + docStorm.getTemperatureMin(logisticsOrders).toPlainString() : null;
-    String temperatureMax = docStorm.getTemperatureMax(logisticsOrders) != null ? "Максимальная температура, °C: " + docStorm.getTemperatureMax(logisticsOrders).toPlainString() : null;
+    List<LogisticsOrderEntity> logisticsOrders = docStorm.findLogisticsOrders();
+    String temperatureMin = docStorm.findTemperatureMin(logisticsOrders) != null ? "Минимальная температура, °C: " + docStorm.findTemperatureMin(logisticsOrders).toPlainString() : null;
+    String temperatureMax = docStorm.findTemperatureMax(logisticsOrders) != null ? "Максимальная температура, °C: " + docStorm.findTemperatureMax(logisticsOrders).toPlainString() : null;
     StringBuilder builder = new StringBuilder();
     if (temperatureMin != null) {
       builder.append(temperatureMin);

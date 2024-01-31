@@ -46,15 +46,15 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     model.setDocNumber(doc.getCreateDate() != null ? doc.getCode() : "");
     model.setContractName(contract != null ? contract.getName() : null);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
-    model.setShipperRequisites(docStorm.getShipperNameAndTaxpayerNumber());
-    model.setForemanRequisites(docStorm.getForemanNameAndTaxpayerNumber());
+    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
+    model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumber());
     model.setContractorRequisites(getContractorRequisites(doc));
-    model.setContainerPlaceTypeQtyPackages(docStorm.getContainerPlaceTypeQtyPackages());
-    model.setTotalGrossWeight(docStorm.getTotalGrossWeight().stripTrailingZeros().toPlainString());
+    model.setContainerPlaceTypeQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
+    model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
     model.setTotalVolume(getTotalVolume(lines).stripTrailingZeros().toPlainString());
     model.setCargoAmountAndCurrency(getTotalCargoAmountAndCurrency(docStorm));
     model.setRoute(getRoute(doc));
-    model.setComment(docStorm.getShipmentInformation(", "));
+    model.setComment(docStorm.findShipmentInformation(", "));
     model.setFullContractorRequisites(getFullContractorRequisites(doc));
 
     data.add(model);
@@ -110,8 +110,8 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
   }
 
   private String getTotalCargoAmountAndCurrency(TransportationDocument docStorm) {
-    CurrencyEntity finalCurrency = docStorm.getFinalCurrency();
-    BigDecimal cargoAmount = docStorm.getTotalAmount();
+    CurrencyEntity finalCurrency = docStorm.findFinalCurrency();
+    BigDecimal cargoAmount = docStorm.findTotalAmount();
     return cargoAmount.stripTrailingZeros().toPlainString() + ", " + finalCurrency.getName();
   }
 

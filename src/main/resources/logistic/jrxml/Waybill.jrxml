@@ -45,8 +45,8 @@
 	<field name="receiverRequisites" class="java.lang.String"/>
 	<field name="receiverAddress" class="java.lang.String"/>
 	<field name="shipmentNames" class="java.lang.String"/>
-	<field name="сontainerPlaceTypeQtyPackages" class="java.lang.String"/>
-	<field name="totalCargoСharacteristics" class="java.lang.String"/>
+	<field name="containerPlaceTypeAndQtyPackages" class="java.lang.String"/>
+	<field name="cargoCharacteristics" class="java.lang.String"/>
 	<field name="cargoAmountAndCurrency" class="java.lang.String"/>
 	<field name="invoicesName" class="java.lang.String"/>
 	<field name="routeAndDeliveryTime" class="java.lang.String"/>
@@ -529,7 +529,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{сontainerPlaceTypeQtyPackages}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{containerPlaceTypeAndQtyPackages}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="530" width="290" height="20" uuid="7f78de42-d8c9-4bfe-a55f-6c6afd59ba29"/>
@@ -568,7 +568,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{totalCargoСharacteristics}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{cargoCharacteristics}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="570" width="550" height="20" uuid="07ffb51c-18fb-4e1d-9380-5bab11f4c39d"/>

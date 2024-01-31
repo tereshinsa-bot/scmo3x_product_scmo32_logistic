@@ -34,8 +34,8 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     }
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    LocalDateTime dateCalcStart = docStorm.getDateCalcStart();
-    LocalDateTime dateCalcEnd = docStorm.getDateCalcEnd();
+    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
+    LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     ContractorEntity shipper = doc.getShipper();
     ContractorEntity receiver = doc.getContractor();
 
@@ -44,7 +44,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     NotificationModel model = new NotificationModel();
     model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : null);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
-    model.setLogisticOrdersCodes(docStorm.getLogisticOrdersCodes(", "));
+    model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes(", "));
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
     model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : null);
     model.setShipperAddress(doc.getShipperAddress() != null ? doc.getShipperAddress().getFullAddress() : null);
@@ -57,9 +57,9 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setDriverPhone(doc.getDriverPhone());
     model.setVehicleMake(doc.getVehicleMake());
     model.setVehicleNo(doc.getVehicleNo());
-    model.setShipmentName(docStorm.getShipmentNames("\n"));
-    model.setQtyPackages(String.valueOf(docStorm.getTotalQtyPackages()));
-    model.setTotalGrossWeight(docStorm.getTotalGrossWeight().stripTrailingZeros().toPlainString());
+    model.setShipmentName(docStorm.findShipmentNames("\n"));
+    model.setQtyPackages(String.valueOf(docStorm.findTotalQtyPackages()));
+    model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
 
     data.add(model);
 
