@@ -44,6 +44,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -102,7 +103,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
-public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView {
+public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
 
   public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +
     "return o.shipment_RF || o.shipment_abroad" +
@@ -1320,4 +1321,25 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Class<? extends StatusAllowed> getStatusAllowedClass() {
     return super.getStatusAllowedClass(); //TODO
   }
+
+	@Override
+	public Map<Class<? extends StormEntity>, List<StormEntity>> buildLinkedObjectList() {
+		Map<Class<? extends StormEntity>, List<StormEntity>> map = new HashMap<>();
+
+		Search search = new Search().eqUnquoted("!logisticsorder_id", this.getId());
+
+		//1. Инвойсы
+		List<StormEntity> invList = StormEntity.asStream(LogisticsOrderInvoice.class, null, "", search.clone())
+				.collect(Collectors.toList());
+		map.put(LogisticsOrderInvoice.class, invList);
+
+		//2. Тарные места
+		List<StormEntity> pckList = StormEntity.asStream(LogisticsOrderPackages.class, null, "", search.clone())
+				.collect(Collectors.toList());
+		map.put(LogisticsOrderPackages.class, pckList);
+
+		return map;
+	}
+
+
 }

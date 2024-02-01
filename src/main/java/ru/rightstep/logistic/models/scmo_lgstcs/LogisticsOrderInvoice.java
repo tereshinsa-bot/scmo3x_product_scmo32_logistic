@@ -74,7 +74,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormValidator(screenRequired = true)
   public Long documenttype_id;
 
-  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormColumn(orderNum = 40, useOnCreate = true, useInSingleString = true)
   @StormLang(ru = "Номер документа", en = "Document number")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
   @StormJPA("documentNumber")
