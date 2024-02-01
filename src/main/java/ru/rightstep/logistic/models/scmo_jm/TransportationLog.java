@@ -857,7 +857,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     if (res.wasSuccessful() && needCreateDoc) {
       JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
       try {
-        jobLeverageService.createDocuments(Arrays.asList(this), usr);
+        jobLeverageService.createTransportationDocuments(Arrays.asList(this), usr);
       } catch (Exception e) {
         usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
       }
@@ -881,7 +881,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         protected ResponseEntity<?> execute(List<TransportationLog> model, UserBase usr) {
           JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
           try {
-            jobLeverageService.createDocuments(model, usr);
+            jobLeverageService.createTransportationDocuments(model, usr);
           } catch (Exception e) {
             ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
             return BaseController.internalServerError(usr, false, aex);

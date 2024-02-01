@@ -18,9 +18,8 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.utils.JsonHelper;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentServiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -45,8 +44,8 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.*;
 
-@StormLang(ru = "Услуги документа исполнения", en = "Transportation document services")
-public class TransportationDocumentService extends StormEntityJPA<TransportationDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter {
+@StormLang(ru = "Услуги документа исполнения", en = "Document services")
+public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -71,7 +70,7 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
   public Long document_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false, useOnCreate = true, refreshFormOnChange = true)
@@ -128,8 +127,8 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
 
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
-    TransportationDocumentService model = (TransportationDocumentService) super.initRecord(copyFromId, usr, locale);
-    TransportationDocument document = StormEntity.findByIDRO(TransportationDocument.class, model.document_id);
+    LeverageDocumentService model = (LeverageDocumentService) super.initRecord(copyFromId, usr, locale);
+    LeverageDocument document = StormEntity.findByIDRO(LeverageDocument.class, model.document_id);
     if (document != null) {
       Contract contract = StormEntity.findByIDRO(Contract.class, document.contract_id);
       if (contract != null) {
@@ -150,7 +149,7 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
           Boolean isKg = ds.executeInCommonTransaction((em, l) -> Optional
             .ofNullable(em.find(Service2ContractEntity.class, this.service2Contract_id))
             .map(Service2ContractEntity::getUnitmeasure).filter(Objects::nonNull)
-            .map(UnitMeasureEntity::getCode).filter(um -> "166".equals(um))
+            .map(UnitMeasureEntity::getCode).filter("166"::equals)
             .isPresent(), null);
           if (isKg) {
             this.qty = ds.executeInCommonTransaction((em, l) -> em
@@ -172,7 +171,7 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
     if (!Search.isEmpty(colSearch)) {
       Long documentId = colSearch.getSearchElementLongValue("!document_id");
       if (ScmoTools.isNotEmptyId(documentId)) {
-        TransportationDocument document = StormEntity.findByIDRO(TransportationDocument.class, documentId);
+        LeverageDocument document = StormEntity.findByIDRO(LeverageDocument.class, documentId);
         if (document != null && document.isClosed != null && document.isClosed) {
           entityConfigMeta.setDisableDelete(true);
         }
@@ -181,7 +180,7 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
   }
 
   @Override
-  public void entity2Model(TransportationDocumentServiceEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+  public void entity2Model(LeverageDocumentServiceEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
     if (this.qty != null && this.cost != null) {
       this.amount = this.qty.multiply(this.cost);
@@ -227,7 +226,7 @@ public class TransportationDocumentService extends StormEntityJPA<Transportation
     res.put("service_id", "ИТОГО:");
     if (data != null) {
       for (StormEntity rec : data) {
-        TransportationDocumentService model = (TransportationDocumentService) rec;
+        LeverageDocumentService model = (LeverageDocumentService) rec;
         if (model.total_amount != null) {
           sumTotalAmount = sumTotalAmount.add(model.total_amount);
         }

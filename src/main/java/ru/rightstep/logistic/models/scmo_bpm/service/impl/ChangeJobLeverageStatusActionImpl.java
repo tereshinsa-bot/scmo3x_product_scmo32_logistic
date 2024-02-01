@@ -25,7 +25,7 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.models.scmo_jm.ChangeJobLeverageStatusActionCfg;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
@@ -33,7 +33,6 @@ import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
-import ru.rightstep.scmo.models.scmo_jm.JobStep;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -71,7 +70,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
   @Override
   public boolean isSuitableFor(Class<?> c) {
-    return TransportationDocument.class.isAssignableFrom(c);
+    return LeverageDocument.class.isAssignableFrom(c);
   }
 
   @Override

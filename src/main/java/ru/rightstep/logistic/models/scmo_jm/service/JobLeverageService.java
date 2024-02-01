@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_jm.service;
  */
 
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
@@ -53,11 +54,19 @@ public interface JobLeverageService {
   Long updateLeverage(JobLeverage leverage, UserBase usr);
 
   /**
-   * Создание документов исполнения
+   * Создание документов исполнения транспортировок
    *
    * @param models список моделей (Журнал транспортировок)
    * @param usr    пользователь
    */
-  void createDocuments(List<TransportationLog> models, UserBase usr);
+  void createTransportationDocuments(List<TransportationLog> models, UserBase usr);
+
+  /**
+   * Создание документов исполнения универсальных плеч
+   *
+   * @param models список моделей (Журнал универсальных плеч)
+   * @param usr    пользователь
+   */
+  void createMultipurposeHaulDocuments(List<MultipurposeHaulLog> models, UserBase usr);
 
 }
