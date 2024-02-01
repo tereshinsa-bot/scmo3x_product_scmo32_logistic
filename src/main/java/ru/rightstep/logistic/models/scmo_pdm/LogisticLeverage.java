@@ -309,10 +309,9 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult stormResult = this.validateBeforeSave(usr, isSilent, contextWp);
-    if (!stormResult.wasSuccessful()) {
-      return stormResult;
-    }
+
+    this.beforeSave(usr);
+
     IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
     try {
       if (this.isJustCreated) {
@@ -327,12 +326,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         this.createdIDs.add(this.id);
       }
     } catch (Exception ex) {
-      return StormResult.validationError(usr, isSilent, ex);
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+              StormResult.ERR_SAVE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
     }
-    if (usr != null) {
-      stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
-    }
-    return stormResult;
+    return StormResult.emptySuccess();
   }
 
   @Override
@@ -355,22 +352,21 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
   }
 
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    IDataSource ds = Storm.getBean(IDataSource.class);
+  public void beforeSave(UserBase usr) {
     if (ScmoTools.isEmptyId(this.top_revision_id)) {
-      return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-        ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+              ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
     }
     if (this.sn == null) {
       RouteRevisionLog topRevision = StormEntity.findByIDRO(RouteRevisionLog.class, this.top_revision_id);
       if (topRevision == null) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       ItemLog topItem = StormEntity.findByIDRO(ItemLog.class, topRevision.item_id);
       if (topItem == null) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       try {
         this.sn = Integer.parseInt(topItem.str_code);
@@ -378,12 +374,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       }
     }
     if (this.sn == null) {
-      return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-        ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+              ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
     }
     if (this.isJustCreated) {
       // Новое плечо добавляем в конец (2-й уровень BOM)
-      this.number = 1 + ds.executeInCommonTransaction((em, l) -> em
+      this.number = 1 + getDataSource().executeInCommonTransaction((em, l) -> em
         .createQuery("select e.number from LogisticLeverageEntity e " +
           "where e.topRevision.id = :topRevisionId " +
           "order by e.number desc", Integer.class)
@@ -392,8 +388,6 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     }
     this.number = this.number == null ? 1 : this.number;
     this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
-
-    return StormResult.emptySuccess();
   }
 
   @Override

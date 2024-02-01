@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -38,6 +39,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -186,54 +188,54 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     return colSearch;
   }
 
-
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult res = StormResult.emptySuccess();
+  @Override
+  public void validateBeforeSave(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (this.isJustCreated) {
       TransportationDocument document = StormEntity.findByID(TransportationDocument.class, this.document_id);
       JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.transportationLog_id);
       if (document == null || jobLeverage == null) {
-        return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true,
+                this.presentAsSingleString()).getLastMessage());
       }
       if (!Objects.equals(document.shipper_id, jobLeverage.shipper_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_SHIPPER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_SHIPPER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       if (!Objects.equals(document.shipperAddress_id, jobLeverage.shipperAddress_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_SHIPPER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_SHIPPER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       if (!Objects.equals(document.receiver_id, jobLeverage.receiver_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_RECEIVER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_RECEIVER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       if (!Objects.equals(document.receiverAddress_id, jobLeverage.receiverAddress_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_RECEIVER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_RECEIVER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       if (!Objects.equals(document.transportationType_id, jobLeverage.transportationType_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_TRANSPORTATION_TYPE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_TRANSPORTATION_TYPE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       if (document.contractor_id != null && jobLeverage.contractor_id != null &&
-        !Objects.equals(document.contractor_id, jobLeverage.contractor_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_CONTRACTOR, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+              !Objects.equals(document.contractor_id, jobLeverage.contractor_id)) {
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                ERR_CONTRACTOR, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
       }
       if (document.contract_id != null && jobLeverage.contract_id != null &&
-        !Objects.equals(document.contract_id, jobLeverage.contract_id)) {
+              !Objects.equals(document.contract_id, jobLeverage.contract_id)) {
         Contract docContract = StormEntity.findByIDRO(Contract.class, document.contract_id);
         Contract lvgContract = StormEntity.findByIDRO(Contract.class, jobLeverage.contract_id);
         if (!Objects.equals(
-          ScmoTools.coalesce(docContract.top_contract_id.getVal(docContract).val, document.contract_id),
-          ScmoTools.coalesce(lvgContract.top_contract_id.getVal(docContract).val, jobLeverage.contract_id)
+                ScmoTools.coalesce(docContract.top_contract_id.getVal(docContract).val, document.contract_id),
+                ScmoTools.coalesce(lvgContract.top_contract_id.getVal(docContract).val, jobLeverage.contract_id)
         )) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_CONTRACT, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+          throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+                  ERR_CONTRACT, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
         }
       }
     }
-    return res;
   }
 
   @Override
