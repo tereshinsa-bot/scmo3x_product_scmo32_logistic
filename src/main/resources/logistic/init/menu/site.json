@@ -9,7 +9,7 @@
             "code": "mContractor",
             "menu_name": "Контрагенты",
             "page_url": "/vue/crud/scmo_mdm/ContractorLog",
-            "order_num": 410
+            "order_num": 200
           }
         ]
       }
