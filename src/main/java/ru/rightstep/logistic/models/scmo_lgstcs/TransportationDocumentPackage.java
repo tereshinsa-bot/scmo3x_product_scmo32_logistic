@@ -27,16 +27,14 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityComplex;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -64,7 +62,7 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, backFilterJS = "bf().in('id', O.logisticsOrders_ids).endBf")
   public Long logisticsorder_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
@@ -110,12 +108,16 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
   @StormEntityRef(lazyLinkTo = LogisticsOrderPackages.class)
   public Long loPackage_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public String logisticsOrders_ids;
+
 
   @Override
   public Stream<? extends StormEntity> asStream(UserBase usr, String orderBy, Search colSearch) {
-    if (colSearch == null || !colSearch.hasElements()) {
+    if (Search.isEmpty(colSearch)) {
       return Stream.empty();
     }
+    String loIds = getLoIds(colSearch);
     AtomicInteger i = new AtomicInteger(1);
     Stream<TransportationDocumentPackage> res = StormEntity.asStream(LogisticsOrderPackages.class, usr, orderBy, colSearch)
       .flatMap(loPck -> {
@@ -131,10 +133,34 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
       .peek(model -> {
         model.num = i.getAndIncrement();
         model.id = Long.valueOf(model.num);
+        model.logisticsOrders_ids = loIds;
       });
     res = StormEntityComplex.filterByCols(TransportationDocumentPackage.class, res, colSearch);
     res = StormEntityComplex.orderByComparator(TransportationDocumentPackage.class, res, orderBy);
     return res;
+  }
+
+  private static String getLoIds(Search colSearch) {
+    return Optional.ofNullable(colSearch.getSearchElement("!logisticsorder_id"))
+      .map(SearchElement::readFilterUnq).orElse(null);
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
+    cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    // При создании новой записи logisticsOrders_ids пустое, а в initRecord нет colSearch
+    if (StringUtils.isBlank(this.logisticsOrders_ids) && Search.isNotEmpty(colSearch)) {
+      String loIds = getLoIds(colSearch);
+      if (StringUtils.isNotBlank(loIds)) {
+        cols.forEach(col -> {
+          switch (col.field_name) {
+            case "logisticsorder_id":
+              col.back_filter_js = "bf().in('id', '" + loIds + "').endBf";
+          }
+        });
+      }
+    }
+    return cols;
   }
 
   @Override
