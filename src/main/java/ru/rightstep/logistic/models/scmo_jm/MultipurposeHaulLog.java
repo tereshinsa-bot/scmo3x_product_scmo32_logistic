@@ -16,19 +16,35 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import com.google.common.collect.Lists;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormFieldGroupDef;
 import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
+import javax.annotation.Nullable;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.DATES_FOREMAN;
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.EXECUTOR;
@@ -36,10 +52,18 @@ import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.EXECUTOR;
 @StormFieldGroupDef(fieldGroupName = DATES_FOREMAN, ru = "Даты, Ответственный", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
 @StormLang(ru = "Журнал универсальных плеч", en = "Multipurpose haul log")
-public class MultipurposeHaulLog extends AbstractJobLeverageLog {
+public class MultipurposeHaulLog extends AbstractLeverageLog {
 
   public static final String DATES_FOREMAN = "Dates&Executor";
   public static final String EXECUTOR = "Executor";
+
+  public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
+  }
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -51,9 +75,6 @@ public class MultipurposeHaulLog extends AbstractJobLeverageLog {
         break;
       case "services":
         mef.use_on_table = false;
-        break;
-      case "contract_id":
-        mef.show_on_table = true;
         break;
       case "str_code":
         mef.order_num = 10;
@@ -87,7 +108,7 @@ public class MultipurposeHaulLog extends AbstractJobLeverageLog {
         break;
       case "receiverAddress_id":
         mef.order_num = 90;
-        mef.columnNameRU = "Контрагент";
+        mef.columnNameRU = "Адрес";
         break;
       case "document_id":
         mef.order_num = 100;
@@ -143,18 +164,23 @@ public class MultipurposeHaulLog extends AbstractJobLeverageLog {
         mef.columnNameRU = "Исполнитель";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorContact_id":
+      case "contract_id":
         mef.order_num = 220;
+        mef.show_on_table = true;
+        mef.group_name = EXECUTOR;
+        break;
+      case "contractorContact_id":
+        mef.order_num = 230;
         mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
       case "contractorEmail":
-        mef.order_num = 230;
+        mef.order_num = 240;
         mef.columnNameRU = "E-mail исполнителя";
         mef.group_name = EXECUTOR;
         break;
       case "contractorPhone":
-        mef.order_num = 240;
+        mef.order_num = 250;
         mef.columnNameRU = "Телефон исполнителя";
         mef.group_name = EXECUTOR;
         break;
@@ -200,17 +226,47 @@ public class MultipurposeHaulLog extends AbstractJobLeverageLog {
 
   @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
+    boolean needCreateDoc = false; //необходимо создание ДИ
+    if (this.firstJobstep_id != null) {
+      if (!Objects.equals(this.status_id, this.oldStatus_id)) {
+        Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+        Status oldStatus = StormEntity.findByIDRO(Status.class, this.oldStatus_id);
+        needCreateDoc = (oldStatus == null || oldStatus.is_new) &&
+          status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) <= 0;
+      }
+    }
     StormResult res = super.save(usr, isSilent, disableSec, contextWp);
-    //TODO Создание ДИ
-//    if (res.wasSuccessful() && needCreateDoc) {
-//      JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
-//      try {
-//        jobLeverageService.createDocuments(Arrays.asList(this), usr);
-//      } catch (Exception e) {
-//        usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
-//      }
-//    }
+    if (res.wasSuccessful() && needCreateDoc) {
+      JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+      try {
+        jobLeverageService.createMultipurposeHaulDocuments(Arrays.asList(this), usr);
+      } catch (Exception e) {
+        usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+      }
+    }
     return res;
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
+    return Lists.newArrayList(
+      new StormMultiLineAction<MultipurposeHaulLog>(
+        CREATE_DOCUMENTS_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(List<MultipurposeHaulLog> model, UserBase usr) {
+          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.createMultipurposeHaulDocuments(model, usr);
+          } catch (Exception e) {
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+          return BaseController.ok();
+        }
+      }
+    );
   }
 
 }

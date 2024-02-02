@@ -717,8 +717,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
-        stService.getNewStatusId(StatusAllowedJTransportationDocument.class, usr),
-        stService.getApprovedStatusId(StatusAllowedJTransportationDocument.class, usr)
+        stService.getNewStatusId(StatusAllowedTransportationDocument.class, usr),
+        stService.getApprovedStatusId(StatusAllowedTransportationDocument.class, usr)
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 

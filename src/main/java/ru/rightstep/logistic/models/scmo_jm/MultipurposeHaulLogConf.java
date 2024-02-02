@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.MultipurposeHaulLogConfEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
@@ -37,15 +38,6 @@ public class MultipurposeHaulLogConf extends AbstractReportConf<MultipurposeHaul
   public enum STATUS_MODE {
     @StormLang(en = "To launch", ru = "К запуску")
     TO_LAUNCH,
-    @StormLang(en = "All", ru = "Все")
-    ALL
-  }
-
-  public enum DOC_CLOSED_MODE {
-    @StormLang(en = "Not closed", ru = "Не закрыто")
-    NOT_CLOSED,
-    @StormLang(en = "Closed", ru = "Закрыто")
-    CLOSED,
     @StormLang(en = "All", ru = "Все")
     ALL
   }
@@ -110,25 +102,23 @@ public class MultipurposeHaulLogConf extends AbstractReportConf<MultipurposeHaul
   @StormLang(ru = "Журнал универсальных плеч", en = "Multipurpose haul log")
   public String leverages;
 
-//  @StormColumn(orderNum = 910, showOnTable = false, isPersisted = false, useOnEdit = false,
-//    widgetType = extTable,
-//    widgetParms = @StormWidgetParams(
-//      blockDetailedView = false,
-//      links = {
-//        @StormEntityRef(
-//          lazyLinkTo = TransportationDocument.class,
-//          backFilterJS = "bf()" +
-//            ".eqUnq('!supplier_id', O.supplier_id)" +
-//            ".eqUnq('!foreman_id', O.employee_id)" +
-//            ".eqUnq('!programClassification_id', O.programClassification_id)" +
-//            ".gte('!dateStart', O.period_from)" +
-//            ".lte('!dateStart', O.period_to)" +
-//            ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
-//            ".endBf")
-//      }
-//    ))
-//  @StormFieldGroup(fieldGroupName = "TransportationDocs")
-//  @StormLang(ru = "Документы исполнения", en = "Transportation documents")
-//  public String documents;
+  @StormColumn(orderNum = 910, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = MultipurposeHaulDocument.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "MultipurposeHaulDocs")
+  @StormLang(ru = "Документы исполнения", en = "Multipurpose haul documents")
+  public String documents;
 
 }

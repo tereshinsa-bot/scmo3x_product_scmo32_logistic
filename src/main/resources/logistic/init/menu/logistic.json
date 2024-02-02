@@ -175,6 +175,12 @@
             "menu_name": "Журнал универсальных плеч",
             "page_url": "/vue/monitoring/scmo_jm/MultipurposeHaulLogConf",
             "order_num": 70
+          },
+          {
+            "code": "mMultipurposeHaulDocumentWorkflow",
+            "menu_name": "Рабочий процесс для документа исполнения универсального плеча",
+            "page_url": "/vue/crud/scmo_lgstcs/MultipurposeHaulDocumentWorkflow",
+            "order_num": 80
           }
         ]
       }

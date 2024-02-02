@@ -34,7 +34,8 @@ import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.StatusAllowedJTransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.StatusAllowedTransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.StatusAllowedMultipurposeHaulDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
@@ -618,7 +619,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-    Long initStatusId = stService.getInitStatusId(StatusAllowedJTransportationDocument.class, usr);
+    Long initStatusId = stService.getInitStatusId(StatusAllowedTransportationDocument.class, usr);
     if (initStatusId == null) {
       throw new ApplicationException("Для документов исполнения не настроена матрица допустимых переходов статусов.");
     }
@@ -761,13 +762,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-    Long initStatusId = stService.getInitStatusId(StatusAllowedJTransportationDocument.class, usr);
+    Long initStatusId = stService.getInitStatusId(StatusAllowedMultipurposeHaulDocument.class, usr);
     if (initStatusId == null) {
-      throw new ApplicationException("Для документов исполнения не настроена матрица допустимых переходов статусов.");
+      throw new ApplicationException("Для документов исполнения универсального плеча не настроена матрица допустимых переходов статусов.");
     }
     StatusEntity initStatus = entityManager.find(StatusEntity.class, initStatusId);
 
-    Long workflowId = wfService.getDefaultWorkflow(TransportationDocument.class);
+    Long workflowId = wfService.getDefaultWorkflow(MultipurposeHaulDocument.class);
 
     for (MultipurposeHaulDocAggregator aggregator : aggMap.keySet()) {
       Map<MultipurposeHaulDocSubAggregator, List<MultipurposeHaulLog>> aggSubMap = aggMap.get(aggregator).stream()
