@@ -92,7 +92,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
-public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> {
+public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> { //TODO extends AbstractLeverageLog
 
   public static final String SHIPPER = "Shipper";
   public static final String RECEIVER = "Receiver";
