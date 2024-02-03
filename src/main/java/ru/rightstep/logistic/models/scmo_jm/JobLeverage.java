@@ -346,6 +346,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       .getResultStream().findAny().orElse(null);
     if (jcLogistic != null) {
       this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
+      this.date_actual_start = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualStart() : null;
+      this.date_actual_end = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualEnd() : null;
       this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
       this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
