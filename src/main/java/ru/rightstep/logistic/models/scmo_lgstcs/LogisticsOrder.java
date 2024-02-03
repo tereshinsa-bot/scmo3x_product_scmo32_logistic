@@ -237,6 +237,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 104)
   @StormLang(ru = "Страхование", en = "Insurance")
   @StormEntityRef(lazyLinkTo = Insurance.class)
+  @StormValidator(screenRequired = true)
   public Long insurance_id;
 
   //TODO кандидат на перенос в LogisticsOrderVisible
