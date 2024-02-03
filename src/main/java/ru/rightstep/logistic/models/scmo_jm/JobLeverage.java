@@ -164,6 +164,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "ФД начала", en = "Actual start date")
+  @StormJPA(value = "dateActualStart", queryField="jcl_document_dateActualStart")
   public LocalDateTime date_actual_start;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
@@ -179,6 +180,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "ФД завершения", en = "Actual end date")
+  @StormJPA(value = "dateActualEnd", queryField="jcl_document_dateActualEnd")
   public LocalDateTime date_actual_end;
 
   @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы

@@ -901,14 +901,19 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (!TRUE.equals(this.contractorNotification)) {
       this.contractorNotification = isSiteContractor();
     }
-    Status status = StormEntity.findByIDRO(Status.class, this.status_id);
-    if (status != null && status.is_completed) {
-      if (this.dateActualEnd == null) {
-        this.dateActualEnd = LocalDateTime.now();
+    if (entity.getStatus() != null) {
+      if (entity.getStatus().getIsProcessing()) {
+        if (this.dateActualStart == null) {
+          this.dateActualStart = LocalDateTime.now();
+        }
       }
-      if (!TRUE.equals(this.isClosed)) {
-        this.isClosed = isSiteContractor();
-
+      if (entity.getStatus().getIsCompleted()) {
+        if (this.dateActualEnd == null) {
+          this.dateActualEnd = LocalDateTime.now();
+        }
+        if (!TRUE.equals(this.isClosed)) {
+          this.isClosed = isSiteContractor();
+        }
       }
     }
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
