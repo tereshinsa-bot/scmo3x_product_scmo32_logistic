@@ -54,12 +54,21 @@ public interface JobLeverageService {
   Long updateLeverage(JobLeverage leverage, UserBase usr);
 
   /**
-   * Создание документов исполнения транспортировок
+   * Создание документов исполнения транспортировки
    *
    * @param models список моделей (Журнал транспортировок)
    * @param usr    пользователь
    */
   void createTransportationDocuments(List<TransportationLog> models, UserBase usr);
+
+  /**
+   * Консолидация документов исполнения транспортировки
+   *
+   * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
+   * @param documentIds список ID документов исполнения транспортировки для консолидации
+   * @param usr         пользователь
+   */
+  void consolidateTransportationDocuments(Long documentId, List<Long> documentIds, UserBase usr);
 
   /**
    * Создание документов исполнения универсальных плеч

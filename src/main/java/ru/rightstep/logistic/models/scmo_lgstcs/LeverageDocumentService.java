@@ -152,17 +152,21 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
             .map(UnitMeasureEntity::getCode).filter("166"::equals)
             .isPresent(), null);
           if (isKg) {
-            this.qty = ds.executeInCommonTransaction((em, l) -> em
-              .createQuery("select coalesce(sum(e.paidWeight), 0) from LogisticsOrderPackagesEntity e " +
-                "where exists(select 1 from TransportationLogViewEntity tl " +
-                "             where tl.logisticsorder = e.logisticsOrder and tl.document.id = :docId)", BigDecimal.class)
-              .setParameter("docId", this.document_id)
-              .getSingleResult(), null);
+            this.qty = ds.executeInCommonTransaction((em, l) -> calcQty(this.document_id, em), null);
           }
         }
         break;
     }
     return cols;
+  }
+
+  public static BigDecimal calcQty(Long documentId, EntityManager em) {
+    return em
+      .createQuery("select coalesce(sum(e.paidWeight), 0) from LogisticsOrderPackagesEntity e " +
+        "where exists(select 1 from TransportationLogViewEntity tl " +
+        "             where tl.logisticsorder = e.logisticsOrder and tl.document.id = :docId)", BigDecimal.class)
+      .setParameter("docId", documentId)
+      .getSingleResult();
   }
 
   @Override
