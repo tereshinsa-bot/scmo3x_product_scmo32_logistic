@@ -41,6 +41,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -63,6 +64,12 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
   public Integer number;
+
+  @StormColumn(orderNum = 25, useOnCreate = true, useOnLookup = true)
+  @StormLang(ru = "Идентификатор", en = "Identifier")
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvName, screenRequired = true)
+  @StormJPA("code")
+  public String str_code;
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Тип тарного места", en = "Container")
@@ -102,7 +109,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("grossWeight")
   public BigDecimal gross_weight;
 
-  @StormColumn(orderNum = 90, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 90, useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Кол-во мест", en = "Number of units")
   @StormValidator(valGE = 0)
   public Integer qty = 1;
@@ -123,6 +130,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
 
+
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {
 		Long parentId = this.logisticsorder_id;
@@ -132,6 +140,13 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
 		LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
+
+  @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    LogisticsOrderPackages model = (LogisticsOrderPackages) super.initRecord(copyFromId, usr, locale);
+    model.str_code = model.getNextNumber().toString();
+    return model;
+  }
 
   @Override
   public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, Contexts contextWp) {
@@ -149,12 +164,14 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @Override
   public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, Contexts contextWp, List<? extends StormEntity> data) {
     Map<String, Object> res = new HashMap<>();
+    Integer count = 0;
     Integer sumQty = 0;
     BigDecimal sumTotalNetWeight = ZERO;
     BigDecimal sumTotalGrossWeight = ZERO;
     BigDecimal sumPaidWeight = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
+      count = data.size();
       for (StormEntity rec : data) {
         LogisticsOrderPackages model = (LogisticsOrderPackages) rec;
         if (model.qty != null) {
@@ -175,6 +192,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     res.put("total_net_weight", sumTotalNetWeight);
     res.put("total_gross_weight", sumTotalGrossWeight);
     res.put("paid_weight", sumPaidWeight);
+    res.put("number", String.format("Итого тарных мест %s", count));
     return res;
   }
 
@@ -195,6 +213,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     if (this.number == null) {
       this.number = getNextNumber();
     }
+    if (this.str_code == null) {
+      this.str_code = this.number.toString();
+    }
+    this.qty = 1;
     this.net_weight = coalesce(this.net_weight, this.gross_weight);
     this.gross_weight = coalesce(this.gross_weight, this.net_weight);
     this.paid_weight = coalesce(this.dim_length, ZERO)
@@ -203,7 +225,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(coalesce(this.gross_weight, ZERO))
-      .multiply(BigDecimal.valueOf(this.qty));
+      .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 

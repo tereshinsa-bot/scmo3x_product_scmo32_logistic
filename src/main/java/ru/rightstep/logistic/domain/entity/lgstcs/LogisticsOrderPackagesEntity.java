@@ -26,10 +26,10 @@ import java.math.BigDecimal;
 @Entity
 @Table(
   name = "lgstcs_logisticsorder_packages",
-  uniqueConstraints = @UniqueConstraint(
-    name = "bk_lgstcs_logisticsorder_packages_logisticsorder_id_number_idx",
-    columnNames = {"logisticsorder_id", "number"}
-  )
+  uniqueConstraints = {
+    @UniqueConstraint(name = "bk_lgstcs_logisticsorder_packages_logisticsorder_id_number_idx", columnNames = {"logisticsorder_id", "number"}),
+    @UniqueConstraint(name = "bk_lgstcs_logisticsorder_packages_logisticsorder_id_code_idx", columnNames = {"logisticsorder_id", "str_code"})
+  }
 )
 public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
 
@@ -38,6 +38,9 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
   private LogisticsOrderEntity logisticsOrder; //Заявка
 
   private Integer number; //Номер
+
+  @Column(name = "str_code")
+  private String code; // Номер
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContainerEntity container; //Тип тарного места
@@ -58,7 +61,7 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
   private BigDecimal grossWeight; //Вес БРУТТО (кг) одной единицы тарного места
 
   @Column(name="qty")
-  private Integer qty; //Кол-во мест
+  private Integer qty = 1; //Кол-во мест
 
   @Column(name="paid_weight", length=22, precision=20, scale=8)
   private BigDecimal paidWeight; //Платный вес (кг)
@@ -99,6 +102,14 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
 
   public void setNumber(Integer number) {
     this.number = number;
+  }
+
+  public String getCode() {
+    return code;
+  }
+
+  public void setCode(String code) {
+    this.code = code;
   }
 
   public ContainerEntity getContainer() {
