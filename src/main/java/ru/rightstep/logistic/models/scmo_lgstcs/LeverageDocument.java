@@ -28,6 +28,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -55,6 +56,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.SERVICES;
@@ -64,9 +66,24 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> {
+public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView {
 
   public static final String SERVICES = "Services";
+
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return null;
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
 
   public enum DOCUMENT_TYPE {
     @StormLang(en = "Transportation document", ru = "Документы исполнения транспортировки")

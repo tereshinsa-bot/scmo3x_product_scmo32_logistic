@@ -63,7 +63,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-public class TransportationDocument extends LeverageDocument implements ITreeView {
+public class TransportationDocument extends LeverageDocument {
 
   public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
   public static final String DATES = "Dates";
@@ -143,8 +143,8 @@ public class TransportationDocument extends LeverageDocument implements ITreeVie
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(contextGetter = "packagesContext"),
       links = @StormEntityRef(
-        lazyLinkTo = TransportationDocumentPackage.class,
-        backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids).endBf"
+        lazyLinkTo = LeverageDocumentPackage.class,
+        backFilterJS = "bf().in('!document_id', O.id).endBf"
       )
     )
   )

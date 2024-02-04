@@ -41,7 +41,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения универсального плеча", en = "Multipurpose haul documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-public class MultipurposeHaulDocument extends LeverageDocument implements ITreeView {
+public class MultipurposeHaulDocument extends LeverageDocument {
 
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
