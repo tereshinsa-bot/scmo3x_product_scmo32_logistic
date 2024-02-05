@@ -40,7 +40,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -70,13 +69,11 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 /** Абстрактный класс с общими атрибутами для журнала логистических плеч */
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
-@StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> {
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
-  public static final String COMMENTS = "Comments";
 
   @StormColumn(orderNum = 10, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormLang(ru = "№ плеча", en = "#")
@@ -395,24 +392,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
-
-  @StormColumn(orderNum = 1050, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
-    widgetParms = @StormWidgetParams(
-      blockDetailedView = false,
-      links = @StormEntityRef(
-        lazyLinkTo = ObjectMessage.class,
-        backFilterJS = "bf()"
-          + ".eqUnq('!objectId', O.id)"
-          + ".eqUnq('!me_id', O.metaentity_id)"
-          + ".endBf"
-      )
-    )
-  )
-  @StormFieldGroup(fieldGroupName = COMMENTS)
-  @StormLang(ru = "Комментарии", en = "Comments")
-  public String comments;
-
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)

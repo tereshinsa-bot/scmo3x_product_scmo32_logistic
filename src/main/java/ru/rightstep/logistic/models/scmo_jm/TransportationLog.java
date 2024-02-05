@@ -52,7 +52,6 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -77,7 +76,6 @@ import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
-import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.COMMENTS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.PACKAGES;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
@@ -89,7 +87,6 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
-@StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> { //TODO extends AbstractLeverageLog
@@ -101,7 +98,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public static final String TRANSPORTATION = "Transportation";
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
-  public static final String COMMENTS = "Comments";
 
   public final static String ERR_TRANSPORTATION_ATTRIBUTES = "Transportation details are not specified.";
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
@@ -463,23 +459,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
-
-  @StormColumn(orderNum = 1050, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
-    widgetParms = @StormWidgetParams(
-      blockDetailedView = false,
-      links = @StormEntityRef(
-        lazyLinkTo = ObjectMessage.class,
-        backFilterJS = "bf()"
-          + ".eqUnq('!objectId', O.id)"
-          + ".eqUnq('!me_id', O.metaentity_id)"
-          + ".endBf"
-      )
-    )
-  )
-  @StormFieldGroup(fieldGroupName = COMMENTS)
-  @StormLang(ru = "Комментарии", en = "Comments")
-  public String comments;
 
 
   /** Служебные поля */

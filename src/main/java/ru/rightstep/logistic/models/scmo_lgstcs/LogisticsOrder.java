@@ -62,7 +62,6 @@ import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
-import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -99,8 +98,6 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = ADDITIONAL_ORDERS, ru = "Дополнительные заявки")
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
-@StormFieldGroupDef(fieldGroupName = ATTACHMENTS, ru = "Вложения")
-@StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
 public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
@@ -124,8 +121,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String PACKAGES = "Packages";
   public static final String ADDITIONAL_ORDERS = "Additional orders";
   public static final String ROUTE = "Route";
-  public static final String ATTACHMENTS = "Attachments";
-  public static final String COMMENTS = "Comments";
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
@@ -671,38 +666,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormFieldGroup(fieldGroupName = ROUTE)
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
-
-//  @StormColumn(orderNum = 2060, showOnTable = false, isPersisted = false, useOnEdit = false,
-//    widgetType = extTable
-////TODO
-////    , widgetParms = @StormWidgetParams(
-////      links = @StormEntityRef(
-////        lazyLinkTo = .class,
-////        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
-////      )
-////    )
-//  )
-//  @StormFieldGroup(fieldGroupName = ATTACHMENTS)
-//  @StormLang(ru = "Вложения", en = "Attachments")
-//  public String attachments;
-
-  @StormColumn(orderNum = 2070, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
-    widgetParms = @StormWidgetParams(
-  		blockDetailedView = false,
-  		links = @StormEntityRef(
-        lazyLinkTo = ObjectMessage.class,
-        backFilterJS = "bf()"
-        		+ ".eqUnq('!objectId', O.id)"
-        		+ ".eqUnq('!me_id', O.metaentity_id)"
-        		+ ".endBf"
-      )
-    )
-  )
-  @StormFieldGroup(fieldGroupName = COMMENTS)
-  @StormLang(ru = "Комментарии", en = "Comments")
-  public String comments;
-
 
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")

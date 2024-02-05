@@ -23,9 +23,10 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
-import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
-import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
-import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntityRef;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -122,6 +123,12 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
 
 		runOnce("delete_menu_mTypeOfDemand", (em)-> deleteMenu("mTypeOfDemand"));
+
+		runOnce("#15282", em->{
+			setupSystemTabs(LogisticsOrder.class, true, true, true);
+			setupSystemTabs(TransportationLog.class, true, false, false);
+			setupSystemTabs(MultipurposeHaulLog.class, true, false, false);
+		});
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.
@@ -564,6 +571,19 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			}
 		}
 		em.getTransaction().commit();
+	}
+
+	private void setupSystemTabs(Class<? extends StormEntity> c, boolean showComments, boolean showAttachments, boolean showAuditlogTab) {
+		IDataSource ds = applicationContext.getBean(IDataSource.class);
+		ds.executeInCommonTransaction((eMgr, l)->{
+			MetaEntity me = MetaEntity.getForEntityClass(c);
+			me.showAttachmentsTab = showAttachments;
+			me.showCommentsTab = showComments;
+			me.showAuditlogTab = showAuditlogTab;
+			me.storm_object_version = -1; //не проверять версию записи
+			me.save(true, true);
+			return true;
+		}, null);
 	}
 
 }

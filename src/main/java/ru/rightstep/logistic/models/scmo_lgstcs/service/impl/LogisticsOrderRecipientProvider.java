@@ -9,7 +9,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_sys.CreateObjectMessageModal;
+import ru.rightstep.scmo.models.scmo_sys.AddObjectMessageRecipientsModal;
 import ru.rightstep.scmo.models.scmo_sys.service.IRecipientProvider;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
@@ -23,13 +23,13 @@ public class LogisticsOrderRecipientProvider extends ServiceCommon implements IR
 	}
 
 	@Override
-	public List<MetaEntityField> getExtraCols(CreateObjectMessageModal modal) {
+	public List<MetaEntityField> getExtraCols(StormEntity se) {
 		return null;
 	}
 
 	@Override
-	public List<Long> getUserIds(CreateObjectMessageModal modal) {
-		LogisticsOrder o = StormEntity.findByID(LogisticsOrder.class, modal.objectId);
+	public List<Long> getUserIds(StormEntity se, AddObjectMessageRecipientsModal modal) {
+		LogisticsOrder o = (LogisticsOrder)se;
 		return Arrays.asList(o.changed_by);
 	}
 
