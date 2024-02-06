@@ -19,9 +19,14 @@ package ru.rightstep.logistic.init;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.io.IOUtils;
 import org.springframework.core.io.Resource;
+
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
@@ -129,6 +134,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			setupSystemTabs(TransportationLog.class, true, false, false);
 			setupSystemTabs(MultipurposeHaulLog.class, true, false, false);
 		});
+
+		/** Заполнение поля "РД доставки" (dateCalcEnd) в документах исполнения */
+		runOnce("#15874", (em)-> runOnce_15874(em));
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.
@@ -584,6 +592,27 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			me.save(true, true);
 			return true;
 		}, null);
+	}
+
+	/** Заполнение поля "РД доставки" (dateCalcEnd) в документах исполнения */
+	private void runOnce_15874(EntityManager em) {
+		QueryMeta meta = new QueryMeta();
+		meta.attachFilterAnd(FilterExpression.isNull(new FieldExpression("dateCalcEnd")));
+		List<LeverageDocumentEntity> listLeverageDocumentEntity = meta.createTypedQuery(em, LeverageDocumentEntity.class, LeverageDocumentEntity.class).getResultList();
+		for (LeverageDocumentEntity enLeverageDocument : listLeverageDocumentEntity) {
+			Set<TransportationLogViewEntity> list = enLeverageDocument.getLines();
+			if (list != null && !list.isEmpty()) {
+				TransportationLogViewEntity earliestLeverage = list
+						.stream()
+						.sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+						.findAny()
+						.orElse(null)
+						;
+				if (earliestLeverage != null) {
+					enLeverageDocument.setDateCalcEnd(earliestLeverage.getDateCalcEnd());
+				}
+			}
+		}
 	}
 
 }

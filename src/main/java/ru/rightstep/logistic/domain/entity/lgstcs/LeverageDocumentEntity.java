@@ -151,6 +151,13 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean isClosed = false; //Закрыто
 
+  /** РД доставки/РД завершения */
+  @Column(name="date_calc_end")
+  private LocalDateTime dateCalcEnd;
+
+
+
+
 
   @Transient
   public Set<LogisticsOrderEntity> getLogisticsOrders() {
@@ -439,6 +446,15 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setIsClosed(Boolean closed) {
     isClosed = closed;
+  }
+
+  /** РД доставки/РД завершения */
+  public LocalDateTime getDateCalcEnd() {
+    return dateCalcEnd;
+  }
+  /** РД доставки/РД завершения */
+  public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
+    this.dateCalcEnd = dateCalcEnd;
   }
 
 }

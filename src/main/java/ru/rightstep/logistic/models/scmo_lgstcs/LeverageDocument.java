@@ -230,9 +230,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false) // , isPersisted = false
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
+
+  /** РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ */
+  @StormColumn(useOnTable = false, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  public LocalDateTime dateCalcEndEarliestLeverage;
+  public LocalDateTime getDateCalcEndEarliestLeverage() {
+    if (this.dateCalcEndEarliestLeverage == null) {
+      TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+      if (earliestLeverage != null) {
+        this.dateCalcEndEarliestLeverage = earliestLeverage.getDateCalcEnd();
+      }
+    }
+    return this.dateCalcEndEarliestLeverage;
+  }
 
   @StormColumn(orderNum = 260)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
@@ -501,7 +514,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           m.dateStart = earliestLeverage.getDateStart();
           m.dateCalcStart = earliestLeverage.getDateCalcStart();
           m.dateDue = earliestLeverage.getDateDue();
-          m.dateCalcEnd = earliestLeverage.getDateCalcEnd();
+          // Сохраняем значение для дальнейшего использования
+          m.dateCalcEndEarliestLeverage = earliestLeverage.getDateCalcEnd();
+//          // В документе исполнения универсального плеча поле может быть изменено вручную
+//          // Про документ исполнения транспортировки ничего такого не сказано
+//          if (m.documentType.equals(DOCUMENT_TYPE.TR.name())) {
+//            m.dateCalcEnd = m.dateCalcEndEarliestLeverage;
+//          }
         }
       }
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
@@ -513,15 +532,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.mainContractId = contractMap.get(m.contract_id);
       }
     }
+
   }
 
-  private List<TransportationLogViewEntity> findLeverages() {
+  /** Получить список плеч по документу исполнения */
+  protected List<TransportationLogViewEntity> findLeverages() {
     return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
             "select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
             .setParameter("id", this.id)
             .getResultList(), null);
   }
 
+  /** Получить самое раннее плечо */
   private TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
     return leverages.stream()
             .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
@@ -933,6 +955,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         }
       }
     }
+
+    if (this.dateCalcEnd == null) {
+      if (this.dateCalcEndEarliestLeverage == null) {
+        this.dateCalcEndEarliestLeverage = this.getDateCalcEndEarliestLeverage();
+      }
+      this.dateCalcEnd = this.dateCalcEndEarliestLeverage;
+    }
+
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
@@ -950,7 +980,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public StormResult checkSave(UserBase usr, boolean isSilent) {
     if (!this.isJustCreated) {
       LeverageDocument dbDoc = StormEntity.findByIDInNewTransRO(LeverageDocument.class, this.id);
-      if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
+      if (dbDoc != null && !Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
         List<JobLeverage> leverages = StormEntity.asList(JobLeverage.class, usr, "",
           new Search().eqUnquoted("document_id", this.id));
         for (JobLeverage jl : leverages) {

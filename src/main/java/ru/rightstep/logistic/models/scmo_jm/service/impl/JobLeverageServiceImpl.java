@@ -201,20 +201,26 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   private class MhDocAggregator {
     private Long shipper_id;
     private Long shipperAddress_id;
+    private Long receiver_id;
+    private Long receiverAddress_id;
     private Long contractor_id;
 
     public MhDocAggregator(MultipurposeHaulLog leverage) {
       this.shipper_id = leverage.shipper_id;
       this.shipperAddress_id = leverage.shipperAddress_id;
+      this.receiver_id = leverage.receiver_id;
+      this.receiverAddress_id = leverage.receiverAddress_id;
       this.contractor_id = leverage.contractor_id;
     }
 
     @Override
     public String toString() {
       StringBuffer sb = new StringBuffer();
-      sb.append("sh:").append(this.shipper_id).append(";")
-        .append("sa:").append(this.shipperAddress_id).append(";")
-        .append("cr:").append(this.contractor_id).append(";")
+      sb.append("sh:").append(this.getShipper_id()).append(";")
+        .append("sa:").append(this.getShipperAddress_id()).append(";")
+        .append("rv:").append(this.getReceiver_id()).append(";")
+        .append("ra:").append(this.getReceiverAddress_id()).append(";")
+        .append("cr:").append(this.getContractor_id()).append(";")
       ;
       return sb.toString();
     }
@@ -234,6 +240,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     public Long getShipperAddress_id() {
       return shipperAddress_id;
+    }
+    public Long getReceiver_id() {
+      return receiver_id;
+    }
+    public Long getReceiverAddress_id() {
+      return receiverAddress_id;
     }
     public Long getContractor_id() {
       return contractor_id;
@@ -285,7 +297,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     StormResult res;
     if (ScmoTools.isEmptyId(leverage.primarydemand_id)) {
-      throw new ApplicationException("Логистическая зявка не должна быть пустой.");
+      throw new ApplicationException("Логистическая заявка не должна быть пустой.");
     }
 
     Long itemId;
@@ -1027,6 +1039,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         MultipurposeHaulDocument doc = new MultipurposeHaulDocument();
         doc.shipper_id = subAggregator.getShipper_id();
         doc.shipperAddress_id = subAggregator.getShipperAddress_id();
+        /**
+         * По настоянию Георгия добавлено заполнение receiver_id, receiverAddress_id.
+         * */
+        doc.receiver_id = subAggregator.getReceiver_id();
+        doc.receiverAddress_id = subAggregator.getReceiverAddress_id();
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? leverage0.contract_id : subAggregator.getContract_id();
         doc.contractorContact_id = leverage0.contractorContact_id;
@@ -1043,6 +1060,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         }
 
         MultipurposeHaulDocumentEntity document = entityManager.find(MultipurposeHaulDocumentEntity.class, doc.id);
+        LocalDateTime dateStart = null;
+        LocalDateTime dateCalcEnd = null;
 
         for (MultipurposeHaulLog leverage : leverageList) {
           assert leverage.jobComponentLogistic_id != null;
@@ -1054,9 +1073,22 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
               jcl.setContract(contract);
             }
           }
-          if (jcl.getJobcomponent().getJobSteps() != null && !jcl.getJobcomponent().getJobSteps().isEmpty()) {
-            JobStepEntity js = jcl.getJobcomponent().getJobSteps().get(0);
+          List<JobStepEntity> listJobStepEntity = jcl.getJobcomponent().getJobSteps();
+          if (listJobStepEntity != null && !listJobStepEntity.isEmpty()) {
+            JobStepEntity js = listJobStepEntity.get(0);
             js.setStatus(initStatus);
+          }
+          /** Расчет РД доставки/РД завершения для документа */
+          if (dateStart == null || dateStart.isAfter(leverage.dateStart)) {
+            dateStart = leverage.dateStart;
+            dateCalcEnd = leverage.dateCalcEnd;
+          }
+        }
+        if (dateCalcEnd != null) {
+          doc.dateCalcEnd = dateCalcEnd;
+          res = doc.save(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
           }
         }
       }
