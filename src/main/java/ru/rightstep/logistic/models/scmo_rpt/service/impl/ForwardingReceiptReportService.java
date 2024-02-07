@@ -140,8 +140,8 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
     String legalAddress = contractor != null ? getFullLegalAddress(contractor.getId()) : null;
     String position = contact != null ? contact.getPosition() : null;
-    String mandate = doc.getContractorMandate();
-    String signatory = doc.getContractorSignatory();
+    String mandate = doc.getContractormandate().getStormSingleString();
+    String signatory = doc.getContractorsignatory().getStormSingleString();
     if (name != null) {
       builder.append(name).append("\n");
     }

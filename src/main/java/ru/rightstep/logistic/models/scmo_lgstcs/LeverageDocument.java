@@ -22,6 +22,7 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -35,6 +36,7 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
+import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
@@ -146,13 +148,35 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("contractorContact_phone")
   public String contractorPhone;
 
+//  @StormColumn(orderNum = 80, refreshFormOnChange = true)
+//  @StormLang(ru = "Подписант", en = "Signatory")
+//  public String contractorSignatory;
+
   @StormColumn(orderNum = 80, refreshFormOnChange = true)
   @StormLang(ru = "Подписант", en = "Signatory")
-  public String contractorSignatory;
+  @StormEntityRef(
+      lazyLinkTo = ContractorContact.class,
+      backFilterJS = "bf()"
+          + ".eqUnq('!contractor_id', O.contractor_id)"
+          + ".eqUnq('!authorized_person', true)"
+          + ".endBf"
+      )
+  public Long contractorsignatory_id;
+//
+//  @StormColumn(orderNum = 90)
+//  @StormLang(ru = "Доверенность", en = "Mandate")
+//  public String contractorMandate;
 
   @StormColumn(orderNum = 90)
   @StormLang(ru = "Доверенность", en = "Mandate")
-  public String contractorMandate;
+  @StormEntityRef(
+      lazyLinkTo = ContractorContactPowerOfAttorney.class,
+      backFilterJS = "bf()"
+          + ".eqUnq('!contractorcontact_id', O.contractorsignatory_id)"
+          + ".endBf",
+       validateOnChange = "contractorsignatory_id"
+      )
+  public Long contractormandate_id;
 
   @StormColumn(orderNum = 100)
   @StormLang(ru = "Собственный транспорт", en = "Own transport")
@@ -339,6 +363,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("foreman_mlmNode_id")
   public Long foreman_mlmNode_id;
 
+  /** Контрагент площадки */
+  @StormColumn(useOnTable = false)
+  @StormLang(ru = "Контрагент площадки подразделения ответственного", en = "Contractor foreman site")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormJPA("foreman_mlmNode_view_site_contractor_id")
+  public Long foreman_mlmNode_site_contractor_id;
+
   @StormColumn(orderNum = 410, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormLang(ru = "E-mail", en = "E-mail")
   public String foremanEmail;
@@ -347,13 +378,35 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Телефон", en = "Phone")
   public String foremanPhone;
 
+//  @StormColumn(orderNum = 430, refreshFormOnChange = true)
+//  @StormLang(ru = "Подписант", en = "Signatory")
+//  public String foremanSignatory;
+
   @StormColumn(orderNum = 430, refreshFormOnChange = true)
   @StormLang(ru = "Подписант", en = "Signatory")
-  public String foremanSignatory;
+  @StormEntityRef(
+      lazyLinkTo = ContractorContact.class,
+      backFilterJS = "bf()"
+          + ".eqUnq('!contractor_id', O.foreman_mlmNode_site_contractor_id)"
+          + ".eqUnq('!authorized_person', true)"
+          + ".endBf"
+      )
+  public Long foremansignatory_id;
+
+//  @StormColumn(orderNum = 440)
+//  @StormLang(ru = "Доверенность", en = "Mandate")
+//  public String foremanMandate;
 
   @StormColumn(orderNum = 440)
   @StormLang(ru = "Доверенность", en = "Mandate")
-  public String foremanMandate;
+  @StormEntityRef(
+      lazyLinkTo = ContractorContactPowerOfAttorney.class,
+      backFilterJS = "bf()"
+          + ".eqUnq('!contractorcontact_id', O.foremansignatory_id)"
+          + ".endBf",
+       validateOnChange = "foremansignatory_id"
+      )
+  public Long foremanmandate_id;
 
 
   @StormColumn(orderNum = 450, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -431,11 +484,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
               col.use_on_edit = false;
             }
             break;
-          case "contractorMandate":
-            col.use_on_edit = (col.use_on_edit && this.contractorSignatory != null);
+          case "contractormandate_id":
+            col.use_on_edit = (col.use_on_edit && this.contractorsignatory_id != null);
             break;
-          case "foremanMandate":
-            col.use_on_edit = (col.use_on_edit && this.foremanSignatory != null);
+          case "foremanmandate_id":
+            col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
             break;
         }
       });
@@ -447,20 +500,20 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
     switch (fieldName) {
-      case "contractorSignatory":
-        this.contractorMandate = null;
+      case "contractorsignatory_id":
+        this.contractormandate_id = null;
         break;
-      case "foremanSignatory":
-        this.foremanMandate = null;
+      case "foremansignatory_id":
+        this.foremanmandate_id = null;
         break;
     }
     cols.forEach(col -> {
       switch (col.field_name) {
-        case "contractorMandate":
-          col.use_on_edit = (col.use_on_edit && this.contractorSignatory != null);
+        case "contractormandate_id":
+          col.use_on_edit = (col.use_on_edit && this.contractorsignatory_id != null);
           break;
-        case "foremanMandate":
-          col.use_on_edit = (col.use_on_edit && this.foremanSignatory != null);
+        case "foremanmandate_id":
+          col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
           break;
       }
     });
@@ -962,11 +1015,23 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
       this.dateCalcEnd = this.dateCalcEndEarliestLeverage;
     }
+    if (this.dateCalcEnd == null) {
+      this.dateCalcEnd = LocalDateTime.now();
+    }
+
+    if (this.contractormandate_id != null && (entity.getContractormandate() == null || !Objects.equals(this.contractormandate_id, entity.getContractormandate().getId()))) {
+      PowerOfAttorneyService poaService = getPowerOfAttorneyService();
+      Boolean checkOk = poaService.checkPowerOfAttorney(this.contractormandate_id,this.dateCalcEnd);
+      if (!checkOk) {
+        String msg = String.format("На дату %s срок действия доверенности истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+        throw new ApplicationException(msg);
+      }
+    }
 
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
-  private boolean isSiteContractor() {
+	private boolean isSiteContractor() {
     if (this.contractor_id == null) {
       return false;
     }
@@ -993,6 +1058,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
     return super.checkSave(usr, isSilent);
+  }
+
+  protected static PowerOfAttorneyService getPowerOfAttorneyService() {
+    return Storm.getBean(PowerOfAttorneyService.class);
   }
 
 }

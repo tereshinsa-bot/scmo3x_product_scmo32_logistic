@@ -121,10 +121,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setForemanFullName(docStorm.findEmployeeShortFullName());
     model.setForemanPhone(docStorm.foremanPhone != null ? docStorm.foremanPhone : TAB);
     model.setForemanEmail(docStorm.foremanEmail != null ? docStorm.foremanEmail : TAB);
-    model.setContractorSignatory(doc.getContractorSignatory() != null ? doc.getContractorSignatory() : TAB);
-    model.setForemanSignatory(doc.getForemanSignatory() != null ? doc.getForemanSignatory() : TAB);
-    model.setForemanMandate(doc.getForemanMandate() != null ? doc.getForemanMandate() : TAB);
-    model.setContractorMandate(doc.getContractorMandate() != null ? doc.getContractorMandate() : TAB);
+    model.setContractorSignatory(doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : TAB);
+    model.setForemanSignatory(doc.getForemansignatory() != null ? doc.getForemansignatory().getStormSingleString() : TAB);
+    model.setForemanMandate(doc.getForemanmandate() != null ? doc.getForemanmandate().getStormSingleString() : TAB);
+    model.setContractorMandate(doc.getContractormandate() != null ? doc.getContractormandate().getStormSingleString() : TAB);
 
     data.add(model);
 

@@ -194,8 +194,8 @@ public class TransportationDocument extends LeverageDocument {
       case "contractorContact_id":
       case "contractorEmail":
       case "contractorPhone":
-      case "contractorSignatory":
-      case "contractorMandate":
+      case "contractorsignatory_id":
+      case "contractormandate_id":
       case "ownTransport":
       case "driverFullName":
       case "driverPassportSeries":
@@ -232,8 +232,8 @@ public class TransportationDocument extends LeverageDocument {
       case "foreman_mlmNode_id":
       case "foremanEmail":
       case "foremanPhone":
-      case "foremanSignatory":
-      case "foremanMandate":
+      case "foremansignatory_id":
+      case "foremanmandate_id":
         mef.group_name = EXECUTOR;
         break;
       default:

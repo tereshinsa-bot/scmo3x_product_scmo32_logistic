@@ -129,17 +129,33 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="vehicle_no")
   private String vehicleNo; //№ а/м
 
-  @Column(name="foreman_signatory")
-  private String foremanSignatory; //Подписант (Исполнитель)
+//  @Column(name="foreman_signatory")
+//  private String foremanSignatory; //Подписант (Исполнитель)
 
-  @Column(name="foreman_mandate")
-  private String foremanMandate; //Доверенность (Исполнитель)
+  /** Подписант (Исполнитель) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorContactEntity foremansignatory;
 
-  @Column(name="contractor_signatory")
-  private String contractorSignatory; //Подписант (Транспортировка)
+//  @Column(name="foreman_mandate")
+//  private String foremanMandate; //Доверенность (Исполнитель)
 
-  @Column(name="contractor_mandate")
-  private String contractorMandate; //Доверенность (Транспортировка)
+  /** Доверенность (Исполнитель) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private PowerOfAttorneyEntity foremanmandate;
+
+//  @Column(name="contractor_signatory")
+//  private String contractorSignatory; //Подписант (Транспортировка)
+
+  /** Подписант (Транспортировка) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorContactEntity contractorsignatory;
+
+//  @Column(name="contractor_mandate")
+//  private String contractorMandate; //Доверенность (Транспортировка)
+
+  /** Доверенность (Транспортировка) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private PowerOfAttorneyEntity contractormandate;
 
   @Column(name="date_actual_start")
   private LocalDateTime dateActualStart; //ФД отгрузки
@@ -392,36 +408,72 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.vehicleNo = vehicleNo;
   }
 
-  public String getForemanSignatory() {
-    return foremanSignatory;
+//  public String getForemanSignatory() {
+//    return foremanSignatory;
+//  }
+
+//  public void setForemanSignatory(String foremanSignatory) {
+//    this.foremanSignatory = foremanSignatory;
+//  }
+
+  /** Подписант (Исполнитель) */
+  public ContractorContactEntity getForemansignatory() {
+    return foremansignatory;
+  }
+  /** Подписант (Исполнитель) */
+  public void setForemansignatory(ContractorContactEntity foremansignatory) {
+    this.foremansignatory = foremansignatory;
   }
 
-  public void setForemanSignatory(String foremanSignatory) {
-    this.foremanSignatory = foremanSignatory;
+//  public String getForemanMandate() {
+//    return foremanMandate;
+//  }
+
+//  public void setForemanMandate(String foremanMandate) {
+//    this.foremanMandate = foremanMandate;
+//  }
+
+  /** Доверенность (Исполнитель) */
+  public PowerOfAttorneyEntity getForemanmandate() {
+    return foremanmandate;
+  }
+  /** Доверенность (Исполнитель) */
+  public void setForemanmandate(PowerOfAttorneyEntity foremanmandate) {
+    this.foremanmandate = foremanmandate;
   }
 
-  public String getForemanMandate() {
-    return foremanMandate;
+//  public String getContractorSignatory() {
+//    return contractorSignatory;
+//  }
+
+//  public void setContractorSignatory(String contractorSignatory) {
+//    this.contractorSignatory = contractorSignatory;
+//  }
+
+  /** Подписант (Транспортировка) */
+  public ContractorContactEntity getContractorsignatory() {
+    return contractorsignatory;
+  }
+  /** Подписант (Транспортировка) */
+  public void setContractorsignatory(ContractorContactEntity contractorsignatory) {
+    this.contractorsignatory = contractorsignatory;
   }
 
-  public void setForemanMandate(String foremanMandate) {
-    this.foremanMandate = foremanMandate;
-  }
+//  public String getContractorMandate() {
+//    return contractorMandate;
+//  }
+//
+//  public void setContractorMandate(String contractorMandate) {
+//    this.contractorMandate = contractorMandate;
+//  }
 
-  public String getContractorSignatory() {
-    return contractorSignatory;
+  /** Доверенность (Транспортировка) */
+  public PowerOfAttorneyEntity getContractormandate() {
+    return contractormandate;
   }
-
-  public void setContractorSignatory(String contractorSignatory) {
-    this.contractorSignatory = contractorSignatory;
-  }
-
-  public String getContractorMandate() {
-    return contractorMandate;
-  }
-
-  public void setContractorMandate(String contractorMandate) {
-    this.contractorMandate = contractorMandate;
+  /** Доверенность (Транспортировка) */
+  public void setContractormandate(PowerOfAttorneyEntity contractormandate) {
+    this.contractormandate = contractormandate;
   }
 
   public LocalDateTime getDateActualStart() {
