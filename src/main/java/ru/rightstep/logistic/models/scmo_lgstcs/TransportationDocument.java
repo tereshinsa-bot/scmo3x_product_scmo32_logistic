@@ -84,11 +84,13 @@ public class TransportationDocument extends LeverageDocument {
   public static final String SHIPMENT_INFORMATION = "Special requirements";
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
+  public static final String UPDATE_PACKAGES_ACTION = "updatePackages";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), UPDATE_PACKAGES_ACTION), "Перенести данные тарных мест", "Update packages");
   }
 
 
@@ -491,6 +493,12 @@ public class TransportationDocument extends LeverageDocument {
         CONSOLIDATE_DOCUMENTS_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION)),
         ConsolidateTransportationDocumentsModal.class
+      ),
+
+      new StormModalAction(
+        UPDATE_PACKAGES_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), UPDATE_PACKAGES_ACTION)),
+        UpdatePackageFromOrderModal.class
       )
     );
   }
