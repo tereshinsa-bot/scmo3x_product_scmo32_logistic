@@ -481,9 +481,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 	private void syncLogisticsOrderType() {
 		List<LogisticsOrderTypeEntity> list = new ArrayList<>();
-		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Плановая"));
-		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.EMERGENCY, "Аварийная"));
-		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.URGENT, "Внеплановая"));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.URGENT, "Срочная", 1));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.EMERGENCY, "Аварийная", 2));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Стандартная", 3));
 		stdSyncDict(LogisticsOrderTypeEntity.class, list);
 	}
 

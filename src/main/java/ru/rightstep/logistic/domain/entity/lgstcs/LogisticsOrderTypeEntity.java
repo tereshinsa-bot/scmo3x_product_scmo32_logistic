@@ -20,22 +20,31 @@ public class LogisticsOrderTypeEntity extends DictEntityBase {
   }
 
   public LogisticsOrderTypeEntity() {
+    super();
   }
 
-  public LogisticsOrderTypeEntity(String code, String name) {
+  public LogisticsOrderTypeEntity(String code, String name, Integer priority) {
     super();
     setCode(code);
     setName(name);
+    setPriority(priority);
     setSystem(true);
   }
 
-  private Integer number;
+  /** Приоритет */
+  private Integer priority;
 
-  public Integer getNumber() {
-    return number;
+
+
+
+
+  /** Приоритет */
+  public Integer getPriority() {
+    return priority;
+  }
+  /** Приоритет */
+  public void setPriority(Integer priority) {
+    this.priority = priority;
   }
 
-  public void setNumber(Integer number) {
-    this.number = number;
-  }
 }
