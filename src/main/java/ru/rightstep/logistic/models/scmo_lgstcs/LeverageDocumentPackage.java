@@ -25,6 +25,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -56,7 +57,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
 
   @StormColumn(orderNum = 10, useOnCreate = true, useOnEdit = false, useOnLookup = true)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, backFilterJS = "bf().in('id', O.logisticsOrders_ids).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("logisticsOrder_id")
   public Long logisticsorder_id;
@@ -133,6 +134,9 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long logisticsorderPackage_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public String logisticsOrders_ids;
+
 
   @Override
   public Long getWorkflowStep_id(Search colSearch) {
@@ -148,31 +152,15 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LeverageDocumentPackage model = (LeverageDocumentPackage) super.initRecord(copyFromId, usr, locale);
     model.str_code = model.getNextNumber().toString();
-    return model;
-  }
-
-  @Override
-  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
-    cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
-    // При создании новой записи logisticsOrders_ids пустое, а в initRecord нет colSearch
-    if (Search.isNotEmpty(colSearch)) {
-      Long docId = colSearch.getSearchElementLongValue("!document_id");
-      if (docId != null) {
-        String loIds = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-          .createQuery("select distinct e.jobcomponent.primarydemand.id from JobComponentLogisticEntity e " +
-            "where e.document.id = :docId " +
-            "  and e.jobcomponent.primarydemand is not null", Long.class)
-          .setParameter("docId", docId)
-          .getResultStream().map(Objects::toString).collect(Collectors.joining(LINKED_DELIM)), null);
-        cols.forEach(col -> {
-          switch (col.field_name) {
-            case "logisticsorder_id":
-              col.back_filter_js = "bf().in('id', '" + loIds + "').endBf";
-          }
-        });
-      }
+    if (model.document_id != null) {
+      model.logisticsOrders_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select distinct e.jobcomponent.primarydemand.id from JobComponentLogisticEntity e " +
+          "where e.document.id = :docId " +
+          "  and e.jobcomponent.primarydemand is not null", Long.class)
+        .setParameter("docId", model.document_id)
+        .getResultStream().map(Objects::toString).collect(Collectors.joining(LINKED_DELIM)), null);
     }
-    return cols;
+    return model;
   }
 
   @Override
@@ -309,14 +297,18 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     boolean canChange = false;
     if (Search.isNotEmpty(colSearch)) {
       Long docId = colSearch.getSearchElementLongValue("!document_id");
-      if (docId != null) {
-        List<String> codes = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION, STORING);
-        canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-          .createQuery("select e.id from TransportationLogViewEntity e " +
-            "where e.document.id = :docId and e.itemLogistic.serviceType.code in (:codes)", Long.class)
-          .setParameter("docId", docId)
-          .setParameter("codes", codes)
-          .setMaxResults(1).getResultStream().findAny().isPresent(), null);
+      LeverageDocument doc = StormEntity.findByIDRO(LeverageDocument.class, docId);
+      if (doc != null) {
+        Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
+        if (status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0) {
+          List<String> types = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION, STORING);
+          canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+            .createQuery("select e.id from TransportationLogViewEntity e " +
+              "where e.document.id = :docId and e.itemLogistic.serviceType.code in (:types)", Long.class)
+            .setParameter("docId", docId)
+            .setParameter("types", types)
+            .setMaxResults(1).getResultStream().findAny().isPresent(), null);
+        }
       }
     }
     if (!canChange) {
