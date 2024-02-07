@@ -144,7 +144,7 @@ public class TransportationDocument extends LeverageDocument {
       contexts = @StormContext(contextGetter = "packagesContext"),
       links = @StormEntityRef(
         lazyLinkTo = LeverageDocumentPackage.class,
-        backFilterJS = "bf().in('!document_id', O.id).endBf"
+        backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
       )
     )
   )

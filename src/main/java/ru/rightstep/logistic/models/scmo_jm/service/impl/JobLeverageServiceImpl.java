@@ -746,6 +746,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         for (LogisticsOrderPackages loPck : pckList) {
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
+          docPck.logisticsorderPackage_id = loPck.id;
           docPck.number = null;
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
