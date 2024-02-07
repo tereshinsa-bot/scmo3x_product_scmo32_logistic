@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -115,6 +116,34 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("code")
   public String str_code;
 
+  @StormColumn(orderNum = 22, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Вид заявки", en = "Order type")
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  public Long logisticsordertype_id;
+
+  @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "№ заявки", en = "Order number")
+  public String logisticsorder_numbers;
+
+  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Дата заявки", en = "Receive date")
+  public LocalDateTime logisticsorder_datereceive;
+
+  @StormColumn(orderNum = 26, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
+  public Boolean logisticsorder_shipmentabroad = false;
+
+  @StormColumn(orderNum = 27, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Маршрут", en = "Route revision")
+  public String logisticsorder_routerevisions;
+
+  @StormColumn(orderNum = 28, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  public BigDecimal logisticsorder_packages_volum = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 29, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
+  public BigDecimal logisticsorder_packages_paid_weight;
 
   /* Транспортировка */
   @StormColumn(orderNum = 30)
@@ -410,7 +439,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
 
   @StormColumn(orderNum = 450, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Фактурная стоимость", en = "Amount")
+  @StormLang(ru = "Фактурная стоимость", en = "Amount basic currency")
+  public BigDecimal amount_basic_currency;
+
+  @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Стоимость", en = "Amount")
   public BigDecimal amount;
 
   @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -452,6 +485,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long mainContractId;
+
+
+
 
 
   @Override
@@ -575,7 +611,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 //            m.dateCalcEnd = m.dateCalcEndEarliestLeverage;
 //          }
         }
+
       }
+
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
         m.foremanEmail = user.getEmail();

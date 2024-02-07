@@ -46,13 +46,13 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
   private ContainerEntity container; //Тип тарного места
 
   @Column(name="dim_length", length=22, precision=20, scale=8)
-  private BigDecimal dimLength; //Длина (см)
+  private BigDecimal dimLength; //Длина (мм)
 
   @Column(name="dim_width", length=22, precision=20, scale=8)
-  private BigDecimal dimWidth; //Ширина (см)
+  private BigDecimal dimWidth; //Ширина (мм)
 
   @Column(name="dim_height", length=22, precision=20, scale=8)
-  private BigDecimal dimHeight; //Высота (см)
+  private BigDecimal dimHeight; //Высота (мм)
 
   @Column(name="net_weight", length=22, precision=20, scale=8)
   private BigDecimal netWeight; //Вес НЕТТО (кг) одной единицы тарного места

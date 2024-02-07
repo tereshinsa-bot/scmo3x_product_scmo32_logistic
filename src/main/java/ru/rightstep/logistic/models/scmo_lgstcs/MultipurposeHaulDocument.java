@@ -273,7 +273,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
         mef.order_num = 210;
         mef.show_on_detail = false;
         break;
-      case "amount":
+      case "amount_basic_currency":
         mef.order_num = 240;
         mef.show_on_detail = false;
         break;

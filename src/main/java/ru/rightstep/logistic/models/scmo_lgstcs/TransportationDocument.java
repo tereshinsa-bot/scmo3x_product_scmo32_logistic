@@ -20,16 +20,24 @@ import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.data.util.Pair;
+
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
@@ -42,6 +50,8 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -54,12 +64,12 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
-@StormFieldGroupDef(fieldGroupName = SHIPPER_RECEIVER, ru = "Грузоотправитель&Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = SHIPPER_RECEIVER, ru = "Грузоотправитель&Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые условия", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
-@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые требования")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
@@ -165,8 +175,7 @@ public class TransportationDocument extends LeverageDocument {
       case "status_id":
       case "contractorNotification":
       case "transportationType_id":
-      case "amount":
-      case "currency_id":
+      case "amount_basic_currency":
       case "documentsReceived":
       case "isClosed":
       case "paidWeight":
@@ -178,6 +187,13 @@ public class TransportationDocument extends LeverageDocument {
       case "temperature_min":
       case "temperature_max":
       case "note":
+      case "logisticsordertype_id":
+      case "logisticsorder_numbers":
+      case "logisticsorder_datereceive":
+      case "logisticsorder_shipmentabroad":
+      case "logisticsorder_routerevisions":
+      case "logisticsorder_packages_volum":
+      case "logisticsorder_packages_paid_weight":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;
@@ -236,6 +252,13 @@ public class TransportationDocument extends LeverageDocument {
       case "foremanmandate_id":
         mef.group_name = EXECUTOR;
         break;
+      case "currency_id":
+        mef.show_on_detail = true;
+        mef.group_name = SHIPMENT_INFORMATION;
+        break;
+      case "amount":
+        mef.group_name = SHIPMENT_INFORMATION;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -248,6 +271,9 @@ public class TransportationDocument extends LeverageDocument {
     if (models == null || models.isEmpty()) {
       return;
     }
+
+    ExchangeRatesService exchRatesService = getExchangeRatesService();
+
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
     Map<Long, List<TransportationLogViewEntity>> leverageMap = em
       .createQuery("select e from TransportationLogViewEntity e where e.document.id in (:ids)", TransportationLogViewEntity.class)
@@ -255,10 +281,52 @@ public class TransportationDocument extends LeverageDocument {
       .getResultStream()
       .collect(Collectors.groupingBy(l -> l.getDocument().getId()));
 
+    // Суммовые данные по тарным местам
+    Map<Long, Pair<BigDecimal,BigDecimal>> mapPackages = em
+        .createQuery(""
+            + "select"
+              + " e.document.id,"
+              + " sum((coalesce(lop.dimLength,0) * coalesce(lop.dimWidth,0) * coalesce(lop.dimHeight,0)) / 1000000000)," // Объем (из мм3 переводим в м3)
+              + " sum(coalesce(lop.paidWeight,0))" // Платный вес (кг)
+            + " from TransportationLogViewEntity e"
+            + " join e.logisticsorder lo"
+            + " join LogisticsOrderPackagesEntity lop on lop.logisticsOrder.id = lo.id"
+            + " where e.document.id in (:ids)"
+            + " group by e.document.id"
+            , Object[].class)
+        .setParameter("ids", ids)
+        .getResultStream()
+        .collect(Collectors.toMap(
+            (o) -> (Long) o[0],
+            (o) -> Pair.of((BigDecimal) o[1], (BigDecimal) o[2])
+            ))
+        ;
+
+    // Инвойсы
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
+        .createQuery(""
+            + "select"
+              + " e.document.id, loi"
+            + " from TransportationLogViewEntity e"
+            + " join e.logisticsorder lo"
+            + " join LogisticsOrderInvoiceEntity loi on loi.logisticsOrder.id = lo.id"
+            + " where e.document.id in (:ids)"
+            , Object[].class)
+        .setParameter("ids", ids)
+        .getResultStream()
+        .collect(Collectors.groupingBy(
+            (o) -> (Long) o[0],
+            Collectors.mapping((o) -> (LogisticsOrderInvoiceEntity) o[1], Collectors.toList())
+            ))
+        ;
+
+    SystemParams systemParams = SystemParams.obtainRO();
+
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
       if (leverageMap.containsKey(m.id)) {
-        List<LogisticsOrderEntity> logisticsOrders = leverageMap.get(m.id).stream()
+        List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
+        List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
                 .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
         m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
         m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
@@ -278,11 +346,120 @@ public class TransportationDocument extends LeverageDocument {
         m.note = logisticsOrders.stream()
                 .map(LogisticsOrderEntity::getNote).filter(StringUtils::isNotBlank)
                 .collect(Collectors.joining(System.lineSeparator()));
+
+        // Если у заявок разные виды, то указывается наименьшее значение по приоритету
+        LogisticsOrderTypeEntity enLogisticsOrderTypePriority = leverages
+            .parallelStream()
+            .map((e) -> e.getLogisticsorder().getLogisticsOrderType())
+            .distinct()
+            .min(new Comparator<LogisticsOrderTypeEntity>() {
+              @Override
+              public int compare(LogisticsOrderTypeEntity l, LogisticsOrderTypeEntity r) {
+                return l.getPriority().compareTo(r.getPriority());
+              }
+            })
+            .orElse(null)
+            ; 
+        if (enLogisticsOrderTypePriority != null) {
+          m.logisticsordertype_id = enLogisticsOrderTypePriority.getId();
+        }
+        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
+        m.logisticsorder_numbers = leverages
+            .parallelStream()
+            .map((e) -> e.getLogisticsorder().getCode())
+            .distinct()
+            .sorted()
+            .collect(Collectors.joining(";"))
+            ;
+        // Если несколько заявок, то указывается самая поздняя из дат заявок.
+        m.logisticsorder_datereceive = leverages
+            .parallelStream()
+            .map((e) -> e.getLogisticsorder().getDateReceive())
+            .distinct()
+            .max(LocalDateTime::compareTo)
+            .orElse(null)
+            ;
+        // Если у одной из заявок Транспортировка м/н = Да, то ДА, иначе Нет.
+        m.logisticsorder_shipmentabroad = leverages
+            .parallelStream()
+            .map((e) -> e.getLogisticsorder().getShipmentAbroad())
+            .distinct()
+            .max(Boolean::compareTo)
+            .orElse(false)
+            ;
+        // Если несколько заявок, то они перечисляются через ";" (уникальные значения)
+        m.logisticsorder_routerevisions = leverages
+            .parallelStream()
+            .map((e) -> e.getLogisticsorder().getRouterevision().getStormSingleString())
+            .distinct()
+            .collect(Collectors.joining(";"))
+            ;
+      }
+
+      if (invoiceMap.containsKey(m.id)) {
+        /**
+         * Если у заявок указана разная валюта, то указывается валюта системных параметров. 
+         * Иначе указывается общая валюта. Если валюты нет в однойзаявке, то эту заявку не учитывать.
+         * Если нет во всех заявках,то пусто.
+         */
+        List<LogisticsOrderInvoiceEntity> listInvoice = invoiceMap.get(m.id);
+        List<Long> currs = listInvoice.stream()
+            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+          if (currs.size() == 1) {
+            m.currency_id = currs.get(0);
+//            m.cost_of_goods = invoiceMap.get(m.id).stream()
+//              .map(LogisticsOrderInvoiceEntity::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          } else {
+            m.currency_id = systemParams.currency_id;
+//            m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
+//              new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
+//              .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          }
+          /**
+           * Если в ДИ указана валюта системных параметров,
+           * то суммируются значения Фактурная стоимость (итого) Сумма в рублях без НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
+           * Если указана другая валюта,
+           * то суммируются значения Фактурная стоимость (итого) Сумма без НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
+           */
+          if (m.currency_id != null) {
+          	BigDecimal sumAmount = BigDecimal.ZERO;
+            for (LogisticsOrderInvoiceEntity enInvoice : listInvoice) {
+              if (enInvoice.getCurrency() == null) {
+                continue;
+              }
+              Long currencyId = enInvoice.getCurrency().getId();
+              BigDecimal sum = enInvoice.getAmount();;
+              if (!currencyId.equals(systemParams.currency_id)) {
+                ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
+                if (exchangeRate != null) {
+                  BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
+                  BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+                  if (exchangeRateValue != null) {
+                    int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+                        ? exchangeRate.getCurrencybase().getPlacesStore()
+                        : 2;
+                    sum = sum.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
+                  }
+                }
+              }
+              sumAmount = sumAmount.add(sum);
+            }
+            m.amount = sumAmount;
+          }
+      }
+
+      m.logisticsorder_packages_volum = BigDecimal.ZERO;
+      m.logisticsorder_packages_paid_weight = BigDecimal.ZERO;
+      if (mapPackages.containsKey(m.id)) {
+        Pair<BigDecimal, BigDecimal> packageSum = mapPackages.get(m.id);
+        m.logisticsorder_packages_volum = packageSum.getFirst();
+        m.logisticsorder_packages_paid_weight = packageSum.getSecond();
       }
     }
   }
 
-  @Override
+	@Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = super.prepareSearch(usr, colSearch);
     if (colSearch == null) {
@@ -308,7 +485,7 @@ public class TransportationDocument extends LeverageDocument {
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
+//    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
     return Lists.newArrayList(
       new StormModalAction(
         CONSOLIDATE_DOCUMENTS_ACTION,
@@ -344,5 +521,9 @@ public class TransportationDocument extends LeverageDocument {
   @Override
   public Class<? extends LeverageDocumentEntity> getJPAEntityClass() {
     return TransportationDocumentEntity.class;
+  }
+
+  private static ExchangeRatesService getExchangeRatesService() {
+    return Storm.getBean(ExchangeRatesService.class);
   }
 }
