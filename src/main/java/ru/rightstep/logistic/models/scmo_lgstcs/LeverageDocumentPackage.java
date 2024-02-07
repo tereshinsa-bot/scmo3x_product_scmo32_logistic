@@ -18,7 +18,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.utils.JsonHelper;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
@@ -43,6 +42,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.math.BigDecimal.ZERO;
+import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
 import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места документа исполнения", en = "Document packages")
@@ -129,6 +129,9 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormValidator(valGE = 0)
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long logisticsorderPackage_id;
 
 
   @Override
@@ -231,6 +234,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
 
   @Override
   public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+    StormResult res;
     if (this.document_id == null || this.logisticsorder_id == null) {
       return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
     }
@@ -250,11 +254,49 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(coalesce(this.gross_weight, ZERO))
       .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
+
+    // Добавить/обновить тарное место в заявке
+    if (this.isFromCRUD) {
+      LogisticsOrderPackages loPck;
+      if (this.isJustCreated) {
+        loPck = copyEntity(this, new LogisticsOrderPackages(), mef -> true);
+        loPck.number = null;
+        loPck.fromDocument_id = this.document_id;
+      } else {
+        loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+        loPck.container_id = this.container_id;
+        loPck.dim_length = this.dim_length;
+        loPck.dim_width = this.dim_width;
+        loPck.dim_height = this.dim_height;
+        loPck.net_weight = this.net_weight;
+        loPck.gross_weight = this.gross_weight;
+        loPck.paid_weight = this.paid_weight;
+        loPck.qty = this.qty;
+        loPck.fromDocPackage_id = this.id;
+      }
+      res = loPck.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        return res;
+      }
+      this.logisticsorderPackage_id = loPck.id;
+    }
+
     return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
   @Override
   public StormResult checkDelete(UserBase usr, boolean isSilent) {
+    if (this.isFromCRUD) {
+      // Удалить тарное место из заявки
+      LogisticsOrderPackages loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+      if (loPck != null) {
+        loPck.fromDocPackage_id = this.id;
+        StormResult res = loPck.delete(usr, isSilent, false, null);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    }
     //TODO service.renumberPackages
     return super.checkDelete(usr, isSilent);
   }
@@ -263,27 +305,26 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
-    boolean onlyEdit = false;
+    // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
+    boolean canChange = false;
     if (Search.isNotEmpty(colSearch)) {
       Long docId = colSearch.getSearchElementLongValue("!document_id");
       if (docId != null) {
-        // Создавать и удалять тарные места в ДИ можно только на первом плече маршрута.
-        // У компонента 1-го плеча не должно быть входящих компонентов типа LEVERAGE.
-        onlyEdit = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-          .createQuery("select e.id from JobComponentLogisticEntity e " +
-            "join JobComponentEntity chjc on chjc.parentJobComponent = e.jobcomponent " +
-            "join JobComponentLogisticEntity chjcl on chjcl.jobcomponent = chjc " +
-            "where e.document.id = :docId " +
-            "  and chjcl.extensionType = :extType", Long.class)
+        List<String> codes = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION, STORING);
+        canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+          .createQuery("select e.id from TransportationLogViewEntity e " +
+            "where e.document.id = :docId and e.itemLogistic.serviceType.code in (:codes)", Long.class)
           .setParameter("docId", docId)
-          .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+          .setParameter("codes", codes)
           .setMaxResults(1).getResultStream().findAny().isPresent(), null);
       }
     }
-    if (onlyEdit) {
+    if (!canChange) {
       entityConfigMeta.setDisableCreate(true);
       entityConfigMeta.setDisableDelete(true);
       entityConfigMeta.setDisableCopy(true);
+      entityConfigMeta.setDisableEdit(true);
+      entityConfigMeta.setDisableSave(true);
     }
   }
 

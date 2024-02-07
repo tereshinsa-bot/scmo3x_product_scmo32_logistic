@@ -28,6 +28,7 @@ import java.math.BigDecimal;
   name = "lgstcs_leveragedocument_package",
   uniqueConstraints = {
     @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_document_number_idx", columnNames = {"document_id", "number"}),
+    @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_doc_lorderpack_idx", columnNames = {"document_id", "logisticsorder_package_id"}),
     @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_doc_lorder_code_idx", columnNames = {"document_id", "logisticsorder_id", "str_code"})
   }
 )
@@ -35,6 +36,10 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   @ManyToOne(fetch = FetchType.LAZY)
   private LeverageDocumentEntity document;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "logisticsorder_package_id")
+  private LogisticsOrderPackagesEntity logisticsorderPackage; //Тарное место из заявки
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "logisticsorder_id")
@@ -98,6 +103,14 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   public void setDocument(LeverageDocumentEntity document) {
     this.document = document;
+  }
+
+  public LogisticsOrderPackagesEntity getLogisticsorderPackage() {
+    return logisticsorderPackage;
+  }
+
+  public void setLogisticsorderPackage(LogisticsOrderPackagesEntity logisticsorderPackage) {
+    this.logisticsorderPackage = logisticsorderPackage;
   }
 
   public LogisticsOrderEntity getLogisticsOrder() {

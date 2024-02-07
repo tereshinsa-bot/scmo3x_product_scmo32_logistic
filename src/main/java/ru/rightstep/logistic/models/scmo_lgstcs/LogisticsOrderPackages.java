@@ -17,16 +17,18 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
-import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -38,11 +40,14 @@ import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
+import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.math.BigDecimal.ZERO;
@@ -130,6 +135,9 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
 
+  public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
+  public Long fromDocument_id; //ДИ (источник изменений)
+
 
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {
@@ -197,7 +205,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   }
 
   private Integer getNextNumber() {
-    return 1 + Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+    return 1 + getDataSource().executeInCommonTransaction((em, l) -> em
       .createQuery("select e.number from LogisticsOrderPackagesEntity e " +
         "where e.logisticsOrder.id = :id " +
         "order by e.number desc", Integer.class)
@@ -230,11 +238,79 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   }
 
   @Override
-  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+  public StormResult checkSave(UserBase usr, boolean isSilent) {
+    StormResult res;
+    // Добавить/обновить тарные места в ДИ
+    if (this.isJustCreated) {
+      Long exclDocId = this.fromDocument_id != null ? this.fromDocument_id : EMPTY_ID;
+      List<Long> docIds = getDataSource().executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.document.id from JobComponentLogisticEntity e " +
+          "where e.jobcomponent.primarydemand.id = :id " +
+          "  and e.document is not null and e.document.id != :exclDocId " +
+          "  and e.document.status.isCompleted = false and e.document.status.isClosed = false", Long.class)
+        .setParameter("id", this.logisticsorder_id)
+        .setParameter("exclDocId", exclDocId)
+        .getResultList(), null);
+      for (Long docId : docIds) {
+        LeverageDocumentPackage docPck = copyEntity(this, new LeverageDocumentPackage(), mef -> true);
+        docPck.document_id = docId;
+        docPck.logisticsorderPackage_id = this.id;
+        docPck.number = null;
+        res = docPck.save(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    } else {
+      List<LeverageDocumentPackage> docPackages = getLeverageDocumentPackages(usr);
+      for (LeverageDocumentPackage docPck : docPackages) {
+        docPck.container_id = this.container_id;
+        docPck.dim_length = this.dim_length;
+        docPck.dim_width = this.dim_width;
+        docPck.dim_height = this.dim_height;
+        docPck.net_weight = this.net_weight;
+        docPck.gross_weight = this.gross_weight;
+        docPck.paid_weight = this.paid_weight;
+        docPck.qty = this.qty;
+        res = docPck.save(usr, isSilent, false, null);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    }
+    return super.checkSave(usr, isSilent);
+  }
+
+  @Override
+  public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
     LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
     Storm.getInstance().getApplicationContext()
       .publishEvent(new TransactionAfterCommitEvent(() -> logisticsOrderService.renumberPackages(this.logisticsorder_id)));
-    return super.checkDelete(usr, isSilent);
+    // Удалить связанные тарные места из ДИ
+    List<LeverageDocumentPackage> docPackages = getLeverageDocumentPackages(usr);
+    for (LeverageDocumentPackage docPck : docPackages) {
+      StormResult res = docPck.delete(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+  }
+
+  private List<LeverageDocumentPackage> getLeverageDocumentPackages(UserBase usr) {
+    List<LeverageDocumentPackage> docPackages = StormEntity.asStream(LeverageDocumentPackage.class, usr, "",
+        new Search().eqUnquoted("logisticsorderPackage_id", this.id))
+      .filter(pck -> !pck.id.equals(this.fromDocPackage_id))
+      .filter(pck -> {
+        LeverageDocument doc = StormEntity.findByIDRO(LeverageDocument.class, pck.document_id);
+        if (doc == null) {
+          return false;
+        }
+        Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
+        return status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0;
+      })
+      .collect(Collectors.toList());
+    return docPackages;
   }
 
   @Override
