@@ -712,6 +712,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         },
         (f, s) -> f));
 
+    SystemParams systemParams = SystemParams.obtainRO();
+
     for (StormEntity model : models) {
       TransportationLog m = (TransportationLog) model;
       m.docStatusIds = documentStatusIds;
@@ -736,7 +738,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
           m.amount = invoiceMap.get(m.logisticsorder_id).stream()
             .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
-          SystemParams systemParams = SystemParams.obtainRO();
           m.currency_id = systemParams.currency_id;
           m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
               new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()

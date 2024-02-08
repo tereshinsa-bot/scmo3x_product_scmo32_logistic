@@ -19,15 +19,19 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
@@ -146,6 +150,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "number_stacking_tiers":
       case "temperature_min":
       case "temperature_max":
+      case "amount_basic_currency":
       case "note":
         break;
       case "shipmentName":
@@ -280,4 +285,38 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   public boolean getParentContext() {
     return false;
   }
+
+	@Override
+	protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
+		super.afterFillModelList(em, entities, models, search);
+
+		SystemParams systemParams = SystemParams.obtainRO();
+
+		ExchangeRatesService exchRatesService = getExchangeRatesService();
+
+		for (StormEntity model : models) {
+			TransportationDocumentLine m = (TransportationDocumentLine) model;
+			if (m.currency_id != null) {
+				BigDecimal amountBasicCurrency = m.amount;
+				if (!Objects.equals(m.currency_id, systemParams.currency_id)) {
+					ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(m.currency_id, m.dateStart);
+					if (exchangeRate != null) {
+						BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
+						BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+						if (exchangeRateValue != null) {
+							int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+									? exchangeRate.getCurrencybase().getPlacesStore()
+									: 2;
+							amountBasicCurrency = amountBasicCurrency.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
+						}
+					}
+				}
+				m.amount_basic_currency = amountBasicCurrency;
+			}
+		}
+	}
+
+	private static ExchangeRatesService getExchangeRatesService() {
+		return Storm.getBean(ExchangeRatesService.class);
+	}
 }

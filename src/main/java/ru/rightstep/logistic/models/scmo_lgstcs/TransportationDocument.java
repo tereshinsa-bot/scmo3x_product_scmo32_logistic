@@ -410,13 +410,8 @@ public class TransportationDocument extends LeverageDocument {
             .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
           if (currs.size() == 1) {
             m.currency_id = currs.get(0);
-//            m.cost_of_goods = invoiceMap.get(m.id).stream()
-//              .map(LogisticsOrderInvoiceEntity::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
           } else {
             m.currency_id = systemParams.currency_id;
-//            m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
-//              new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
-//              .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
           }
           /**
            * Если в ДИ указана валюта системных параметров,
