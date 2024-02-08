@@ -1057,11 +1057,26 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.dateCalcEnd = LocalDateTime.now();
     }
 
+    if (this.contractorsignatory_id == null) {
+      this.contractormandate_id = null;
+    }
     if (this.contractormandate_id != null && (entity.getContractormandate() == null || !Objects.equals(this.contractormandate_id, entity.getContractormandate().getId()))) {
       PowerOfAttorneyService poaService = getPowerOfAttorneyService();
       Boolean checkOk = poaService.checkPowerOfAttorney(this.contractormandate_id,this.dateCalcEnd);
       if (!checkOk) {
-        String msg = String.format("На дату %s срок действия доверенности истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+        String msg = String.format("На дату %s срок действия доверенности исполнителя истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+        throw new ApplicationException(msg);
+      }
+    }
+
+    if (this.foremansignatory_id == null) {
+      this.foremanmandate_id = null;
+    }
+    if (this.foremanmandate_id != null && (entity.getForemanmandate() == null || !Objects.equals(this.foremanmandate_id, entity.getForemanmandate().getId()))) {
+      PowerOfAttorneyService poaService = getPowerOfAttorneyService();
+      Boolean checkOk = poaService.checkPowerOfAttorney(this.foremanmandate_id,this.dateCalcEnd);
+      if (!checkOk) {
+        String msg = String.format("На дату %s срок действия доверенности ответственного лица истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
         throw new ApplicationException(msg);
       }
     }
