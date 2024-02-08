@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
+import org.apache.commons.lang3.StringUtils;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -19,12 +21,14 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
@@ -32,20 +36,26 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.ScmoDataType;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -53,7 +63,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine, ITreeView {
+public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -318,5 +328,67 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
 
 	private static ExchangeRatesService getExchangeRatesService() {
 		return Storm.getBean(ExchangeRatesService.class);
+	}
+
+	@Override
+	public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, Contexts contextWp) {
+		StormWidgetParamsMeta params;
+		if (StringUtils.isBlank(mef.wdg_pars)) {
+			params = new StormWidgetParamsMeta();
+		} else {
+			params = JsonHelper.jsonNodeToObject(JsonHelper.parse(mef.wdg_pars), StormWidgetParamsMeta.class);
+		}
+		params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.total));
+//		if (Arrays.asList("grossWeight","qtyPackages","amount_basic_currency").contains(mef.field_name)) {
+//			params.assignFx("sum(['" + mef.field_name + "'])");
+//		}
+		if (mef.field_name.equals("dateDue")) {
+			mef.wdg_name = StormColumn.widget.text.name();
+			mef.data_type=ScmoDataType.STRING_80.name();
+		}
+		mef.wdg_pars = params.toJson();
+	}
+
+	@Override
+	public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, Contexts contextWp, List<? extends StormEntity> data) {
+		Map<String, Object> res = new HashMap<>();
+		BigDecimal totalGrossWeight = BigDecimal.ZERO;
+		Integer totalQtyPackages = 0;
+		BigDecimal totalAmount = BigDecimal.ZERO;
+		BigDecimal totalAmountBasicCurrency = BigDecimal.ZERO;
+		if (data != null) {
+			Boolean calculateTotalAmount = true;
+			Long currencyId = EMPTY_ID;
+			for (StormEntity rec : data) {
+				TransportationDocumentLine model = (TransportationDocumentLine) rec;
+				if (model.grossWeight != null) {
+					totalGrossWeight = totalGrossWeight.add(model.grossWeight);
+				}
+				if (model.qtyPackages != null) {
+					totalQtyPackages = totalQtyPackages + model.qtyPackages;
+				}
+				if (calculateTotalAmount) {
+					if (Objects.equals(currencyId, EMPTY_ID) || Objects.equals(currencyId, model.currency_id)) {
+						currencyId = model.currency_id;
+						if (model.amount != null) {
+							totalAmount = totalAmount.add(model.amount);
+						}
+					} else {
+						// Разные валюты - не считаем
+						calculateTotalAmount = false;
+						totalAmount = null;
+					}
+				}
+				if (model.amount_basic_currency != null) {
+					totalAmountBasicCurrency = totalAmountBasicCurrency.add(model.amount_basic_currency);
+				}
+			}
+		}
+		res.put("dateDue", "Итого");
+		res.put("grossWeight", (totalGrossWeight.compareTo(BigDecimal.ZERO) == 0 ? null : totalGrossWeight));
+		res.put("qtyPackages", (totalQtyPackages == 0 ? null : totalQtyPackages));
+		res.put("amount", (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmount));
+		res.put("amount_basic_currency", (totalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmountBasicCurrency));
+		return res;
 	}
 }
