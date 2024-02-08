@@ -1076,7 +1076,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       PowerOfAttorneyService poaService = getPowerOfAttorneyService();
       Boolean checkOk = poaService.checkPowerOfAttorney(this.foremanmandate_id,this.dateCalcEnd);
       if (!checkOk) {
-        String msg = String.format("На дату %s срок действия доверенности ответственного лица истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+        String msg = String.format("На дату %s срок действия доверенности заказчика истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
         throw new ApplicationException(msg);
       }
     }
