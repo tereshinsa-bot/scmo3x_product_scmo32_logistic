@@ -73,6 +73,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     for (LogisticsOrderPackages loPck : loPckList) {
       if (docPckMap.containsKey(loPck.id)) {
         docPck = StormEntity.findByID(LeverageDocumentPackage.class, docPckMap.get(loPck.id));
+        docPck.str_code = loPck.str_code;
         docPck.container_id = loPck.container_id;
         docPck.dim_length = loPck.dim_length;
         docPck.dim_width = loPck.dim_width;

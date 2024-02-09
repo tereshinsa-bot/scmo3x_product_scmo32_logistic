@@ -252,6 +252,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         loPck.fromDocument_id = this.document_id;
       } else {
         loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+        loPck.str_code = this.str_code;
         loPck.container_id = this.container_id;
         loPck.dim_length = this.dim_length;
         loPck.dim_width = this.dim_width;
