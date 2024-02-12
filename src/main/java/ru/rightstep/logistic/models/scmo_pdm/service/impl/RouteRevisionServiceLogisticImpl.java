@@ -611,6 +611,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
+    StormCache.remove(Step.class, leverage.component_step_id);
     Step step = StormEntity.findByID(Step.class, leverage.component_step_id);
     if (step != null && leverage.production_time != null &&
       !Objects.equals(step.production_time, leverage.production_time)) {
