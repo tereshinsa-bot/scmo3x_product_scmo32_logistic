@@ -784,7 +784,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     StormResult res;
     boolean needCreateDoc = false; //необходимо создание ДИ
     if (this.firstJobstep_id != null) {
-      if (this.oldDocument_id != null && this.document_id == null) {
+      if (this.oldDocument_id != null && this.document_id == null) { // Удаление плеча из документа
         StatusTransitionService stService = getStatusTransitionService();
         this.status_id = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
       }

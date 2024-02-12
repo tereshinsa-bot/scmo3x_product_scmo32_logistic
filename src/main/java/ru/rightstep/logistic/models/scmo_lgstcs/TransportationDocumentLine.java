@@ -51,7 +51,6 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -257,11 +256,24 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
 
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    Search colSearchForDeletePackage = new Search()
+        .eqUnquoted("document_id", this.document_id)
+        .eqUnquoted("logisticsorder_id", this.logisticsorder_id)
+        ;
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     this.document_id = null;
     StormResult res = super.save(usr, false, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
+    }
+    List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null /*orderBy*/, colSearchForDeletePackage);
+    if (!listDocPck.isEmpty()) {
+      for (LeverageDocumentPackage docPck : listDocPck) {
+        res = docPck.delete(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
   }

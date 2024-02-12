@@ -612,7 +612,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // или один из договоров в плечах является Головным контрактом к договорам в остальных плечах,
     // или у как минимум у одного плеча контракт с Исполнителем указан, а в остальных контракт не указан.
     // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
-    Map<TrDocAggregator, List<TransportationLog>> aggMap = models.stream()
+    Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.stream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {
@@ -629,7 +629,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         return status != null && status.getIsNew();
       })
       .collect(Collectors.groupingBy(TrDocAggregator::new));
-    if (aggMap.isEmpty()) {
+    if (mapDocAggregator.isEmpty()) {
       return;
     }
 
@@ -641,37 +641,41 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     Long workflowId = wfService.getDefaultWorkflow(TransportationDocument.class);
 
-    for (TrDocAggregator aggregator : aggMap.keySet()) {
-      Map<TrDocSubAggregator, List<TransportationLog>> aggSubMap = aggMap.get(aggregator).stream().collect(Collectors.groupingBy(TrDocSubAggregator::new));
-      List<TrDocSubAggregator> subAggs = aggSubMap.keySet().stream()
+    for (TrDocAggregator docAggregator : mapDocAggregator.keySet()) {
+      Map<TrDocSubAggregator, List<TransportationLog>> mapDocSubAggregator = mapDocAggregator.get(docAggregator).stream().collect(Collectors.groupingBy(TrDocSubAggregator::new));
+      List<TrDocSubAggregator> listDocSubAggregatorKeys = mapDocSubAggregator.keySet().stream()
         .sorted(Comparator
           .comparing(agg -> ((TrDocSubAggregator) agg).getContractor_id() == null)
           .thenComparing(agg -> ((TrDocSubAggregator) agg).getContract_id() == null)
-          .thenComparing(agg -> aggSubMap.get(agg).stream()
+          .thenComparing(agg -> mapDocSubAggregator.get(agg).stream()
               .map(s -> s.dateStart).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
             Comparator.nullsLast(Comparator.naturalOrder()))
         )
         .collect(Collectors.toList());
-      for (TrDocSubAggregator subAggregator : subAggs) {
-        List<TransportationLog> leverageList = aggMap.get(aggregator);
-        if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустыми атрибутами исполнитель/контракт
+      for (TrDocSubAggregator docSubAggregator : listDocSubAggregatorKeys) {
+//        List<TransportationLog> leverageList = mapDocAggregator.get(docAggregator);
+//        if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустыми атрибутами исполнитель/контракт
+//          continue;
+//        }
+        List<TransportationLog> leverageList = mapDocSubAggregator.get(docSubAggregator);
+        if (leverageList.isEmpty()) {
           continue;
         }
         // Заберем в этот ДИ плечи с пустыми атрибутами исполнитель/контракт
-        if (subAggregator.getContract_id() != null) {
-          subAggs.stream()
+        if (docSubAggregator.getContract_id() != null) {
+          listDocSubAggregatorKeys.stream()
             .filter(agg -> agg.getContractor_id() == null && agg.getContract_id() == null)
             .forEach(agg -> {
-              List<TransportationLog> lst = aggSubMap.get(agg);
+              List<TransportationLog> lst = mapDocSubAggregator.get(agg);
               leverageList.addAll(lst);
               lst.clear();
             });
         }
-        if (subAggregator.getContractor_id() != null) {
-          subAggs.stream()
-            .filter(agg -> subAggregator.getContractor_id().equals(agg.getContractor_id()) && agg.getContract_id() == null)
+        if (docSubAggregator.getContractor_id() != null) {
+          listDocSubAggregatorKeys.stream()
+            .filter(agg -> docSubAggregator.getContractor_id().equals(agg.getContractor_id()) && agg.getContract_id() == null)
             .forEach(agg -> {
-              List<TransportationLog> lst = aggSubMap.get(agg);
+              List<TransportationLog> lst = mapDocSubAggregator.get(agg);
               leverageList.addAll(lst);
               lst.clear();
             });
@@ -693,15 +697,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         TransportationLog leverage0 = leverageList.get(0);
 
         TransportationDocument doc = new TransportationDocument();
-        doc.transportationType_id = subAggregator.getTransportationType_id();
-        doc.shipper_id = subAggregator.getShipper_id();
-        doc.shipperAddress_id = subAggregator.getShipperAddress_id();
+        doc.transportationType_id = docSubAggregator.getTransportationType_id();
+        doc.shipper_id = docSubAggregator.getShipper_id();
+        doc.shipperAddress_id = docSubAggregator.getShipperAddress_id();
         doc.shipperContact_id = leverage0.shipperContact_id;
-        doc.receiver_id = subAggregator.getReceiver_id();
-        doc.receiverAddress_id = subAggregator.getReceiverAddress_id();
+        doc.receiver_id = docSubAggregator.getReceiver_id();
+        doc.receiverAddress_id = docSubAggregator.getReceiverAddress_id();
         doc.receiverContact_id = leverage0.receiverContact_id;
-        doc.contractor_id = subAggregator.getContractor_id();
-        doc.contract_id = cntContracts == 1 ? leverage0.contract_id : subAggregator.getContract_id();
+        doc.contractor_id = docSubAggregator.getContractor_id();
+        doc.contract_id = cntContracts == 1 ? leverage0.contract_id : docSubAggregator.getContract_id();
         doc.contractorContact_id = leverage0.contractorContact_id;
         doc.contractorNotification = leverage0.contractorNotification;
         doc.foreman_id = leverage0.foreman_id;
@@ -723,12 +727,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           JobComponentLogisticEntity jcl = entityManager.find(JobComponentLogisticEntity.class, leverage.jobComponentLogistic_id);
           if (jcl != null) {
             jcl.setDocument(document);
-            if (jcl.getContractor() == null && subAggregator.contractor_id != null) {
-              ContractorEntity contractor = entityManager.find(ContractorEntity.class, subAggregator.contractor_id);
+            if (jcl.getContractor() == null && docSubAggregator.contractor_id != null) {
+              ContractorEntity contractor = entityManager.find(ContractorEntity.class, docSubAggregator.contractor_id);
               jcl.setContractor(contractor);
             }
-            if (jcl.getContract() == null && subAggregator.contract_id != null) {
-              ContractEntity contract = entityManager.find(ContractEntity.class, subAggregator.contract_id);
+            if (jcl.getContract() == null && docSubAggregator.contract_id != null) {
+              ContractEntity contract = entityManager.find(ContractEntity.class, docSubAggregator.contract_id);
               jcl.setContract(contract);
             }
           }

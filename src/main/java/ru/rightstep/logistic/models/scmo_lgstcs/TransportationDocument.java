@@ -392,7 +392,9 @@ public class TransportationDocument extends LeverageDocument {
         // Если несколько заявок, то они перечисляются через ";" (уникальные значения)
         m.logisticsorder_routerevisions = leverages
             .parallelStream()
-            .map((e) -> e.getLogisticsorder().getRouterevision().getStormSingleString())
+            .map((e) -> e.getLogisticsorder().getRouterevision())
+            .filter(Objects::nonNull)
+            .map((rv) -> rv.getStormSingleString())
             .distinct()
             .collect(Collectors.joining(";"))
             ;
