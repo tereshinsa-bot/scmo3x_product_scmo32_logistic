@@ -319,7 +319,7 @@
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="DejaVu Sans" size="16" isBold="false" isUnderline="false" isStrikeThrough="false"/>
+					<font fontName="PT Astra Sans" size="16" isBold="false" isUnderline="false" isStrikeThrough="false"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{isExpeditor}]]></textFieldExpression>
 			</textField>
