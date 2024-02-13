@@ -678,15 +678,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
             .setParameter("ids", logisticsOrderIds)
             .getResultList(), null);
-    StringBuilder invoicesNames = new StringBuilder();
+    List<String> listInvoicesNames = new ArrayList<String>();
     for (LogisticsOrderInvoiceEntity invoice : invoices) {
-      String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getNumber();
-      invoicesNames.append(documentsName).append(STR_COMMA_SPACE);
+      String documentsName = invoice.getClassifier().getName() + " № " + invoice.getNumber();
+      listInvoicesNames.add(documentsName);
     }
-    String result = invoicesNames.toString();
-    if (result.contains(STR_COMMA)) {
-      result = result.substring(0, invoicesNames.lastIndexOf(STR_COMMA));
-    }
+    String result = String.join(STR_COMMA_SPACE, listInvoicesNames);
     return result;
   }
 
