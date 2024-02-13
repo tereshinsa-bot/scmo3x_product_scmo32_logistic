@@ -1,8 +1,8 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
@@ -21,10 +21,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -51,83 +48,42 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     ContractEntity contract = doc.getContract();
     ContractorEntity shipper = doc.getShipper();
     ContractorEntity receiver = doc.getReceiver();
-    Character checkmark = '\u2713';
+//    Character checkmark = '\u2713';
     CurrencyEntity currency = getCurrency(lines);
     BigDecimal cargoAmount = BigDecimal.ZERO;
     List<String> shipmentNames = new ArrayList<>();
-    StringBuilder totalCargoCharacteristics = new StringBuilder();
 
     for (TransportationDocumentLine line : lines) {
       shipmentNames.add(line.shipmentName);
-      List<Integer> numbers = new ArrayList<>();
-      Integer qtyPackages = line.qtyPackages != null ? line.qtyPackages : 0;
-      BigDecimal totalLength = BigDecimal.ZERO;
-      BigDecimal totalWidth = BigDecimal.ZERO;
-      BigDecimal totalHeight = BigDecimal.ZERO;
-      BigDecimal totalVolume = BigDecimal.ZERO;
-      BigDecimal totalGrossWeight = BigDecimal.ZERO;
-      BigDecimal totalNetWeight = BigDecimal.ZERO;
-
       cargoAmount = cargoAmount.add(getAmountByCurrency(currency, line));
-
-              LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-      List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
-                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
-              .setParameter("loId", lo.getId())
-              .getResultList();
-
-      for (LogisticsOrderPackagesEntity pack : packages) {
-        totalGrossWeight = totalGrossWeight.add(pack.getTotalGrossWeight());
-        totalNetWeight = totalNetWeight.add(pack.getTotalNetWeight());
-        numbers.add(pack.getNumber());
-
-        BigDecimal length = pack.getDimLength() != null ? pack.getDimLength().divide(new BigDecimal(100), RoundingMode.UP) : BigDecimal.ZERO;
-        totalLength = totalLength.add(length.setScale(2, RoundingMode.UP));
-        BigDecimal width = pack.getDimWidth() != null ? pack.getDimWidth() : BigDecimal.ZERO;
-        totalWidth = totalWidth.add(width.setScale(2, RoundingMode.UP));
-        BigDecimal height = pack.getDimHeight() != null ? pack.getDimHeight() : BigDecimal.ZERO;
-        totalHeight = totalHeight.add(height.setScale(2, RoundingMode.UP));
-        BigDecimal volume = length.multiply(width).multiply(height);
-        totalVolume = totalVolume.add(volume);
-      }
-
-      String lengthString = totalLength.toPlainString();
-      String widthString = totalWidth.toPlainString();
-      String heightString = totalHeight.toPlainString();
-      String dimensions = String.format("%s м х %s м х %s м x", lengthString, widthString, heightString);
-
-      String cargoCharacteristics = String.format("Места №№ %s - %s : %s кг (нетто) / %s кг (брутто) ; В x Ш x Д * мест: %s %s мест; объем: %s м3\n",
-              numbers.stream().max(Integer::compareTo).orElse(0), numbers.stream().filter(Objects::nonNull).min(Integer::compareTo).orElse(0),
-              totalNetWeight, totalGrossWeight, dimensions, qtyPackages, totalVolume);
-
-      totalCargoCharacteristics.append(cargoCharacteristics).append("\n");
     }
 
     WaybillModel model = new WaybillModel();
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
     model.setDocNumber(doc.getCode());
-    model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? String.valueOf(checkmark) : null);
+//    model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? String.valueOf(checkmark) : null);
+    model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : "+");
     model.setContractorRequisites(getContractorRequisites(doc));
     model.setForemanName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanName(doc));
-    model.setForemanRequisites(getForemanRequisites(doc));
+    model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
     model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumber());
-    model.setReceiverAddress(getRecieverAddress(doc));
+    model.setReceiverAddress(getFullAddress(docStorm.receiverAddress_id));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
     model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
-    model.setCargoCharacteristics(totalCargoCharacteristics.toString());
+    model.setCargoCharacteristics(getCargoCharacteristics(docId));
     model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
-    model.setForemanContact(getForemanContact(docStorm));
+    model.setForemanContact(docStorm.getForemanContact());
     model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
     model.setDriverContact(getDriverContact(docStorm, doc));
-    model.setVehicleMake(doc.getVehicleMake());
-    model.setVehicleNo(doc.getVehicleNo());
+    model.setVehicleMake(docStorm.vehicleMake);
+    model.setVehicleNo(docStorm.vehicleNo);
     model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
-    model.setShipperAddress(shipper != null ? getFullActualAddress(shipper.getId()) : null);
+    model.setShipperAddress(shipper != null ? getFullAddress(docStorm.shipperAddress_id) : null);
     model.setDateCalcStart(docStorm.findDateCalcStart() != null ? docStorm.findDateCalcStart().format(formatter) : null);
-    model.setReceiverActualAddress(receiver != null ? getFullActualAddress(receiver.getId()) : null);
+    model.setReceiverActualAddress(receiver != null ? getFullAddress(receiver.getId()) : null);
     model.setDateCalcEnd(docStorm.findDateCalcEnd() != null ? docStorm.findDateCalcEnd().format(formatter) : null);
 
     data.add(model);
@@ -144,12 +100,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return address != null ? address.getFullAddress() : null;
   }
 
-  private String getFullActualAddress(Long contractorId) {
-    ContractorAddressEntity address = entityManager.createQuery("select e from ContractorAddressEntity e " +
-                    "where e.contractor.id =:cId and e.addressType =:type", ContractorAddressEntity.class)
-            .setParameter("cId", contractorId)
-            .setParameter("type", ContractorAddressEntity.ADDRESS_TYPE.ACTUAL)
-            .getResultStream().findAny().orElse(null);
+  private String getFullAddress(Long address_id) {
+    ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, address_id);
     return address != null ? address.getFullAddress() : null;
   }
 
@@ -198,11 +150,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
             && foreman.getMlmNode().getSite() != null ? foreman.getMlmNode().getSite().getContractor() : null;
   }
 
-  private String getRecieverAddress(TransportationDocumentEntity doc) {
-    ContractorEntity contractor = doc.getReceiver();
-    return contractor != null ? getFullActualAddress(contractor.getId()) : null;
-  }
-
   private CurrencyEntity getCurrency(List<TransportationDocumentLine> lines) {
     CurrencyEntity currency;
     Long currency_id = null;
@@ -233,13 +180,10 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     }
   }
 
-  private String getRoute(TransportationDocumentEntity doc) {
-    ContractorEntity shipper = doc.getShipper();
-    ContractorEntity receiver = doc.getReceiver();
-
-    String shipperActualAddress = shipper != null ? getFullActualAddress(shipper.getId()) : null;
-    String receiverActualAddress = shipper != null ? getFullActualAddress(receiver.getId()) : null;
-    return shipperActualAddress != null && receiverActualAddress != null ? shipperActualAddress + " - " + receiverActualAddress : "";
+  private String getRoute(TransportationDocument docStorm) {
+    String shipperAddress = getFullAddress(docStorm.shipperAddress_id) != null ? getFullAddress(docStorm.shipperAddress_id) : null;
+    String receiverAddress = getFullAddress(docStorm.receiverAddress_id) != null ? getFullAddress(docStorm.receiverAddress_id) : null;
+    return shipperAddress != null && receiverAddress != null ? shipperAddress + " - " + receiverAddress : "";
   }
 
   private String getDeliveryTime(TransportationDocument docStorm) {
@@ -250,22 +194,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getRouteAndDeliveryTime(TransportationDocument docStorm, TransportationDocumentEntity doc) {
-    return String.format("Организация перевозки груза по маршруту: %s, сроки доставки груза : %s", getRoute(doc), getDeliveryTime(docStorm));
-  }
-
-  private String getForemanContact(TransportationDocument docStorm) {
-    String name = docStorm.findEmployeeShortFullName();
-    StringBuilder builder = new StringBuilder();
-    if (name != null) {
-      builder.append(name);
-    }
-    if (name != null && docStorm.foremanPhone != null) {
-      builder.append(", тел. ");
-    }
-    if (docStorm.foremanPhone != null) {
-      builder.append(docStorm.foremanPhone);
-    }
-    return builder.toString();
+    return String.format("Организация перевозки груза по маршруту: %s, сроки доставки груза : %s ч.", getRoute(docStorm), getDeliveryTime(docStorm));
   }
 
   private String getDriverContact(TransportationDocument docStorm, TransportationDocumentEntity doc) {
@@ -297,5 +226,57 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       builder.append(temperatureMax);
     }
     return builder.toString();
+  }
+
+  private String getCargoCharacteristics(Long docId) {
+    StringBuilder totalCargoCharacteristics = new StringBuilder();
+    List<LeverageDocumentPackageEntity> packs = entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                    "where p.document.id =:docId", LeverageDocumentPackageEntity.class)
+            .setParameter("docId", docId)
+            .getResultList();
+    LinkedList<LeverageDocumentPackageEntity> lst = new LinkedList<>(packs);
+    while (!lst.isEmpty()) {
+      LeverageDocumentPackageEntity pack = lst.poll();
+      List<LeverageDocumentPackageEntity> packsLike = lst.stream()
+              .filter(packInternal -> Objects.equals(packInternal.getContainer(), pack.getContainer()))
+              .filter(packInternal -> Objects.equals(packInternal.getGrossWeight(), pack.getGrossWeight()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimHeight(), pack.getDimHeight()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimLength(), pack.getDimLength()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimWidth(), pack.getDimWidth()))
+              .collect(Collectors.toList());
+      lst.removeIf(packsLike::contains);
+      packsLike.add(pack);
+
+      int qtyPackages = packsLike.stream().mapToInt(LeverageDocumentPackageEntity::getQty).sum();
+      BigDecimal length = pack.getDimLength() != null ? pack.getDimLength().divide(new BigDecimal(100)).setScale(2, RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal width = pack.getDimWidth() != null ? pack.getDimWidth().divide(new BigDecimal(100)).setScale(2, RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal height = pack.getDimHeight() != null ? pack.getDimHeight().divide(new BigDecimal(100)).setScale(2, RoundingMode.UP) : BigDecimal.ZERO;
+      String totalVolume = String.valueOf(length.multiply(width).multiply(height).multiply(BigDecimal.valueOf(qtyPackages)).setScale(2, RoundingMode.UP));
+      String lengthString = length.toPlainString();
+      String widthString = width.toPlainString();
+      String heightString = height.toPlainString();
+      String dimensions = String.format("%s м х %s м х %s м x", lengthString, widthString, heightString);
+      String codes = packsLike.stream().map(LeverageDocumentPackageEntity::getCode).collect(Collectors.joining(", "));
+      String totalGrossWeight = packsLike.stream().map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
+              .reduce(BigDecimal::add).orElse(BigDecimal.ZERO).stripTrailingZeros().toPlainString();
+      String totalNetWeight = packsLike.stream().map(LeverageDocumentPackageEntity::getTotalNetWeight).filter(Objects::nonNull)
+              .reduce(BigDecimal::add).orElse(BigDecimal.ZERO).stripTrailingZeros().toPlainString();
+
+      String cargoCharacteristics = String.format("Места №№ %s : %s кг (нетто) / %s кг (брутто) ; В x Ш x Д * мест: %s %s мест; объем: %s м3\n",
+              codes, totalNetWeight, totalGrossWeight, dimensions, qtyPackages, totalVolume);
+
+      totalCargoCharacteristics.append(cargoCharacteristics);
+    }
+    return totalCargoCharacteristics.toString();
+  }
+
+  @Override
+  public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
+    Long docId = (Long) params.get("id");
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+    if (doc == null) {
+      return super.getReportFileName(scmoReport, params);
+    }
+    return scmoReport.name + "_" + doc.getCode();
   }
 }

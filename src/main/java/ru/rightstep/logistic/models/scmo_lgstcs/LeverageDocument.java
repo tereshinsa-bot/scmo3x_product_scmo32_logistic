@@ -27,6 +27,7 @@ import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -680,7 +681,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .getResultList(), null);
     StringBuilder invoicesNames = new StringBuilder();
     for (LogisticsOrderInvoiceEntity invoice : invoices) {
-      String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getNumber();
+      String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getDocumentNumber();
       invoicesNames.append(documentsName).append(STR_COMMA_SPACE);
     }
     String result = invoicesNames.toString();
@@ -1010,7 +1011,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     List<TransportationLogViewEntity> lines = findLeverages();
     Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
     for (TransportationLogViewEntity line : lines) {
-      Integer qtyPackages = line.getQtyPackages() != null ? line.getQtyPackages() : 0;
       LogisticsOrderEntity lo = line.getLogisticsorder();
       List<LogisticsOrderPackagesEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
               entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
@@ -1021,13 +1021,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       for (LogisticsOrderPackagesEntity pack : packages) {
         Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
         Container container = Container.findByID(Container.class, containerId);
-
+        String key = null;
+        Integer qty = pack.getQty() != null ? pack.getQty() : 0;
         if (container != null) {
-          if (containerPlaceTypeQtyPackages.containsKey(container.сontainerPlaceType)) {
-            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, containerPlaceTypeQtyPackages.get(container.сontainerPlaceType) + qtyPackages);
-          } else {
-            containerPlaceTypeQtyPackages.put(container.сontainerPlaceType, qtyPackages);
-          }
+          key = container.сontainerPlaceType;
+        }
+        if (containerPlaceTypeQtyPackages.containsKey(key)) {
+          containerPlaceTypeQtyPackages.put(key, containerPlaceTypeQtyPackages.get(key) + qty);
+        } else {
+          containerPlaceTypeQtyPackages.put(key, qty);
         }
       }
     }
@@ -1137,6 +1139,28 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   protected static PowerOfAttorneyService getPowerOfAttorneyService() {
     return Storm.getBean(PowerOfAttorneyService.class);
+  }
+
+  public String getForemanContact() {
+    String name = this.findEmployeeShortFullName();
+    UserEntity foreman = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+                    entityManager.createQuery("select e from UserEntity e " +
+                                    "join fetch e.employee empl " +
+                                    "where empl.id =:id", UserEntity.class)
+                            .setParameter("id", this.foreman_id)
+                            .getResultStream()
+                            .findAny().orElse(null), null);
+    StringBuilder builder = new StringBuilder();
+    if (name != null) {
+      builder.append(name);
+    }
+    if (name != null && foreman.getPhone() != null) {
+      builder.append(", тел. ");
+    }
+    if (foreman.getPhone() != null) {
+      builder.append(foreman.getPhone());
+    }
+    return builder.toString();
   }
 
 }
