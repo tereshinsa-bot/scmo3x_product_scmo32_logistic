@@ -1,9 +1,7 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.Container;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
@@ -18,10 +16,9 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Service(InstructionsToForwarderReportService.RPT_CODE)
 public class InstructionsToForwarderReportService extends AbstractReportDataService<InstructionsToForwarderModel> {
@@ -56,25 +53,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     ContractorContactEntity receiverContact = doc.getReceiverContact();
     ContractorContactEntity shipperContact = doc.getShipperContact();
     ContractorAddressEntity shipperAddress = doc.getShipperAddress();
-    List<InstructionsToForwarderTableModel> table = new ArrayList<>();
-
-    for (TransportationDocumentLine line : lines) {
-      InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
-      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-      LogisticsOrderPackagesEntity pack = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
-                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
-              .setParameter("loId", lo.getId())
-              .getResultStream().findAny().orElse(null);
-      if (pack != null) {
-        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
-        Container container = Container.findByID(Container.class, containerId);
-        row.setDimensions(getDimensions(pack));
-        row.setContainerSSS(container != null ? container.presentAsSingleString() : null);
-      }
-      row.setGrossWeight(line.grossWeight != null ? line.grossWeight.stripTrailingZeros().toPlainString() : BigDecimal.ZERO.toPlainString());
-      row.setQtyPackages(line.qtyPackages != null ? line.qtyPackages.toString() : null);
-      table.add(row);
-    }
 
     InstructionsToForwarderModel model = new InstructionsToForwarderModel();
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : TAB);
@@ -86,10 +64,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDeliveryTime(deliveryTime);
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
-    model.setTable(table);
+    model.setTable(getTable(docId));
     model.setComment(docStorm.findShipmentInformation(", \n"));
-    model.setInsuranceAmount(docStorm.findAmountByInsurance(true).stripTrailingZeros().toPlainString());
-    model.setNotInsuranceAmount(docStorm.findAmountByInsurance(false).stripTrailingZeros().toPlainString());
+//    model.setInsuranceAmount(docStorm.findAmountByInsurance(true).stripTrailingZeros().toPlainString());
+    model.setInsuranceAmount(String.valueOf(0));
+    model.setNotInsuranceAmount(docStorm.findAmountByService().stripTrailingZeros().toPlainString());
     model.setTotalGrossAmount(docStorm.findTotalAmount().toPlainString());
     model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
     model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
@@ -131,7 +110,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return data;
   }
 
-  private String getDimensions(LogisticsOrderPackagesEntity pack) {
+  private String getDimensions(LeverageDocumentPackageEntity pack) {
     String length = pack.getDimLength() != null ? pack.getDimLength().stripTrailingZeros().toPlainString() : "";
     String width = pack.getDimWidth() != null ? pack.getDimWidth().stripTrailingZeros().toPlainString() : "";
     String height = pack.getDimHeight() != null ? pack.getDimHeight().stripTrailingZeros().toPlainString() : "";
@@ -155,5 +134,38 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       return super.getReportFileName(scmoReport, params);
     }
     return scmoReport.name + "_" + doc.getCode();
+  }
+
+  private List<InstructionsToForwarderTableModel> getTable(Long docId) {
+    List<InstructionsToForwarderTableModel> table = new ArrayList<>();
+    List<LeverageDocumentPackageEntity> packs = entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                    "where p.document.id =:docId", LeverageDocumentPackageEntity.class)
+            .setParameter("docId", docId)
+            .getResultList();
+    LinkedList<LeverageDocumentPackageEntity> lst = new LinkedList<>(packs);
+    while (!lst.isEmpty()) {
+      LeverageDocumentPackageEntity pack = lst.poll();
+      List<LeverageDocumentPackageEntity> packsLike = lst.stream()
+              .filter(packInternal -> Objects.equals(packInternal.getContainer(), pack.getContainer()))
+              .filter(packInternal -> Objects.equals(packInternal.getGrossWeight(), pack.getGrossWeight()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimHeight(), pack.getDimHeight()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimLength(), pack.getDimLength()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimWidth(), pack.getDimWidth()))
+              .collect(Collectors.toList());
+
+      lst.removeIf(packsLike::contains);
+      packsLike.add(pack);
+      int qty = packsLike.stream().map(LeverageDocumentPackageEntity::getQty).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+
+      InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
+      Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
+      Container container = Container.findByID(Container.class, containerId);
+      row.setDimensions(getDimensions(pack));
+      row.setContainerSSS(container != null ? container.presentAsSingleString() : null);
+      row.setGrossWeight(pack.getGrossWeight() != null ? pack.getGrossWeight().stripTrailingZeros().toPlainString() : BigDecimal.ZERO.toPlainString());
+      row.setQtyPackages(String.valueOf(qty));
+      table.add(row);
+    }
+    return table;
   }
 }

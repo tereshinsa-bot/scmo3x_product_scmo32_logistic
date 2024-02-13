@@ -777,22 +777,36 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
    *
    * @param delimiter  - разделитель
    * 	 */
-
   public String findShipmentNames(String delimiter) {
     List<TransportationLogViewEntity> lines = findLeverages();
     return lines.stream()
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
-            .map(LogisticsOrderEntity::getShipmentName)
+            .map(this::findShipmentNameAndGovernmentContract)
             .filter(Objects::nonNull)
             .collect(Collectors.joining(delimiter));
+  }
+
+  private String findShipmentNameAndGovernmentContract(LogisticsOrderEntity logisticsOrderEntity) {
+    String result = "";
+    if (logisticsOrderEntity != null) {
+      String shipmentName = logisticsOrderEntity.getShipmentName();
+      String governmentContract = logisticsOrderEntity.getSupplierContract() != null && logisticsOrderEntity.getSupplierContract().getGovernmentContract()  != null
+              ? logisticsOrderEntity.getSupplierContract().getGovernmentContract().getStormSingleString() : null;
+      if (shipmentName != null) {
+        result += shipmentName;
+      }
+      if (governmentContract != null) {
+        result += (", ГОЗ/ГОС " +  governmentContract);
+      }
+    }
+    return result.equals("") ? null : result;
   }
 
   /** Получить строкой номера всех заявок документа через переданный разделитель
    *
    * @param delimiter  - разделитель
    * 	 */
-
   public String findLogisticOrdersCodes(String delimiter) {
     List<TransportationLogViewEntity> lines = findLeverages();
     return lines.stream()
@@ -831,30 +845,38 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, finalCurrency_id), null);
   }
 
-  public BigDecimal findAmountByInsurance(Boolean isForInsurance) {
-    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+//  public BigDecimal findAmountByInsurance(Boolean isForInsurance) {
+//    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+//            new Search().eqUnquoted("document_id", this.id));
+//    BigDecimal amount = BigDecimal.ZERO;
+//    CurrencyEntity finalCurrency = findFinalCurrency();
+//    SystemParams systemParams = SystemParams.obtainRO();
+//    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
+//    for (TransportationDocumentLine line : lines) {
+//      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
+//      if (isForInsurance) {
+//        if (lo != null && lo.getInsurance() != null) {
+//          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
+//        }
+//      } else {
+//        if (lo != null && lo.getInsurance() == null) {
+//          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
+//        }
+//      }
+//    }
+//    return amount;
+//  }
+
+  public BigDecimal findAmountByService() {
+    List<LeverageDocumentService> lines = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
             new Search().eqUnquoted("document_id", this.id));
-    BigDecimal amount = BigDecimal.ZERO;
-    CurrencyEntity finalCurrency = findFinalCurrency();
-    SystemParams systemParams = SystemParams.obtainRO();
-    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
-    for (TransportationDocumentLine line : lines) {
-      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
-      if (isForInsurance) {
-        if (lo != null && lo.getInsurance() != null) {
-          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
-        }
-      } else {
-        if (lo != null && lo.getInsurance() == null) {
-          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
-        }
-      }
-    }
-    return amount;
+    return lines.stream().map(service -> service.total_amount).filter(Objects::nonNull).reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
   }
 
   public BigDecimal findTotalAmount() {
-    return findAmountByInsurance(true).add(findAmountByInsurance(false));
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+    return lines.stream().map(line -> line.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
   }
 
   private BigDecimal findAmountByCurrency(TransportationDocumentLine line, Boolean isNotBaseCurrency) {
@@ -884,9 +906,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   public String findShipmentInformation(String delimiter) {
     List<LogisticsOrderEntity> logisticsOrders = findLogisticsOrders();
-    String isFragile = isFragile(logisticsOrders) != null ? (isFragile(logisticsOrders) ? "Хрупкий - Да": "Хрупкий - Нет") : null;
-    String isProneToBroke = isProneToBroke(logisticsOrders) != null ? (isProneToBroke(logisticsOrders) ? "Подвержен бою - Да": "Подвержен бою - Нет") : null;
-    String isDoNotTilt = isDoNotTilt(logisticsOrders) != null ? (isDoNotTilt(logisticsOrders) ? "Не кантовать - Да": "Запрещено кантовать - Нет") : null;
+    String isFragile = isFragile(logisticsOrders)  ? "Хрупкий" : null;
+    String isProneToBroke = isProneToBroke(logisticsOrders) ? "Подвержен бою" : null;
+    String isDoNotTilt = isDoNotTilt(logisticsOrders) ? "Не кантовать" : null;
     String hazardClassNames = findHazardClassNames(logisticsOrders) != null && !findHazardClassNames(logisticsOrders).equals("") ? "Класс опасности - " + findHazardClassNames(logisticsOrders) : null;
     String numberStackingTiers = findNumberStackingTiers(logisticsOrders) != null ? "Кол-во ярусов штабелирования - " + findNumberStackingTiers(logisticsOrders) : null;
     String temperatureMin = findTemperatureMin(logisticsOrders) != null ? "Минимальная t, °C: " + findTemperatureMin(logisticsOrders).toPlainString() : null;
