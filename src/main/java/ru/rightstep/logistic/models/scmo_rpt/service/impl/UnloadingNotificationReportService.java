@@ -37,7 +37,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     ContractorEntity shipper = doc.getShipper();
-    ContractorEntity receiver = doc.getContractor();
+    ContractorEntity receiver = doc.getReceiver();
 
     List<NotificationModel> data = new ArrayList<>();
 
