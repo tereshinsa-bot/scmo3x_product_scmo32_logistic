@@ -264,6 +264,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     } else {
       List<LeverageDocumentPackage> docPackages = getLeverageDocumentPackages(usr);
       for (LeverageDocumentPackage docPck : docPackages) {
+        docPck.str_code = this.str_code;
         docPck.container_id = this.container_id;
         docPck.dim_length = this.dim_length;
         docPck.dim_width = this.dim_width;
