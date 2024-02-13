@@ -46,6 +46,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
     model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes(", "));
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
+    model.setDocNumber(doc.getCode());
     model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : null);
     model.setShipperAddress(doc.getShipperAddress() != null ? doc.getShipperAddress().getFullAddress() : null);
     model.setReceiverName(receiver != null ? String.format("\"%s\"", receiver.getName()) : null);
@@ -64,5 +65,15 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     data.add(model);
 
     return data;
+  }
+
+  @Override
+  public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
+    Long docId = (Long) params.get("id");
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+    if (doc == null) {
+      return super.getReportFileName(scmoReport, params);
+    }
+    return scmoReport.name + "_" + doc.getCode();
   }
 }

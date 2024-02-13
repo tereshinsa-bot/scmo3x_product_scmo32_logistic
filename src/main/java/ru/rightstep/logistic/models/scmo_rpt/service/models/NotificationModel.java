@@ -6,6 +6,7 @@ public class NotificationModel {
   private String dateCalcEnd;
   private String logisticOrdersCodes;
   private String docDate;
+  private String docNumber;
   private String shipperName;
   private String shipperAddress;
   private String receiverName;
@@ -164,5 +165,13 @@ public class NotificationModel {
 
   public void setTotalGrossWeight(String totalGrossWeight) {
     this.totalGrossWeight = totalGrossWeight;
+  }
+
+  public String getDocNumber() {
+    return docNumber;
+  }
+
+  public void setDocNumber(String docNumber) {
+    this.docNumber = docNumber;
   }
 }
