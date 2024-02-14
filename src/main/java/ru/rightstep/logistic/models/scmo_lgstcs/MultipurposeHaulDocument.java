@@ -47,6 +47,7 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.
 import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.EXECUTOR;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
+/** Документы исполнения универсального плеча */
 @StormFieldGroupDef(fieldGroupName = DATES_FOREMAN, ru = "Даты, Ответственный", type = StormFieldGroupDef.GroupType.PANE, orderNum = 70, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 150, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
@@ -89,7 +90,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
 
-  /** При сбросе значения dateCalcEnd сбрасыать обещанную дату */
+  /** При сбросе значения dateCalcEnd сбрасывать обещанную дату */
   public Boolean clearDatePromisedEnd = false;
 
 
@@ -187,6 +188,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
         mef.use_on_edit = true;
         mef.is_screen_required = true;
         mef.columnNameRU = "РД завершения";
+        mef.refreshFormOnChange = true;
         mef.group_name = DATES_FOREMAN;
         break;
       case "foreman_id":
@@ -360,6 +362,18 @@ public class MultipurposeHaulDocument extends LeverageDocument {
 				}
 			}
 		}
+	}
+
+	@Override
+	public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, Contexts contextWp) {
+		List<MetaEntityField> mefs = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+		if ("dateCalcEnd".equals(fieldName)) {
+			if (this.dateCalcEnd == null) {
+				this.clearDatePromisedEnd = true;
+				this.dateCalcEnd = this.dateCalcEndEarliestLeverage; // this.getDateCalcEndEarliestLeverage();
+			}
+		}
+		return mefs;
 	}
 
 }

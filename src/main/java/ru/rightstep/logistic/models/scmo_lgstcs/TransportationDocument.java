@@ -64,6 +64,7 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
+/** Документы исполнения транспортировки */
 @StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = SHIPPER_RECEIVER, ru = "Грузоотправитель&Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false, headerless = true)

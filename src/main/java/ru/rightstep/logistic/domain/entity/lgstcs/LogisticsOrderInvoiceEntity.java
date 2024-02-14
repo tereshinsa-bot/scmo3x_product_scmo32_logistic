@@ -17,6 +17,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
@@ -43,9 +44,9 @@ public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
 
   private Integer number; //Номер
 
+  /** Классификатор типа документа */
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "documenttype_id")
-  private DocumentTypeEntity documentType; //Тип документа
+  private ClassifierEntity classifier;
 
   @Column(name = "date_document")
   private LocalDateTime dateDocument; //Дата документа
@@ -94,12 +95,13 @@ public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
     this.number = number;
   }
 
-  public DocumentTypeEntity getDocumentType() {
-    return documentType;
+  /** Классификатор типа документа */
+  public ClassifierEntity getClassifier() {
+    return classifier;
   }
-
-  public void setDocumentType(DocumentTypeEntity documentType) {
-    this.documentType = documentType;
+  /** Классификатор типа документа */
+  public void setClassifier(ClassifierEntity classifier) {
+    this.classifier = classifier;
   }
 
   public LocalDateTime getDateDocument() {

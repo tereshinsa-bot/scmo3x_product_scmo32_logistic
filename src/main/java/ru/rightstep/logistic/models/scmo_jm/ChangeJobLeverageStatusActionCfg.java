@@ -40,6 +40,7 @@ public class ChangeJobLeverageStatusActionCfg extends ActionAbstract<ChangeJobLe
   @Override
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);
+    // TODO Почему бекфильтр сразу не прописать? Зачем через overrideColEach? 
     if (mef.field_name.equals("statusTransition_id")) {
       mef.back_filter_js = "bf().eq('!entity_name', '" + JOBSTEPLOG.name() + "').endBf";
     }

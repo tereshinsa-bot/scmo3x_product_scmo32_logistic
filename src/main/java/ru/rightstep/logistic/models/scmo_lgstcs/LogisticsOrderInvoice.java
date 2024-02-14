@@ -18,6 +18,8 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -29,6 +31,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Tax;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
@@ -67,12 +70,14 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "№", en = "#")
   public Integer number;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, widgetType = StormColumn.widget.treeselect)
+  @StormEntityRef(
+      lazyLinkTo = Classifier.class,
+      backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.DOC_TYPE + "').endBf"
+  )
   @StormLang(ru = "Тип документа", en = "Document type")
-  @StormEntityRef(lazyLinkTo = DocumentType.class, backFilterJS = "bf().eqUnq('!invoice', true).endBf")
-  @StormJPA("documentType_id")
   @StormValidator(screenRequired = true)
-  public Long documenttype_id;
+  public Long classifier_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true, useInSingleString = true)
   @StormLang(ru = "Номер документа", en = "Document number")

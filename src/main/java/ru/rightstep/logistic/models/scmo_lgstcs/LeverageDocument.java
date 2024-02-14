@@ -27,8 +27,10 @@ import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -53,6 +55,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -605,11 +608,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           m.dateDue = earliestLeverage.getDateDue();
           // Сохраняем значение для дальнейшего использования
           m.dateCalcEndEarliestLeverage = earliestLeverage.getDateCalcEnd();
-//          // В документе исполнения универсального плеча поле может быть изменено вручную
-//          // Про документ исполнения транспортировки ничего такого не сказано
-//          if (m.documentType.equals(DOCUMENT_TYPE.TR.name())) {
-//            m.dateCalcEnd = m.dateCalcEndEarliestLeverage;
-//          }
         }
 
       }
@@ -678,15 +676,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
             .setParameter("ids", logisticsOrderIds)
             .getResultList(), null);
-    StringBuilder invoicesNames = new StringBuilder();
+    List<String> listInvoicesNames = new ArrayList<String>();
     for (LogisticsOrderInvoiceEntity invoice : invoices) {
-      String documentsName = invoice.getDocumentType().getName() + " № " + invoice.getNumber();
-      invoicesNames.append(documentsName).append(STR_COMMA_SPACE);
+      String documentsName = invoice.getClassifier().getName() + " № " + invoice.getNumber();
+      listInvoicesNames.add(documentsName);
     }
-    String result = invoicesNames.toString();
-    if (result.contains(STR_COMMA)) {
-      result = result.substring(0, invoicesNames.lastIndexOf(STR_COMMA));
-    }
+    String result = String.join(STR_COMMA_SPACE, listInvoicesNames);
     return result;
   }
 
@@ -1081,6 +1076,38 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
 
+    /**
+     * При вводе ФД начала документа исполнения автоматически проставлять не только ФД начала его плеч, но и ФД начала их заходов (scmo_jm.JobStep).
+     * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
+     */
+    if (!Objects.equals(this.dateActualStart, entity.getDateActualStart()) || !Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
+      List<JobStepEntity> listJobStepEntity = em
+          .createQuery(""
+              + "select"
+                + " e.firstJobstep"
+              + " from TransportationLogViewEntity e"
+              + " where e.document.id = :pDocId"
+              , JobStepEntity.class)
+          .setParameter("pDocId", this.getId())
+          .getResultList()
+          ;
+      if (!listJobStepEntity.isEmpty()) {
+        for (JobStepEntity enJobStep : listJobStepEntity) {
+          JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
+          if (!Objects.equals(this.dateActualStart, entity.getDateActualStart())) {
+            mJobStepLog.date_actual_start = this.dateActualStart;
+          }
+          if (!Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
+            mJobStepLog.date_actual_end = this.dateActualEnd;
+          }
+          StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
+      }
+    }
+
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
@@ -1098,14 +1125,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public StormResult checkSave(UserBase usr, boolean isSilent) {
     if (!this.isJustCreated) {
       LeverageDocument dbDoc = StormEntity.findByIDInNewTransRO(LeverageDocument.class, this.id);
-      if (dbDoc != null && !Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
-        List<JobLeverage> leverages = StormEntity.asList(JobLeverage.class, usr, "",
-          new Search().eqUnquoted("document_id", this.id));
-        for (JobLeverage jl : leverages) {
-          jl.transportationType_id = this.transportationType_id;
-          StormResult res = jl.save(usr, isSilent, false, null);
-          if (!res.wasSuccessful()) {
-            return res;
+      if (dbDoc != null) {
+        if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
+          List<JobLeverage> leverages = StormEntity.asList(JobLeverage.class, usr, "",
+            new Search().eqUnquoted("document_id", this.id));
+          for (JobLeverage jl : leverages) {
+            jl.transportationType_id = this.transportationType_id;
+            StormResult res = jl.save(usr, isSilent, false, null);
+            if (!res.wasSuccessful()) {
+              return res;
+            }
           }
         }
       }
