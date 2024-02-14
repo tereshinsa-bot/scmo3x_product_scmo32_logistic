@@ -940,8 +940,21 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
     }
 
-    // Удаление документов
+
+
+    // Удаление документов c переносом тары
+    int lastNumber = 1;
+    if (!baseDoc.getLeverageDocumentPackages().isEmpty()) {
+      lastNumber = baseDoc.getLeverageDocumentPackages().get(baseDoc.getLeverageDocumentPackages().size() - 1).getNumber() + 1;
+    }
     for (Long docId : docIds) {
+      // перенос тары
+      TransportationDocumentEntity cDoc = entityManager.find(TransportationDocumentEntity.class, docId);
+      for (LeverageDocumentPackageEntity lpd:cDoc.getLeverageDocumentPackages()) {
+        lpd.setDocument(baseDoc);
+        lpd.setNumber(lastNumber);
+        lastNumber = lastNumber + 1;
+      }
       StormCache.remove(TransportationDocument.class, docId);
       TransportationDocument doc = StormEntity.findByID(TransportationDocument.class, docId);
       res = doc.delete(usr, true, false, null);

@@ -28,6 +28,7 @@ import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -171,7 +172,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="date_calc_end")
   private LocalDateTime dateCalcEnd;
 
-
+  @OneToMany(mappedBy = "document")
+  @OrderBy("document, number")
+  private List<LeverageDocumentPackageEntity> leverageDocumentPackages;
 
 
 
@@ -509,4 +512,11 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.dateCalcEnd = dateCalcEnd;
   }
 
+  public List<LeverageDocumentPackageEntity> getLeverageDocumentPackages() {
+    return leverageDocumentPackages;
+  }
+
+  public void setLeverageDocumentPackages(List<LeverageDocumentPackageEntity> leverageDocumentPackages) {
+    this.leverageDocumentPackages = leverageDocumentPackages;
+  }
 }
