@@ -68,22 +68,22 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
     model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumber());
-    model.setReceiverAddress(getFullAddress(docStorm.receiverAddress_id));
+    model.setReceiverAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
     model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
     model.setCargoCharacteristics(getCargoCharacteristics(docId));
     model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
     model.setInvoicesName(docStorm.findInvoicesNames());
-    model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm, doc));
-    model.setForemanContact(docStorm.getForemanContact());
+    model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm));
+    model.setForemanContact(docStorm.fillForemanContact());
     model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
     model.setDriverContact(getDriverContact(docStorm, doc));
     model.setVehicleMake(docStorm.vehicleMake);
     model.setVehicleNo(docStorm.vehicleNo);
     model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
-    model.setShipperAddress(shipper != null ? getFullAddress(docStorm.shipperAddress_id) : null);
+    model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));
     model.setDateCalcStart(docStorm.findDateCalcStart() != null ? docStorm.findDateCalcStart().format(formatter) : null);
-    model.setReceiverActualAddress(receiver != null ? getFullAddress(receiver.getId()) : null);
+    model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
     model.setDateCalcEnd(docStorm.findDateCalcEnd() != null ? docStorm.findDateCalcEnd().format(formatter) : null);
 
     data.add(model);
@@ -97,11 +97,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
             .setParameter("cId", contractorId)
             .setParameter("type", ContractorAddressEntity.ADDRESS_TYPE.LEGAL)
             .getResultStream().findAny().orElse(null);
-    return address != null ? address.getFullAddress() : null;
-  }
-
-  private String getFullAddress(Long address_id) {
-    ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, address_id);
     return address != null ? address.getFullAddress() : null;
   }
 
@@ -180,12 +175,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     }
   }
 
-  private String getRoute(TransportationDocument docStorm) {
-    String shipperAddress = getFullAddress(docStorm.shipperAddress_id) != null ? getFullAddress(docStorm.shipperAddress_id) : null;
-    String receiverAddress = getFullAddress(docStorm.receiverAddress_id) != null ? getFullAddress(docStorm.receiverAddress_id) : null;
-    return shipperAddress != null && receiverAddress != null ? shipperAddress + " - " + receiverAddress : "";
-  }
-
   private String getDeliveryTime(TransportationDocument docStorm) {
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
@@ -193,8 +182,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return duration != null ? String.format("%02d", TimeUnit.MILLISECONDS.toDays(duration) + 1) : "";
   }
 
-  private String getRouteAndDeliveryTime(TransportationDocument docStorm, TransportationDocumentEntity doc) {
-    return String.format("Организация перевозки груза по маршруту: %s, сроки доставки груза : %s ч.", getRoute(docStorm), getDeliveryTime(docStorm));
+  private String getRouteAndDeliveryTime(TransportationDocument docStorm) {
+    return String.format("Организация перевозки груза по маршруту: %s, сроки доставки груза : %s ч.", docStorm.findRoute(), getDeliveryTime(docStorm));
   }
 
   private String getDriverContact(TransportationDocument docStorm, TransportationDocumentEntity doc) {

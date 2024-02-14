@@ -975,34 +975,48 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public String findRecieverNameAndTaxpayerNumber() {
     ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
-    return findNameAndTaxpayerNumberByContractor(receiver);
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(receiver);
   }
 
   public String findShipperNameAndTaxpayerNumber() {
     ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
-    return findNameAndTaxpayerNumberByContractor(shipper);
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(shipper);
   }
 
-  public String findForemanNameAndTaxpayerNumber() {
+  public String findForemanNameAndTaxpayerNumberAndLegalAddress() {
     EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
 
     ContractorEntity contractor = foreman != null
             && foreman.getMlmNode() != null
             && foreman.getMlmNode().getSite() != null ? foreman.getMlmNode().getSite().getContractor() : null;
-    return findNameAndTaxpayerNumberByContractor(contractor);
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(contractor);
   }
 
-  private String findNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
+  private String findNameAndTaxpayerNumberAndLegalAddressByContractor(ContractorEntity contractor) {
     StringBuilder builder = new StringBuilder();
-    String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
-    String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
+    String name = null;
+    String taxpayerNumber = null;
+    String legalAddress = null;
+    if (contractor != null) {
+      name = String.format("\"%s\"", contractor.getName());
+      taxpayerNumber = "ИНН № " + contractor.getTaxpayerNumber();
+      ContractorAddressEntity address = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select e from ContractorAddressEntity e " +
+                      "where e.contractor.id =:cId and e.addressType =:type", ContractorAddressEntity.class)
+              .setParameter("cId", contractor.getId())
+              .setParameter("type", ContractorAddressEntity.ADDRESS_TYPE.LEGAL)
+              .getResultStream().findAny().orElse(null), null);
+      legalAddress = address != null ? address.getFullAddress() : null;
+    }
     if (name != null) {
-      builder.append(name).append(", ");
+      builder.append(name);
     }
     if (taxpayerNumber != null) {
-      builder.append(taxpayerNumber);
+      builder.append(", ").append(taxpayerNumber);
+    }
+    if (legalAddress != null) {
+      builder.append(", ").append(legalAddress);
     }
     return builder.toString();
   }
@@ -1012,13 +1026,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
     for (TransportationLogViewEntity line : lines) {
       LogisticsOrderEntity lo = line.getLogisticsorder();
-      List<LogisticsOrderPackagesEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
-              entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
-                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
+      List<LeverageDocumentPackageEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
+              entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                      "where p.logisticsOrder.id =:loId", LeverageDocumentPackageEntity.class)
               .setParameter("loId", lo.getId())
               .getResultList(), null);
 
-      for (LogisticsOrderPackagesEntity pack : packages) {
+      for (LeverageDocumentPackageEntity pack : packages) {
         Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
         Container container = Container.findByID(Container.class, containerId);
         String key = null;
@@ -1141,7 +1155,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return Storm.getBean(PowerOfAttorneyService.class);
   }
 
-  public String getForemanContact() {
+  public String fillForemanContact() {
     String name = this.findEmployeeShortFullName();
     UserEntity foreman = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
                     entityManager.createQuery("select e from UserEntity e " +
@@ -1163,4 +1177,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return builder.toString();
   }
 
+  public String findRoute() {
+    String shipperAddress = findFullAddress(this.shipperAddress_id) != null ? findFullAddress(this.shipperAddress_id) : null;
+    String receiverAddress = findFullAddress(this.receiverAddress_id) != null ? findFullAddress(this.receiverAddress_id) : null;
+    return shipperAddress != null && receiverAddress != null ? shipperAddress + " - " + receiverAddress : "";
+  }
+
+  public String findFullAddress(Long address_id) {
+    ContractorAddressEntity address = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorAddressEntity.class, address_id), null);
+    return address != null ? address.getFullAddress() : null;
+  }
 }
