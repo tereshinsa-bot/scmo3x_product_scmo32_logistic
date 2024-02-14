@@ -1,6 +1,6 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
-import ru.rightstep.logistic.domain.entity.lgstcs.SetActualDateLogisticOrderActionConfigEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.SetActualDateLeverageDocumentActionConfigEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormFieldGroup;
@@ -10,7 +10,7 @@ import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.annotation.StormValidator;
 
 @StormLang(ru = "Конфигурация действия Установка ФД", en = "Set actual date logistic order action config")
-public class SetActualDateLogisticOrderActionConfig extends ActionAbstract<SetActualDateLogisticOrderActionConfigEntity> {
+public class SetActualDateLeverageDocumentActionConfig extends ActionAbstract<SetActualDateLeverageDocumentActionConfigEntity> {
 
 	public enum DATE_ACTUAL {
 		@StormLang(en="DateActualStart", ru="ФД начала")

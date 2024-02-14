@@ -15,7 +15,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.SetActualDateLogisticOrderActionConfig;
+import ru.rightstep.logistic.models.scmo_lgstcs.SetActualDateLeverageDocumentActionConfig;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -25,10 +25,10 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ReflectionUtil;
 
 /** Действие "Установка ФД" */
-@Service(SetActualDateLogisticOrderActionImpl.SERVICE_CODE)
-public class SetActualDateLogisticOrderActionImpl extends ServiceCommon implements IWorkflowAction<SetActualDateLogisticOrderActionConfig, LeverageDocument> {
+@Service(SetActualDateLeverageDocumentActionImpl.SERVICE_CODE)
+public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon implements IWorkflowAction<SetActualDateLeverageDocumentActionConfig, LeverageDocument> {
 
-	public static final String SERVICE_CODE = "SetActualDateLogisticOrderAction";
+	public static final String SERVICE_CODE = "SetActualDateLeverageDocumentAction";
 
 
 
@@ -36,12 +36,12 @@ public class SetActualDateLogisticOrderActionImpl extends ServiceCommon implemen
 
 	@Override
 	public Long getActionClassId() {
-		return new Integer(SetActualDateLogisticOrderActionImpl.class.getSimpleName().hashCode()).longValue();
+		return new Integer(SetActualDateLeverageDocumentActionImpl.class.getSimpleName().hashCode()).longValue();
 	}
 
 	@Override
-	public Class<SetActualDateLogisticOrderActionConfig> getActionClass() {
-		return SetActualDateLogisticOrderActionConfig.class;
+	public Class<SetActualDateLeverageDocumentActionConfig> getActionClass() {
+		return SetActualDateLeverageDocumentActionConfig.class;
 	}
 
 	@Override
@@ -63,14 +63,14 @@ public class SetActualDateLogisticOrderActionImpl extends ServiceCommon implemen
 			throw new ApplicationException(msg);
 		}
 
-		SetActualDateLogisticOrderActionConfig actionConfig = (SetActualDateLogisticOrderActionConfig) action;
+		SetActualDateLeverageDocumentActionConfig actionConfig = (SetActualDateLeverageDocumentActionConfig) action;
 		if (StringUtils.isBlank(actionConfig.map_date_actual)) {
 			String msg = String.format("В настройках действия \"%s\" не указан атрибут для работы.", SERVICE_CODE);
 			throw new ApplicationException(msg);
 		}
 
 		LocalDateTime date = LocalDateTime.now();
-		SetActualDateLogisticOrderActionConfig.DATE_ACTUAL dateActual = SetActualDateLogisticOrderActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 		String fieldName = dateActual.getField_name();
 		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
 		Method setter = pd.getWriteMethod();
@@ -128,14 +128,14 @@ public class SetActualDateLogisticOrderActionImpl extends ServiceCommon implemen
 			throw new ApplicationException(msg);
 		}
 
-		SetActualDateLogisticOrderActionConfig actionConfig = (SetActualDateLogisticOrderActionConfig) action;
+		SetActualDateLeverageDocumentActionConfig actionConfig = (SetActualDateLeverageDocumentActionConfig) action;
 		if (StringUtils.isBlank(actionConfig.map_date_actual)) {
 			String msg = String.format("В настройках действия \"%s\" не указан атрибут для работы.", SERVICE_CODE);
 			throw new ApplicationException(msg);
 		}
 
 		LocalDateTime date = null;
-		SetActualDateLogisticOrderActionConfig.DATE_ACTUAL dateActual = SetActualDateLogisticOrderActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 		String fieldName = dateActual.getField_name();
 		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
 		Method setter = pd.getWriteMethod();
