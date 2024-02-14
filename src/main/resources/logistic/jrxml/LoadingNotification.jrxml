@@ -26,6 +26,7 @@
 	<field name="shipmentName" class="java.lang.String"/>
 	<field name="qtyPackages" class="java.lang.String"/>
 	<field name="totalGrossWeight" class="java.lang.String"/>
+	<field name="docNumber" class="java.lang.String"/>
 	<detail>
 		<band height="822">
 			<staticText>
@@ -92,7 +93,7 @@
 					<bottomPen lineWidth="1.0"/>
 				</box>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$F{docDate}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{docNumber}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="170" width="550" height="20" uuid="6dfc270a-aaee-4472-8e29-3056c0c9f5c3"/>
