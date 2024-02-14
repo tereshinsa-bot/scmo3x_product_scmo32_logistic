@@ -1,5 +1,8 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service;
 
+import java.util.List;
+import java.util.Map;
+
 /*-
  * #%L
  * RightStep Core
@@ -71,5 +74,36 @@ public interface LogisticsOrderService {
    * @param usr              пользователь
    */
   void createStandardRoute(String name, Long logisticsorderId, UserBase usr);
+
+  /**
+   * Получение ID шага рабочего процесса по его наименованию
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param workflowStepName наименование шага раобчего процесса, который хотим найти
+   */
+	Long getWorkflowStepId(Long logisticsorderId, String workflowStepName);
+
+  /**
+   * Получение ID шага рабочего процесса по ID статуса, который будет установлен
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param toStatusId ID устаналиваемого статуса
+   */
+	Long getWorkflowStepId(Long logisticsorderId, Long toStatusId);
+
+  /**
+   * Получение мапы плеч заявок, привязанных к документу исполнения
+   *
+   * @param leverageDocumentId ID документа исполнения
+   * @return мапа (LogisticsOrderId,список ID JobComponentLogisticEntity) 
+   */
+	Map<Long, List<Long>> getMapJobLeverageIdsByLeverageDocumentId(Long leverageDocumentId);
+
+  /**
+   * Получение списка ID логистических заявок, привязанных к документу исполнения
+   *
+   * @param leverageDocumentId ID документа исполнения
+   */
+	List<Long> getListLogisticsOrderIdsByLeverageDocumentIds(Long leverageDocumentId);
 
 }
