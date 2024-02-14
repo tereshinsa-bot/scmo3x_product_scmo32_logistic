@@ -44,6 +44,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Действие "Сменить статус плеч" */
 @Service(ChangeJobLeverageStatusActionImpl.NAME)
 public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements IWorkflowAction<ChangeJobLeverageStatusActionCfg, StormEntity>, IUpdateLang {
 
