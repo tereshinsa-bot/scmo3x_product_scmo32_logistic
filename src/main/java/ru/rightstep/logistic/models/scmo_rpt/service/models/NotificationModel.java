@@ -2,7 +2,7 @@ package ru.rightstep.logistic.models.scmo_rpt.service.models;
 
 public class NotificationModel {
 
-  private String dateCalcStart;
+  private String dateActualStart;
   private String dateCalcEnd;
   private String logisticOrdersCodes;
   private String docDate;
@@ -23,12 +23,12 @@ public class NotificationModel {
   private String totalGrossWeight;
 
 
-  public String getDateCalcStart() {
-    return dateCalcStart;
+  public String getDateActualStart() {
+    return dateActualStart;
   }
 
-  public void setDateCalcStart(String dateCalcStart) {
-    this.dateCalcStart = dateCalcStart;
+  public void setDateActualStart(String dateActualStart) {
+    this.dateActualStart = dateActualStart;
   }
 
   public String getDateCalcEnd() {
