@@ -1200,7 +1200,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (name != null && foreman != null && foreman.getPhone() != null) {
       builder.append(", тел. ");
     }
-    if (foreman.getPhone() != null) {
+    if (foreman != null && foreman.getPhone() != null) {
       builder.append(foreman.getPhone());
     }
     return builder.toString();
