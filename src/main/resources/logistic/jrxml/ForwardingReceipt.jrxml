@@ -47,7 +47,7 @@
 				<textElement textAlignment="Right" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{contractName} +  " от " + $F{contractDate}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{contractName} +  " от " + ($F{contractDate} != null ? $F{contractDate} : "")]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="60" width="799" height="20" uuid="26788fb5-0e64-40ea-abf2-b747f75779c7"/>
@@ -366,7 +366,7 @@
 				<text><![CDATA[14. Условия (организация перевозки груза по маршруту) ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="280" y="430" width="520" height="20" uuid="18fc31c7-0e41-493a-81eb-5ff7db8e5ab3">
+				<reportElement x="280" y="430" width="520" height="40" uuid="18fc31c7-0e41-493a-81eb-5ff7db8e5ab3">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -380,7 +380,7 @@
 				<textFieldExpression><![CDATA[$F{route}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="460" width="280" height="20" uuid="61db510c-2af2-49e2-b4b6-2e3b657b1908"/>
+				<reportElement x="0" y="470" width="280" height="20" uuid="61db510c-2af2-49e2-b4b6-2e3b657b1908"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -390,7 +390,7 @@
 				<text><![CDATA[15. Особые отметки ]]></text>
 			</staticText>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement stretchType="ElementGroupBottom" x="280" y="460" width="520" height="20" uuid="50616154-2633-4bfc-8d2d-2c19196e249f">
+				<reportElement stretchType="ElementGroupBottom" x="280" y="470" width="520" height="20" uuid="50616154-2633-4bfc-8d2d-2c19196e249f">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -404,7 +404,7 @@
 				<textFieldExpression><![CDATA[$F{comment}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="490" width="280" height="20" uuid="64fbcd6c-25bd-4493-930f-42f709de4aa4"/>
+				<reportElement x="0" y="500" width="280" height="20" uuid="64fbcd6c-25bd-4493-930f-42f709de4aa4"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -414,7 +414,7 @@
 				<text><![CDATA[16. Подпись экспедитора ]]></text>
 			</staticText>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement stretchType="ContainerHeight" x="280" y="490" width="520" height="70" uuid="ed88bc53-7dbc-43ef-be11-85559fb66db8">
+				<reportElement stretchType="ContainerHeight" x="280" y="500" width="520" height="70" uuid="ed88bc53-7dbc-43ef-be11-85559fb66db8">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
 				</reportElement>

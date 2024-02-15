@@ -15,9 +15,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service(ForwardingReceiptReportService.RPT_CODE)
 public class ForwardingReceiptReportService extends AbstractReportDataService<ForwardingReceiptModel> {
@@ -47,15 +45,15 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     model.setContractName(contract != null ? contract.getName() : null);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
     model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
-    model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumber());
+    model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
     model.setContractorRequisites(getContractorRequisites(doc));
     model.setContainerPlaceTypeQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
     model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
     model.setTotalVolume(getTotalVolume(lines).stripTrailingZeros().toPlainString());
     model.setCargoAmountAndCurrency(getTotalCargoAmountAndCurrency(docStorm));
-    model.setRoute(getRoute(doc));
+    model.setRoute(docStorm.findRoute());
     model.setComment(docStorm.findShipmentInformation(", "));
-    model.setFullContractorRequisites(getFullContractorRequisites(doc));
+    model.setFullContractorRequisites(getFullContractorRequisites(doc, docStorm));
 
     data.add(model);
 
@@ -115,33 +113,24 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     return cargoAmount.stripTrailingZeros().toPlainString() + ", " + finalCurrency.getName();
   }
 
-  private String getRoute(TransportationDocumentEntity doc) {
-    ContractorEntity shipper = doc.getShipper();
-    ContractorEntity receiver = doc.getReceiver();
-
-    String shipperActualAddress = shipper != null ? getFullActualAddress(shipper.getId()) : null;
-    String receiverActualAddress = receiver != null ? getFullActualAddress(receiver.getId()) : null;
-    return shipperActualAddress == null || receiverActualAddress == null ? null : shipperActualAddress + " - " + receiverActualAddress;
-  }
-
-  private String getFullActualAddress(Long contractorId) {
-    ContractorAddressEntity address = entityManager.createQuery("select e from ContractorAddressEntity e " +
-                    "where e.contractor.id =:cId and e.addressType =:type", ContractorAddressEntity.class)
-            .setParameter("cId", contractorId)
-            .setParameter("type", ContractorAddressEntity.ADDRESS_TYPE.ACTUAL)
-            .getResultStream().findAny().orElse(null);
-    return address != null ? address.getFullAddress() : null;
-  }
-
-  private String getFullContractorRequisites(TransportationDocumentEntity doc) {
+  private String getFullContractorRequisites(TransportationDocumentEntity doc, TransportationDocument docStorm) {
     ContractorEntity contractor = doc.getContractor();
     ContractorContactEntity contact = doc.getContractorContact();
     StringBuilder builder = new StringBuilder();
     String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
     String legalAddress = contractor != null ? getFullLegalAddress(contractor.getId()) : null;
     String position = contact != null ? contact.getPosition() : null;
-    String mandate = doc.getContractormandate().getStormSingleString();
-    String signatory = doc.getContractorsignatory().getStormSingleString();
+    PowerOfAttorneyEntity mandate = doc.getContractormandate();
+    String mandateStr = null;
+    if (mandate != null) {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+      String code = mandate.getCode() != null ? mandate.getCode() : "";
+      String date_document = mandate.getDateDocument() != null ? mandate.getDateDocument().format(formatter) : "";
+      String expiration_date = mandate.getExpirationDate() != null ? mandate.getExpirationDate().format(formatter) : "";
+      mandateStr = String.format("Доверенность № %s от %s, срок действия по %s", code, date_document, expiration_date);
+    }
+
+    String signatory = doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : null;
     if (name != null) {
       builder.append(name).append("\n");
     }
@@ -151,13 +140,23 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     if (position != null) {
       builder.append(position).append("\n");
     }
-    if (mandate != null) {
-      builder.append(mandate).append("\n");
+    if (mandateStr != null) {
+      builder.append(mandateStr).append("\n");
     }
     if (signatory != null) {
       builder.append(signatory).append("\n");
     }
 
     return builder.toString();
+  }
+
+  @Override
+  public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
+    Long docId = (Long) params.get("id");
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+    if (doc == null) {
+      return super.getReportFileName(scmoReport, params);
+    }
+    return scmoReport.name + "_" + doc.getCode();
   }
 }
