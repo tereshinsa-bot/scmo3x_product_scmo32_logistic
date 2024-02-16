@@ -25,6 +25,7 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
 import ru.rightstep.scmo.storm.annotation.StormLang;
@@ -33,6 +34,9 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.persistence.EntityManager;
+
+import java.util.Collections;
+import java.util.List;
 import java.util.stream.Stream;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Multipurpose haul document line")
@@ -41,7 +45,7 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
 
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
-    if (colSearch != null && colSearch.hasElements()) {
+    if (Search.isNotEmpty(colSearch)) {
       colSearch.deleteSearchElement("showInTransportationLog");
       colSearch.deleteSearchElement("bomLevel");
       colSearch.deleteSearchElement("serviceType_id");
@@ -78,7 +82,7 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
     if (parentId == null && colSearch != null) {
       parentId = colSearch.getSearchElementLongValue("!document_id");
     }
-    MultipurposeHaulDocument parent = StormEntity.findByID(MultipurposeHaulDocument.class, parentId);
+    MultipurposeHaulDocument parent = StormEntity.findByIDRO(MultipurposeHaulDocument.class, parentId);
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
@@ -96,4 +100,10 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
   public boolean getParentContext() {
     return false;
   }
+
+	
+	@Override
+	public List<StormAction<?>> getAvailableActions(UserBase usr) {
+		return Collections.emptyList(); // Глушим наследованные действия
+	}
 }
