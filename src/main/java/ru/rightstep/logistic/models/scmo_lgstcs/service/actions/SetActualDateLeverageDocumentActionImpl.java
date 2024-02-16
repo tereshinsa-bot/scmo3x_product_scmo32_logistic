@@ -136,18 +136,6 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 
 		LocalDateTime date = null;
 		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
-		String fieldName = dateActual.getField_name();
-		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
-		Method setter = pd.getWriteMethod();
-		if (setter == null) {
-			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
-			throw new ApplicationException(msg);
-		}
-		try {
-			setter.invoke(enLeverageDocument, date);
-		} catch (Exception ex) {
-			throw new ApplicationException(ex.getLocalizedMessage(),ex);
-		}
 
 		String jobFieldName = dateActual.getJob_field_name();
 		List<JobStepEntity> listJobStepEntity = entityManager
@@ -169,6 +157,20 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 					throw new ApplicationException(res.getLastMessage());
 				}
 			}
+		}
+
+		// Из-за наличия LeverageDocumentEntity.doPreUpdate это делаем в последнюю очередь
+		String fieldName = dateActual.getField_name();
+		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
+		Method setter = pd.getWriteMethod();
+		if (setter == null) {
+			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+		try {
+			setter.invoke(enLeverageDocument, date);
+		} catch (Exception ex) {
+			throw new ApplicationException(ex.getLocalizedMessage(),ex);
 		}
 
 		log.debug(String.format("Set actual date leverage document action revert end. Leverage document \"%s\".", enLeverageDocument.getStormSingleString()));
