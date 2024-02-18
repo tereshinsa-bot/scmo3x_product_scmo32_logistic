@@ -963,6 +963,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return receiverContact != null ? findContactShortFullName(receiverContact) : null;
   }
 
+  public String findContractorContactShortFullName() {
+    ContractorContactEntity contractorContact = this.contractorContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorContactEntity.class, this.contractorContact_id), null) : null;
+    return contractorContact != null ? findContactShortFullName(contractorContact) : null;
+  }
+
 
   private String findContactShortFullName(ContractorContactEntity contact) {
     return String.format("%s%s%s",
@@ -1215,5 +1221,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     ContractorAddressEntity address = Storm.getBean(IDataSource.class)
             .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorAddressEntity.class, address_id), null);
     return address != null ? address.getFullAddress() : null;
+  }
+
+  public String findRouteRevisions() {
+    return this.findLeverages().parallelStream()
+            .map((e) -> e.getLogisticsorder().getRouterevision())
+            .filter(Objects::nonNull)
+            .map((rv) -> rv.getStormSingleString())
+            .distinct()
+            .collect(Collectors.joining(";"));
   }
 }

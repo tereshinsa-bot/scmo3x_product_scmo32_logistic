@@ -35,8 +35,6 @@ public class InstructionsToForwarderModel {
   private String invoicesName;
   private String transportationType;
   private String deliveryTime;
-  private String driverFullName;
-  private String driverPhone;
   private String foremanFullName;
   private String foremanPhone;
   private String foremanEmail;
@@ -48,6 +46,43 @@ public class InstructionsToForwarderModel {
   private String insuranceAmount;
   private String notInsuranceAmount;
   private String comment;
+  private String routs;
+  private String contractorFullName;
+  private String contractorPhone;
+  private String contractorEmail;
+
+  public String getContractorEmail() {
+    return contractorEmail;
+  }
+
+  public void setContractorEmail(String contractorEmail) {
+    this.contractorEmail = contractorEmail;
+  }
+
+  public String getContractorFullName() {
+    return contractorFullName;
+  }
+
+  public void setContractorFullName(String contractorFullName) {
+    this.contractorFullName = contractorFullName;
+  }
+
+  public String getContractorPhone() {
+    return contractorPhone;
+  }
+
+  public void setContractorPhone(String contractorPhone) {
+    this.contractorPhone = contractorPhone;
+  }
+
+  public String getRouts() {
+    return routs;
+  }
+
+  public void setRouts(String routs) {
+    this.routs = routs;
+  }
+
   private List<InstructionsToForwarderTableModel> table;
 
   public List<InstructionsToForwarderTableModel> getTable() {
@@ -138,22 +173,6 @@ public class InstructionsToForwarderModel {
 
   public void setGovernmentContractNames(String governmentContractNames) {
     this.governmentContractNames = governmentContractNames;
-  }
-
-  public String getDriverFullName() {
-    return driverFullName;
-  }
-
-  public void setDriverFullName(String driverFullName) {
-    this.driverFullName = driverFullName;
-  }
-
-  public String getDriverPhone() {
-    return driverPhone;
-  }
-
-  public void setDriverPhone(String driverPhone) {
-    this.driverPhone = driverPhone;
   }
 
   public String getForemanFullName() {

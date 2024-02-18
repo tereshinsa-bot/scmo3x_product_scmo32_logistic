@@ -45,6 +45,7 @@
 	<field name="contractName" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.label" value="num"/>
 	</field>
+	<field name="routs" class="java.lang.String"/>
 	<field name="shipperName" class="java.lang.String"/>
 	<field name="shipperTaxpayerNumber" class="java.lang.String"/>
 	<field name="docDate" class="java.lang.String"/>
@@ -71,8 +72,9 @@
 	<field name="invoicesName" class="java.lang.String"/>
 	<field name="receiverPhone" class="java.lang.String"/>
 	<field name="transportationType" class="java.lang.String"/>
-	<field name="driverFullName" class="java.lang.String"/>
-	<field name="driverPhone" class="java.lang.String"/>
+	<field name="contractorFullName" class="java.lang.String"/>
+	<field name="contractorEmail" class="java.lang.String"/>
+	<field name="contractorPhone" class="java.lang.String"/>
 	<field name="foremanFullName" class="java.lang.String"/>
 	<field name="foremanPhone" class="java.lang.String"/>
 	<field name="foremanEmail" class="java.lang.String"/>
@@ -906,101 +908,101 @@
 		</band>
 	</detail>
 	<columnFooter>
-		<band height="900">
+		<band height="880">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField isBlankWhenNull="true">
-				<reportElement x="275" y="760" width="80" height="30" uuid="6f090769-8281-4b5a-8213-56533c2ce94f"/>
+				<reportElement x="275" y="780" width="80" height="30" uuid="6f090769-8281-4b5a-8213-56533c2ce94f"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{receiverPosition}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="275" y="830" width="140" height="30" uuid="7f72fff7-d5ce-4189-b700-03fda5c76bd3"/>
+				<reportElement x="275" y="850" width="140" height="30" uuid="7f72fff7-d5ce-4189-b700-03fda5c76bd3"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{foremanMandate}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="5" y="720" width="270" height="30" uuid="21a1d6e2-7d25-4cbe-8ae0-2234049d9c50"/>
+				<reportElement x="5" y="740" width="270" height="30" uuid="21a1d6e2-7d25-4cbe-8ae0-2234049d9c50"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperName}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="5" y="830" width="140" height="30" uuid="b2f98e55-7bc1-479c-bd8c-40285647f56b"/>
+				<reportElement x="5" y="850" width="140" height="30" uuid="b2f98e55-7bc1-479c-bd8c-40285647f56b"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractorMandate}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="415" y="830" width="140" height="30" uuid="6c8d6503-a4b7-4cf9-a991-e405af4e7f77"/>
+				<reportElement x="415" y="850" width="140" height="30" uuid="6c8d6503-a4b7-4cf9-a991-e405af4e7f77"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{foremanSignatory}]]></textFieldExpression>
 			</textField>
 			<textField evaluationTime="Master" isBlankWhenNull="true">
-				<reportElement x="275" y="720" width="280" height="30" uuid="bd628fdd-2c92-4f57-966f-c66e269ea057"/>
+				<reportElement x="275" y="740" width="280" height="30" uuid="bd628fdd-2c92-4f57-966f-c66e269ea057"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractSiteName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="5" y="700" width="270" height="20" uuid="4aa96c82-fb07-4a6b-a761-5fca614c8cfd"/>
+				<reportElement x="5" y="720" width="270" height="20" uuid="4aa96c82-fb07-4a6b-a761-5fca614c8cfd"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="false"/>
 				</textElement>
 				<text><![CDATA[«Экспедитор»:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="5" y="650" width="550" height="20" uuid="4dc71d6a-cc2b-4ced-aef2-ec568589bed3"/>
+				<reportElement x="5" y="670" width="550" height="20" uuid="4dc71d6a-cc2b-4ced-aef2-ec568589bed3"/>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Подписи сторон:]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="5" y="760" width="80" height="30" uuid="c1523a7d-8f30-4aa3-b228-f6382d187ca2"/>
+				<reportElement x="5" y="780" width="80" height="30" uuid="c1523a7d-8f30-4aa3-b228-f6382d187ca2"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperPosition}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="5" y="790" width="270" height="40" uuid="f2a0b0c9-dcbd-460e-be27-469fc0e62617"/>
+				<reportElement x="5" y="810" width="270" height="40" uuid="f2a0b0c9-dcbd-460e-be27-469fc0e62617"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="false"/>
 				</textElement>
 				<text><![CDATA[М.П.]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="275" y="700" width="280" height="20" uuid="4ec52028-7d30-492c-8f22-8b10b1a400dc"/>
+				<reportElement x="275" y="720" width="280" height="20" uuid="4ec52028-7d30-492c-8f22-8b10b1a400dc"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="false"/>
 				</textElement>
 				<text><![CDATA[«Заказчик»:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="275" y="790" width="280" height="40" uuid="d0c4fe74-46d2-4378-a01f-ed1fdd8e74d1"/>
+				<reportElement x="275" y="810" width="280" height="40" uuid="d0c4fe74-46d2-4378-a01f-ed1fdd8e74d1"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="false"/>
 				</textElement>
 				<text><![CDATA[М.П.]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="145" y="830" width="130" height="30" uuid="16e64909-035d-49fc-bd97-3f3c12228aa9"/>
+				<reportElement x="145" y="850" width="130" height="30" uuid="16e64909-035d-49fc-bd97-3f3c12228aa9"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractorSignatory}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="325" y="500" width="230" height="20" uuid="80746ac7-d73a-468f-a124-2d7a12e811bb"/>
+				<reportElement x="325" y="520" width="230" height="20" uuid="80746ac7-d73a-468f-a124-2d7a12e811bb"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1012,7 +1014,7 @@
 				</textElement>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="560" width="350" height="30" uuid="06bfa1c9-aaff-45f5-aac7-dffe30a25a7f">
+				<reportElement x="205" y="580" width="350" height="30" uuid="06bfa1c9-aaff-45f5-aac7-dffe30a25a7f">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.rightIndent" value="px"/>
 				</reportElement>
@@ -1029,7 +1031,7 @@
 				<textFieldExpression><![CDATA["*Настоящее поручение распространяет свое действие на отношения сторон, возникшие до его подписания, но не ранее " + $F{docDate} + "."]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="205" y="540" width="160" height="20" uuid="45a4fec9-2e2b-4398-ba99-03d566341ea0"/>
+				<reportElement x="205" y="560" width="160" height="20" uuid="45a4fec9-2e2b-4398-ba99-03d566341ea0"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1042,111 +1044,7 @@
 				<text><![CDATA[Адрес электронной почты:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="5" y="480" width="20" height="80" uuid="d22ab706-7075-44f5-a91f-bb4a39d9f48f"/>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[21]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="25" y="560" width="180" height="90" uuid="551b83e8-2bec-40a1-836d-32df54ee55df"/>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Стоимость услуг Экспедитора (включая НДС)]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="590" width="350" height="30" uuid="b4e96e5f-c45e-4fa1-a68a-7e3b6c9a50fb"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{governmentContractNames}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="205" y="500" width="120" height="20" uuid="37da69d0-69a9-431d-a8b6-15add8eab368"/>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Должность: ]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="205" y="520" width="160" height="20" uuid="723b7422-780e-4d34-9c07-c72035b2f464"/>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Номер телефона / факса: ]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="205" y="620" width="350" height="30" uuid="e35ddde6-17ca-4ab0-a367-44aea1a13f7f"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Justified" verticalAlignment="Middle">
-					<font size="9" isBold="false" isItalic="true"/>
-				</textElement>
-				<text><![CDATA[Расчет стоимости перевозки осуществлен согласно оплачиваемому весу, указанному в транспортных документах.]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="365" y="520" width="190" height="20" uuid="8365e382-0daf-4e92-816a-c7373ab0744a"/>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{driverPhone}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="25" y="480" width="180" height="80" uuid="d7dda6d4-7244-4f9a-bd9d-2a187ee4fd39"/>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Контактное лицо Экспедитора]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="5" y="560" width="20" height="90" uuid="d2e2f5d0-e440-4fef-a524-acb5172afbe1"/>
+				<reportElement x="5" y="500" width="20" height="80" uuid="d22ab706-7075-44f5-a91f-bb4a39d9f48f"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1159,7 +1057,111 @@
 				<text><![CDATA[22]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="480" width="120" height="20" uuid="c727b42a-6f8f-458d-acf6-5939fd179d9f"/>
+				<reportElement x="25" y="580" width="180" height="90" uuid="551b83e8-2bec-40a1-836d-32df54ee55df"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Примечания]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="205" y="610" width="350" height="30" uuid="b4e96e5f-c45e-4fa1-a68a-7e3b6c9a50fb"/>
+				<box>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{governmentContractNames}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="205" y="520" width="120" height="20" uuid="37da69d0-69a9-431d-a8b6-15add8eab368"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Должность: ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="205" y="540" width="160" height="20" uuid="723b7422-780e-4d34-9c07-c72035b2f464"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Номер телефона / факса: ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="205" y="640" width="350" height="30" uuid="e35ddde6-17ca-4ab0-a367-44aea1a13f7f"/>
+				<box>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Justified" verticalAlignment="Middle">
+					<font size="9" isBold="false" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Расчет стоимости перевозки осуществлен согласно оплачиваемому весу, указанному в транспортных документах.]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="365" y="540" width="190" height="20" uuid="8365e382-0daf-4e92-816a-c7373ab0744a"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{contractorPhone}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="25" y="500" width="180" height="80" uuid="d7dda6d4-7244-4f9a-bd9d-2a187ee4fd39"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Контактное лицо Экспедитора]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5" y="580" width="20" height="90" uuid="d2e2f5d0-e440-4fef-a524-acb5172afbe1"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[23]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="205" y="500" width="120" height="20" uuid="c727b42a-6f8f-458d-acf6-5939fd179d9f"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1172,7 +1174,7 @@
 				<text><![CDATA[Ф.И.О.: ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="365" y="540" width="190" height="20" uuid="f3d11e28-c633-45a7-b266-d53dafbb71b6"/>
+				<reportElement x="365" y="560" width="190" height="20" uuid="f3d11e28-c633-45a7-b266-d53dafbb71b6"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1182,9 +1184,10 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
+				<textFieldExpression><![CDATA[$F{contractorEmail}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="325" y="480" width="230" height="20" uuid="3633cf20-b11c-4864-afbf-862d0b0acd17"/>
+				<reportElement x="325" y="500" width="230" height="20" uuid="3633cf20-b11c-4864-afbf-862d0b0acd17"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1194,7 +1197,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{driverFullName}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{contractorFullName}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="205" y="230" width="350" height="50" uuid="3f837ff9-0ca4-47a5-9ef2-66e148a9fd7a"/>
@@ -1210,7 +1213,7 @@
 				<textFieldExpression><![CDATA[$F{invoicesName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="5" y="400" width="20" height="80" uuid="3d5410aa-9da7-42eb-8701-a5eae26bccf3"/>
+				<reportElement x="5" y="420" width="20" height="80" uuid="3d5410aa-9da7-42eb-8701-a5eae26bccf3"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1220,10 +1223,10 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[20]]></text>
+				<text><![CDATA[21]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="350" width="350" height="20" uuid="72e7cc1a-80a0-4d80-b0e1-30cf0b19628a"/>
+				<reportElement x="205" y="370" width="350" height="20" uuid="72e7cc1a-80a0-4d80-b0e1-30cf0b19628a"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1236,7 +1239,7 @@
 				<textFieldExpression><![CDATA[$F{deliveryTime}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="325" y="420" width="230" height="20" uuid="19261b5a-ab50-4d18-b9da-2c4e293d3fd9"/>
+				<reportElement x="325" y="440" width="230" height="20" uuid="19261b5a-ab50-4d18-b9da-2c4e293d3fd9"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1248,7 +1251,7 @@
 				</textElement>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="370" width="350" height="30" uuid="5d4c0d31-6e64-43a3-b923-214f21b21dfe"/>
+				<reportElement x="205" y="390" width="350" height="30" uuid="5d4c0d31-6e64-43a3-b923-214f21b21dfe"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1274,7 +1277,7 @@
 				<textFieldExpression><![CDATA[$F{hasInsurance} ? "ТРЕБУЕТСЯ" : "НЕ ТРЕБУЕТСЯ"]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="5" y="350" width="20" height="20" uuid="cb66bb90-fef1-44c5-ab3c-7a9b3f47e1df"/>
+				<reportElement x="5" y="370" width="20" height="20" uuid="cb66bb90-fef1-44c5-ab3c-7a9b3f47e1df"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1284,10 +1287,10 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[18]]></text>
+				<text><![CDATA[19]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="325" y="400" width="230" height="20" uuid="75a20558-cbde-40b7-9e88-6e5a522b7f23"/>
+				<reportElement x="325" y="420" width="230" height="20" uuid="75a20558-cbde-40b7-9e88-6e5a522b7f23"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1300,7 +1303,7 @@
 				<textFieldExpression><![CDATA[$F{foremanFullName}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="365" y="440" width="190" height="20" uuid="d6f4468a-0586-43c3-871b-712646a10ecf"/>
+				<reportElement x="365" y="460" width="190" height="20" uuid="d6f4468a-0586-43c3-871b-712646a10ecf"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1326,7 +1329,7 @@
 				<textFieldExpression><![CDATA[$F{insuranceAmount}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="5" y="330" width="20" height="20" uuid="52f3474c-b77c-454a-a086-d572652d8e69"/>
+				<reportElement x="5" y="350" width="20" height="20" uuid="52f3474c-b77c-454a-a086-d572652d8e69"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1336,10 +1339,10 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[17]]></text>
+				<text><![CDATA[18]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="25" y="350" width="100" height="20" uuid="4bc46ef0-f8f5-490f-a5df-f99150d4e3db"/>
+				<reportElement x="25" y="370" width="100" height="20" uuid="4bc46ef0-f8f5-490f-a5df-f99150d4e3db"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1352,7 +1355,7 @@
 				<text><![CDATA[Транзитное время]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="420" width="120" height="20" uuid="d458ddaf-3899-4a22-8daa-cf35a41fe874"/>
+				<reportElement x="205" y="440" width="120" height="20" uuid="d458ddaf-3899-4a22-8daa-cf35a41fe874"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1378,7 +1381,7 @@
 				<text><![CDATA[Страхование груза]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="330" width="350" height="20" uuid="a31c8a83-b6f0-4fa4-80e1-a1a2871f8c23"/>
+				<reportElement x="205" y="350" width="350" height="20" uuid="a31c8a83-b6f0-4fa4-80e1-a1a2871f8c23"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1404,7 +1407,7 @@
 				<text><![CDATA[16]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="5" y="370" width="20" height="30" uuid="248bc5ce-ec1f-4d2c-93df-6495fbc4ab31"/>
+				<reportElement x="5" y="390" width="20" height="30" uuid="248bc5ce-ec1f-4d2c-93df-6495fbc4ab31"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1414,10 +1417,10 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[19]]></text>
+				<text><![CDATA[20]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="440" width="160" height="20" uuid="e0822d6c-d973-4260-8b8f-c6482ae2e7d2"/>
+				<reportElement x="205" y="460" width="160" height="20" uuid="e0822d6c-d973-4260-8b8f-c6482ae2e7d2"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1430,7 +1433,7 @@
 				<text><![CDATA[Номер телефона / факса: ]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="460" width="160" height="20" uuid="0f216740-835d-43cf-8efc-383ddce58da9"/>
+				<reportElement x="205" y="480" width="160" height="20" uuid="0f216740-835d-43cf-8efc-383ddce58da9"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1443,7 +1446,7 @@
 				<text><![CDATA[Адрес электронной почты:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="25" y="370" width="180" height="30" uuid="643c0905-0faf-4cd0-9fe7-5851ad529c51"/>
+				<reportElement x="25" y="390" width="180" height="30" uuid="643c0905-0faf-4cd0-9fe7-5851ad529c51"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1469,7 +1472,7 @@
 				<text><![CDATA[Страховая премия (включая НДС)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="400" width="120" height="20" uuid="2cdbac86-8e77-42cc-9d9f-3a601ad7c1e4"/>
+				<reportElement x="205" y="420" width="120" height="20" uuid="2cdbac86-8e77-42cc-9d9f-3a601ad7c1e4"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1495,7 +1498,7 @@
 				<text><![CDATA[Товаросопроводительные документы]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="25" y="330" width="180" height="20" uuid="fcea86da-79d0-44f6-ae08-44b5920e8315"/>
+				<reportElement x="25" y="350" width="180" height="20" uuid="fcea86da-79d0-44f6-ae08-44b5920e8315"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1508,7 +1511,7 @@
 				<text><![CDATA[Вид перевозки]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="125" y="350" width="80" height="20" uuid="d86df46d-9c19-45dc-bc77-c2d26c8899db"/>
+				<reportElement x="125" y="370" width="80" height="20" uuid="d86df46d-9c19-45dc-bc77-c2d26c8899db"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1560,7 +1563,7 @@
 				<text><![CDATA[15]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="25" y="400" width="180" height="80" uuid="2bea4b75-4cfe-4348-9233-eacb54a3d8aa"/>
+				<reportElement x="25" y="420" width="180" height="80" uuid="2bea4b75-4cfe-4348-9233-eacb54a3d8aa"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1573,7 +1576,7 @@
 				<text><![CDATA[Контактное лицо Заказчика]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="365" y="460" width="190" height="20" uuid="4ec8f476-6e81-42b2-a3df-7b40b0048a51"/>
+				<reportElement x="365" y="480" width="190" height="20" uuid="4ec8f476-6e81-42b2-a3df-7b40b0048a51"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1948,6 +1951,45 @@
 					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Количество грузовых мест ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="25" y="330" width="180" height="20" uuid="b959ad24-50c3-4368-8906-275b156e7faa"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Маршрут перевозки]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="205" y="330" width="350" height="20" uuid="8f5961d6-6394-4e41-9e5e-230c88eadf25"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{routs}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="5" y="330" width="20" height="20" uuid="b0555984-19c7-4e80-ac16-26832be3a874"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[17]]></text>
 			</staticText>
 		</band>
 	</columnFooter>
