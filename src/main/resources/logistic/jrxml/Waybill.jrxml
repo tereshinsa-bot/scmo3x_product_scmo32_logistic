@@ -39,7 +39,6 @@
 	<field name="docNumber" class="java.lang.String"/>
 	<field name="isExpeditor" class="java.lang.String"/>
 	<field name="contractorRequisites" class="java.lang.String"/>
-	<field name="foremanName" class="java.lang.String"/>
 	<field name="foremanRequisites" class="java.lang.String"/>
 	<field name="contractName" class="java.lang.String"/>
 	<field name="receiverRequisites" class="java.lang.String"/>
@@ -78,7 +77,7 @@
 			<staticText>
 				<reportElement x="0" y="100" width="550" height="20" uuid="383c1c20-bffd-43a8-a094-cb4ab5f8fedb"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle"/>
-				<text><![CDATA[Транспортная накладная (форма)]]></text>
+				<text><![CDATA[Транспортная накладная]]></text>
 			</staticText>
 			<staticText>
 				<reportElement style="Style1" x="0" y="120" width="290" height="20" uuid="3565ce4c-66fd-432f-80a3-ca5072a3892e"/>
@@ -275,22 +274,6 @@
 				</textElement>
 				<text><![CDATA[1а Заказчик услуг по организации перевозки груза (при наличии)]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement style="Style1" x="290" y="220" width="260" height="40" uuid="875f9641-0b58-42d7-9527-be86d7cee83e">
-					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Top">
-					<font size="7" isBold="false"/>
-					<paragraph spacingBefore="5"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{foremanName}]]></textFieldExpression>
-			</textField>
 			<staticText>
 				<reportElement x="0" y="220" width="100" height="40" uuid="27a76151-14e6-45cd-a219-f64f53ca5d57">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
@@ -321,28 +304,35 @@
 				<textFieldExpression><![CDATA[$F{isExpeditor}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="260" width="290" height="30" uuid="7f175ef3-2a58-4c36-8c4c-082a5f639cc3"/>
+				<reportElement x="0" y="260" width="290" height="30" uuid="7f175ef3-2a58-4c36-8c4c-082a5f639cc3">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractorRequisites}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="260" width="260" height="30" uuid="0e0483d3-578b-46c8-8b7e-851cd2cb9a0b"/>
+				<reportElement x="290" y="260" width="260" height="30" uuid="0e0483d3-578b-46c8-8b7e-851cd2cb9a0b">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingBefore="0" spacingAfter="0"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{foremanRequisites}]]></textFieldExpression>
 			</textField>
@@ -360,28 +350,34 @@
 				<text><![CDATA[(реквизиты, позволяющие идентифицировать Заказчика услуг по организации перевозки груза)]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="320" width="290" height="20" uuid="f01c05a3-b8ed-4789-9cdb-7781dcb54fec"/>
+				<reportElement x="0" y="320" width="290" height="20" uuid="f01c05a3-b8ed-4789-9cdb-7781dcb54fec">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractName}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="320" width="260" height="20" uuid="e50163ff-9798-4b2c-9cb4-9e8ab1c25e6e"/>
+				<reportElement x="290" y="320" width="260" height="20" uuid="e50163ff-9798-4b2c-9cb4-9e8ab1c25e6e">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractName}]]></textFieldExpression>
 			</textField>
@@ -412,28 +408,34 @@
 				<text><![CDATA[(реквизиты договора на выполнение услуг по организации перевозки груза)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Style1" x="0" y="360" width="550" height="20" uuid="3512ba4f-3284-416f-924b-fb30d73cd643"/>
+				<reportElement style="Style1" x="0" y="360" width="550" height="20" uuid="3512ba4f-3284-416f-924b-fb30d73cd643">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="0"/>
 				</textElement>
 				<text><![CDATA[2. Грузополучатель]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="380" width="550" height="20" uuid="949106fb-bc3a-493f-b3e1-7cae2b392380"/>
+				<reportElement x="0" y="380" width="550" height="20" uuid="949106fb-bc3a-493f-b3e1-7cae2b392380">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{receiverRequisites}]]></textFieldExpression>
 			</textField>
@@ -451,15 +453,18 @@
 				<text><![CDATA[(реквизиты, позволяющие идентифицировать Грузополучателя)]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="420" width="550" height="20" uuid="f2fc3379-6fdd-4905-9b6e-43b8cdb5ed91"/>
+				<reportElement x="0" y="420" width="550" height="20" uuid="f2fc3379-6fdd-4905-9b6e-43b8cdb5ed91">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{receiverAddress}]]></textFieldExpression>
 			</textField>
@@ -477,41 +482,50 @@
 				<text><![CDATA[(адрес места доставки груза)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Style1" x="0" y="460" width="550" height="20" uuid="b3b9c7e7-449a-40d9-884d-027602fc4745"/>
+				<reportElement style="Style1" x="0" y="460" width="550" height="20" uuid="b3b9c7e7-449a-40d9-884d-027602fc4745">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[3. Груз]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="480" width="290" height="20" uuid="0267f581-e444-4b9c-8d3a-09c27b6cf82a"/>
+				<reportElement x="0" y="480" width="290" height="20" uuid="0267f581-e444-4b9c-8d3a-09c27b6cf82a">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipmentNames}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="480" width="260" height="20" uuid="fbb31a0f-11c6-4969-8a4c-daa320ff01f5"/>
+				<reportElement x="290" y="480" width="260" height="20" uuid="fbb31a0f-11c6-4969-8a4c-daa320ff01f5">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{containerPlaceTypeAndQtyPackages}]]></textFieldExpression>
 			</textField>
@@ -549,7 +563,7 @@
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{cargoCharacteristics}]]></textFieldExpression>
@@ -581,15 +595,18 @@
 				<text><![CDATA[]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="580" width="260" height="20" uuid="ae248c8b-1bfa-41b5-b256-c84dd1d3ac5b"/>
+				<reportElement x="290" y="580" width="260" height="20" uuid="ae248c8b-1bfa-41b5-b256-c84dd1d3ac5b">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{cargoAmountAndCurrency}]]></textFieldExpression>
 			</textField>
@@ -620,15 +637,18 @@
 				<text><![CDATA[(объявленная стоимость (ценность) груза (при необходимости)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Style1" x="0" y="620" width="550" height="20" uuid="9bbb15ba-b581-4ff1-9b92-ffe2ffbb8c04"/>
+				<reportElement style="Style1" x="0" y="620" width="550" height="20" uuid="9bbb15ba-b581-4ff1-9b92-ffe2ffbb8c04">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[4. Сопроводительные документы на груз (при наличии)]]></text>
 			</staticText>
@@ -685,15 +705,18 @@
 				<text><![CDATA[(перечень прилагаемых к грузу сертификатов, паспортов качества, удостоверений и других документов, наличие которых установлено законодательством Российской Федерации, либо регистрационные номера указанных документов, если такие документы (сведения о таких документах) содержатся в государственных информационных системах)]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="760" width="550" height="20" uuid="a8ce9251-9acf-48f5-9929-35db1ca5a9cc"/>
+				<reportElement x="0" y="760" width="550" height="20" uuid="a8ce9251-9acf-48f5-9929-35db1ca5a9cc">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{invoicesName}]]></textFieldExpression>
 			</textField>
@@ -711,33 +734,39 @@
 				<text><![CDATA[(реквизиты, позволяющие идентифицировать документ(-ы), подтверждающий(-ие) отгрузку товаров) (при наличии), реквизиты сопроводительной ведомости (при перевозке груженых контейнеров или порожних контейнеров)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Style1" x="0" y="800" width="550" height="20" uuid="f0f35bf4-f4bf-4d9f-82ea-4dfcd8edca90"/>
+				<reportElement style="Style1" x="0" y="800" width="550" height="20" uuid="f0f35bf4-f4bf-4d9f-82ea-4dfcd8edca90">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[5. Указания грузоотправителя по особым условиям перевозки]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="820" width="260" height="20" uuid="f6134817-4070-4427-8fe3-07b9af57b5c1"/>
+				<reportElement x="290" y="820" width="260" height="30" uuid="f6134817-4070-4427-8fe3-07b9af57b5c1">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{foremanContact}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="840" width="290" height="20" uuid="628c130c-b503-43a8-a1c4-a6abfdf6fee9"/>
+				<reportElement x="0" y="850" width="290" height="20" uuid="628c130c-b503-43a8-a1c4-a6abfdf6fee9"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -750,20 +779,23 @@
 				<text><![CDATA[(маршрут перевозки, дата и время/сроки доставки груза (при необходимости)]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="820" width="290" height="20" uuid="3d89f436-21dd-48a8-8a53-2a71591ae8a4"/>
+				<reportElement x="0" y="820" width="290" height="30" uuid="3d89f436-21dd-48a8-8a53-2a71591ae8a4">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{routeAndDeliveryTime}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="290" y="840" width="260" height="20" uuid="19e074ba-375a-482b-b16d-2e0409244fa0"/>
+				<reportElement x="290" y="850" width="260" height="20" uuid="19e074ba-375a-482b-b16d-2e0409244fa0"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -777,7 +809,7 @@
 ]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="290" y="880" width="260" height="20" uuid="f31ad8d5-54c3-4623-873f-89a0602971b0"/>
+				<reportElement x="290" y="890" width="260" height="20" uuid="f31ad8d5-54c3-4623-873f-89a0602971b0"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -790,7 +822,7 @@
 				<text><![CDATA[(температурный режим перевозки груза (при необходимости), сведения о запорно-пломбировочных устройствах (в случае их предоставления грузоотправителем), запрещение перегрузки груза)]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="860" width="290" height="20" uuid="dc6d2dae-98a5-41b3-8ca0-b0fcaafd50d3"/>
+				<reportElement x="0" y="870" width="290" height="20" uuid="dc6d2dae-98a5-41b3-8ca0-b0fcaafd50d3"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -802,20 +834,23 @@
 				</textElement>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="860" width="260" height="20" uuid="0fd3c41b-3390-4811-9015-112c5042e8aa"/>
+				<reportElement x="290" y="870" width="260" height="20" uuid="0fd3c41b-3390-4811-9015-112c5042e8aa">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{temperatureMinMax}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="880" width="290" height="20" uuid="783f1761-bfe7-4dc3-a9ef-32851ebe98c6"/>
+				<reportElement x="0" y="890" width="290" height="20" uuid="783f1761-bfe7-4dc3-a9ef-32851ebe98c6"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -828,15 +863,18 @@
 				<text><![CDATA[(указания, необходимые для выполнения фитосанитарных, санитарных, карантинных, таможенных и прочих требований, установленных законодательством Российской Федерации)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Style1" x="0" y="900" width="550" height="40" uuid="bbdba10c-aa6f-4653-aece-23a8712a8abd"/>
+				<reportElement style="Style1" x="0" y="910" width="550" height="20" uuid="bbdba10c-aa6f-4653-aece-23a8712a8abd">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[6. Перевозчик]]></text>
 			</staticText>
@@ -855,28 +893,34 @@
 ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="940" width="290" height="20" uuid="7916686c-6903-4d54-94f6-97804eb1b098"/>
+				<reportElement x="0" y="930" width="290" height="30" uuid="7916686c-6903-4d54-94f6-97804eb1b098">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{isExpeditor}.equals( "" ) ? null : $F{foremanRequisites}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{isExpeditor}.equals( "" ) ? null : $F{contractorRequisites}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="940" width="260" height="20" uuid="8e8bc52c-1d5f-4726-9572-5dd122a302da"/>
+				<reportElement x="290" y="930" width="260" height="30" uuid="8e8bc52c-1d5f-4726-9572-5dd122a302da">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{driverContact}]]></textFieldExpression>
 			</textField>
@@ -909,15 +953,18 @@
 ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="1000" width="290" height="20" uuid="a53ed34f-6736-4ff2-8107-9000f9ffd4b3"/>
+				<reportElement x="0" y="1000" width="290" height="20" uuid="a53ed34f-6736-4ff2-8107-9000f9ffd4b3">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{vehicleMake}]]></textFieldExpression>
 			</textField>
@@ -936,20 +983,25 @@
 ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="1000" width="260" height="20" uuid="c2950db3-9eb1-4571-9caa-b2779a1a0c9b"/>
+				<reportElement x="290" y="1000" width="260" height="20" uuid="c2950db3-9eb1-4571-9caa-b2779a1a0c9b">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{vehicleNo}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="Style1" x="0" y="980" width="550" height="20" uuid="04b6a8fb-7e75-40df-aae0-14f425394691"/>
+				<reportElement style="Style1" x="0" y="980" width="550" height="20" uuid="04b6a8fb-7e75-40df-aae0-14f425394691">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -958,6 +1010,7 @@
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[7. Транспортное средство]]></text>
 			</staticText>
@@ -1028,28 +1081,34 @@
 ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="1120" width="550" height="20" uuid="ff00156c-dc3f-4b38-97bf-ad9e36a2c22a"/>
+				<reportElement x="0" y="1120" width="550" height="20" uuid="ff00156c-dc3f-4b38-97bf-ad9e36a2c22a">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperRequisites}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="Style1" x="0" y="1100" width="550" height="20" uuid="ac277db1-ce12-4b75-b917-7ace9eb0ef62"/>
+				<reportElement style="Style1" x="0" y="1100" width="550" height="20" uuid="ac277db1-ce12-4b75-b917-7ace9eb0ef62">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[8. Прием груза]]></text>
 			</staticText>
@@ -1093,15 +1152,18 @@
 ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="1200" width="290" height="20" uuid="14093be6-2161-4e2a-aa60-808186ade8cf"/>
+				<reportElement x="0" y="1200" width="290" height="20" uuid="14093be6-2161-4e2a-aa60-808186ade8cf">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperAddress}]]></textFieldExpression>
 			</textField>
@@ -1120,15 +1182,18 @@
 ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="290" y="1200" width="260" height="20" uuid="c2b1f210-c212-40f9-937f-81915a27e264"/>
+				<reportElement x="290" y="1200" width="260" height="20" uuid="c2b1f210-c212-40f9-937f-81915a27e264">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{dateCalcStart}]]></textFieldExpression>
 			</textField>
@@ -1379,15 +1444,18 @@
 				</textElement>
 			</textField>
 			<staticText>
-				<reportElement style="Style1" x="0" y="1460" width="550" height="20" uuid="c90f1c8f-bcde-4835-b326-856e9312792e"/>
+				<reportElement style="Style1" x="0" y="1460" width="550" height="20" uuid="c90f1c8f-bcde-4835-b326-856e9312792e">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[9. Переадресовка (при наличии)]]></text>
 			</staticText>
@@ -1521,7 +1589,7 @@
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{receiverAddress}]]></textFieldExpression>
@@ -1548,21 +1616,24 @@
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{dateCalcEnd}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="Style1" x="0" y="1560" width="550" height="20" uuid="62eaf74d-8084-4c46-9c86-95b5a56b02a6"/>
+				<reportElement style="Style1" x="0" y="1560" width="550" height="20" uuid="62eaf74d-8084-4c46-9c86-95b5a56b02a6">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[10. Выдача груза]]></text>
 			</staticText>
@@ -1797,15 +1868,18 @@
 				</textElement>
 			</textField>
 			<staticText>
-				<reportElement style="Style1" x="0" y="1780" width="550" height="20" uuid="834a75cb-38b6-4bc7-aedc-ff889f73bed4"/>
+				<reportElement style="Style1" x="0" y="1780" width="550" height="20" uuid="834a75cb-38b6-4bc7-aedc-ff889f73bed4">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[11. Отметки грузоотправителей, грузополучателей, перевозчиков (при необходимости)]]></text>
 			</staticText>
@@ -1865,15 +1939,18 @@
 ]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Style1" x="0" y="1840" width="550" height="20" uuid="e25bda35-2944-48ba-8bb1-d517214ea617"/>
+				<reportElement style="Style1" x="0" y="1840" width="550" height="20" uuid="e25bda35-2944-48ba-8bb1-d517214ea617">
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="true"/>
+					<paragraph spacingAfter="5"/>
 				</textElement>
 				<text><![CDATA[12. Стоимость перевозки груза (установленная плата) в рублях (при необходимости)]]></text>
 			</staticText>
@@ -2265,6 +2342,19 @@
 				</textElement>
 				<text><![CDATA[(подпись, расшифровка подписи лица, ответственного за оформление факта хозяйственной жизни со стороны Перевозчика (уполномоченного лица)
 ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="290" y="220" width="260" height="40" uuid="bbbc46be-ca3b-41a6-86a9-fe3566c01637"/>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[]]></text>
 			</staticText>
 		</band>
 	</detail>

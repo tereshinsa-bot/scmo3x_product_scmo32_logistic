@@ -22,6 +22,7 @@ import org.springframework.context.ApplicationContext;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -679,11 +680,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .getResultList(), null);
     List<String> listInvoicesNames = new ArrayList<String>();
     for (LogisticsOrderInvoiceEntity invoice : invoices) {
-      String documentsName = invoice.getClassifier().getName() + " № " + invoice.getNumber();
-      listInvoicesNames.add(documentsName);
+      ClassifierEntity classifier = invoice.getClassifier();
+      String classifierName = classifier != null ? classifier.getName() : "";
+      String documentsName = classifierName != null && invoice.getDocumentNumber() != null ? classifierName + " № " + invoice.getDocumentNumber() : null;
+      if (documentsName != null) {
+        listInvoicesNames.add(documentsName);
+      }
     }
-    String result = String.join(STR_COMMA_SPACE, listInvoicesNames);
-    return result;
+    return String.join(STR_COMMA_SPACE, listInvoicesNames);
   }
 
   public LocalDateTime findDateCalcStart() {
