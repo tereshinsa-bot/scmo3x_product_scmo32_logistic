@@ -1017,29 +1017,24 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   public String findContainerPlaceTypeQtyPackages() {
-    List<TransportationLogViewEntity> lines = findLeverages();
     Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
-    for (TransportationLogViewEntity line : lines) {
-      LogisticsOrderEntity lo = line.getLogisticsorder();
-      List<LeverageDocumentPackageEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
-              entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
-                      "where p.logisticsOrder.id =:loId", LeverageDocumentPackageEntity.class)
-              .setParameter("loId", lo.getId())
-              .getResultList(), null);
-
-      for (LeverageDocumentPackageEntity pack : packages) {
-        Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
-        Container container = Container.findByID(Container.class, containerId);
-        String key = null;
-        Integer qty = pack.getQty() != null ? pack.getQty() : 0;
-        if (container != null) {
-          key = container.сontainerPlaceType;
-        }
-        if (containerPlaceTypeQtyPackages.containsKey(key)) {
-          containerPlaceTypeQtyPackages.put(key, containerPlaceTypeQtyPackages.get(key) + qty);
-        } else {
-          containerPlaceTypeQtyPackages.put(key, qty);
-        }
+    List<LeverageDocumentPackageEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                            "where p.document.id =:docId", LeverageDocumentPackageEntity.class)
+                    .setParameter("docId", this.id)
+                    .getResultList(), null);
+    for (LeverageDocumentPackageEntity pack : packages) {
+      Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
+      Container container = Container.findByID(Container.class, containerId);
+      String key = null;
+      Integer qty = pack.getQty() != null ? pack.getQty() : 0;
+      if (container != null) {
+        key = container.сontainerPlaceType;
+      }
+      if (containerPlaceTypeQtyPackages.containsKey(key)) {
+        containerPlaceTypeQtyPackages.put(key, containerPlaceTypeQtyPackages.get(key) + qty);
+      } else {
+        containerPlaceTypeQtyPackages.put(key, qty);
       }
     }
     return containerPlaceTypeQtyPackages.entrySet().stream()
@@ -1209,7 +1204,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public String findRoute() {
     String shipperAddress = findFullAddress(this.shipperAddress_id) != null ? findFullAddress(this.shipperAddress_id) : null;
     String receiverAddress = findFullAddress(this.receiverAddress_id) != null ? findFullAddress(this.receiverAddress_id) : null;
-    return shipperAddress != null && receiverAddress != null ? shipperAddress + " - " + receiverAddress : "";
+    return shipperAddress != null && receiverAddress != null ? shipperAddress + " - \n" + receiverAddress : "";
   }
 
   public String findFullAddress(Long address_id) {
