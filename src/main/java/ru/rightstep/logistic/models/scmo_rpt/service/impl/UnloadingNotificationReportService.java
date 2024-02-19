@@ -8,6 +8,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 
+import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -24,6 +25,11 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     Long docId = (Long) params.get("id");
     if (docId == null) {
       return null;
+    }
+    URL classpathResource = Thread.currentThread().getContextClassLoader().getResource("logistic/yaklogo.png");
+
+    if (classpathResource != null) {
+      params.put("logo", classpathResource.toString());
     }
 
     TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
