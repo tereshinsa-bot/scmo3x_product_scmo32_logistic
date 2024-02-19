@@ -82,7 +82,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
           key = ClassifierAttrEntityValueComplex.CONTEXT_MODE, value = ClassifierAttrEntityValueComplex.DISABLE_EDIT)),
       links = @StormEntityRef(
         lazyLinkTo = LogisticsOrderPackages.class,
-        backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids).endBf"
+        backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids || 0).endBf"
       )
     )
   )
