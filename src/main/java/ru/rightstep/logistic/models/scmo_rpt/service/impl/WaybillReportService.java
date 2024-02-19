@@ -46,8 +46,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     List<WaybillModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     ContractEntity contract = doc.getContract();
-    ContractorEntity shipper = doc.getShipper();
-    ContractorEntity receiver = doc.getReceiver();
 //    Character checkmark = '\u2713';
     CurrencyEntity currency = getCurrency(lines);
     BigDecimal cargoAmount = BigDecimal.ZERO;
@@ -64,7 +62,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 //    model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? String.valueOf(checkmark) : null);
     model.setIsExpeditor(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : "+");
     model.setContractorRequisites(getContractorRequisites(doc));
-    model.setForemanName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanName(doc));
     model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
     model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumber());
@@ -72,7 +69,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
     model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
     model.setCargoCharacteristics(getCargoCharacteristics(docId));
-    model.setCargoAmountAndCurrency(currency != null ? cargoAmount.toPlainString() + ", " + currency.getName() : null);
+    model.setCargoAmountAndCurrency(currency != null ? cargoAmount.setScale(2, RoundingMode.HALF_UP).toPlainString() + ", " + currency.getName() : null);
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm));
     model.setForemanContact(docStorm.fillForemanContact());
@@ -102,6 +99,15 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
   private String getContractorRequisites(TransportationDocumentEntity doc) {
     ContractorEntity contractor = doc.getContractor();
+    return getRequisites(contractor);
+  }
+
+  private String getForemanRequisites(TransportationDocumentEntity doc) {
+    ContractorEntity foremanContractor = getForemanContractor(doc);
+    return getRequisites(foremanContractor);
+  }
+
+  private String getRequisites(ContractorEntity contractor) {
     StringBuilder builder = new StringBuilder();
     String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
     String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
@@ -117,25 +123,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     }
 
     return builder.toString();
-  }
-
-  private String getForemanRequisites(TransportationDocumentEntity doc) {
-    ContractorEntity contractor = getForemanContractor(doc);
-    StringBuilder builder = new StringBuilder();
-    String taxpayerNumber = contractor != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
-    String legalAddress = contractor != null ? getFullLegalAddress(contractor.getId()) : null;
-    if (taxpayerNumber != null) {
-      builder.append(taxpayerNumber).append("\n");
-    }
-    if (legalAddress != null) {
-      builder.append(legalAddress);
-    }
-    return builder.toString();
-  }
-
-  private String getForemanName(TransportationDocumentEntity doc) {
-    ContractorEntity contractor = getForemanContractor(doc);
-    return contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
   }
 
   private ContractorEntity getForemanContractor(TransportationDocumentEntity doc) {
@@ -175,15 +162,15 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     }
   }
 
-  private String getDeliveryTime(TransportationDocument docStorm) {
+  private String getDeliveryDays(TransportationDocument docStorm) {
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     Long duration = dateCalcEnd != null && dateCalcStart != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : null;
-    return duration != null ? String.format("%02d", TimeUnit.MILLISECONDS.toDays(duration) + 1) : "";
+    return duration != null ? String.format("%2d", TimeUnit.MILLISECONDS.toDays(duration) + 1) : "";
   }
 
   private String getRouteAndDeliveryTime(TransportationDocument docStorm) {
-    return String.format("Организация перевозки груза по маршруту: %s, сроки доставки груза : %s ч.", docStorm.findRoute(), getDeliveryTime(docStorm));
+    return String.format("%s,\n срок доставки груза %s д.", docStorm.findRoute(), getDeliveryDays(docStorm));
   }
 
   private String getDriverContact(TransportationDocument docStorm, TransportationDocumentEntity doc) {
