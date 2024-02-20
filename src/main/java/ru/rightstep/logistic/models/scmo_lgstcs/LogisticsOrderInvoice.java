@@ -130,10 +130,12 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) super.initRecord(copyFromId, usr, locale);
     invoice.currency_id = SystemParams.obtainRO().currency_id;
-    invoice.tax_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-      .createQuery("select e.id from TaxEntity e where e.code = :code", Long.class)
-      .setParameter("code", TaxEntity.Codes.TAX_20)
-      .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    if (copyFromId == null) {
+      invoice.tax_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.id from TaxEntity e where e.code = :code", Long.class)
+        .setParameter("code", TaxEntity.Codes.TAX_20)
+        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    }
     return invoice;
   }
 
