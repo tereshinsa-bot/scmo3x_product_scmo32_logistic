@@ -78,4 +78,13 @@ public interface JobLeverageService {
    */
   void createMultipurposeHaulDocuments(List<MultipurposeHaulLog> models, UserBase usr);
 
+  /**
+   * Консолидация документов исполнения универсальных плеч
+   *
+   * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
+   * @param documentIds список ID документов исполнения универсальных плеч для консолидации
+   * @param usr         пользователь
+   */
+  void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
 }
