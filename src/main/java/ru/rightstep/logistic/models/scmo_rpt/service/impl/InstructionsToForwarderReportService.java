@@ -47,8 +47,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
     String deliveryTime = String.format("%2d", TimeUnit.MILLISECONDS.toHours(duration) + 1);
-    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
-            new Search().eqUnquoted("document_id", docId));
     CurrencyEntity currency = docStorm.findFinalCurrency();
     ContractEntity contract = doc.getContract();
     ContractorEntity shipper = doc.getShipper();
@@ -111,8 +109,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setContractorPhone(contractorContact != null ? contractorContact.getPhone() : TAB);
     model.setContractorEmail(contractorContact != null ? contractorContact.getEmail() : TAB);
     model.setForemanFullName(docStorm.findEmployeeShortFullName());
-    model.setForemanPhone(foreman.getPhone() != null ? foreman.getPhone() : TAB);
-    model.setForemanEmail(foreman.getEmail() != null ? foreman.getEmail() : TAB);
+    model.setForemanPhone(foreman != null && foreman.getPhone() != null ? foreman.getPhone() : TAB);
+    model.setForemanEmail(foreman != null && foreman.getEmail() != null ? foreman.getEmail() : TAB);
     model.setContractorSignatory(doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : TAB);
     model.setForemanSignatory(doc.getForemansignatory() != null ? doc.getForemansignatory().getStormSingleString() : TAB);
     model.setForemanMandate(doc.getForemanmandate() != null ? doc.getForemanmandate().getStormSingleString() : TAB);
@@ -179,6 +177,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       row.setGrossWeight(pack.getGrossWeight() != null ? pack.getGrossWeight().stripTrailingZeros().toPlainString() : BigDecimal.ZERO.toPlainString());
       row.setQtyPackages(String.valueOf(qty));
       table.add(row);
+    }
+
+    if (table.isEmpty()) {
+      table.add(new InstructionsToForwarderTableModel());
     }
     return table;
   }
