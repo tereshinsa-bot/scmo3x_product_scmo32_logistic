@@ -68,7 +68,7 @@
 				</textElement>
 				<text><![CDATA[ПЭ №]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="100" width="370" height="20" uuid="430a71a5-c70d-4619-8757-6c17b89dde01"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -83,7 +83,7 @@
 				</box>
 				<textElement verticalAlignment="Middle"/>
 			</textField>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="140" width="370" height="20" uuid="78191cd1-896e-4361-86f1-b8c268437a51"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -91,7 +91,7 @@
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{logisticOrdersCodes}]]></textFieldExpression>
 			</textField>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="160" width="370" height="20" uuid="d8705279-668d-44e8-bb16-14998a7e10ec"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -100,8 +100,8 @@
 				<textFieldExpression><![CDATA[$F{docNumber}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="200" width="550" height="20" uuid="6dfc270a-aaee-4472-8e29-3056c0c9f5c3"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<reportElement x="182" y="200" width="370" height="20" uuid="6dfc270a-aaee-4472-8e29-3056c0c9f5c3"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="12" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Данные грузоотправителя]]></text>
@@ -120,7 +120,7 @@
 				</textElement>
 				<text><![CDATA[Адрес места отгрузки]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="220" width="370" height="30" uuid="607f2682-62be-48af-9575-67cdef04c889"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -128,7 +128,7 @@
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{shipperName}]]></textFieldExpression>
 			</textField>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="250" width="370" height="30" uuid="f2bb9ee5-6708-423d-bc80-aa341d88a146"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -143,7 +143,7 @@
 				</textElement>
 				<text><![CDATA[Грузополучатель]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="350" width="370" height="30" uuid="be07fb23-70a4-4088-a4fe-e15bfa74e88d"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -152,8 +152,8 @@
 				<textFieldExpression><![CDATA[$F{receiverAddress}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="300" width="550" height="20" uuid="ba8b6256-e2f2-4d4a-92d1-1f2bac882fab"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<reportElement x="182" y="300" width="370" height="20" uuid="ba8b6256-e2f2-4d4a-92d1-1f2bac882fab"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="12" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Данные грузополучателя]]></text>
@@ -165,7 +165,7 @@
 				</textElement>
 				<text><![CDATA[Адрес места доставки]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="320" width="370" height="30" uuid="7200da40-da99-47d1-995e-e4cc3bf8fef7"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -174,13 +174,13 @@
 				<textFieldExpression><![CDATA[$F{receiverName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="60" y="450" width="122" height="30" uuid="5b5bbb06-c33f-4897-abaa-aa10cb3fc57a"/>
+				<reportElement x="82" y="450" width="100" height="30" uuid="5b5bbb06-c33f-4897-abaa-aa10cb3fc57a"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12" isItalic="true"/>
 				</textElement>
 				<text><![CDATA[Серия]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="420" width="370" height="30" uuid="9e21043e-6e4c-4715-8215-42b7e50ca587"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -188,7 +188,7 @@
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{driverFullName}]]></textFieldExpression>
 			</textField>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="450" width="370" height="30" uuid="8514dad3-ed33-4727-899d-26858dc03dba"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -197,8 +197,8 @@
 				<textFieldExpression><![CDATA[$F{driverPassportSeries}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="400" width="550" height="20" uuid="8d5f6771-a645-4c64-8fd9-8080ccb6ea92"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<reportElement x="182" y="400" width="370" height="20" uuid="8d5f6771-a645-4c64-8fd9-8080ccb6ea92"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="12" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Данные водителя]]></text>
@@ -211,13 +211,13 @@
 				<text><![CDATA[ФИО]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="60" y="480" width="122" height="30" uuid="5f6e04c6-d5fe-4b5d-a151-ab7d1821351b"/>
+				<reportElement x="82" y="480" width="100" height="30" uuid="5f6e04c6-d5fe-4b5d-a151-ab7d1821351b"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12" isItalic="true"/>
 				</textElement>
 				<text><![CDATA[Номер]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
 				<reportElement x="182" y="480" width="370" height="30" uuid="fd67fae5-e3a1-44d5-8770-b3310d662c55"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
@@ -226,14 +226,14 @@
 				<textFieldExpression><![CDATA[$F{driverPassportNumber}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="60" y="510" width="122" height="30" uuid="23429abb-81c5-448b-90c1-2bdffd5d6acf"/>
+				<reportElement x="82" y="510" width="100" height="40" uuid="23429abb-81c5-448b-90c1-2bdffd5d6acf"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12" isItalic="true"/>
 				</textElement>
 				<text><![CDATA[Кем и когда выдан]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="182" y="510" width="370" height="30" uuid="741f6159-7802-42a0-b152-a3d1088a3c86"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="520" width="370" height="30" uuid="741f6159-7802-42a0-b152-a3d1088a3c86"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
 				</box>
@@ -248,22 +248,22 @@
 				<text><![CDATA[Паспорт]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="2" y="540" width="180" height="30" uuid="854ef924-8013-483f-8b6b-a61da224a1e2"/>
+				<reportElement x="2" y="550" width="180" height="30" uuid="854ef924-8013-483f-8b6b-a61da224a1e2"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12"/>
 				</textElement>
 				<text><![CDATA[Контактные данные, тел.]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="182" y="540" width="370" height="30" uuid="a5a7deb1-f911-4c9c-bc44-274f7d973e45"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="550" width="370" height="30" uuid="a5a7deb1-f911-4c9c-bc44-274f7d973e45"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
 				</box>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{driverPhone}]]></textFieldExpression>
 			</textField>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="230" y="600" width="322" height="30" uuid="7be53dca-700a-47c7-8ad4-b66ca052bf7a"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="610" width="370" height="30" uuid="7be53dca-700a-47c7-8ad4-b66ca052bf7a"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
 				</box>
@@ -271,14 +271,14 @@
 				<textFieldExpression><![CDATA[$F{vehicleNo}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="570" width="80" height="60" uuid="02145529-b17e-4eeb-925b-948e91c96731"/>
+				<reportElement x="2" y="580" width="80" height="60" uuid="02145529-b17e-4eeb-925b-948e91c96731"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12" isItalic="false"/>
 				</textElement>
 				<text><![CDATA[ТС]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="230" y="570" width="322" height="30" uuid="ced21831-dbac-4a50-8c5b-bc6c8786124b"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="580" width="370" height="30" uuid="ced21831-dbac-4a50-8c5b-bc6c8786124b"/>
 				<box>
 					<bottomPen lineWidth="1.0"/>
 				</box>
@@ -286,51 +286,51 @@
 				<textFieldExpression><![CDATA[$F{vehicleMake}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="82" y="600" width="148" height="30" uuid="a0b4c9f5-d5fe-40db-9b61-6bc86cb0ab96"/>
+				<reportElement x="82" y="610" width="100" height="30" uuid="a0b4c9f5-d5fe-40db-9b61-6bc86cb0ab96"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12" isItalic="true"/>
 				</textElement>
-				<text><![CDATA[Регистрационный номер]]></text>
+				<text><![CDATA[Рег. номер]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="82" y="570" width="148" height="30" uuid="650a98f8-0032-4620-8090-cfdbe530c872"/>
+				<reportElement x="82" y="580" width="100" height="30" uuid="650a98f8-0032-4620-8090-cfdbe530c872"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12" isItalic="true"/>
 				</textElement>
 				<text><![CDATA[Тип, марка]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="2" y="650" width="228" height="50" uuid="33037932-3964-45e5-86a3-7a3ac65f7cb1"/>
+				<reportElement x="2" y="680" width="180" height="30" uuid="33037932-3964-45e5-86a3-7a3ac65f7cb1"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12"/>
 				</textElement>
 				<text><![CDATA[Наименование груза]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="230" y="650" width="322" height="50" uuid="52bdfe66-6239-404d-9f64-0e52ef5c82fa"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="680" width="370" height="30" uuid="52bdfe66-6239-404d-9f64-0e52ef5c82fa"/>
 				<box>
-					<topPen lineWidth="1.0"/>
+					<topPen lineWidth="0.0"/>
 					<bottomPen lineWidth="1.0"/>
 				</box>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{shipmentName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="630" width="550" height="20" uuid="0069e8aa-fcb8-4960-8161-4830fee65e7f"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<reportElement x="182" y="660" width="370" height="20" uuid="0069e8aa-fcb8-4960-8161-4830fee65e7f"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="12" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Краткое описание груза]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="2" y="700" width="228" height="30" uuid="c36381bb-ce4a-40ac-8dbc-bb25d1dd9518"/>
+				<reportElement x="2" y="710" width="180" height="30" uuid="c36381bb-ce4a-40ac-8dbc-bb25d1dd9518"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12"/>
 				</textElement>
 				<text><![CDATA[Кол-во грузовых мест, шт.]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="230" y="700" width="322" height="30" uuid="a3ff19d8-a44a-488a-ba24-c17678a344f7"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="710" width="370" height="30" uuid="a3ff19d8-a44a-488a-ba24-c17678a344f7"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 					<bottomPen lineWidth="1.0"/>
@@ -339,14 +339,14 @@
 				<textFieldExpression><![CDATA[$F{qtyPackages}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="730" width="228" height="30" uuid="f1664c98-3259-413c-af9b-18657106d7af"/>
+				<reportElement x="2" y="740" width="180" height="30" uuid="f1664c98-3259-413c-af9b-18657106d7af"/>
 				<textElement verticalAlignment="Middle">
 					<font size="12"/>
 				</textElement>
 				<text><![CDATA[Общий вес груза, кг.]]></text>
 			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="230" y="730" width="322" height="30" uuid="2d75d87b-c942-4156-9cec-4ee18551da6c"/>
+			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
+				<reportElement x="182" y="740" width="370" height="30" uuid="2d75d87b-c942-4156-9cec-4ee18551da6c"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 					<bottomPen lineWidth="1.0"/>
@@ -355,29 +355,11 @@
 				<textFieldExpression><![CDATA[$F{totalGrossWeight}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="760" width="550" height="20" uuid="7ddc9620-cf0b-43f8-b46f-a5c2a4285936"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<reportElement x="182" y="790" width="370" height="20" uuid="7ddc9620-cf0b-43f8-b46f-a5c2a4285936"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="12" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Примечание]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="2" y="780" width="550" height="36" uuid="22dc312c-f363-4304-9db3-9ff21917e7c4"/>
-				<textElement verticalAlignment="Middle">
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[Транспортные накладные во вложении, просьба распечатать их в 4-х экземплярах и передать водителю вместе с грузом.]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="2" y="816" width="550" height="4" uuid="c5de4c67-0cb1-4a1e-8928-1eb90f71e8a5"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="1.0"/>
-				</box>
-				<textElement verticalAlignment="Bottom">
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[]]></text>
 			</staticText>
 		</band>
 	</detail>
