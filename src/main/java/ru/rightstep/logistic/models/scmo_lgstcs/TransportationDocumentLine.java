@@ -58,6 +58,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
@@ -118,7 +119,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
 
   @StormColumn(orderNum = 730, useOnEdit = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
-  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
   @StormJPA("logisticsorder_hazardClass_id")
   public Long hazard_class_id;
 

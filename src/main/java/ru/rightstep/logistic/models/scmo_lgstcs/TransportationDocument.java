@@ -60,6 +60,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -114,7 +115,7 @@ public class TransportationDocument extends LeverageDocument {
   @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
   public String hazard_class_ids;
 
   @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)

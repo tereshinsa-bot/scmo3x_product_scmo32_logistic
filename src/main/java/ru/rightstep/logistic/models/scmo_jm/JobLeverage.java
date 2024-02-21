@@ -63,6 +63,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER;
 
@@ -81,7 +82,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true)
   @StormLang(ru = "Тип", en = "Resource group type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "serviceTypeId", queryField="il_serviceType_id")
   public Long serviceType_id;
 

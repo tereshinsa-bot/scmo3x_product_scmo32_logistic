@@ -28,6 +28,8 @@ import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
+
 @StormLang(ru = "Услуги", en = "Services")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
 public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderServicesEntity> implements IWorkflowObjectLine{
@@ -44,7 +46,7 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
 
   @StormColumn(orderNum = 30, useOnCreate = true)
   @StormLang(ru = "Тип", en = "Resource group type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA("serviceType_id")
   public Long servicetype_id;
 

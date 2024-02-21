@@ -38,6 +38,7 @@ import javax.persistence.EntityManager;
 import java.util.List;
 import java.util.Locale;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER;
 import static ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity.Codes.STANDARD_ROUTES;
@@ -86,7 +87,7 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
 
   @StormColumn(useOnTable = false)
   @StormLang(ru = "Тип", en = "Resource group type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   public Long serviceType_id;
 
   @StormColumn(useOnTable = false)

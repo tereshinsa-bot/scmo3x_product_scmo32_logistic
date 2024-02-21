@@ -68,6 +68,7 @@ import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.SERVICES;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -123,7 +124,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 22, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Вид заявки", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   public Long logisticsordertype_id;
 
   @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
@@ -167,7 +168,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 50)
   @StormLang(ru = "Ответственный", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!obsoleted', false).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("contractorContact_id")
   public Long contractorContact_id;
@@ -332,7 +333,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 300, showOnTable = false)
   @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("shipperContact_id")
   public Long shipperContact_id;
 
@@ -370,7 +371,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 360, showOnTable = false)
   @StormLang(ru = "Контакт грузополучателя", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("receiverContact_id")
   public Long receiverContact_id;
 
@@ -423,6 +424,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       backFilterJS = "bf()"
           + ".eqUnq('!contractor_id', O.foreman_mlmNode_site_contractor_id)"
           + ".eqUnq('!authorized_person', true)"
+          + ".eqUnq('!obsoleted', false)"
           + ".endBf"
       )
   public Long foremansignatory_id;

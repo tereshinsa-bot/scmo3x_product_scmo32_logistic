@@ -77,6 +77,7 @@ import java.util.stream.Stream;
 import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.PACKAGES;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -136,7 +137,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 25, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Вид заявки", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormJPA("logisticsorder_logisticsOrderType_id")
   public Long logisticsOrderType_id;
 
@@ -197,7 +198,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 52)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "Ответственный", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!obsoleted', false).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractorContact_id")
   public Long contractorContact_id;
@@ -303,7 +304,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 143, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Контакт", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_shipperContact_id")
   public Long shipperContact_id;
 
@@ -347,7 +348,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 153, showOnTable = false)
   @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormLang(ru = "Контакт", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_receiverContact_id")
   public Long receiverContact_id;
 

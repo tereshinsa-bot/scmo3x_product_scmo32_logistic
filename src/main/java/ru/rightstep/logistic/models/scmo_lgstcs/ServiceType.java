@@ -29,6 +29,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "name")})
 public class ServiceType extends StormEntityJPADict<ServiceTypeEntity> { //StormEntitySQL
 
+  public static final String SERVICE_TYPE_BACK_FILTER_JS = "bf().eqUnq('!obsoleted', false).endBf";
   public static final String ITEMS = "Items";
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
@@ -48,5 +49,9 @@ public class ServiceType extends StormEntityJPADict<ServiceTypeEntity> { //Storm
   @StormFieldGroup(fieldGroupName = ITEMS)
   @StormLang(ru = "Услуги по умолчанию", en = "Default services")
   public String serviceItems;
+
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Устаревшая", en = "Obsoleted")
+  public Boolean obsoleted = false;
 
 }

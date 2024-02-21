@@ -61,9 +61,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.LEVERAGES;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -83,7 +84,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
 
   @StormColumn(orderNum = 60, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormValidator(required = true, screenRequired = true)
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormLang(ru = "Вид заявки", en = "Order_type")
   public Long logisticOrderType_id;
 
@@ -163,7 +164,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
 
   @StormColumn(orderNum = 720, useOnTable = false)
   @StormLang(ru = "Тип", en = "Resource group type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "viewLeverage_serviceType_id",
     fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
       expression = "(select il.serviceType.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))

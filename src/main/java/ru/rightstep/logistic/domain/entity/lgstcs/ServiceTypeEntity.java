@@ -16,6 +16,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  * #L%
  */
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
 import javax.persistence.Column;
@@ -50,6 +51,9 @@ public class ServiceTypeEntity extends DictEntityBase {
   @Column(length = DESCRIPTION_LENGTH)
   private String description;
 
+  @ColumnDefault("false")
+  private boolean obsoleted = false;  //Устаревшая
+
   public ServiceTypeEntity() {
     super();
   }
@@ -72,4 +76,11 @@ public class ServiceTypeEntity extends DictEntityBase {
     this.description = description;
   }
 
+  public boolean isObsoleted() {
+    return obsoleted;
+  }
+
+  public void setObsoleted(boolean obsoleted) {
+    this.obsoleted = obsoleted;
+  }
 }
