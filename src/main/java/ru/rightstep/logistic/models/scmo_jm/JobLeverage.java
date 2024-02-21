@@ -196,16 +196,22 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, forceShortPack = true)
   @StormJPA(value = "documentId", queryField="jcl_document_id")
   public Long document_id;
 
-  @StormColumn(orderNum = 190, useOnEdit = false)
+  @StormColumn(orderNum = 190, useOnEdit = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "doc_workflowStep_colorClass_code")
+    )
+  )
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   @StormJPA(value = "documentWorkflowStepId", queryField="jcl_document_workflowStep_id")
   public Long document_workflowStep_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public String doc_workflowStep_colorClass_code;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long primarydemand_id;
@@ -359,6 +365,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       this.documentsReceived = jcLogistic.getDocumentsReceived();
       this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
         ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
+      this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
+        ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
