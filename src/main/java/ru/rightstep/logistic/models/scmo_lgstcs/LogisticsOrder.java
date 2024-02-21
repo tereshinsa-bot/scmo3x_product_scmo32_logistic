@@ -989,7 +989,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           colSearch.eqUnquoted("!created_by", usr.id);
           break;
         case LogisticsOrderConf.VIEW_MODE.CONST.MY_DIVISION:
-          Employee employee = ((User)usr).findEmployee();
           colSearch.eqUnquoted("!isMyDivision", true);
           break;
       }
@@ -1040,9 +1039,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("ids", plannerIds)
       .getResultStream()
       .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
-    Map<Long, EmployeeEntity> plannerMap = entities.stream()
-      .map(e -> ((LogisticsOrderEntity)e).getPlannerContact()).filter(Objects::nonNull)
-      .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
 
     SystemParams systemParams = SystemParams.obtainRO();
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
@@ -1069,9 +1065,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         UserEntityBase user = plannerUserMap.get(m.planner_contact_id);
         m.planner_email = user.getEmail();
         m.planner_phone = user.getPhone();
-      }
-      if (m.planner_contact_id != null && plannerMap.containsKey(m.planner_contact_id)) {
-        EmployeeEntity empl = plannerMap.get(m.planner_contact_id);
       }
       m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
       if (invoiceMap.containsKey(m.id)) {

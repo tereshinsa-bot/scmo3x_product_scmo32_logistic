@@ -62,7 +62,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
 
   @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, forceShortPack = true)
   @StormJPA("logisticsOrder_id")
   public Long logisticsorder_id;
 
