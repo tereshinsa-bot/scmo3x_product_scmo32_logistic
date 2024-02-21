@@ -6,7 +6,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormJPA;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.annotation.StormValidator;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
@@ -14,6 +13,8 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 @StormLang(ru = "Классы опасности", en = "Danger classes")
 public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
+
+  public static final String DANGER_CLASSES_BACK_FILTER_JS = "bf().eqUnq('!obsoleted', false).endBf";
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
@@ -30,6 +31,9 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
   public String description;
 
+  @StormColumn(orderNum = 50)
+  @StormLang(ru = "Устаревшая", en = "Obsoleted")
+  public Boolean obsoleted = false;
 
   @Override
   public void overrideColEach(MetaEntityField mef) {

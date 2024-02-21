@@ -53,6 +53,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
+
 @StormLang(ru = "Плечи маршрута", en = "Logistic leverages")
 @StormEntityConfig(defaultOrder = @StormDefaultOrder(column = "number"), disableCopy = true)
 public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
@@ -78,7 +80,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useOnLookup = true)
   @StormLang(ru = "Тип услуги", en = "Service type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
   @StormJPA("componentItemLogistic_serviceType_id")
   public Long serviceType_id;

@@ -42,6 +42,7 @@ import ru.rightstep.scmo.storm.base.StormEntityModal;
 import java.util.List;
 import java.util.Locale;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsRouteSelectModal.FILTER;
 import static ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING;
 
@@ -80,7 +81,7 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   @StormColumn(orderNum = 40)
   @StormFieldGroup(fieldGroupName = FILTER)
   @StormLang(ru = "Вид", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   public Long logisticsorder_type_id;
 
   @StormColumn(orderNum = 50)
