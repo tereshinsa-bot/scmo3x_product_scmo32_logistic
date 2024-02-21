@@ -309,6 +309,30 @@
       {
         "name": "scmo_jm.TransportationLog",
         "canView": true
+      },
+      {
+        "name": "scmo_bpm.WFPrintReportModal",
+        "canView": true
+      },
+      {
+        "name": "scmo_bpm.WFReportAssociation",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentService",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocument",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocumentLine",
+        "canView": true
       }
     ]
   },
@@ -324,6 +348,48 @@
       },
       {
         "name": "scmo_jm.TransportationLog",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.WFPrintReportModal",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.WFReportAssociation",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.LeverageDocumentPackage",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.LeverageDocumentService",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.TransportationDocument",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.TransportationDocumentLine",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
