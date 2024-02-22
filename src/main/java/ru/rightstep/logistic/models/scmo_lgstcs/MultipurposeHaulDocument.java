@@ -18,7 +18,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
-
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -29,7 +28,6 @@ import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -41,16 +39,12 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
-
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.LINES;
-import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.PACKAGES;
-import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.DATES_FOREMAN;
-import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.EXECUTOR;
+import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 /** Документы исполнения универсального плеча */
@@ -94,7 +88,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(
         context = @StormContextItem(
-          key = ClassifierAttrEntityValueComplex.CONTEXT_MODE, value = ClassifierAttrEntityValueComplex.DISABLE_EDIT)),
+          key = LogisticsOrderPackages.CONTEXT_MODE, value = LogisticsOrderPackages.DISABLE_EDIT)),
       links = @StormEntityRef(
         lazyLinkTo = LogisticsOrderPackages.class,
         backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids || 0).endBf"
