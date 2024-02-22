@@ -119,12 +119,12 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormValidator(valGE = 0)
   public Integer qty = 1;
 
-  @StormColumn(orderNum = 100, useOnEdit = false)
+  @StormColumn(orderNum = 100, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Общий вес НЕТТО (кг)", en = "Total net weight (kg)")
   @StormJPA(value = "totalNetWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"netWeight", "qty"}))
   public BigDecimal total_net_weight;
 
-  @StormColumn(orderNum = 110, useOnEdit = false)
+  @StormColumn(orderNum = 110, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
   @StormJPA(value = "totalGrossWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"grossWeight", "qty"}))
   public BigDecimal total_gross_weight;
@@ -174,6 +174,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     Map<String, Object> res = new HashMap<>();
     Integer count = 0;
     Integer sumQty = 0;
+    BigDecimal sumNetWeight = ZERO;
+    BigDecimal sumGrossWeight = ZERO;
     BigDecimal sumTotalNetWeight = ZERO;
     BigDecimal sumTotalGrossWeight = ZERO;
     BigDecimal sumPaidWeight = ZERO;
@@ -184,6 +186,12 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         LogisticsOrderPackages model = (LogisticsOrderPackages) rec;
         if (model.qty != null) {
           sumQty += model.qty;
+        }
+        if (model.net_weight != null) {
+          sumNetWeight = sumNetWeight.add(model.net_weight);
+        }
+        if (model.gross_weight != null) {
+          sumGrossWeight = sumGrossWeight.add(model.gross_weight);
         }
         if (model.total_net_weight != null) {
           sumTotalNetWeight = sumTotalNetWeight.add(model.total_net_weight);
@@ -197,6 +205,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       }
     }
     res.put("qty", sumQty);
+    res.put("net_weight", sumNetWeight);
+    res.put("gross_weight", sumGrossWeight);
     res.put("total_net_weight", sumTotalNetWeight);
     res.put("total_gross_weight", sumTotalGrossWeight);
     res.put("paid_weight", sumPaidWeight);
