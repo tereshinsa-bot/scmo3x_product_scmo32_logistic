@@ -505,7 +505,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       .filter(m -> m.field_name.equals("packages")).findAny().orElse(null);
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts().assignLookupMef(mef);
     if (this.isNotFirstLeverage) {
-      context.assignContext(ClassifierAttrEntityValueComplex.CONTEXT_MODE, ClassifierAttrEntityValueComplex.DISABLE_EDIT);
+      context.assignContext(LogisticsOrderPackages.CONTEXT_MODE, LogisticsOrderPackages.DISABLE_EDIT);
     }
     return JsonHelper.objectToJsonNode(context.getContext());
   }
