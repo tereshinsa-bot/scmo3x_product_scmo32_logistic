@@ -120,7 +120,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     @Override
     public String toString() {
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.shipper_id).append(";")
         .append("sa:").append(this.shipperAddress_id).append(";")
         .append("rv:").append(this.receiver_id).append(";")
@@ -178,7 +178,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     @Override
     public String toString() {
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
         .append("rv:").append(this.getReceiver_id()).append(";")
@@ -215,7 +215,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     @Override
     public String toString() {
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
         .append("rv:").append(this.getReceiver_id()).append(";")
@@ -268,7 +268,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     @Override
     public String toString() {
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
         .append("cr:").append(this.getContract_id()).append(";")
@@ -576,7 +576,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
     ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
     ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
-    TransportationDocumentEntity document = leverage.document_id != null ? entityManager.find(TransportationDocumentEntity.class, leverage.document_id) : null;
+    LeverageDocumentEntity document = leverage.document_id != null ? entityManager.find(LeverageDocumentEntity.class, leverage.document_id) : null;
     jcExt.setForeman(foreman);
     jcExt.setContractor(contractor);
     jcExt.setContract(contract);
@@ -825,7 +825,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }));
 
     StormResult res;
-    Long contractorId = baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null;;
+    Long contractorId = baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null;
     Long contractId = baseDoc.getContract() != null ? baseDoc.getContract().getId() : null;
     if (contractId == null) {
       // Возьмем головной контракт по которому больше плеч
@@ -965,6 +965,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     if (unprocessedDocIds.isEmpty()) {
       usr.createMessage(UserMessageLevel.INFO, "Консолидация прошла успешно");
+      return;
     }
     String docCodes = docIds.stream()
       .map(docMap::get).filter(Objects::nonNull)
@@ -1174,7 +1175,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }));
 
     StormResult res;
-    Long contractorId = baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null;;
+    Long contractorId = baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null;
     Long contractId = baseDoc.getContract() != null ? baseDoc.getContract().getId() : null;
     if (contractId == null) {
       // Возьмем головной контракт по которому больше плеч
@@ -1300,6 +1301,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     if (unprocessedDocIds.isEmpty()) {
       usr.createMessage(UserMessageLevel.INFO, "Консолидация прошла успешно");
+      return;
     }
     String docCodes = docIds.stream()
       .map(docMap::get).filter(Objects::nonNull)
@@ -1394,7 +1396,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
     ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
     ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
-    TransportationDocumentEntity document = leverage.document_id != null ? entityManager.find(TransportationDocumentEntity.class, leverage.document_id) : null;
+    LeverageDocumentEntity document = leverage.document_id != null ? entityManager.find(LeverageDocumentEntity.class, leverage.document_id) : null;
     JobComponentLogisticEntity jcExt = new JobComponentLogisticEntity();
     jcExt.setJobcomponent(jc);
     jcExt.setForeman(foreman);
