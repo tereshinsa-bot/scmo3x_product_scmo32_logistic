@@ -155,7 +155,6 @@ public class TransportationDocument extends LeverageDocument {
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
-      contexts = @StormContext(contextGetter = "packagesContext"),
       links = @StormEntityRef(
         lazyLinkTo = LeverageDocumentPackage.class,
         backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
