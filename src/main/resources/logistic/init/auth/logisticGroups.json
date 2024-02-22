@@ -368,28 +368,28 @@
         "canExecute": true
       },
       {
-        "name": "scmo_bpm.LeverageDocumentPackage",
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
         "canExecute": true
       },
       {
-        "name": "scmo_bpm.LeverageDocumentService",
+        "name": "scmo_lgstcs.LeverageDocumentService",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
         "canExecute": true
       },
       {
-        "name": "scmo_bpm.TransportationDocument",
+        "name": "scmo_lgstcs.TransportationDocument",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
         "canExecute": true
       },
       {
-        "name": "scmo_bpm.TransportationDocumentLine",
+        "name": "scmo_lgstcs.TransportationDocumentLine",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
