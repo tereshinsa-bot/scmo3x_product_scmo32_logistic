@@ -206,7 +206,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     if (parentId == null && colSearch != null) {
       parentId = colSearch.getSearchElementLongValue("!document_id");
     }
-    TransportationDocument parent = StormEntity.findByID(TransportationDocument.class, parentId);
+    LeverageDocument parent = StormEntity.findByID(LeverageDocument.class, parentId);
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
