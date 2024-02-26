@@ -1298,6 +1298,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 				.collect(Collectors.toList());
 		map.put(LogisticsOrderPackages.class, pckList);
 
+    //3. ДИ
+    List<StormEntity> docList = StormEntity.asStream(JobLeverage.class, null, "", search.clone())
+      .map(leverage -> leverage.document_id).filter(Objects::nonNull).distinct()
+      .map(docId -> StormEntity.findByID(LeverageDocument.class, docId))
+      .collect(Collectors.toList());
+    map.put(LeverageDocument.class, docList);
+
 		return map;
 	}
 

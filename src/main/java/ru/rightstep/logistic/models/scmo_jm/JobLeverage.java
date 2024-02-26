@@ -75,6 +75,10 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
 @StormLang(ru = "Маршрут", en = "Order route")
 public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
+  @StormColumn(useOnTable = false, useOnEdit=false)
+  @StormJPA("id")
+  public Long logisticsorder_id;  //для фильтров по logisticsorder_id
+
   @StormColumn(orderNum = 10, isPersisted = false)
   @StormLang(ru = "№ п/п", en = "#")
   @StormValidator(screenRequired = true, valGT = 0)
