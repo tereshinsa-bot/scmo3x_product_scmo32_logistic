@@ -35,6 +35,8 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
@@ -43,10 +45,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -143,8 +142,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
 	public Long getWorkflowStep_id(Search colSearch) {
 		Long parentId = this.logisticsorder_id;
 		if (parentId==null && colSearch!=null) {
-			parentId = colSearch.getSearchElementLongValue("!logisticsorder_id");
-		}
+      parentId = Optional.of(colSearch)
+        .map(cs -> cs.getSearchElement("!logisticsorder_id", Eq.class))
+        .map(SearchElement::readFilterUnq).map(Long::parseLong).orElse(null);
+    }
 		LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
