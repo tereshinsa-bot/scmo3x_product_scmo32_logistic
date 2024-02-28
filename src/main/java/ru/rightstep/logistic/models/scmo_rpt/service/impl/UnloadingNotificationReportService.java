@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.NotificationModel;
@@ -8,6 +9,8 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -29,7 +32,13 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     URL classpathResource = Thread.currentThread().getContextClassLoader().getResource("logistic/yaklogo.png");
 
     if (classpathResource != null) {
-      params.put("logo", classpathResource.toString());
+      InputStream imgInputStream = null;
+      try {
+        imgInputStream = classpathResource.openStream();
+      } catch (IOException e) {
+        throw new ApplicationException(e.getLocalizedMessage());
+      }
+      params.put("logo", imgInputStream);
     }
 
     TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
