@@ -294,6 +294,11 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!document_id", id);
+	}
+
   @Override
   public ITreeView findParent() {
     return StormEntity.findByID(TransportationDocument.class, this.document_id);

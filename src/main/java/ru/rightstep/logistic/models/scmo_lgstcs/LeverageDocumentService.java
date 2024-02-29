@@ -210,6 +210,11 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!document_id", id);
+	}
+
   @Override
   public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
     StormWidgetParamsMeta params;

@@ -126,6 +126,11 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!logisticsorder_id", id);
+	}
+
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) super.initRecord(copyFromId, usr, locale);

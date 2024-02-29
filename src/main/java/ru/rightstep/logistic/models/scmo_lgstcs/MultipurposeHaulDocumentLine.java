@@ -86,6 +86,11 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!document_id", id);
+	}
+
   @Override
   public ITreeView findParent() {
     return StormEntity.findByID(MultipurposeHaulDocument.class, this.document_id);
@@ -101,7 +106,7 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
     return false;
   }
 
-	
+
 	@Override
 	public List<StormAction<?>> getAvailableActions(UserBase usr) {
 		return Collections.emptyList(); // Глушим наследованные действия
