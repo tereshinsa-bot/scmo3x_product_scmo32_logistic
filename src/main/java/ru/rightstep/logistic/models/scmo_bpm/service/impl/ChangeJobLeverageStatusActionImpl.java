@@ -166,10 +166,10 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
               Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusCompletedId);
               if (newStepId == null) {
                 StatusEntity enStatus = entityManager.find(StatusEntity.class, statusCompletedId);
-                String msg = String.format("Не получилось определить шаг с изменнием статуса на \"%s\".", enStatus.getName());
+                String msg = String.format("Не получилось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
                 throw new ApplicationException(msg);
               }
-              workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, usr, null /*rfid*/, false /*isSilent*/, locale);
+              workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
             }
           }
         }
@@ -222,11 +222,11 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusProcessingId);
           if (newStepId == null) {
             StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
-            String msg = String.format("Не получилось определить шаг с изменнием статуса на \"%s\".", enStatus.getName());
+            String msg = String.format("Не получилось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
 //            String msg = String.format("Не получилось определить шаг с наименованием \"%s\".", workflowStepName);
             throw new ApplicationException(msg);
           }
-          workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, usr, null /*rfid*/, false /*isSilent*/, locale);
+          workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
         }
       }
     }
