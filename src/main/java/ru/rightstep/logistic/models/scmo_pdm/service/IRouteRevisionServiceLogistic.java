@@ -77,4 +77,13 @@ public interface IRouteRevisionServiceLogistic {
    */
   void deleteLeverages(Long routeRevisionId, UserBase usr);
 
+  /**
+   * Копирование плеч эталонного маршрута в другой эталонный маршрут
+   *
+   * @param frRtRevisionId ID эталонного маршрута ОТКУДА
+   * @param toRtRevisionId ID эталонного маршрута КУДА
+   * @param usr            пользователь
+   */
+  void copyLeverages(Long frRtRevisionId, Long toRtRevisionId, UserBase usr);
+
 }
