@@ -17,9 +17,11 @@ package ru.rightstep.logistic.models.scmo_pdm;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormDefaultOrder;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
 import ru.rightstep.scmo.storm.annotation.StormLang;
@@ -39,6 +41,13 @@ public class RouteRevisionLog extends RouteRevision {
 	@JsonIgnore
 	protected Class<? extends StatusAllowed> getStatusAllowedClass() {
 		return StatusAllowedRouteRevisionLog.class;
+	}
+
+	@Override
+	public StormResult checkSave(UserBase usr, boolean isSilent) {
+		// Состав ревизии копировать не надо.
+		// У эталонных маршрутов собственный механизм копирования, см.RouteRevisionLogistic::afterSave.
+		return StormResult.emptySuccess();
 	}
 
 }

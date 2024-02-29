@@ -43,7 +43,6 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
-import ru.rightstep.scmo.models.scmo_pdm.RouteRevisionRestrictionModel;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -97,7 +96,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       expression = "(select il.shipper.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long shipper_id;
 
-  @StormColumn(orderNum = 80, useOnEdit = false, useOnCreate = true)
+  @StormColumn(orderNum = 80, useOnEdit = false, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
@@ -116,7 +115,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       expression = "(select il.receiver.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiver_id;
 
-  @StormColumn(orderNum = 110, useOnEdit = false, useOnCreate = true)
+  @StormColumn(orderNum = 110, useOnEdit = false, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
@@ -233,6 +232,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
         mef.use_on_table = true;
         mef.show_on_table = true;
         mef.use_on_create = true;
+        mef.use_on_copy = true;
         mef.use_on_edit = true;
         break;
       case "route_id":
@@ -249,6 +249,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       default:
         mef.use_on_table = false;
         mef.use_on_create = false;
+        mef.use_on_copy = false;
         break;
     }
   }
@@ -312,7 +313,6 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
 
   @Override
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
-    entityConfigMeta.setDisableCopy(true);
     entityConfigMeta.setOpenDetailOnCreate(true);
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
   }
@@ -373,6 +373,12 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     super.preValidateBeforeSave(model, entity, locale, context, em, appContext, usr);
     RouteRevisionLog routeRevision = (RouteRevisionLog) model;
     boolean standardRoute = ScmoTools.isEmptyId(routeRevision.route_id) || isStandardRoute(model.id); //для эталонных маршрутов route_id изначально не известен
+
+    routeRevision.copyBOM = false;
+    routeRevision.copyResources = false;
+    routeRevision.copyOperations = false;
+    routeRevision.copyItemRevisionRestrictions = false;
+    routeRevision.copyRouteRevisionRestrictions = false;
 
     if (routeRevision.externalCols.get("logisticClassification_id") == null) {
       String classifierCode = standardRoute ? ClassifierCodes.LOGISTIC_ROUTE : ClassifierCodes.VERTEX_REVISION;
@@ -499,7 +505,13 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public void afterSave(StormEntity model, EntityBase entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(model, entity, httpRequest, context, em, appContext, usr);
     RouteRevisionLog routeRevision = (RouteRevisionLog) model;
-      getRevisionService().createStepAndRestriction(routeRevision, usr);
+    IRouteRevisionServiceLogistic revisionService = getRevisionService();
+    revisionService.createStepAndRestriction(routeRevision, usr);
+    if (routeRevision.isJustCreated && ScmoTools.isNotEmptyId(routeRevision.copyFrom_id)) {
+      if (isStandardRoute(routeRevision.id)) {
+        revisionService.copyLeverages(routeRevision.copyFrom_id, routeRevision.id, usr);
+      }
+    }
   }
 
   private static IRouteRevisionServiceLogistic getRevisionService() {
