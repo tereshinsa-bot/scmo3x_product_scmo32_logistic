@@ -3,8 +3,10 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
+import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Table;
+import java.math.BigDecimal;
 
 /** Виды логистической заявки */
 @Entity
@@ -38,14 +40,8 @@ public class LogisticsOrderTypeEntity extends DictEntityBase {
   @ColumnDefault("false")
   private boolean obsoleted = false;  //Устаревшая
 
-  public boolean isObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(boolean obsoleted) {
-    this.obsoleted = obsoleted;
-  }
-
+  @Column(name="approval_time", length=22, precision=20, scale=8)
+  private BigDecimal approvalTime; // Время согласования
 
 
   /** Приоритет */
@@ -55,6 +51,22 @@ public class LogisticsOrderTypeEntity extends DictEntityBase {
   /** Приоритет */
   public void setPriority(Integer priority) {
     this.priority = priority;
+  }
+
+  public boolean isObsoleted() {
+    return obsoleted;
+  }
+
+  public void setObsoleted(boolean obsoleted) {
+    this.obsoleted = obsoleted;
+  }
+
+  public BigDecimal getApprovalTime() {
+    return approvalTime;
+  }
+
+  public void setApprovalTime(BigDecimal approvalTime) {
+    this.approvalTime = approvalTime;
   }
 
 }

@@ -4,6 +4,8 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 
+import java.math.BigDecimal;
+
 @StormLang(ru = "Виды логистической заявки", en = "Logistics order types")
 @StormEntityConfig(
 		defaultOrder =
@@ -21,4 +23,11 @@ public class LogisticsOrderType extends StormEntityJPADict<LogisticsOrderTypeEnt
 	@StormColumn(orderNum = 40)
 	@StormLang(ru = "Устаревшая", en = "Obsoleted")
 	public Boolean obsoleted = false;
+
+	@StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
+	@StormLang(ru = "Время согласования (ч.)", en = "Approval time (h.)")
+	@StormValidator(screenRequired = true, valGE = 0)
+	@StormJPA("approvalTime")
+	public BigDecimal approval_time;
+
 }
