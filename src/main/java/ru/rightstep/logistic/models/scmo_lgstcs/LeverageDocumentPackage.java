@@ -148,6 +148,11 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!document_id", id);
+	}
+
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LeverageDocumentPackage model = (LeverageDocumentPackage) super.initRecord(copyFromId, usr, locale);

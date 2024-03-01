@@ -30,9 +30,9 @@ import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
-import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -60,6 +60,7 @@ import ru.rightstep.scmo.models.scmo_pdm.service.impl.RouteRevisionServiceImpl;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
@@ -292,6 +293,12 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       EmployeeEntity foreman = entityManager.find(EmployeeEntity.class, foremanId);
       if (foreman != null) {
         mlmNode = foreman.getMlmNode();
+      }
+    }
+    if (mlmNode == null) {
+      Long mlmNodeId = routeRevision.findRouteRO().site_id;
+      if (mlmNodeId != null) {
+        mlmNode = entityManager.find(MlmNodeEntity.class, mlmNodeId);
       }
     }
     if (mlmNode == null) {
@@ -622,6 +629,35 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       }
     }
     return routeRevision.id;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void copyLeverages(Long frRtRevisionId, Long toRtRevisionId, UserBase usr) {
+    if (ScmoTools.isEmptyId(frRtRevisionId) || ScmoTools.isEmptyId(toRtRevisionId)) {
+      return;
+    }
+    List<LogisticLeverage> frLeverages = StormEntity.asList(LogisticLeverage.class, usr, "number",
+      new Search().eqUnquoted("top_revision_id", frRtRevisionId));
+    for (LogisticLeverage ftLeverage : frLeverages) {
+      LogisticLeverage toLeverage = new LogisticLeverage();
+      toLeverage.top_revision_id = toRtRevisionId;
+      toLeverage.serviceType_id = ftLeverage.serviceType_id;
+      toLeverage.shipper_id = ftLeverage.shipper_id;
+      toLeverage.shipperAddress_id = ftLeverage.shipperAddress_id;
+      toLeverage.receiver_id = ftLeverage.receiver_id;
+      toLeverage.receiverAddress_id = ftLeverage.receiverAddress_id;
+      toLeverage.transportationType_id = ftLeverage.transportationType_id;
+      toLeverage.contractor_id = ftLeverage.contractor_id;
+      toLeverage.contract_id = ftLeverage.contract_id;
+      toLeverage.foreman_id = ftLeverage.foreman_id;
+      toLeverage.production_time = ftLeverage.production_time;
+      StormResult res = toLeverage.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
   }
 
   /**

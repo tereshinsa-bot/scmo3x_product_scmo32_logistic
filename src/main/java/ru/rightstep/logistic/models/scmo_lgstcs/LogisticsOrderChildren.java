@@ -70,6 +70,11 @@ public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowO
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!parent_primarydemand_id", id);
+	}
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);

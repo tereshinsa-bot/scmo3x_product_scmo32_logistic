@@ -86,4 +86,9 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!logisticsorder_id", id);
+	}
+
 }

@@ -150,6 +150,11 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!logisticsorder_id", id);
+	}
+
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LogisticsOrderPackages model = (LogisticsOrderPackages) super.initRecord(copyFromId, usr, locale);

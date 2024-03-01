@@ -259,6 +259,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public void entity2Model(LogisticLeverageEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
     this.oldNumber = entity.getNumber();
+    this.production_time_edit = getProduction_time_edit();
   }
 
   @Override
@@ -394,7 +395,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         .getResultStream().findFirst().orElse(0), null);
     }
     this.number = this.number == null ? 1 : this.number;
-    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
+    if (this.production_time_edit != null) {
+      this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
+    }
+    this.production_time = ScmoTools.coalesce(this.production_time, BigDecimal.ZERO);
 
     if (this.shipper_id == null) {
       this.shipperAddress_id = null;
