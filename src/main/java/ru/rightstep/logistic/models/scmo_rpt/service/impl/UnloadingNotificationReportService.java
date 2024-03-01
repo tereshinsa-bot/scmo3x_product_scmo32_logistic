@@ -29,10 +29,10 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     if (docId == null) {
       return null;
     }
-    URL classpathResource = Thread.currentThread().getContextClassLoader().getResource("logistic/yaklogo.png");
+    URL classpathResource = Thread.currentThread().getContextClassLoader().getResource("yak/yaklogo.png");
 
     if (classpathResource != null) {
-      InputStream imgInputStream = null;
+      InputStream imgInputStream;
       try {
         imgInputStream = classpathResource.openStream();
       } catch (IOException e) {
