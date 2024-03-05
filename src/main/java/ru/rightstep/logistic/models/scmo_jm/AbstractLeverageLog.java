@@ -700,12 +700,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 		//Поскольку переопределен save,  этот метод не вызывается!
 	}
 
-  @Override
-  public final StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-  	//Поскольку переопределен save,  этот метод не вызывается!
-  	return StormResult.emptySuccess();
-  }
-
   public void validateBeforeSave(UserBase usr, StormWidgetParamsMeta.Contexts contextWp) {
   	//Этот метод вызван явно из this.save - использовать его вместо привычных сигнатур
   }
