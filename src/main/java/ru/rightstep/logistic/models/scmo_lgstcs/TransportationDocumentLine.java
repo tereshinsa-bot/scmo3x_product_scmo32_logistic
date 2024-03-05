@@ -206,38 +206,37 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult res = StormResult.emptySuccess();
+  public void validateBeforeSave(UserBase usr, StormWidgetParamsMeta.Contexts contextWp) {
     if (this.isJustCreated) {
       TransportationDocument document = StormEntity.findByID(TransportationDocument.class, this.document_id);
       JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.transportationLog_id);
       if (document == null || jobLeverage == null) {
-        return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
       if (!Objects.equals(document.shipper_id, jobLeverage.shipper_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_SHIPPER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_SHIPPER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       if (!Objects.equals(document.shipperAddress_id, jobLeverage.shipperAddress_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_SHIPPER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_SHIPPER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       if (!Objects.equals(document.receiver_id, jobLeverage.receiver_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_RECEIVER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_RECEIVER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       if (!Objects.equals(document.receiverAddress_id, jobLeverage.receiverAddress_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_RECEIVER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_RECEIVER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       if (!Objects.equals(document.transportationType_id, jobLeverage.transportationType_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_TRANSPORTATION_TYPE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_TRANSPORTATION_TYPE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       if (document.contractor_id != null && jobLeverage.contractor_id != null &&
         !Objects.equals(document.contractor_id, jobLeverage.contractor_id)) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_CONTRACTOR, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_CONTRACTOR, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       if (document.contract_id != null && jobLeverage.contract_id != null &&
         !Objects.equals(document.contract_id, jobLeverage.contract_id)) {
@@ -247,12 +246,11 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
           ScmoTools.coalesce(docContract.top_contract_id.getVal(docContract).val, document.contract_id),
           ScmoTools.coalesce(lvgContract.top_contract_id.getVal(docContract).val, jobLeverage.contract_id)
         )) {
-          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-            ERR_CONTRACT, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+            ERR_CONTRACT, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
         }
       }
     }
-    return res;
   }
 
   @Override

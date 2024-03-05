@@ -54,15 +54,13 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult res = StormResult.emptySuccess();
+  public void validateBeforeSave(UserBase usr, StormWidgetParamsMeta.Contexts contextWp) {
     if (this.isJustCreated) {
       MultipurposeHaulDocument document = StormEntity.findByID(MultipurposeHaulDocument.class, this.document_id);
       if (document == null) {
-        return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+        throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
     }
-    return res;
   }
 
   @Override
