@@ -17,6 +17,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationContext;
+
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -41,6 +44,8 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import javax.persistence.EntityManager;
 
 import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
@@ -236,10 +241,12 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+  public void validateBeforeSave(LeverageDocumentPackageEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
     StormResult res;
     if (this.document_id == null || this.logisticsorder_id == null) {
-      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
     }
     if (this.number == null) {
       this.number = getNextNumber();
@@ -280,12 +287,11 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       }
       res = loPck.save(usr, false, false, null);
       if (!res.wasSuccessful()) {
-        return res;
+      	throw new ApplicationException(res);
       }
       this.logisticsorderPackage_id = loPck.id;
     }
 
-    return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
   @Override

@@ -20,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -49,6 +50,8 @@ import ru.rightstep.scmo.utils.FinanceHelper;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -274,9 +277,11 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+	public void validateBeforeSave(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
     if (this.logisticsorder_id == null) {
-      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
     }
     if (this.number == null) {
       this.number = getNextNumber();
@@ -296,7 +301,6 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
         this.amount = FinanceHelper.getPriceWOTax(this.total_amount, true, tax.tax_rate, places);
       }
     }
-    return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
   @Override
@@ -309,13 +313,13 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   @Override
-  public StormResult checkSave(UserBase usr, boolean isSilent) {
-    StormResult res = updateOrderInsurance(usr, isSilent);
+	public void afterSave(LogisticsOrderInvoiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+		super.afterSave(entity, httpRequest, context, em, appContext, usr);
+    StormResult res = updateOrderInsurance(usr, true);
     if (!res.wasSuccessful()) {
-      return res;
+    	throw new ApplicationException(res);
     }
-    return super.checkSave(usr, isSilent);
-  }
+	}
 
   public StormResult updateOrderInsurance(UserBase usr, boolean isSilent) {
     LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);

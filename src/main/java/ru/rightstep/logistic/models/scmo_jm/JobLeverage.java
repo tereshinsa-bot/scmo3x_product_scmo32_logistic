@@ -426,21 +426,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
   }
 
+
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
     if (this.production_time_edit != null) {
       this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
     }
     this.production_time = this.production_time != null ? this.production_time : BigDecimal.ZERO;
-    return super.validateBeforeSave(usr, isSilent, contextWp);
-  }
 
-  @Override
-  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult stormResult = this.validateBeforeSave(usr, isSilent, contextWp);
-    if (!stormResult.wasSuccessful()) {
-      return stormResult;
-    }
     JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
     try {
       if (this.isJustCreated) {
@@ -451,6 +444,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     } catch (Exception ex) {
       return StormResult.validationError(usr, isSilent, ex);
     }
+    StormResult stormResult = StormResult.emptySuccess();
     if (usr != null) {
       stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
     }

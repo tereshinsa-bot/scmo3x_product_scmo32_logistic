@@ -230,9 +230,11 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   }
 
   @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, Contexts contextWp) {
+  public void validateBeforeSave(LogisticsOrderPackagesEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
     if (this.logisticsorder_id == null) {
-      return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
     }
     if (this.number == null) {
       this.number = getNextNumber();
@@ -250,7 +252,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(coalesce(this.gross_weight, ZERO))
       .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
-    return super.validateBeforeSave(usr, isSilent, contextWp);
+
   }
 
   @Override

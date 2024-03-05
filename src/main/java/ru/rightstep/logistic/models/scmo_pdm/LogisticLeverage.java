@@ -312,12 +312,11 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult stormResult = this.validateBeforeSave(usr, isSilent, contextWp);
-    if (!stormResult.wasSuccessful()) {
-      return stormResult;
-    }
+
     IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
     try {
+    	this.validateBeforeSave(usr);
+
       if (this.isJustCreated) {
         this.id = revisionService.createLeverage(this, usr);
       } else {
@@ -332,6 +331,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     } catch (Exception ex) {
       return StormResult.validationError(usr, isSilent, ex);
     }
+    StormResult stormResult = StormResult.emptySuccess();
     if (usr != null) {
       stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
     }
@@ -358,23 +358,22 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
   }
 
-  @Override
-  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+  public void validateBeforeSave(UserBase usr) {
     IDataSource ds = Storm.getBean(IDataSource.class);
     if (ScmoTools.isEmptyId(this.top_revision_id)) {
-      return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-        ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+        ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
     }
     if (this.sn == null) {
       RouteRevisionLog topRevision = StormEntity.findByIDRO(RouteRevisionLog.class, this.top_revision_id);
       if (topRevision == null) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       ItemLog topItem = StormEntity.findByIDRO(ItemLog.class, topRevision.item_id);
       if (topItem == null) {
-        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       try {
         this.sn = Integer.parseInt(topItem.str_code);
@@ -382,8 +381,8 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       }
     }
     if (this.sn == null) {
-      return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
-        ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+    	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+        ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
     }
     if (this.isJustCreated) {
       // Новое плечо добавляем в конец (2-й уровень BOM)
@@ -410,7 +409,6 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 //      this.contract_id = null;
 //    }
 
-    return super.validateBeforeSave(usr, isSilent, contextWp);
   }
 
   @Override
