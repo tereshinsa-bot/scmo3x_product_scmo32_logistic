@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_jm.service.impl;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -26,17 +27,14 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
-import ru.rightstep.logistic.models.scmo_lgstcs.StatusAllowedJTransportationDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -52,10 +50,10 @@ import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
-import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ItemInventoryGroup;
 import ru.rightstep.scmo.models.scmo_mdm.ItemPlanningGroup;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
@@ -69,12 +67,16 @@ import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static ru.rightstep.scmo.storm.base.StormEntity.*;
 
 @Service(JobLeverageServiceImpl.BEAN_NAME)
 public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverageService {
@@ -100,14 +102,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   private IWorkflowService wfService;
 
 
-  private class DocAggregator {
+  //TODO после перевода TransportationLog на AbstractLeverageLog объединить TrDoc(Sub)Aggregator c MhDoc(Sub)Aggregator
+  private class TrDocAggregator {
     private Long shipper_id;
     private Long shipperAddress_id;
     private Long receiver_id;
     private Long receiverAddress_id;
     private Long transportationType_id;
 
-    public DocAggregator(TransportationLog leverage) {
+    public TrDocAggregator(TransportationLog leverage) {
       this.shipper_id = leverage.shipper_id;
       this.shipperAddress_id = leverage.shipperAddress_id;
       this.receiver_id = leverage.receiver_id;
@@ -117,7 +120,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     @Override
     public String toString() {
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.shipper_id).append(";")
         .append("sa:").append(this.shipperAddress_id).append(";")
         .append("rv:").append(this.receiver_id).append(";")
@@ -154,28 +157,28 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
   }
 
-  private class DocSubAggregator extends DocAggregator {
+  private class TrDocSubAggregator extends TrDocAggregator {
     private Long contractor_id;
     private Long contract_id;
 
-    public DocSubAggregator(TransportationLog leverage) {
+    public TrDocSubAggregator(TransportationLog leverage) {
       super(leverage);
       this.contractor_id = leverage.contractor_id;
       this.contract_id = leverage.contract_id;
       if (this.contract_id != null) {
-        Contract contract = StormEntity.findByIDRO(Contract.class, this.contract_id);
-        if (contract != null && contract.top_contract_id.getVal(contract).val != null) {
-          this.contract_id = contract.top_contract_id.getVal(contract).val;
+        ContractEntity contract = entityManager.find(ContractEntity.class, this.contract_id);
+        if (contract != null && contract.getView().getRootContract() != null) {
+          this.contract_id = contract.getView().getRootContract().getId();
         }
-        if (contract != null && this.contractor_id == null) {
-          this.contractor_id = contract.contractor_id;
+        if (contract != null && this.contractor_id == null && contract.getContractor() != null) {
+          this.contractor_id = contract.getContractor().getId();
         }
       }
     }
 
     @Override
     public String toString() {
-      StringBuffer sb = new StringBuffer();
+      StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
         .append("rv:").append(this.getReceiver_id()).append(";")
@@ -189,6 +192,89 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     public Long getContractor_id() {
       return contractor_id;
+    }
+    public Long getContract_id() {
+      return contract_id;
+    }
+  }
+
+  private class MhDocAggregator {
+    private Long shipper_id;
+    private Long shipperAddress_id;
+    private Long receiver_id;
+    private Long receiverAddress_id;
+    private Long contractor_id;
+
+    public MhDocAggregator(MultipurposeHaulLog leverage) {
+      this.shipper_id = leverage.shipper_id;
+      this.shipperAddress_id = leverage.shipperAddress_id;
+      this.receiver_id = leverage.receiver_id;
+      this.receiverAddress_id = leverage.receiverAddress_id;
+      this.contractor_id = leverage.contractor_id;
+    }
+
+    @Override
+    public String toString() {
+      StringBuilder sb = new StringBuilder();
+      sb.append("sh:").append(this.getShipper_id()).append(";")
+        .append("sa:").append(this.getShipperAddress_id()).append(";")
+        .append("rv:").append(this.getReceiver_id()).append(";")
+        .append("ra:").append(this.getReceiverAddress_id()).append(";")
+        .append("cr:").append(this.getContractor_id()).append(";")
+      ;
+      return sb.toString();
+    }
+
+    @Override
+    public int hashCode() {
+      return this.toString().hashCode();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+      return this.hashCode() == obj.hashCode();
+    }
+
+    public Long getShipper_id() {
+      return shipper_id;
+    }
+    public Long getShipperAddress_id() {
+      return shipperAddress_id;
+    }
+    public Long getReceiver_id() {
+      return receiver_id;
+    }
+    public Long getReceiverAddress_id() {
+      return receiverAddress_id;
+    }
+    public Long getContractor_id() {
+      return contractor_id;
+    }
+  }
+
+  private class MhDocSubAggregator extends MhDocAggregator {
+    private Long contract_id;
+
+    public MhDocSubAggregator(MultipurposeHaulLog leverage) {
+      super(leverage);
+      this.contract_id = leverage.contract_id;
+      if (this.contract_id != null) {
+        ContractEntity contract = entityManager.find(ContractEntity.class, this.contract_id);
+        if (contract != null && contract.getView().getRootContract() != null) {
+          this.contract_id = contract.getView().getRootContract().getId();
+        }
+      }
+    }
+
+    @Override
+    public String toString() {
+      StringBuilder sb = new StringBuilder();
+      sb.append("sh:").append(this.getShipper_id()).append(";")
+        .append("sa:").append(this.getShipperAddress_id()).append(";")
+        .append("cr:").append(this.getContract_id()).append(";")
+        .append("ct:").append(this.contract_id).append(";")
+      ;
+      return sb.toString();
     }
 
     public Long getContract_id() {
@@ -211,7 +297,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     StormResult res;
     if (ScmoTools.isEmptyId(leverage.primarydemand_id)) {
-      throw new ApplicationException("Логистическая зявка не должна быть пустой.");
+      throw new ApplicationException("Логистическая заявка не должна быть пустой.");
     }
 
     Long itemId;
@@ -490,7 +576,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
     ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
     ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
-    TransportationDocumentEntity document = leverage.document_id != null ? entityManager.find(TransportationDocumentEntity.class, leverage.document_id) : null;
+    LeverageDocumentEntity document = leverage.document_id != null ? entityManager.find(LeverageDocumentEntity.class, leverage.document_id) : null;
     jcExt.setForeman(foreman);
     jcExt.setContractor(contractor);
     jcExt.setContract(contract);
@@ -514,7 +600,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void createDocuments(List<TransportationLog> models, UserBase usr) {
+  public void createTransportationDocuments(List<TransportationLog> models, UserBase usr) {
     if (models == null || models.isEmpty()) {
       return;
     }
@@ -526,7 +612,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // или один из договоров в плечах является Головным контрактом к договорам в остальных плечах,
     // или у как минимум у одного плеча контракт с Исполнителем указан, а в остальных контракт не указан.
     // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
-    Map<DocAggregator, List<TransportationLog>> aggMap = models.stream()
+    Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.stream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {
@@ -542,12 +628,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
         return status != null && status.getIsNew();
       })
-      .collect(Collectors.groupingBy(DocAggregator::new));
-    if (aggMap.isEmpty()) {
+      .collect(Collectors.groupingBy(TrDocAggregator::new));
+    if (mapDocAggregator.isEmpty()) {
       return;
     }
 
-    Long initStatusId = stService.getInitStatusId(StatusAllowedJTransportationDocument.class, usr);
+    Long initStatusId = stService.getInitStatusId(StatusAllowedTransportationDocument.class, usr);
     if (initStatusId == null) {
       throw new ApplicationException("Для документов исполнения не настроена матрица допустимых переходов статусов.");
     }
@@ -555,37 +641,41 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     Long workflowId = wfService.getDefaultWorkflow(TransportationDocument.class);
 
-    for (DocAggregator aggregator : aggMap.keySet()) {
-      Map<DocSubAggregator, List<TransportationLog>> aggSubMap = aggMap.get(aggregator).stream().collect(Collectors.groupingBy(DocSubAggregator::new));
-      List<DocSubAggregator> subAggs = aggSubMap.keySet().stream()
+    for (TrDocAggregator docAggregator : mapDocAggregator.keySet()) {
+      Map<TrDocSubAggregator, List<TransportationLog>> mapDocSubAggregator = mapDocAggregator.get(docAggregator).stream().collect(Collectors.groupingBy(TrDocSubAggregator::new));
+      List<TrDocSubAggregator> listDocSubAggregatorKeys = mapDocSubAggregator.keySet().stream()
         .sorted(Comparator
-          .comparing(agg -> ((DocSubAggregator) agg).getContractor_id() == null)
-          .thenComparing(agg -> ((DocSubAggregator) agg).getContract_id() == null)
-          .thenComparing(agg -> aggSubMap.get(agg).stream()
+          .comparing(agg -> ((TrDocSubAggregator) agg).getContractor_id() == null)
+          .thenComparing(agg -> ((TrDocSubAggregator) agg).getContract_id() == null)
+          .thenComparing(agg -> mapDocSubAggregator.get(agg).stream()
               .map(s -> s.dateStart).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
             Comparator.nullsLast(Comparator.naturalOrder()))
         )
         .collect(Collectors.toList());
-      for (DocSubAggregator subAggregator : subAggs) {
-        List<TransportationLog> leverageList = aggMap.get(aggregator);
-        if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустыми атрибутами исполнитель/контракт
+      for (TrDocSubAggregator docSubAggregator : listDocSubAggregatorKeys) {
+//        List<TransportationLog> leverageList = mapDocAggregator.get(docAggregator);
+//        if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустыми атрибутами исполнитель/контракт
+//          continue;
+//        }
+        List<TransportationLog> leverageList = mapDocSubAggregator.get(docSubAggregator);
+        if (leverageList.isEmpty()) {
           continue;
         }
         // Заберем в этот ДИ плечи с пустыми атрибутами исполнитель/контракт
-        if (subAggregator.getContract_id() != null) {
-          subAggs.stream()
+        if (docSubAggregator.getContract_id() != null) {
+          listDocSubAggregatorKeys.stream()
             .filter(agg -> agg.getContractor_id() == null && agg.getContract_id() == null)
             .forEach(agg -> {
-              List<TransportationLog> lst = aggSubMap.get(agg);
+              List<TransportationLog> lst = mapDocSubAggregator.get(agg);
               leverageList.addAll(lst);
               lst.clear();
             });
         }
-        if (subAggregator.getContractor_id() != null) {
-          subAggs.stream()
-            .filter(agg -> subAggregator.getContractor_id().equals(agg.getContractor_id()) && agg.getContract_id() == null)
+        if (docSubAggregator.getContractor_id() != null) {
+          listDocSubAggregatorKeys.stream()
+            .filter(agg -> docSubAggregator.getContractor_id().equals(agg.getContractor_id()) && agg.getContract_id() == null)
             .forEach(agg -> {
-              List<TransportationLog> lst = aggSubMap.get(agg);
+              List<TransportationLog> lst = mapDocSubAggregator.get(agg);
               leverageList.addAll(lst);
               lst.clear();
             });
@@ -607,15 +697,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         TransportationLog leverage0 = leverageList.get(0);
 
         TransportationDocument doc = new TransportationDocument();
-        doc.transportationType_id = subAggregator.getTransportationType_id();
-        doc.shipper_id = subAggregator.getShipper_id();
-        doc.shipperAddress_id = subAggregator.getShipperAddress_id();
+        doc.transportationType_id = docSubAggregator.getTransportationType_id();
+        doc.shipper_id = docSubAggregator.getShipper_id();
+        doc.shipperAddress_id = docSubAggregator.getShipperAddress_id();
         doc.shipperContact_id = leverage0.shipperContact_id;
-        doc.receiver_id = subAggregator.getReceiver_id();
-        doc.receiverAddress_id = subAggregator.getReceiverAddress_id();
+        doc.receiver_id = docSubAggregator.getReceiver_id();
+        doc.receiverAddress_id = docSubAggregator.getReceiverAddress_id();
         doc.receiverContact_id = leverage0.receiverContact_id;
-        doc.contractor_id = subAggregator.getContractor_id();
-        doc.contract_id = cntContracts == 1 ? leverage0.contract_id : subAggregator.getContract_id();
+        doc.contractor_id = docSubAggregator.getContractor_id();
+        doc.contract_id = cntContracts == 1 ? leverage0.contract_id : docSubAggregator.getContract_id();
         doc.contractorContact_id = leverage0.contractorContact_id;
         doc.contractorNotification = leverage0.contractorNotification;
         doc.foreman_id = leverage0.foreman_id;
@@ -637,12 +727,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           JobComponentLogisticEntity jcl = entityManager.find(JobComponentLogisticEntity.class, leverage.jobComponentLogistic_id);
           if (jcl != null) {
             jcl.setDocument(document);
-            if (jcl.getContractor() == null && subAggregator.contractor_id != null) {
-              ContractorEntity contractor = entityManager.find(ContractorEntity.class, subAggregator.contractor_id);
+            if (jcl.getContractor() == null && docSubAggregator.contractor_id != null) {
+              ContractorEntity contractor = entityManager.find(ContractorEntity.class, docSubAggregator.contractor_id);
               jcl.setContractor(contractor);
             }
-            if (jcl.getContract() == null && subAggregator.contract_id != null) {
-              ContractEntity contract = entityManager.find(ContractEntity.class, subAggregator.contract_id);
+            if (jcl.getContract() == null && docSubAggregator.contract_id != null) {
+              ContractEntity contract = entityManager.find(ContractEntity.class, docSubAggregator.contract_id);
               jcl.setContract(contract);
             }
           }
@@ -651,8 +741,580 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             js.setStatus(initStatus);
           }
         }
+        // Заполнение тарных мест из заявок
+        List<Long> loIds = leverageList.stream()
+          .map(l -> l.logisticsorder_id).filter(Objects::nonNull)
+          .distinct().collect(Collectors.toList());
+        List<LogisticsOrderPackages> pckList = StormEntity.asList(LogisticsOrderPackages.class, null, "",
+          new Search().in("!logisticsorder_id", loIds));
+        for (LogisticsOrderPackages loPck : pckList) {
+          LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
+          docPck.document_id = doc.id;
+          docPck.logisticsorderPackage_id = loPck.id;
+          docPck.number = null;
+          res = docPck.save(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
       }
     }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void consolidateTransportationDocuments(Long documentId, List<Long> documentIds, UserBase usr) {
+    if (ScmoTools.isEmptyId(documentId) || documentIds == null) {
+      return;
+    }
+    TransportationDocumentEntity baseDoc = entityManager.find(TransportationDocumentEntity.class, documentId);
+    if (baseDoc == null || baseDoc.getStatus() == null ||
+      (!baseDoc.getStatus().getIsApproved() && !baseDoc.getStatus().getIsProcessing())) {
+      throw new ApplicationException(String.format("Статус %s выбранного документа %s не соответствует правилам консолидации.",
+        baseDoc != null && baseDoc.getStatus() != null ? baseDoc.getStatus().getStormSingleString() : STR_EMPTY,
+        baseDoc != null ? baseDoc.getCode() : STR_EMPTY));
+    }
+    Map<Long, TransportationDocumentEntity> docMap = entityManager
+      .createQuery("select e from TransportationDocumentEntity e where e.id in (:ids)", TransportationDocumentEntity.class)
+      .setParameter("ids", documentIds)
+      .getResultStream().collect(Collectors.toMap(TransportationDocumentEntity::getId, Function.identity()));
+    List<Long> docIds = documentIds.stream()
+      .filter(id -> !documentId.equals(id))
+      .filter(id -> {
+        TransportationDocumentEntity doc = docMap.get(id);
+        return doc != null && doc.getStatus() != null &&
+          (doc.getStatus().getIsApproved() || doc.getStatus().getIsProcessing());
+      })
+      .collect(Collectors.toList());
+    if (docIds.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN,
+        "Консолидация не проведена, нет ни одного документа исполнения, подпадающего под правила консолидации.");
+      return;
+    }
+    List<JobLeverage> leverages = StormEntity.asStream(JobLeverage.class, usr, "",
+        new Search().in("document_id", docIds))
+      .filter(l -> Objects.equals(l.shipper_id, baseDoc.getShipper() != null ? baseDoc.getShipper().getId() : null))
+      .filter(l -> Objects.equals(l.shipperAddress_id, baseDoc.getShipperAddress() != null ? baseDoc.getShipperAddress().getId() : null))
+      .filter(l -> Objects.equals(l.receiver_id, baseDoc.getReceiver() != null ? baseDoc.getReceiver().getId() : null))
+      .filter(l -> Objects.equals(l.receiverAddress_id, baseDoc.getReceiverAddress() != null ? baseDoc.getReceiverAddress().getId() : null))
+      .filter(l -> Objects.equals(l.transportationType_id, baseDoc.getTransportationType() != null ? baseDoc.getTransportationType().getId() : null))
+      .filter(l -> Objects.equals(l.contractor_id, baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null))
+      .filter(l -> {
+          if (l.contract_id == null || baseDoc.getContract() == null || l.contract_id.equals(baseDoc.getContract().getId())) {
+            return true;
+          }
+          ContractEntity contract = entityManager.find(ContractEntity.class, l.contract_id);
+          return Objects.equals(contract.getView().getRootContract(), baseDoc.getContract().getView().getRootContract());
+        }
+      )
+      .collect(Collectors.toList());
+    if (leverages.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN,
+        "Консолидация не проведена, нет ни одного документа исполнения, подпадающего под правила консолидации.");
+      return;
+    }
+    // Группируем плечи кандидаты на перенос по головному контракту
+    Map<Long, List<JobLeverage>> leverageMap = leverages.stream()
+      .collect(Collectors.groupingBy(l -> {
+        if (l.contract_id == null) {
+          return EMPTY_ID;
+        }
+        ContractEntity contract = entityManager.find(ContractEntity.class, l.contract_id);
+        return contract.getView().getRootContract() != null ? contract.getView().getRootContract().getId() : l.contract_id; //getRootContract() не д.б. NULL
+      }));
+
+    StormResult res;
+    Long contractorId = baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null;
+    Long contractId = baseDoc.getContract() != null ? baseDoc.getContract().getId() : null;
+    if (contractId == null) {
+      // Возьмем головной контракт по которому больше плеч
+      Optional<Map.Entry<Long, List<JobLeverage>>> contractToDoc = leverageMap.entrySet().stream()
+        .filter(entry -> !EMPTY_ID.equals(entry.getKey()))
+        .max(Comparator.comparingInt(entry -> entry.getValue().size()));
+      if (contractToDoc.isPresent()) {
+        contractId = contractToDoc.get().getKey();
+        if (contractorId == null) {
+          ContractEntity contract = entityManager.find(ContractEntity.class, contractId);
+          contractorId = contract.getContractor() != null ? contract.getContractor().getId() : null;
+        }
+      }
+    } else {
+      ContractEntity contract = entityManager.find(ContractEntity.class, contractId);
+      contractId = contract.getView().getRootContract() != null ? contract.getView().getRootContract().getId() : contractId; //getRootContract() не д.б. NULL
+      if (contractorId == null) {
+        contractorId = contract.getContractor() != null ? contract.getContractor().getId() : null;
+      }
+    }
+
+    // При необходимости обновим базовый документ
+    if (leverageMap.containsKey(contractId)) {
+      List<Long> contracts = leverageMap.get(contractId).stream()
+        .map(l -> l.contract_id)
+        .distinct().collect(Collectors.toList());
+      if (contracts.size() == 1) {
+        Long lContractId = contracts.get(0);
+        if (Objects.equals(lContractId, baseDoc.getContract().getId())) {
+          contractId = lContractId; //если во всех консолидируемых плечах контракт совпадает с документом, то в документе контракт не меняем
+        }
+      }
+    } else { //если в консолидируемых плечах контракт пустой, то в документе контракт не меняем
+      contractId = baseDoc.getContract().getId();
+    }
+    if (!Objects.equals(contractId, baseDoc.getContract().getId())) {
+      TransportationDocument doc = findByID(TransportationDocument.class, documentId);
+      doc.contract_id = contractId;
+      doc.contractor_id = contractorId;
+      res = doc.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+
+    // Плечи для переноса
+    leverages = leverageMap.containsKey(contractId) ? leverageMap.get(contractId) : new ArrayList<>();
+    if (leverageMap.containsKey(EMPTY_ID)) {
+      leverages.addAll(leverageMap.get(EMPTY_ID));
+    }
+    // Перенос строк в базовый документ
+    docIds = leverages.stream().map(l -> l.document_id).distinct().collect(Collectors.toList());
+    List<Long> unprocessedDocIds = new ArrayList<>(documentIds);
+    unprocessedDocIds.remove(documentId);
+    unprocessedDocIds.removeAll(docIds);
+    // Определим требуемый статус плеча по существующим плечам базового документа
+    // TODO использовать более надежный способ определения статуса плеч через шаг документа,
+    //  либо менять статусы плеч через откат-накат шагов документа
+    StatusEntity toStatus = entityManager
+      .createQuery("select e.firstJobstep.status from TransportationLogViewEntity e " +
+        "where e.document.id = :id and e.firstJobstep.status is not null", StatusEntity.class)
+      .setParameter("id", documentId)
+      .setMaxResults(1).getResultStream().findFirst().orElse(null);
+    for (JobLeverage leverage : leverages) {
+      leverage.document_id = documentId;
+      leverage.contract_id = ScmoTools.coalesce(leverage.contract_id, contractId);
+      leverage.contractor_id = ScmoTools.coalesce(leverage.contractor_id, contractorId);
+      res = leverage.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    // Привести статус плеч в соответствие с шагом документа
+    if (toStatus != null) {
+      List<Long> jcIds = leverages.stream().map(StormEntity::getId).collect(Collectors.toList());
+      entityManager
+        .createQuery("update JobStepEntity set status = :status where jobcomponent.id in (:ids)")
+        .setParameter("status", toStatus)
+        .setParameter("ids", jcIds)
+        .executeUpdate();
+    }
+    // Вдруг не все строки из документов были перенесены
+    List<LeverageDocumentEntity> wrongDocs = entityManager
+      .createQuery("select distinct e.document from JobComponentLogisticEntity e where e.document.id in (:ids)", LeverageDocumentEntity.class)
+      .setParameter("ids", docIds)
+      .getResultList();
+    if (!wrongDocs.isEmpty()) {
+      throw new ApplicationException(String.format("Не все строки из документов %s подпадают под правила консолидации.",
+        wrongDocs.stream()
+          .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+          .sorted().collect(Collectors.joining(STR_COMMA_SPACE)))
+      );
+    }
+    // Перенос услуг
+    Map<Service2ContractEntity, LeverageDocumentServiceEntity> existingServices = entityManager
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :id", LeverageDocumentServiceEntity.class)
+      .setParameter("id", documentId)
+      .getResultStream().collect(Collectors.toMap(LeverageDocumentServiceEntity::getService2Contract, Function.identity(), (f, s) -> f));
+    List<LeverageDocumentServiceEntity> services = entityManager
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
+      .setParameter("ids", docIds)
+      .getResultList();
+    for (LeverageDocumentServiceEntity service : services) {
+      if (existingServices.containsKey(service.getService2Contract())) {
+        entityManager.remove(service);
+      } else {
+        service.setDocument(baseDoc);
+        if (service.getService2Contract().getUnitmeasure() != null && "166".equals(service.getService2Contract().getUnitmeasure().getCode())) {
+          service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
+        }
+        existingServices.put(service.getService2Contract(), service);
+      }
+    }
+
+
+
+    // Удаление документов c переносом тары
+    int lastNumber = 1;
+    if (!baseDoc.getLeverageDocumentPackages().isEmpty()) {
+      lastNumber = baseDoc.getLeverageDocumentPackages().get(baseDoc.getLeverageDocumentPackages().size() - 1).getNumber() + 1;
+    }
+    for (Long docId : docIds) {
+      // перенос тары
+      TransportationDocumentEntity cDoc = entityManager.find(TransportationDocumentEntity.class, docId);
+      for (LeverageDocumentPackageEntity lpd:cDoc.getLeverageDocumentPackages()) {
+        lpd.setDocument(baseDoc);
+        lpd.setNumber(lastNumber);
+        lastNumber = lastNumber + 1;
+      }
+      StormCache.remove(TransportationDocument.class, docId);
+      TransportationDocument doc = StormEntity.findByID(TransportationDocument.class, docId);
+      res = doc.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+
+    if (unprocessedDocIds.isEmpty()) {
+      usr.createMessage(UserMessageLevel.INFO, "Консолидация прошла успешно");
+      return;
+    }
+    String docCodes = docIds.stream()
+      .map(docMap::get).filter(Objects::nonNull)
+      .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+      .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+    String msg = String.format("Документы %s были консолидированы.", docCodes);
+    usr.createMessage(UserMessageLevel.INFO, msg);
+    docCodes = unprocessedDocIds.stream()
+      .map(docMap::get).filter(Objects::nonNull)
+      .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+      .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+    msg = String.format("Документы %s не подпадают под правила консолидации.", docCodes);
+    usr.createMessage(UserMessageLevel.WARN, msg);
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void createMultipurposeHaulDocuments(List<MultipurposeHaulLog> models, UserBase usr) {
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+    // Правила консолидации:
+    // У плеч должны совпадать контрагент-грузоотправитель, адрес отгрузки, контрагент-исполнитель.
+    // Контракты, указанные в плечах должны совпадать, или плечи должны иметь одинаковое значение атрибута "Головной контракт",
+    // или один из договоров в плечах является Головным контрактом к договорам в остальных плечах,
+    // или у как минимум у одного плеча контракт с Исполнителем указан, а в остальных контракт не указан.
+    // Плечи с пустыми атрибутами исполнитель/контракт консолидируются с плечом с заполненными атрибутами с самой ранней ПД начала.
+    // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
+    Map<MhDocAggregator, List<MultipurposeHaulLog>> aggMap = models.stream()
+      .filter(l -> l.document_id == null)
+      .filter(l -> l.logisticsorder_id != null)
+      .filter(l -> {
+        LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, l.logisticsorder_id);
+        if (lo.getStatus() == null) {
+          return false;
+        }
+        StatusEntity status = entityManager.find(StatusEntity.class, lo.getStatus().getId());
+        return status != null && status.getIsProcessing();
+      })
+      .filter(l -> l.status_id != null)
+      .filter(l -> {
+        StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
+        return status != null && status.getIsNew();
+      })
+      .collect(Collectors.groupingBy(MhDocAggregator::new));
+    if (aggMap.isEmpty()) {
+      return;
+    }
+
+    Long initStatusId = stService.getInitStatusId(StatusAllowedMultipurposeHaulDocument.class, usr);
+    if (initStatusId == null) {
+      throw new ApplicationException("Для документов исполнения универсального плеча не настроена матрица допустимых переходов статусов.");
+    }
+    StatusEntity initStatus = entityManager.find(StatusEntity.class, initStatusId);
+
+    Long workflowId = wfService.getDefaultWorkflow(MultipurposeHaulDocument.class);
+
+    for (MhDocAggregator aggregator : aggMap.keySet()) {
+      Map<MhDocSubAggregator, List<MultipurposeHaulLog>> aggSubMap = aggMap.get(aggregator).stream()
+        .collect(Collectors.groupingBy(MhDocSubAggregator::new));
+      List<MhDocSubAggregator> subAggs = aggSubMap.keySet().stream()
+        .sorted(Comparator
+          .comparing(agg -> ((MhDocSubAggregator) agg).getContractor_id() == null)
+          .thenComparing(agg -> ((MhDocSubAggregator) agg).getContract_id() == null)
+          .thenComparing(agg -> aggSubMap.get(agg).stream()
+              .map(s -> s.dateStart).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
+            Comparator.nullsLast(Comparator.naturalOrder()))
+        )
+        .collect(Collectors.toList());
+      for (MhDocSubAggregator subAggregator : subAggs) {
+        List<MultipurposeHaulLog> leverageList = aggMap.get(aggregator);
+        if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустым атрибутом контракт
+          continue;
+        }
+        // Заберем в этот ДИ плечи с пустым атрибутом контракт
+        if (subAggregator.getContract_id() != null) {
+          subAggs.stream()
+            .filter(agg -> agg.getContract_id() == null)
+            .forEach(agg -> {
+              List<MultipurposeHaulLog> lst = aggSubMap.get(agg);
+              leverageList.addAll(lst);
+              lst.clear();
+            });
+        }
+
+        long cntContracts = leverageList.stream().map(l -> l.contract_id).filter(Objects::nonNull).distinct().count();
+        MultipurposeHaulLog leverage0 = leverageList.get(0);
+
+        MultipurposeHaulDocument doc = new MultipurposeHaulDocument();
+        doc.shipper_id = subAggregator.getShipper_id();
+        doc.shipperAddress_id = subAggregator.getShipperAddress_id();
+        /**
+         * По настоянию Георгия добавлено заполнение receiver_id, receiverAddress_id.
+         * */
+        doc.receiver_id = subAggregator.getReceiver_id();
+        doc.receiverAddress_id = subAggregator.getReceiverAddress_id();
+        doc.contractor_id = subAggregator.getContractor_id();
+        doc.contract_id = cntContracts == 1 ? leverage0.contract_id : subAggregator.getContract_id();
+        doc.contractorContact_id = leverage0.contractorContact_id;
+        doc.foreman_id = leverage0.foreman_id;
+        doc.documentsReceived = leverage0.documentsReceived;
+        doc.status_id = initStatusId;
+        if (workflowId != null) {
+          doc.workflowStep_workflow_id = workflowId;
+          doc.workflowStep_id = wfService.getFirstStep(workflowId);
+        }
+        StormResult res = doc.save(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+
+        MultipurposeHaulDocumentEntity document = entityManager.find(MultipurposeHaulDocumentEntity.class, doc.id);
+        LocalDateTime dateStart = null;
+        LocalDateTime dateCalcEnd = null;
+
+        for (MultipurposeHaulLog leverage : leverageList) {
+          assert leverage.jobComponentLogistic_id != null;
+          JobComponentLogisticEntity jcl = entityManager.find(JobComponentLogisticEntity.class, leverage.jobComponentLogistic_id);
+          if (jcl != null) {
+            jcl.setDocument(document);
+            if (jcl.getContract() == null && subAggregator.contract_id != null) {
+              ContractEntity contract = entityManager.find(ContractEntity.class, subAggregator.contract_id);
+              jcl.setContract(contract);
+            }
+          }
+          List<JobStepEntity> listJobStepEntity = jcl.getJobcomponent().getJobSteps();
+          if (listJobStepEntity != null && !listJobStepEntity.isEmpty()) {
+            JobStepEntity js = listJobStepEntity.get(0);
+            js.setStatus(initStatus);
+          }
+          /** Расчет РД доставки/РД завершения для документа */
+          if (dateStart == null || dateStart.isAfter(leverage.dateStart)) {
+            dateStart = leverage.dateStart;
+            dateCalcEnd = leverage.dateCalcEnd;
+          }
+        }
+        if (dateCalcEnd != null) {
+          doc.dateCalcEnd = dateCalcEnd;
+          res = doc.save(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr) {
+    if (ScmoTools.isEmptyId(documentId) || documentIds == null) {
+      return;
+    }
+    MultipurposeHaulDocumentEntity baseDoc = entityManager.find(MultipurposeHaulDocumentEntity.class, documentId);
+    if (baseDoc == null || baseDoc.getStatus() == null ||
+      (!baseDoc.getStatus().getIsApproved() && !baseDoc.getStatus().getIsProcessing())) {
+      throw new ApplicationException(String.format("Статус %s выбранного документа %s не соответствует правилам консолидации.",
+        baseDoc != null && baseDoc.getStatus() != null ? baseDoc.getStatus().getStormSingleString() : STR_EMPTY,
+        baseDoc != null ? baseDoc.getCode() : STR_EMPTY));
+    }
+    Map<Long, MultipurposeHaulDocumentEntity> docMap = entityManager
+      .createQuery("select e from MultipurposeHaulDocumentEntity e where e.id in (:ids)", MultipurposeHaulDocumentEntity.class)
+      .setParameter("ids", documentIds)
+      .getResultStream().collect(Collectors.toMap(MultipurposeHaulDocumentEntity::getId, Function.identity()));
+    List<Long> docIds = documentIds.stream()
+      .filter(id -> !documentId.equals(id))
+      .filter(id -> {
+        MultipurposeHaulDocumentEntity doc = docMap.get(id);
+        return doc != null && doc.getStatus() != null &&
+          (doc.getStatus().getIsApproved() || doc.getStatus().getIsProcessing());
+      })
+      .collect(Collectors.toList());
+    if (docIds.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN,
+        "Консолидация не проведена, нет ни одного документа исполнения, подпадающего под правила консолидации.");
+      return;
+    }
+    List<JobLeverage> leverages = StormEntity.asStream(JobLeverage.class, usr, "",
+        new Search().in("document_id", docIds))
+      .filter(l -> Objects.equals(l.receiver_id, baseDoc.getReceiver() != null ? baseDoc.getReceiver().getId() : null))
+      .filter(l -> Objects.equals(l.receiverAddress_id, baseDoc.getReceiverAddress() != null ? baseDoc.getReceiverAddress().getId() : null))
+      .filter(l -> Objects.equals(l.contractor_id, baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null))
+      .filter(l -> {
+          if (l.contract_id == null || baseDoc.getContract() == null || l.contract_id.equals(baseDoc.getContract().getId())) {
+            return true;
+          }
+          ContractEntity contract = entityManager.find(ContractEntity.class, l.contract_id);
+          return Objects.equals(contract.getView().getRootContract(), baseDoc.getContract().getView().getRootContract());
+        }
+      )
+      .collect(Collectors.toList());
+    if (leverages.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN,
+        "Консолидация не проведена, нет ни одного документа исполнения, подпадающего под правила консолидации.");
+      return;
+    }
+    // Группируем плечи кандидаты на перенос по головному контракту
+    Map<Long, List<JobLeverage>> leverageMap = leverages.stream()
+      .collect(Collectors.groupingBy(l -> {
+        if (l.contract_id == null) {
+          return EMPTY_ID;
+        }
+        ContractEntity contract = entityManager.find(ContractEntity.class, l.contract_id);
+        return contract.getView().getRootContract() != null ? contract.getView().getRootContract().getId() : l.contract_id; //getRootContract() не д.б. NULL
+      }));
+
+    StormResult res;
+    Long contractorId = baseDoc.getContractor() != null ? baseDoc.getContractor().getId() : null;
+    Long contractId = baseDoc.getContract() != null ? baseDoc.getContract().getId() : null;
+    if (contractId == null) {
+      // Возьмем головной контракт по которому больше плеч
+      Optional<Map.Entry<Long, List<JobLeverage>>> contractToDoc = leverageMap.entrySet().stream()
+        .filter(entry -> !EMPTY_ID.equals(entry.getKey()))
+        .max(Comparator.comparingInt(entry -> entry.getValue().size()));
+      if (contractToDoc.isPresent()) {
+        contractId = contractToDoc.get().getKey();
+        if (contractorId == null) {
+          ContractEntity contract = entityManager.find(ContractEntity.class, contractId);
+          contractorId = contract.getContractor() != null ? contract.getContractor().getId() : null;
+        }
+      }
+    } else {
+      ContractEntity contract = entityManager.find(ContractEntity.class, contractId);
+      contractId = contract.getView().getRootContract() != null ? contract.getView().getRootContract().getId() : contractId; //getRootContract() не д.б. NULL
+      if (contractorId == null) {
+        contractorId = contract.getContractor() != null ? contract.getContractor().getId() : null;
+      }
+    }
+
+    // При необходимости обновим базовый документ
+    if (leverageMap.containsKey(contractId)) {
+      List<Long> contracts = leverageMap.get(contractId).stream()
+        .map(l -> l.contract_id)
+        .distinct().collect(Collectors.toList());
+      if (contracts.size() == 1) {
+        Long lContractId = contracts.get(0);
+        if (Objects.equals(lContractId, baseDoc.getContract().getId())) {
+          contractId = lContractId; //если во всех консолидируемых плечах контракт совпадает с документом, то в документе контракт не меняем
+        }
+      }
+    } else { //если в консолидируемых плечах контракт пустой, то в документе контракт не меняем
+      contractId = baseDoc.getContract().getId();
+    }
+    if (!Objects.equals(contractId, baseDoc.getContract().getId())) {
+      MultipurposeHaulDocument doc = findByID(MultipurposeHaulDocument.class, documentId);
+      doc.contract_id = contractId;
+      doc.contractor_id = contractorId;
+      res = doc.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+
+    // Плечи для переноса
+    leverages = leverageMap.containsKey(contractId) ? leverageMap.get(contractId) : new ArrayList<>();
+    if (leverageMap.containsKey(EMPTY_ID)) {
+      leverages.addAll(leverageMap.get(EMPTY_ID));
+    }
+    // Перенос строк в базовый документ
+    docIds = leverages.stream().map(l -> l.document_id).distinct().collect(Collectors.toList());
+    List<Long> unprocessedDocIds = new ArrayList<>(documentIds);
+    unprocessedDocIds.remove(documentId);
+    unprocessedDocIds.removeAll(docIds);
+    // Определим требуемый статус плеча по существующим плечам базового документа
+    // TODO использовать более надежный способ определения статуса плеч через шаг документа,
+    //  либо менять статусы плеч через откат-накат шагов документа
+    StatusEntity toStatus = entityManager
+      .createQuery("select e.firstJobstep.status from TransportationLogViewEntity e " +
+        "where e.document.id = :id and e.firstJobstep.status is not null", StatusEntity.class)
+      .setParameter("id", documentId)
+      .setMaxResults(1).getResultStream().findFirst().orElse(null);
+    for (JobLeverage leverage : leverages) {
+      leverage.document_id = documentId;
+      leverage.contract_id = ScmoTools.coalesce(leverage.contract_id, contractId);
+      leverage.contractor_id = ScmoTools.coalesce(leverage.contractor_id, contractorId);
+      res = leverage.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    // Привести статус плеч в соответствие с шагом документа
+    if (toStatus != null) {
+      List<Long> jcIds = leverages.stream().map(StormEntity::getId).collect(Collectors.toList());
+      entityManager
+        .createQuery("update JobStepEntity set status = :status where jobcomponent.id in (:ids)")
+        .setParameter("status", toStatus)
+        .setParameter("ids", jcIds)
+        .executeUpdate();
+    }
+    // Вдруг не все строки из документов были перенесены
+    List<LeverageDocumentEntity> wrongDocs = entityManager
+      .createQuery("select distinct e.document from JobComponentLogisticEntity e where e.document.id in (:ids)", LeverageDocumentEntity.class)
+      .setParameter("ids", docIds)
+      .getResultList();
+    if (!wrongDocs.isEmpty()) {
+      throw new ApplicationException(String.format("Не все строки из документов %s подпадают под правила консолидации.",
+        wrongDocs.stream()
+          .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+          .sorted().collect(Collectors.joining(STR_COMMA_SPACE)))
+      );
+    }
+    // Перенос услуг
+    Map<Service2ContractEntity, LeverageDocumentServiceEntity> existingServices = entityManager
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :id", LeverageDocumentServiceEntity.class)
+      .setParameter("id", documentId)
+      .getResultStream().collect(Collectors.toMap(LeverageDocumentServiceEntity::getService2Contract, Function.identity(), (f, s) -> f));
+    List<LeverageDocumentServiceEntity> services = entityManager
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
+      .setParameter("ids", docIds)
+      .getResultList();
+    for (LeverageDocumentServiceEntity service : services) {
+      if (existingServices.containsKey(service.getService2Contract())) {
+        entityManager.remove(service);
+      } else {
+        service.setDocument(baseDoc);
+        if (service.getService2Contract().getUnitmeasure() != null && "166".equals(service.getService2Contract().getUnitmeasure().getCode())) {
+          service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
+        }
+        existingServices.put(service.getService2Contract(), service);
+      }
+    }
+    // Удаление документов
+    for (Long docId : docIds) {
+      StormCache.remove(MultipurposeHaulDocument.class, docId);
+      MultipurposeHaulDocument doc = StormEntity.findByID(MultipurposeHaulDocument.class, docId);
+      res = doc.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+
+    if (unprocessedDocIds.isEmpty()) {
+      usr.createMessage(UserMessageLevel.INFO, "Консолидация прошла успешно");
+      return;
+    }
+    String docCodes = docIds.stream()
+      .map(docMap::get).filter(Objects::nonNull)
+      .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+      .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+    String msg = String.format("Документы %s были консолидированы.", docCodes);
+    usr.createMessage(UserMessageLevel.INFO, msg);
+    docCodes = unprocessedDocIds.stream()
+      .map(docMap::get).filter(Objects::nonNull)
+      .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+      .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+    msg = String.format("Документы %s не подпадают под правила консолидации.", docCodes);
+    usr.createMessage(UserMessageLevel.WARN, msg);
   }
 
   /**
@@ -734,7 +1396,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
     ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
     ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
-    TransportationDocumentEntity document = leverage.document_id != null ? entityManager.find(TransportationDocumentEntity.class, leverage.document_id) : null;
+    LeverageDocumentEntity document = leverage.document_id != null ? entityManager.find(LeverageDocumentEntity.class, leverage.document_id) : null;
     JobComponentLogisticEntity jcExt = new JobComponentLogisticEntity();
     jcExt.setJobcomponent(jc);
     jcExt.setForeman(foreman);

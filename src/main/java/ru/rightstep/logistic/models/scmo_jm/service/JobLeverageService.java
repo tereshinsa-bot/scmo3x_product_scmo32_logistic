@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_jm.service;
  */
 
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
@@ -53,11 +54,37 @@ public interface JobLeverageService {
   Long updateLeverage(JobLeverage leverage, UserBase usr);
 
   /**
-   * Создание документов исполнения
+   * Создание документов исполнения транспортировки
    *
    * @param models список моделей (Журнал транспортировок)
    * @param usr    пользователь
    */
-  void createDocuments(List<TransportationLog> models, UserBase usr);
+  void createTransportationDocuments(List<TransportationLog> models, UserBase usr);
+
+  /**
+   * Консолидация документов исполнения транспортировки
+   *
+   * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
+   * @param documentIds список ID документов исполнения транспортировки для консолидации
+   * @param usr         пользователь
+   */
+  void consolidateTransportationDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Создание документов исполнения универсальных плеч
+   *
+   * @param models список моделей (Журнал универсальных плеч)
+   * @param usr    пользователь
+   */
+  void createMultipurposeHaulDocuments(List<MultipurposeHaulLog> models, UserBase usr);
+
+  /**
+   * Консолидация документов исполнения универсальных плеч
+   *
+   * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
+   * @param documentIds список ID документов исполнения универсальных плеч для консолидации
+   * @param usr         пользователь
+   */
+  void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr);
 
 }

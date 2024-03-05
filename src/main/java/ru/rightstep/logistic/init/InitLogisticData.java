@@ -19,13 +19,20 @@ package ru.rightstep.logistic.init;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.io.IOUtils;
 import org.springframework.core.io.Resource;
+
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
-import ru.rightstep.logistic.models.scmo_lgstcs.FundingSource;
-import ru.rightstep.logistic.models.scmo_lgstcs.GoodsOwner;
-import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntityRef;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -78,6 +85,10 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		public final static String DELIVERED = "DELIVERED";
 		/** Статус "Груз остановлен" */
 		public final static String HALTED = "HALTED";
+		/** Статус "Исполнение" */
+		public final static String EXECUTION = "EXECUTION";
+		/** Статус "Корректировка" */
+		public final static String ADJUSTMENT = "ADJUSTMENT";
 	}
 
 	@Override
@@ -118,6 +129,15 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("#15163", (em)-> Storm.sysRepareSingleString(GoodsOwner.class, true));
 
 		runOnce("delete_menu_mTypeOfDemand", (em)-> deleteMenu("mTypeOfDemand"));
+
+		runOnce("#15282", em->{
+			setupSystemTabs(LogisticsOrder.class, true, true, true);
+			setupSystemTabs(TransportationLog.class, true, false, false);
+			setupSystemTabs(MultipurposeHaulLog.class, true, false, false);
+		});
+
+		/** Заполнение поля "РД доставки" (dateCalcEnd) в документах исполнения */
+		runOnce("#15874", (em)-> runOnce_15874(em));
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.
@@ -126,11 +146,13 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		private String entityName;
 		private String statusFromName;
 		private String statusToName;
+		private Integer priority;
 
-		private CreateTransitionByNames(String entityName, String statusFromName, String statusToName) {
+		private CreateTransitionByNames(String entityName, String statusFromName, String statusToName, Integer priority) {
 			this.entityName = entityName;
 			this.statusFromName = statusFromName;
 			this.statusToName = statusToName;
+			this.priority = priority;
 		}
 	}
 
@@ -164,6 +186,14 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		statusHalted.setIsStopped(true);
 		list.add(statusHalted);
 
+		StatusEntity statusExecution = new StatusEntity(EXECUTION, "Исполнение");
+		statusHalted.setIsProcessing(true);
+		list.add(statusExecution);
+
+		StatusEntity statusAdjustment = new StatusEntity(ADJUSTMENT, "Корректировка");
+		statusHalted.setIsProcessing(true);
+		list.add(statusAdjustment);
+
 		stdSyncDict(StatusEntity.class, list);
 	}
 
@@ -176,14 +206,14 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		for (StatusTransition.ENTITIES entity : entityNamesRR) {
 			String entityName = entity.name();
 
-			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW));
+			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.OBSOLETE, 2));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.OBSOLETE, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.OBSOLETE, Status.NEW));
+			lst.add(new CreateTransitionByNames(entityName, Status.OBSOLETE, Status.NEW, 1));
 		}
 
 		// Заход
@@ -191,67 +221,93 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		for (StatusTransition.ENTITIES entity : entityNamesJS) {
 			String entityName = entity.name();
 
-			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW));
+			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, WAITING));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.PROCESSING));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, HALTED));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, WAITING, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.PROCESSING, 3));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, HALTED, 4));
 
-			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.APPROVED));
-			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.APPROVED, 1));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE, 2));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.PROCESSING));
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.COMPLETED));
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, HALTED));
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.PROCESSING, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.COMPLETED, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, HALTED, 3));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.OBSOLETE, 4));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.COMPLETED));
-			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, HALTED));
-			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.COMPLETED, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, HALTED, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.OBSOLETE, 3));
 
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.NEW));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.APPROVED));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.PROCESSING));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.NEW, 1));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.APPROVED, 2));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.PROCESSING, 3));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE, 4));
 		}
 
-		// Документ исполнения
+		// Документ исполнения транспортировки
 		List<StatusTransition.ENTITIES> entityNamesTD = Arrays.asList(StatusTransition.ENTITIES.TRANSPORTATIONDOCUMENT);
 		for (StatusTransition.ENTITIES entity : entityNamesTD) {
 			String entityName = entity.name();
 
-			lst.add(new CreateTransitionByNames(entityName, null, WAITING));
+			lst.add(new CreateTransitionByNames(entityName, null, WAITING, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, WAITING, SHIPMENT));
-			lst.add(new CreateTransitionByNames(entityName, WAITING, UNREADY));
-			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, SHIPMENT, 1));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, UNREADY, 2));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE, 3));
 
-			lst.add(new CreateTransitionByNames(entityName, UNREADY, SHIPMENT));
+			lst.add(new CreateTransitionByNames(entityName, UNREADY, SHIPMENT, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, UNREADY));
-			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, ENROUTE));
-			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, STORING));
-			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, DELIVERED));
-			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, HALTED));
-			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, UNREADY, 1));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, ENROUTE, 2));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, STORING, 3));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, DELIVERED, 4));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, HALTED, 5));
+			lst.add(new CreateTransitionByNames(entityName, SHIPMENT, Status.OBSOLETE, 6));
 
-			lst.add(new CreateTransitionByNames(entityName, ENROUTE, SHIPMENT));
-			lst.add(new CreateTransitionByNames(entityName, ENROUTE, STORING));
-			lst.add(new CreateTransitionByNames(entityName, ENROUTE, DELIVERED));
-			lst.add(new CreateTransitionByNames(entityName, ENROUTE, HALTED));
-			lst.add(new CreateTransitionByNames(entityName, ENROUTE, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, SHIPMENT, 1));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, STORING, 2));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, DELIVERED, 3));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, HALTED, 4));
+			lst.add(new CreateTransitionByNames(entityName, ENROUTE, Status.OBSOLETE, 5));
 
-			lst.add(new CreateTransitionByNames(entityName, STORING, ENROUTE));
-			lst.add(new CreateTransitionByNames(entityName, STORING, DELIVERED));
-			lst.add(new CreateTransitionByNames(entityName, STORING, HALTED));
-			lst.add(new CreateTransitionByNames(entityName, STORING, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, STORING, ENROUTE, 1));
+			lst.add(new CreateTransitionByNames(entityName, STORING, DELIVERED, 2));
+			lst.add(new CreateTransitionByNames(entityName, STORING, HALTED, 3));
+			lst.add(new CreateTransitionByNames(entityName, STORING, Status.OBSOLETE, 4));
 
-			lst.add(new CreateTransitionByNames(entityName, HALTED, UNREADY));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, SHIPMENT));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, ENROUTE));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, STORING));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, UNREADY, 1));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, SHIPMENT, 2));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, ENROUTE, 3));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, STORING, 4));
+			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE, 6));
+		}
+
+		// Документ исполнения универсального плеча
+		List<StatusTransition.ENTITIES> entityNamesMHD = Arrays.asList(StatusTransition.ENTITIES.MULTIPURPOSEHAULDOCUMENT);
+		for (StatusTransition.ENTITIES entity : entityNamesMHD) {
+			String entityName = entity.name();
+
+			lst.add(new CreateTransitionByNames(entityName, null, WAITING, 1));
+
+			lst.add(new CreateTransitionByNames(entityName, WAITING, EXECUTION, 1));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.STOPPED, 2));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE, 3));
+			lst.add(new CreateTransitionByNames(entityName, WAITING, ADJUSTMENT, 4));
+
+			lst.add(new CreateTransitionByNames(entityName, EXECUTION, ADJUSTMENT, 1));
+			lst.add(new CreateTransitionByNames(entityName, EXECUTION, Status.COMPLETED, 2));
+			lst.add(new CreateTransitionByNames(entityName, EXECUTION, Status.OBSOLETE, 3));
+			lst.add(new CreateTransitionByNames(entityName, EXECUTION, Status.STOPPED, 4));
+
+			lst.add(new CreateTransitionByNames(entityName, ADJUSTMENT, EXECUTION, 1));
+			lst.add(new CreateTransitionByNames(entityName, ADJUSTMENT, Status.COMPLETED, 2));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.STOPPED, EXECUTION, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.STOPPED, ADJUSTMENT, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.STOPPED, Status.COMPLETED, 3));
+			lst.add(new CreateTransitionByNames(entityName, Status.STOPPED, Status.OBSOLETE, 4));
 		}
 
 		Map<String, StatusEntity> statusMap = new HashMap<>();
@@ -280,8 +336,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			}
 			StatusEntity statusTo = statusMap.get(entry.statusToName);
 
-			if (statusTo==null)
+			if (statusTo==null) {
 				continue;
+			}
 
 			String code = String.join("_", entry.entityName.toUpperCase(), (statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getId().toString()) , statusTo.getId().toString());
 
@@ -289,16 +346,71 @@ public class InitLogisticData extends AbstractInitScmoClass {
 				StatusTransitionEntity st = mapExistsStatusTransitionsCodes.get(code);
 				if (!st.isSystem()) {
 					st.setSystem(true); // Теперь переход стал системным
+					if (st.getPriority() < 0) {
+						// Если приоритет отрицательный, значит сработала проверка на дубли переходов и теперь переход надо установить в свой приоритет
+						st.setPriority(entry.priority);
+					}
 				}
 				statusTransitionsIds.add(st.getId());
 				continue;
 			}
 
+			StatusTransition.ENTITIES entityName = StatusTransition.ENTITIES.valueOf(entry.entityName);
+			// Проверка наличия по ключу entity_name, status_from_id, priority
+			StatusEntity finalStatusFrom = statusFrom;
+			StatusTransitionEntity existsStatusTransitionEntity = statusTransitions
+					.stream()
+					.filter((e) 
+							-> Objects.equals(e.getEntityName(),entityName) 
+							&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
+							&& Objects.equals(e.getPriority(),entry.priority)
+							)
+					.findAny()
+					.orElse(null)
+					;
+			if (existsStatusTransitionEntity != null) {
+				/**
+				 * Нашли по ключу entity_name, status_from_id, priority переход - снимаем признак СИСТЕМНЫЙ и меняем приоритет на отрицательный.
+				 * По признаку несистемности и отрицательного приоритета потом установится правильный приоритет и системность.
+				 */
+				String entityNameRU = LangRU.get(StormEntity.entityColonPrefix(StatusTransition.class, "entity_name") + entityName.name());
+				String msg = String.format(
+						"При обработке перехода объекта \"%s\" из статуса \"%s\" в статус \"%s\" с приоритетом %d"
+						+ " попался переход из статуса \"%s\" в статус \"%s\" с таким же приоритетом %d.", 
+						entityNameRU, 
+						(statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getName()),
+						statusTo.getName(),
+						entry.priority,
+						(existsStatusTransitionEntity.getStatusFrom() == null ? StormEntity.STR_EMPTY : existsStatusTransitionEntity.getStatusFrom().getName()),
+						existsStatusTransitionEntity.getStatusTo().getName(),
+						existsStatusTransitionEntity.getPriority()
+						);
+				log.warn(msg);
+				// У всех последующих переходов меняем приоритет и системность
+				statusTransitions.stream()
+				.filter((e) 
+						-> Objects.equals(e.getEntityName(),entityName) 
+						&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
+						&& e.getPriority() > existsStatusTransitionEntity.getPriority()
+						)
+				.forEach((e) -> {
+					e.setSystem(false);
+					e.setPriority(100 * (0 - e.getPriority()));
+				});
+				;
+				// У найденого тоже меняем приоритет и системность
+				existsStatusTransitionEntity.setSystem(false);
+				existsStatusTransitionEntity.setPriority(100 * (0 - existsStatusTransitionEntity.getPriority()));
+				// Все изменения сразу сбрасываем в базу
+				em.flush();
+			}
+
 			StatusTransitionEntity newStatusTransition = new StatusTransitionEntity();
-			newStatusTransition.setEntityName(StatusTransition.ENTITIES.valueOf(entry.entityName));
+			newStatusTransition.setEntityName(entityName);
 			newStatusTransition.setStatusFrom(statusFrom);
 			newStatusTransition.setStatusTo(statusTo);
 			newStatusTransition.setSystem(true);
+			newStatusTransition.setPriority(entry.priority);
 
 			em.persist(newStatusTransition);
 
@@ -425,9 +537,9 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 	private void syncLogisticsOrderType() {
 		List<LogisticsOrderTypeEntity> list = new ArrayList<>();
-		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Плановая"));
-		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.EMERGENCY, "Аварийная"));
-		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.URGENT, "Внеплановая"));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.URGENT, "Срочная", 1));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.EMERGENCY, "Аварийная", 2));
+		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Стандартная", 3));
 		stdSyncDict(LogisticsOrderTypeEntity.class, list);
 	}
 
@@ -523,6 +635,40 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			}
 		}
 		em.getTransaction().commit();
+	}
+
+	private void setupSystemTabs(Class<? extends StormEntity> c, boolean showComments, boolean showAttachments, boolean showAuditlogTab) {
+		IDataSource ds = applicationContext.getBean(IDataSource.class);
+		ds.executeInCommonTransaction((eMgr, l)->{
+			MetaEntity me = MetaEntity.getForEntityClass(c);
+			me.showAttachmentsTab = showAttachments;
+			me.showCommentsTab = showComments;
+			me.showAuditlogTab = showAuditlogTab;
+			me.storm_object_version = -1; //не проверять версию записи
+			me.save(true, true);
+			return true;
+		}, null);
+	}
+
+	/** Заполнение поля "РД доставки" (dateCalcEnd) в документах исполнения */
+	private void runOnce_15874(EntityManager em) {
+		QueryMeta meta = new QueryMeta();
+		meta.attachFilterAnd(FilterExpression.isNull(new FieldExpression("dateCalcEnd")));
+		List<LeverageDocumentEntity> listLeverageDocumentEntity = meta.createTypedQuery(em, LeverageDocumentEntity.class, LeverageDocumentEntity.class).getResultList();
+		for (LeverageDocumentEntity enLeverageDocument : listLeverageDocumentEntity) {
+			Set<TransportationLogViewEntity> list = enLeverageDocument.getLines();
+			if (list != null && !list.isEmpty()) {
+				TransportationLogViewEntity earliestLeverage = list
+						.stream()
+						.sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+						.findAny()
+						.orElse(null)
+						;
+				if (earliestLeverage != null) {
+					enLeverageDocument.setDateCalcEnd(earliestLeverage.getDateCalcEnd());
+				}
+			}
+		}
 	}
 
 }

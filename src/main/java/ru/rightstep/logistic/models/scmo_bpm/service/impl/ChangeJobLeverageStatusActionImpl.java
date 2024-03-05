@@ -22,29 +22,40 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.ChangeJobLeverageStatusActionCfg;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
-import ru.rightstep.scmo.models.scmo_jm.JobStep;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Действие "Сменить статус плеч" */
 @Service(ChangeJobLeverageStatusActionImpl.NAME)
 public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements IWorkflowAction<ChangeJobLeverageStatusActionCfg, StormEntity>, IUpdateLang {
 
@@ -52,6 +63,19 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
   @Autowired
   private StatusTransitionService stService;
+
+//  @Autowired
+//  private StatusService statusService;
+  
+  @Autowired
+  private IWorkflowService workflowService;
+
+  @Autowired
+  private LogisticsOrderService logisticsOrderService;
+
+
+
+
 
   @Override
   public void updateLang() {
@@ -71,7 +95,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
   @Override
   public boolean isSuitableFor(Class<?> c) {
-    return TransportationDocument.class.isAssignableFrom(c);
+    return LeverageDocument.class.isAssignableFrom(c);
   }
 
   @Override
@@ -111,6 +135,46 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         throw new ApplicationException(res.getLastMessage());
       }
     }
+
+    // Закрывать логистические заявки
+    if (cfg.complete_logisticsorder) {
+      Map<Long,List<Long>> mapJobLeverageIds = logisticsOrderService.getMapJobLeverageIdsByLeverageDocumentId(objectId);
+      if (!mapJobLeverageIds.isEmpty()) {
+//        String workflowStepName = "Исполнена";
+        Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getCompletedStatusId();
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        for (Long logisticsOrderId : mapJobLeverageIds.keySet()) {
+          List<JobComponentLogisticEntity> listJobLeverage = entityManager
+              .createQuery("select e from JobComponentLogisticEntity e where e.id in (:pListIds)", JobComponentLogisticEntity.class)
+              .setParameter("pListIds", mapJobLeverageIds.get(logisticsOrderId))
+              .getResultList()
+              ;
+          if (!listJobLeverage.isEmpty()) {
+            // Флаг, что есть незакрытые плечи
+            Boolean notComplete = listJobLeverage
+                .parallelStream()
+                /**
+                 * Если есть плечи без документов
+                 * Или если есть плечи не в статусе "Выполнен", которые относятся к другим документам исполнения
+                 * */
+                .filter((e) -> (e.getDocument() == null || (!Objects.equals(e.getDocument().getId(), objectId) && !e.getDocument().getStatus().getIsCompleted())))
+                .findAny()
+                .isPresent()
+                ;
+            if (!notComplete) {
+              // Все плечи закрыты - закрываем заявку
+              Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusCompletedId);
+              if (newStepId == null) {
+                StatusEntity enStatus = entityManager.find(StatusEntity.class, statusCompletedId);
+                String msg = String.format("Не получилось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+                throw new ApplicationException(msg);
+              }
+              workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+            }
+          }
+        }
+      }
+    }
   }
 
   @Override
@@ -142,6 +206,27 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         StormResult res = js.save(usr, isSilent, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+
+    // Закрывать логистические заявки
+    if (cfg.complete_logisticsorder) {
+      // При откате сразу устанавливаем статус, без всяких проверок
+      List<Long> listLogisticsOrderIds = logisticsOrderService.getListLogisticsOrderIdsByLeverageDocumentIds(objectId);
+      if (!listLogisticsOrderIds.isEmpty()) {
+//        String workflowStepName = "Исполнение";
+        Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        for (Long logisticsOrderId : listLogisticsOrderIds) {
+          Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusProcessingId);
+          if (newStepId == null) {
+            StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
+            String msg = String.format("Не получилось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+//            String msg = String.format("Не получилось определить шаг с наименованием \"%s\".", workflowStepName);
+            throw new ApplicationException(msg);
+          }
+          workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
         }
       }
     }

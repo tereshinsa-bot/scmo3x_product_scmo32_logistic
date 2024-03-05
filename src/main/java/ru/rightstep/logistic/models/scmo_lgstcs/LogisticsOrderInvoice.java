@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
@@ -31,6 +32,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Tax;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
@@ -48,6 +50,8 @@ import ru.rightstep.scmo.utils.FinanceHelper;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -61,7 +65,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
 
   @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, forceShortPack = true)
   @StormJPA("logisticsOrder_id")
   public Long logisticsorder_id;
 
@@ -69,14 +73,16 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "№", en = "#")
   public Integer number;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, widgetType = StormColumn.widget.treeselect)
+  @StormEntityRef(
+      lazyLinkTo = Classifier.class,
+      backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.DOC_TYPE + "').endBf"
+  )
   @StormLang(ru = "Тип документа", en = "Document type")
-  @StormEntityRef(lazyLinkTo = DocumentType.class, backFilterJS = "bf().eqUnq('!invoice', true).endBf")
-  @StormJPA("documentType_id")
   @StormValidator(screenRequired = true)
-  public Long documenttype_id;
+  public Long classifier_id;
 
-  @StormColumn(orderNum = 40, useOnCreate = true)
+  @StormColumn(orderNum = 40, useOnCreate = true, useInSingleString = true)
   @StormLang(ru = "Номер документа", en = "Document number")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvHelp)
   @StormJPA("documentNumber")
@@ -123,14 +129,21 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
 
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!logisticsorder_id", id);
+	}
+
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) super.initRecord(copyFromId, usr, locale);
     invoice.currency_id = SystemParams.obtainRO().currency_id;
-    invoice.tax_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-      .createQuery("select e.id from TaxEntity e where e.code = :code", Long.class)
-      .setParameter("code", TaxEntity.Codes.TAX_20)
-      .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    if (copyFromId == null) {
+      invoice.tax_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.id from TaxEntity e where e.code = :code", Long.class)
+        .setParameter("code", TaxEntity.Codes.TAX_20)
+        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+    }
     return invoice;
   }
 
@@ -263,10 +276,9 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
       .setMaxResults(1).getResultStream().findFirst().orElse(0), null);
   }
 
-
   @Override
-  public void validateBeforeSave(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
-  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+	public void validateBeforeSave(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
     if (this.logisticsorder_id == null) {
       throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
@@ -291,7 +303,6 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     }
   }
 
-
   @Override
   public StormResult checkDelete(UserBase usr, boolean isSilent) {
     StormResult res = updateOrderInsurance(usr, isSilent);
@@ -302,13 +313,13 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   @Override
-  public StormResult checkSave(UserBase usr, boolean isSilent) {
-    StormResult res = updateOrderInsurance(usr, isSilent);
+	public void afterSave(LogisticsOrderInvoiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+		super.afterSave(entity, httpRequest, context, em, appContext, usr);
+    StormResult res = updateOrderInsurance(usr, true);
     if (!res.wasSuccessful()) {
-      return res;
+    	throw new ApplicationException(res);
     }
-    return super.checkSave(usr, isSilent);
-  }
+	}
 
   public StormResult updateOrderInsurance(UserBase usr, boolean isSilent) {
     LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);

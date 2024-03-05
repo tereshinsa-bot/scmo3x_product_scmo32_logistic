@@ -52,7 +52,6 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -77,8 +76,8 @@ import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
-import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.COMMENTS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.PACKAGES;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -89,10 +88,9 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
-@StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
-public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> {
+public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> { //TODO extends AbstractLeverageLog
 
   public static final String SHIPPER = "Shipper";
   public static final String RECEIVER = "Receiver";
@@ -101,7 +99,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public static final String TRANSPORTATION = "Transportation";
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
-  public static final String COMMENTS = "Comments";
 
   public final static String ERR_TRANSPORTATION_ATTRIBUTES = "Transportation details are not specified.";
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
@@ -140,7 +137,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 25, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Вид заявки", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormJPA("logisticsorder_logisticsOrderType_id")
   public Long logisticsOrderType_id;
 
@@ -201,7 +198,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 52)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "Ответственный", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!obsoleted', false).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractorContact_id")
   public Long contractorContact_id;
@@ -307,7 +304,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 143, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Контакт", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_shipperContact_id")
   public Long shipperContact_id;
 
@@ -351,7 +348,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 153, showOnTable = false)
   @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormLang(ru = "Контакт", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_receiverContact_id")
   public Long receiverContact_id;
 
@@ -463,23 +460,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
-
-  @StormColumn(orderNum = 1050, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
-    widgetParms = @StormWidgetParams(
-      blockDetailedView = false,
-      links = @StormEntityRef(
-        lazyLinkTo = ObjectMessage.class,
-        backFilterJS = "bf()"
-          + ".eqUnq('!objectId', O.id)"
-          + ".eqUnq('!me_id', O.metaentity_id)"
-          + ".endBf"
-      )
-    )
-  )
-  @StormFieldGroup(fieldGroupName = COMMENTS)
-  @StormLang(ru = "Комментарии", en = "Comments")
-  public String comments;
 
 
   /** Служебные поля */
@@ -593,7 +573,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .filter(m -> m.field_name.equals("packages")).findAny().orElse(null);
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts().assignLookupMef(mef);
     if (this.isNotFirstLeverage) {
-      context.assignContext(ClassifierAttrEntityValueComplex.CONTEXT_MODE, ClassifierAttrEntityValueComplex.DISABLE_EDIT);
+      context.assignContext(LogisticsOrderPackages.CONTEXT_MODE, LogisticsOrderPackages.DISABLE_EDIT);
     }
     return JsonHelper.objectToJsonNode(context.getContext());
   }
@@ -717,8 +697,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
-        stService.getNewStatusId(StatusAllowedJTransportationDocument.class, usr),
-        stService.getApprovedStatusId(StatusAllowedJTransportationDocument.class, usr)
+        stService.getNewStatusId(StatusAllowedTransportationDocument.class, usr),
+        stService.getApprovedStatusId(StatusAllowedTransportationDocument.class, usr)
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 
@@ -732,6 +712,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
           return topContractId != null ? topContractId : c.id;
         },
         (f, s) -> f));
+
+    SystemParams systemParams = SystemParams.obtainRO();
 
     for (StormEntity model : models) {
       TransportationLog m = (TransportationLog) model;
@@ -757,7 +739,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
           m.amount = invoiceMap.get(m.logisticsorder_id).stream()
             .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
-          SystemParams systemParams = SystemParams.obtainRO();
           m.currency_id = systemParams.currency_id;
           m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
               new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()
@@ -804,7 +785,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     StormResult res;
     boolean needCreateDoc = false; //необходимо создание ДИ
     if (this.firstJobstep_id != null) {
-      if (this.oldDocument_id != null && this.document_id == null) {
+      if (this.oldDocument_id != null && this.document_id == null) { // Удаление плеча из документа
         StatusTransitionService stService = getStatusTransitionService();
         this.status_id = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
       }
@@ -857,7 +838,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     if (res.wasSuccessful() && needCreateDoc) {
       JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
       try {
-        jobLeverageService.createDocuments(Arrays.asList(this), usr);
+        jobLeverageService.createTransportationDocuments(Arrays.asList(this), usr);
       } catch (Exception e) {
         usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
       }
@@ -881,7 +862,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         protected ResponseEntity<?> execute(List<TransportationLog> model, UserBase usr) {
           JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
           try {
-            jobLeverageService.createDocuments(model, usr);
+            jobLeverageService.createTransportationDocuments(model, usr);
           } catch (Exception e) {
             ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
             return BaseController.internalServerError(usr, false, aex);

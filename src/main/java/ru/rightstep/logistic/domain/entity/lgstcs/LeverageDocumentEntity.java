@@ -1,0 +1,522 @@
+package ru.rightstep.logistic.domain.entity.lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.hibernate.annotations.ColumnDefault;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.interfaces.IHasStatus;
+import ru.rightstep.scmo.interfaces.IWorkflowEntity;
+
+import javax.persistence.*;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** Документ исполнения */
+@Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "document_type")
+@Table(name = "lgstcs_leverage_document",
+  uniqueConstraints = @UniqueConstraint(name = "bk_lgstcs_leverage_document_code_idx", columnNames = {"str_code"})
+)
+public abstract class LeverageDocumentEntity extends EntityBase implements IWorkflowEntity, IHasStatus {
+
+  @Column(name = "document_type", insertable = false, updatable = false)
+  @Enumerated(EnumType.STRING)
+  private LeverageDocument.DOCUMENT_TYPE documentType; //Тип ДИ
+
+  @Column(name = "str_code")
+  private String code; // Номер
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private WorkflowStepEntity workflowStep; //шаг рабочего процесса
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private StatusEntity status; //Статус
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity shipper; //Грузоотправитель
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipper_address_id")
+  private ContractorAddressEntity shipperAddress; //Адрес места отправки груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shippercontact_id")
+  private ContractorContactEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity receiver; //Грузополучатель
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "receiver_address_id")
+  private ContractorAddressEntity receiverAddress; //Адрес места доставки груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "receivercontact_id")
+  private ContractorContactEntity receiverContact; //Контактное лицо юридического лица-получателя груза
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity contractor;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractEntity contract;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "contractorcontact_id")
+  private ContractorContactEntity contractorContact;
+
+  @Column(name = "contractor_notification")
+  @ColumnDefault("false")
+  private Boolean contractorNotification = false;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private EmployeeEntity foreman;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "transportation_type_id")
+  private TransportationTypeEntity transportationType;
+
+  @Column(name = "documents_received")
+  @ColumnDefault("false")
+  private Boolean documentsReceived = false;
+
+  @OneToMany(mappedBy = "document")
+  private Set<TransportationLogViewEntity> lines; //Строки
+
+  @Column(name = "own_transport")
+  @ColumnDefault("false")
+  private Boolean ownTransport = false; //Собственный транспорт
+
+  @Column(name="driver_fullname", length = DESCRIPTION_LENGTH)
+  private String driverFullName; //ФИО водителя
+
+  @Column(name="driver_passport_series")
+  private String driverPassportSeries; //Серия паспорта водителя
+
+  @Column(name="driver_passport_number")
+  private String driverPassportNumber; //Номер паспорта водителя
+
+  @Column(name="driver_passport_data", length = 4000)
+  private String driverPassportData; //Данные паспорта водителя
+
+  @Column(name="driver_phone")
+  private String driverPhone; //Телефон водителя
+
+  @Column(name="vehicle_make", length = 4000)
+  private String vehicleMake; //Марка а/м
+
+  @Column(name="vehicle_no")
+  private String vehicleNo; //№ а/м
+
+//  @Column(name="foreman_signatory")
+//  private String foremanSignatory; //Подписант (Исполнитель)
+
+  /** Подписант (Исполнитель) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorContactEntity foremansignatory;
+
+//  @Column(name="foreman_mandate")
+//  private String foremanMandate; //Доверенность (Исполнитель)
+
+  /** Доверенность (Исполнитель) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private PowerOfAttorneyEntity foremanmandate;
+
+//  @Column(name="contractor_signatory")
+//  private String contractorSignatory; //Подписант (Транспортировка)
+
+  /** Подписант (Транспортировка) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorContactEntity contractorsignatory;
+
+//  @Column(name="contractor_mandate")
+//  private String contractorMandate; //Доверенность (Транспортировка)
+
+  /** Доверенность (Транспортировка) */
+  @ManyToOne(fetch = FetchType.LAZY)
+  private PowerOfAttorneyEntity contractormandate;
+
+  @Column(name="date_actual_start")
+  private LocalDateTime dateActualStart; //ФД отгрузки
+
+  @Column(name="date_actual_end")
+  private LocalDateTime dateActualEnd; //ФД доставки
+
+  @Column(name="is_closed")
+  @ColumnDefault("false")
+  private Boolean isClosed = false; //Закрыто
+
+  /** РД доставки/РД завершения */
+  @Column(name="date_calc_end")
+  private LocalDateTime dateCalcEnd;
+
+  @OneToMany(mappedBy = "document")
+  @OrderBy("document, number")
+  private List<LeverageDocumentPackageEntity> leverageDocumentPackages;
+
+
+
+  @Transient
+  public Set<LogisticsOrderEntity> getLogisticsOrders() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLines().stream().map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toSet());
+  }
+
+  @Override
+  protected void doPreUpdate() {
+    super.doPreUpdate();
+    if (this.getStatus() != null) {
+      if (this.getStatus().getIsProcessing() && this.getDateActualStart() == null) {
+        this.setDateActualStart(LocalDateTime.now());
+      }
+      if (this.getStatus().getIsCompleted() && this.getDateActualEnd() == null) {
+        this.setDateActualEnd(LocalDateTime.now());
+      }
+    }
+  }
+
+  public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
+    return documentType;
+  }
+
+  public void setDocumentType(LeverageDocument.DOCUMENT_TYPE documentType) {
+    this.documentType = documentType;
+  }
+
+  public String getCode() {
+    return code;
+  }
+
+  public void setCode(String code) {
+    this.code = code;
+  }
+
+  @Override
+  public WorkflowStepEntity getWorkflowStep() {
+    return workflowStep;
+  }
+
+  @Override
+  public void setWorkflowStep(WorkflowStepEntity workflowStep) {
+    this.workflowStep = workflowStep;
+  }
+
+  @Override
+  public StatusEntity getStatus() {
+    return status;
+  }
+
+  @Override
+  public void setStatus(StatusEntity status) {
+    this.status = status;
+  }
+
+  public ContractorEntity getShipper() {
+    return shipper;
+  }
+
+  public void setShipper(ContractorEntity shipper) {
+    this.shipper = shipper;
+  }
+
+  public ContractorAddressEntity getShipperAddress() {
+    return shipperAddress;
+  }
+
+  public void setShipperAddress(ContractorAddressEntity shipperAddress) {
+    this.shipperAddress = shipperAddress;
+  }
+
+  public ContractorContactEntity getShipperContact() {
+    return shipperContact;
+  }
+
+  public void setShipperContact(ContractorContactEntity shipperContact) {
+    this.shipperContact = shipperContact;
+  }
+
+  public ContractorEntity getReceiver() {
+    return receiver;
+  }
+
+  public void setReceiver(ContractorEntity receiver) {
+    this.receiver = receiver;
+  }
+
+  public ContractorAddressEntity getReceiverAddress() {
+    return receiverAddress;
+  }
+
+  public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
+    this.receiverAddress = receiverAddress;
+  }
+
+  public ContractorContactEntity getReceiverContact() {
+    return receiverContact;
+  }
+
+  public void setReceiverContact(ContractorContactEntity receiverContact) {
+    this.receiverContact = receiverContact;
+  }
+
+  public ContractorEntity getContractor() {
+    return contractor;
+  }
+
+  public void setContractor(ContractorEntity contractor) {
+    this.contractor = contractor;
+  }
+
+  public ContractEntity getContract() {
+    return contract;
+  }
+
+  public void setContract(ContractEntity contract) {
+    this.contract = contract;
+  }
+
+  public ContractorContactEntity getContractorContact() {
+    return contractorContact;
+  }
+
+  public void setContractorContact(ContractorContactEntity contractorContact) {
+    this.contractorContact = contractorContact;
+  }
+
+  public Boolean getContractorNotification() {
+    return contractorNotification;
+  }
+
+  public void setContractorNotification(Boolean contractorNotification) {
+    this.contractorNotification = contractorNotification;
+  }
+
+  public EmployeeEntity getForeman() {
+    return foreman;
+  }
+
+  public void setForeman(EmployeeEntity foreman) {
+    this.foreman = foreman;
+  }
+
+  public TransportationTypeEntity getTransportationType() {
+    return transportationType;
+  }
+
+  public void setTransportationType(TransportationTypeEntity transportationType) {
+    this.transportationType = transportationType;
+  }
+
+  public Boolean getDocumentsReceived() {
+    return documentsReceived;
+  }
+
+  public void setDocumentsReceived(Boolean documentsReceived) {
+    this.documentsReceived = documentsReceived;
+  }
+
+  public Set<TransportationLogViewEntity> getLines() {
+    return lines;
+  }
+
+  public void setLines(Set<TransportationLogViewEntity> lines) {
+    this.lines = lines;
+  }
+
+  public Boolean getOwnTransport() {
+    return ownTransport;
+  }
+
+  public void setOwnTransport(Boolean ownTransport) {
+    this.ownTransport = ownTransport;
+  }
+
+  public String getDriverFullName() {
+    return driverFullName;
+  }
+
+  public void setDriverFullName(String driverFullName) {
+    this.driverFullName = driverFullName;
+  }
+
+  public String getDriverPassportSeries() {
+    return driverPassportSeries;
+  }
+
+  public void setDriverPassportSeries(String driverPassportSeries) {
+    this.driverPassportSeries = driverPassportSeries;
+  }
+
+  public String getDriverPassportNumber() {
+    return driverPassportNumber;
+  }
+
+  public void setDriverPassportNumber(String driverPassportNumber) {
+    this.driverPassportNumber = driverPassportNumber;
+  }
+
+  public String getDriverPassportData() {
+    return driverPassportData;
+  }
+
+  public void setDriverPassportData(String driverPassportData) {
+    this.driverPassportData = driverPassportData;
+  }
+
+  public String getDriverPhone() {
+    return driverPhone;
+  }
+
+  public void setDriverPhone(String driverPhone) {
+    this.driverPhone = driverPhone;
+  }
+
+  public String getVehicleMake() {
+    return vehicleMake;
+  }
+
+  public void setVehicleMake(String vehicleMake) {
+    this.vehicleMake = vehicleMake;
+  }
+
+  public String getVehicleNo() {
+    return vehicleNo;
+  }
+
+  public void setVehicleNo(String vehicleNo) {
+    this.vehicleNo = vehicleNo;
+  }
+
+//  public String getForemanSignatory() {
+//    return foremanSignatory;
+//  }
+
+//  public void setForemanSignatory(String foremanSignatory) {
+//    this.foremanSignatory = foremanSignatory;
+//  }
+
+  /** Подписант (Исполнитель) */
+  public ContractorContactEntity getForemansignatory() {
+    return foremansignatory;
+  }
+  /** Подписант (Исполнитель) */
+  public void setForemansignatory(ContractorContactEntity foremansignatory) {
+    this.foremansignatory = foremansignatory;
+  }
+
+//  public String getForemanMandate() {
+//    return foremanMandate;
+//  }
+
+//  public void setForemanMandate(String foremanMandate) {
+//    this.foremanMandate = foremanMandate;
+//  }
+
+  /** Доверенность (Исполнитель) */
+  public PowerOfAttorneyEntity getForemanmandate() {
+    return foremanmandate;
+  }
+  /** Доверенность (Исполнитель) */
+  public void setForemanmandate(PowerOfAttorneyEntity foremanmandate) {
+    this.foremanmandate = foremanmandate;
+  }
+
+//  public String getContractorSignatory() {
+//    return contractorSignatory;
+//  }
+
+//  public void setContractorSignatory(String contractorSignatory) {
+//    this.contractorSignatory = contractorSignatory;
+//  }
+
+  /** Подписант (Транспортировка) */
+  public ContractorContactEntity getContractorsignatory() {
+    return contractorsignatory;
+  }
+  /** Подписант (Транспортировка) */
+  public void setContractorsignatory(ContractorContactEntity contractorsignatory) {
+    this.contractorsignatory = contractorsignatory;
+  }
+
+//  public String getContractorMandate() {
+//    return contractorMandate;
+//  }
+//
+//  public void setContractorMandate(String contractorMandate) {
+//    this.contractorMandate = contractorMandate;
+//  }
+
+  /** Доверенность (Транспортировка) */
+  public PowerOfAttorneyEntity getContractormandate() {
+    return contractormandate;
+  }
+  /** Доверенность (Транспортировка) */
+  public void setContractormandate(PowerOfAttorneyEntity contractormandate) {
+    this.contractormandate = contractormandate;
+  }
+
+  public LocalDateTime getDateActualStart() {
+    return dateActualStart;
+  }
+
+  public void setDateActualStart(LocalDateTime dateActualStart) {
+    this.dateActualStart = dateActualStart;
+  }
+
+  public LocalDateTime getDateActualEnd() {
+    return dateActualEnd;
+  }
+
+  public void setDateActualEnd(LocalDateTime dateActualEnd) {
+    this.dateActualEnd = dateActualEnd;
+  }
+
+  public Boolean getIsClosed() {
+    return isClosed;
+  }
+
+  public void setIsClosed(Boolean closed) {
+    isClosed = closed;
+  }
+
+  /** РД доставки/РД завершения */
+  public LocalDateTime getDateCalcEnd() {
+    return dateCalcEnd;
+  }
+  /** РД доставки/РД завершения */
+  public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
+    this.dateCalcEnd = dateCalcEnd;
+  }
+
+  public List<LeverageDocumentPackageEntity> getLeverageDocumentPackages() {
+    return leverageDocumentPackages;
+  }
+
+  public void setLeverageDocumentPackages(List<LeverageDocumentPackageEntity> leverageDocumentPackages) {
+    this.leverageDocumentPackages = leverageDocumentPackages;
+  }
+}

@@ -6,7 +6,6 @@ public class WaybillModel {
   private String docNumber;
   private String isExpeditor;
   private String contractorRequisites;
-  private String foremanName;
   private String foremanRequisites;
   private String contractName;
   private String receiverRequisites;
@@ -58,14 +57,6 @@ public class WaybillModel {
 
   public void setContractorRequisites(String contractorRequisites) {
     this.contractorRequisites = contractorRequisites;
-  }
-
-  public String getForemanName() {
-    return foremanName;
-  }
-
-  public void setForemanName(String foremanName) {
-    this.foremanName = foremanName;
   }
 
   public String getForemanRequisites() {

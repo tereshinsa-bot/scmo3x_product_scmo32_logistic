@@ -59,11 +59,10 @@ public class DocumentType extends StormEntityJPADict<DocumentTypeEntity> {
 
   @Override
   public void validateBeforeSave(DocumentTypeEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (str_code == null) {
       str_code = LastFieldKey.createLastFieldKey(usr, DocumentType.class, "str_code", "", null);
     }
-
-  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
 }

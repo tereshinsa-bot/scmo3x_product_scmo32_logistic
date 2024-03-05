@@ -21,12 +21,12 @@ import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.storm.annotation.StormCachedEntity;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 
-@StormLang(ru = "Статусы документа исполнения", en = "Statuses of transportation document")
+@StormLang(ru = "Статусы документа исполнения универсального плеча", en = "Statuses of multipurpose haul document")
 @StormCachedEntity
-public class StatusAllowedJTransportationDocument extends StatusAllowed {
+public class StatusAllowedMultipurposeHaulDocument extends StatusAllowed {
   @Override
   public StatusTransition.ENTITIES allowedFor() {
-    return StatusTransition.ENTITIES.TRANSPORTATIONDOCUMENT;
+    return StatusTransition.ENTITIES.MULTIPURPOSEHAULDOCUMENT;
   }
 
 }

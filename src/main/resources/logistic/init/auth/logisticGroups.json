@@ -299,6 +299,7 @@
   {
     "name": "Транспортировка. Просмотр",
     "menus": [
+      "mLogistics",
       "mTransportationLogConf"
     ],
     "entities": [
@@ -308,6 +309,54 @@
       },
       {
         "name": "scmo_jm.TransportationLog",
+        "canView": true
+      },
+      {
+        "name": "scmo_bpm.WFPrintReportModal",
+        "canView": true
+      },
+      {
+        "name": "scmo_bpm.WFReportAssociation",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentService",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocument",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocumentLine",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrderPackages",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.ObjectMessage",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Classifier",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Vendor",
+        "canView": true
+      },
+      {
+        "name": "scmo_hrm.Employee",
+        "canView": true
+      },
+      {
+        "name": "scmo_log.LogObjectFieldsDetailed",
         "canView": true
       }
     ]
@@ -328,12 +377,104 @@
         "canDelete": true,
         "canEdit": true,
         "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.WFPrintReportModal",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.WFReportAssociation",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentService",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocument",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocumentLine",
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationType",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.ContractorContact",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.ContractorLog",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Contract",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.ObjectMessage",
+        "canView": true,
+        "canCreate": true,
+        "canEdit": true
+      },
+      {
+        "name": "scmo_jm.JobStepLog",
+        "canDelete": true,
+        "canEdit": true
+      },
+      {
+        "name": "scmo_mdm.ItemLog",
+        "canEdit": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrder",
+        "canEdit": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrderPackages",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_mdm.ContractorContactPowerOfAttorney",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.UserGroupComplex",
+        "canView": true
       }
     ]
   },
   {
     "name": "Универсальное плечо. Просмотр",
     "menus": [
+      "mLogistics",
       "mMultipurposeHaulLogConf"
     ],
     "entities": [
@@ -343,6 +484,30 @@
       },
       {
         "name": "scmo_jm.MultipurposeHaulLog",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrderPackages",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.ObjectMessage",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Classifier",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Vendor",
+        "canView": true
+      },
+      {
+        "name": "scmo_hrm.Employee",
+        "canView": true
+      },
+      {
+        "name": "scmo_log.LogObjectFieldsDetailed",
         "canView": true
       }
     ]
@@ -359,6 +524,59 @@
       },
       {
         "name": "scmo_jm.MultipurposeHaulLog",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_mdm.ContractorContact",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.ContractorLog",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Contract",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.ObjectMessage",
+        "canView": true,
+        "canCreate": true,
+        "canEdit": true
+      },
+      {
+        "name": "scmo_jm.JobStepLog",
+        "canDelete": true,
+        "canEdit": true
+      },
+      {
+        "name": "scmo_mdm.ItemLog",
+        "canEdit": true
+      },
+      {
+        "name": "scmo_mdm.ContractorContactPowerOfAttorney",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.UserGroupComplex",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrder",
+        "canEdit": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentService",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

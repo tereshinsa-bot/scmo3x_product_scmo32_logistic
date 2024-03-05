@@ -44,6 +44,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -61,7 +62,6 @@ import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
-import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -84,7 +84,10 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
+import static ru.rightstep.logistic.models.scmo_lgstcs.MVZ.MVZ_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
@@ -98,11 +101,9 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = ADDITIONAL_ORDERS, ru = "Дополнительные заявки")
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
-@StormFieldGroupDef(fieldGroupName = ATTACHMENTS, ru = "Вложения")
-@StormFieldGroupDef(fieldGroupName = COMMENTS, ru = "Комментарии")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code")})
-public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView {
+public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
 
   public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +
     "return o.shipment_RF || o.shipment_abroad" +
@@ -123,8 +124,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String PACKAGES = "Packages";
   public static final String ADDITIONAL_ORDERS = "Additional orders";
   public static final String ROUTE = "Route";
-  public static final String ATTACHMENTS = "Attachments";
-  public static final String COMMENTS = "Comments";
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
@@ -202,7 +201,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 80, useOnCreate = true)
   @StormLang(ru = "Вид заявки", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormJPA("logisticsOrderType_id")
   @StormValidator(screenRequired = true)
   public Long logisticsorder_type_id;
@@ -236,6 +235,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 104)
   @StormLang(ru = "Страхование", en = "Insurance")
   @StormEntityRef(lazyLinkTo = Insurance.class)
+  @StormValidator(screenRequired = true)
   public Long insurance_id;
 
   //TODO кандидат на перенос в LogisticsOrderVisible
@@ -263,7 +263,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 200, refreshFormOnChange = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   public Long supplier_id;
 
@@ -306,7 +306,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 300, refreshFormOnChange = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   public Long shipper_id;
 
@@ -314,7 +314,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').eqUnq('!active', true).endBf")
   @StormJPA("shipperAddress_id")
   @StormValidator(screenRequired = true)
   public Long shipper_address_id;
@@ -322,7 +322,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 320, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузоотправителя", en = "Shipper contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
@@ -344,7 +344,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 400, refreshFormOnChange = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   public Long receiver_id;
 
@@ -352,7 +352,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').eqUnq('!active', true).endBf")
   @StormJPA("receiverAddress_id")
   @StormValidator(screenRequired = true)
   public Long receiver_address_id;
@@ -360,7 +360,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 420, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузополучателя", en = "Receiver contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("receiverContact_id")
   public Long receiver_contact_id;
 
@@ -455,7 +455,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 740)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormEntityRef(lazyLinkTo = DangerClasses.class)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
   @StormJPA("hazardClass_id")
   public Long hazard_class_id;
 
@@ -570,7 +570,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 920)
   @StormLang(ru = "МВЗ", en = "MVZ")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = MVZ.class)
+  @StormEntityRef(lazyLinkTo = MVZ.class, backFilterJS = MVZ_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
   public Long mvz_id;
 
@@ -669,38 +669,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormFieldGroup(fieldGroupName = ROUTE)
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
-
-//  @StormColumn(orderNum = 2060, showOnTable = false, isPersisted = false, useOnEdit = false,
-//    widgetType = extTable
-////TODO
-////    , widgetParms = @StormWidgetParams(
-////      links = @StormEntityRef(
-////        lazyLinkTo = .class,
-////        backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
-////      )
-////    )
-//  )
-//  @StormFieldGroup(fieldGroupName = ATTACHMENTS)
-//  @StormLang(ru = "Вложения", en = "Attachments")
-//  public String attachments;
-
-  @StormColumn(orderNum = 2070, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
-    widgetParms = @StormWidgetParams(
-  		blockDetailedView = false,
-  		links = @StormEntityRef(
-        lazyLinkTo = ObjectMessage.class,
-        backFilterJS = "bf()"
-        		+ ".eqUnq('!objectId', O.id)"
-        		+ ".eqUnq('!me_id', O.metaentity_id)"
-        		+ ".endBf"
-      )
-    )
-  )
-  @StormFieldGroup(fieldGroupName = COMMENTS)
-  @StormLang(ru = "Комментарии", en = "Comments")
-  public String comments;
-
 
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
@@ -1021,7 +989,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           colSearch.eqUnquoted("!created_by", usr.id);
           break;
         case LogisticsOrderConf.VIEW_MODE.CONST.MY_DIVISION:
-          Employee employee = ((User)usr).findEmployee();
           colSearch.eqUnquoted("!isMyDivision", true);
           break;
       }
@@ -1072,9 +1039,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("ids", plannerIds)
       .getResultStream()
       .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
-    Map<Long, EmployeeEntity> plannerMap = entities.stream()
-      .map(e -> ((LogisticsOrderEntity)e).getPlannerContact()).filter(Objects::nonNull)
-      .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
 
     SystemParams systemParams = SystemParams.obtainRO();
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
@@ -1101,9 +1065,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         UserEntityBase user = plannerUserMap.get(m.planner_contact_id);
         m.planner_email = user.getEmail();
         m.planner_phone = user.getPhone();
-      }
-      if (m.planner_contact_id != null && plannerMap.containsKey(m.planner_contact_id)) {
-        EmployeeEntity empl = plannerMap.get(m.planner_contact_id);
       }
       m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
       if (invoiceMap.containsKey(m.id)) {
@@ -1317,4 +1278,41 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Class<? extends StatusAllowed> getStatusAllowedClass() {
     return super.getStatusAllowedClass(); //TODO
   }
+
+	@Override
+	public Map<Class<? extends StormEntity>, List<StormEntity>> buildLinkedObjectList() {
+		Map<Class<? extends StormEntity>, List<StormEntity>> map = new HashMap<>();
+
+		Search search = new Search().eqUnquoted("!logisticsorder_id", this.getId());
+
+		//1. Инвойсы
+		List<StormEntity> invList = StormEntity.asStream(LogisticsOrderInvoice.class, null, "", search.clone())
+				.collect(Collectors.toList());
+		map.put(LogisticsOrderInvoice.class, invList);
+
+		//2. Тарные места
+		List<StormEntity> pckList = StormEntity.asStream(LogisticsOrderPackages.class, null, "", search.clone())
+				.collect(Collectors.toList());
+		map.put(LogisticsOrderPackages.class, pckList);
+
+    //3. ДИ
+    Map<String, List<StormEntity>> docMap = StormEntity.asStream(JobLeverage.class, null, "", search.clone())
+      .map(leverage -> leverage.document_id).filter(Objects::nonNull).distinct()
+      .map(docId -> StormEntity.findByID(LeverageDocument.class, docId))
+      .collect(Collectors.groupingBy(doc -> ((LeverageDocument) doc).documentType));
+    docMap.keySet().forEach(dt -> {
+      switch (dt) {
+        case LeverageDocument.DOCUMENT_TYPE.CONST.TR:
+          map.put(TransportationDocument.class, docMap.get(dt));
+          break;
+        case LeverageDocument.DOCUMENT_TYPE.CONST.MH:
+          map.put(MultipurposeHaulDocument.class, docMap.get(dt));
+          break;
+      }
+    });
+
+		return map;
+	}
+
+
 }

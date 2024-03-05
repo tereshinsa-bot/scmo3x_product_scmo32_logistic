@@ -53,6 +53,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
+
 @StormLang(ru = "Плечи маршрута", en = "Logistic leverages")
 @StormEntityConfig(defaultOrder = @StormDefaultOrder(column = "number"), disableCopy = true)
 public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
@@ -78,7 +80,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useOnLookup = true)
   @StormLang(ru = "Тип услуги", en = "Service type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
   @StormJPA("componentItemLogistic_serviceType_id")
   public Long serviceType_id;
@@ -92,7 +94,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
-  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class, validateOnChange = "shipper_id",
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER)
   @StormJPA("componentItemLogistic_shipperAddress_id")
@@ -107,7 +109,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
-  @StormEntityRef(lazyLinkTo = ContractorAddress.class,
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class, validateOnChange = "receiver_id",
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA("componentItemLogistic_receiverAddress_id")
@@ -257,6 +259,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public void entity2Model(LogisticLeverageEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
     this.oldNumber = entity.getNumber();
+    this.production_time_edit = getProduction_time_edit();
   }
 
   @Override
@@ -310,10 +313,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
 
-    this.beforeSave(usr);
-
     IRouteRevisionServiceLogistic revisionService = Storm.getBean(IRouteRevisionServiceLogistic.class);
     try {
+    	this.validateBeforeSave(usr);
+
       if (this.isJustCreated) {
         this.id = revisionService.createLeverage(this, usr);
       } else {
@@ -326,10 +329,13 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         this.createdIDs.add(this.id);
       }
     } catch (Exception ex) {
-      throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-              StormResult.ERR_SAVE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+      return StormResult.validationError(usr, isSilent, ex);
     }
-    return StormResult.emptySuccess();
+    StormResult stormResult = StormResult.emptySuccess();
+    if (usr != null) {
+      stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
+    }
+    return stormResult;
   }
 
   @Override
@@ -352,21 +358,22 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
   }
 
-  public void beforeSave(UserBase usr) {
+  public void validateBeforeSave(UserBase usr) {
+    IDataSource ds = Storm.getBean(IDataSource.class);
     if (ScmoTools.isEmptyId(this.top_revision_id)) {
       throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-              ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
     }
     if (this.sn == null) {
       RouteRevisionLog topRevision = StormEntity.findByIDRO(RouteRevisionLog.class, this.top_revision_id);
       if (topRevision == null) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       ItemLog topItem = StormEntity.findByIDRO(ItemLog.class, topRevision.item_id);
       if (topItem == null) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+      	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_STANDARD_ROUTE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
       }
       try {
         this.sn = Integer.parseInt(topItem.str_code);
@@ -374,12 +381,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       }
     }
     if (this.sn == null) {
-      throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-              ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+    	throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
+        ERR_STANDARD_ROUTE_SN, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()));
     }
     if (this.isJustCreated) {
       // Новое плечо добавляем в конец (2-й уровень BOM)
-      this.number = 1 + getDataSource().executeInCommonTransaction((em, l) -> em
+      this.number = 1 + ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select e.number from LogisticLeverageEntity e " +
           "where e.topRevision.id = :topRevisionId " +
           "order by e.number desc", Integer.class)
@@ -387,7 +394,21 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         .getResultStream().findFirst().orElse(0), null);
     }
     this.number = this.number == null ? 1 : this.number;
-    this.production_time = this.production_time_edit != null ? this.production_time_edit.multiply(BigDecimal.valueOf(24)) : null;
+    if (this.production_time_edit != null) {
+      this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
+    }
+    this.production_time = ScmoTools.coalesce(this.production_time, BigDecimal.ZERO);
+
+    if (this.shipper_id == null) {
+      this.shipperAddress_id = null;
+    }
+    if (this.receiver_id == null) {
+      this.receiverAddress_id = null;
+    }
+//    if (this.contractor_id == null) {
+//      this.contract_id = null;
+//    }
+
   }
 
   @Override

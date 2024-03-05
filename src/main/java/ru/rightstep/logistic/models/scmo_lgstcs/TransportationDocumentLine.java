@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
+import org.apache.commons.lang3.StringUtils;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -19,35 +21,49 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.ScmoDataType;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.util.Locale;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine, ITreeView {
+public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -103,7 +119,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
 
   @StormColumn(orderNum = 730, useOnEdit = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
-  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
   @StormJPA("logisticsorder_hazardClass_id")
   public Long hazard_class_id;
 
@@ -144,6 +160,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "number_stacking_tiers":
       case "temperature_min":
       case "temperature_max":
+      case "amount_basic_currency":
       case "note":
         break;
       case "shipmentName":
@@ -189,64 +206,82 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   }
 
   @Override
-  public void validateBeforeSave(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  public StormResult validateBeforeSave(UserBase usr, boolean isSilent, StormWidgetParamsMeta.Contexts contextWp) {
+    StormResult res = StormResult.emptySuccess();
     if (this.isJustCreated) {
       TransportationDocument document = StormEntity.findByID(TransportationDocument.class, this.document_id);
       JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.transportationLog_id);
       if (document == null || jobLeverage == null) {
-        throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true,
-                this.presentAsSingleString()).getLastMessage());
+        return StormResult.dbError(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
       }
       if (!Objects.equals(document.shipper_id, jobLeverage.shipper_id)) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_SHIPPER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_SHIPPER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
       if (!Objects.equals(document.shipperAddress_id, jobLeverage.shipperAddress_id)) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_SHIPPER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_SHIPPER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
       if (!Objects.equals(document.receiver_id, jobLeverage.receiver_id)) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_RECEIVER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_RECEIVER, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
       if (!Objects.equals(document.receiverAddress_id, jobLeverage.receiverAddress_id)) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_RECEIVER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_RECEIVER_ADDRESS, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
       if (!Objects.equals(document.transportationType_id, jobLeverage.transportationType_id)) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_TRANSPORTATION_TYPE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_TRANSPORTATION_TYPE, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
       if (document.contractor_id != null && jobLeverage.contractor_id != null &&
-              !Objects.equals(document.contractor_id, jobLeverage.contractor_id)) {
-        throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                ERR_CONTRACTOR, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+        !Objects.equals(document.contractor_id, jobLeverage.contractor_id)) {
+        return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+          ERR_CONTRACTOR, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
       }
       if (document.contract_id != null && jobLeverage.contract_id != null &&
-              !Objects.equals(document.contract_id, jobLeverage.contract_id)) {
+        !Objects.equals(document.contract_id, jobLeverage.contract_id)) {
         Contract docContract = StormEntity.findByIDRO(Contract.class, document.contract_id);
         Contract lvgContract = StormEntity.findByIDRO(Contract.class, jobLeverage.contract_id);
         if (!Objects.equals(
-                ScmoTools.coalesce(docContract.top_contract_id.getVal(docContract).val, document.contract_id),
-                ScmoTools.coalesce(lvgContract.top_contract_id.getVal(docContract).val, jobLeverage.contract_id)
+          ScmoTools.coalesce(docContract.top_contract_id.getVal(docContract).val, document.contract_id),
+          ScmoTools.coalesce(lvgContract.top_contract_id.getVal(docContract).val, jobLeverage.contract_id)
         )) {
-          throw new ApplicationException(StormResult.validationError(StormResult.Action.SAVE, usr, true,
-                  ERR_CONTRACT, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString()).getLastMessage());
+          return StormResult.validationError(StormResult.Action.SAVE, usr, isSilent,
+            ERR_CONTRACT, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
         }
       }
     }
+    return res;
   }
 
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    Search colSearchForDeletePackage = new Search()
+        .eqUnquoted("document_id", this.document_id)
+        .eqUnquoted("logisticsorder_id", this.logisticsorder_id)
+        ;
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     this.document_id = null;
     StormResult res = super.save(usr, false, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
+    List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null /*orderBy*/, colSearchForDeletePackage);
+    if (!listDocPck.isEmpty()) {
+      for (LeverageDocumentPackage docPck : listDocPck) {
+        res = docPck.delete(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    return Collections.emptyList();
   }
 
   @Override
@@ -258,6 +293,11 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     TransportationDocument parent = StormEntity.findByID(TransportationDocument.class, parentId);
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
+
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!document_id", id);
+	}
 
   @Override
   public ITreeView findParent() {
@@ -273,4 +313,100 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   public boolean getParentContext() {
     return false;
   }
+
+	@Override
+	protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
+		super.afterFillModelList(em, entities, models, search);
+
+		SystemParams systemParams = SystemParams.obtainRO();
+
+		ExchangeRatesService exchRatesService = getExchangeRatesService();
+
+		for (StormEntity model : models) {
+			TransportationDocumentLine m = (TransportationDocumentLine) model;
+			if (m.currency_id != null) {
+				BigDecimal amountBasicCurrency = m.amount;
+				if (!Objects.equals(m.currency_id, systemParams.currency_id)) {
+					ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(m.currency_id, m.dateStart);
+					if (exchangeRate != null) {
+						BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
+						BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+						if (exchangeRateValue != null) {
+							int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+									? exchangeRate.getCurrencybase().getPlacesStore()
+									: 2;
+							amountBasicCurrency = amountBasicCurrency.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
+						}
+					}
+				}
+				m.amount_basic_currency = amountBasicCurrency;
+			}
+		}
+	}
+
+	private static ExchangeRatesService getExchangeRatesService() {
+		return Storm.getBean(ExchangeRatesService.class);
+	}
+
+	@Override
+	public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, Contexts contextWp) {
+		StormWidgetParamsMeta params;
+		if (StringUtils.isBlank(mef.wdg_pars)) {
+			params = new StormWidgetParamsMeta();
+		} else {
+			params = JsonHelper.jsonNodeToObject(JsonHelper.parse(mef.wdg_pars), StormWidgetParamsMeta.class);
+		}
+		params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.total));
+//		if (Arrays.asList("grossWeight","qtyPackages","amount_basic_currency").contains(mef.field_name)) {
+//			params.assignFx("sum(['" + mef.field_name + "'])");
+//		}
+		if (mef.field_name.equals("dateDue")) {
+			mef.wdg_name = StormColumn.widget.text.name();
+			mef.data_type=ScmoDataType.STRING_80.name();
+		}
+		mef.wdg_pars = params.toJson();
+	}
+
+	@Override
+	public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, Contexts contextWp, List<? extends StormEntity> data) {
+		Map<String, Object> res = new HashMap<>();
+		BigDecimal totalGrossWeight = BigDecimal.ZERO;
+		Integer totalQtyPackages = 0;
+		BigDecimal totalAmount = BigDecimal.ZERO;
+		BigDecimal totalAmountBasicCurrency = BigDecimal.ZERO;
+		if (data != null) {
+			Boolean calculateTotalAmount = true;
+			Long currencyId = EMPTY_ID;
+			for (StormEntity rec : data) {
+				TransportationDocumentLine model = (TransportationDocumentLine) rec;
+				if (model.grossWeight != null) {
+					totalGrossWeight = totalGrossWeight.add(model.grossWeight);
+				}
+				if (model.qtyPackages != null) {
+					totalQtyPackages = totalQtyPackages + model.qtyPackages;
+				}
+				if (calculateTotalAmount) {
+					if (Objects.equals(currencyId, EMPTY_ID) || Objects.equals(currencyId, model.currency_id)) {
+						currencyId = model.currency_id;
+						if (model.amount != null) {
+							totalAmount = totalAmount.add(model.amount);
+						}
+					} else {
+						// Разные валюты - не считаем
+						calculateTotalAmount = false;
+						totalAmount = null;
+					}
+				}
+				if (model.amount_basic_currency != null) {
+					totalAmountBasicCurrency = totalAmountBasicCurrency.add(model.amount_basic_currency);
+				}
+			}
+		}
+		res.put("dateDue", "Итого");
+		res.put("grossWeight", (totalGrossWeight.compareTo(BigDecimal.ZERO) == 0 ? null : totalGrossWeight));
+		res.put("qtyPackages", (totalQtyPackages == 0 ? null : totalQtyPackages));
+		res.put("amount", (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmount));
+		res.put("amount_basic_currency", (totalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmountBasicCurrency));
+		return res;
+	}
 }

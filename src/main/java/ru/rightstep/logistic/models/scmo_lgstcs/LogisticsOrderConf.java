@@ -28,6 +28,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 
 import java.time.LocalDateTime;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = "LogisticsOrders", ru = "Заявки")
@@ -78,7 +79,7 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
 
   @StormColumn(orderNum = 60, useOnCreate = true)
   @StormLang(ru = "Вид заявки", en = "Logistics order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, isMultiple = true)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, isMultiple = true, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormJPA("logisticsOrderTypeList_ids")
   public String logisticsorder_type_ids;
 

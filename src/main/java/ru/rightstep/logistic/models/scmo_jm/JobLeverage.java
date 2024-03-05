@@ -26,8 +26,8 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -63,6 +63,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER;
 
@@ -74,6 +75,10 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
 @StormLang(ru = "Маршрут", en = "Order route")
 public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("primarydemand_id")
+  public Long logisticsorder_id;  //для фильтров по logisticsorder_id
+
   @StormColumn(orderNum = 10, isPersisted = false)
   @StormLang(ru = "№ п/п", en = "#")
   @StormValidator(screenRequired = true, valGT = 0)
@@ -81,7 +86,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 20, useOnCreate = true)
   @StormLang(ru = "Тип", en = "Resource group type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "serviceTypeId", queryField="il_serviceType_id")
   public Long serviceType_id;
 
@@ -164,6 +169,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "ФД начала", en = "Actual start date")
+  @StormJPA(value = "dateActualStart", queryField="jcl_document_dateActualStart")
   public LocalDateTime date_actual_start;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
@@ -179,6 +185,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "ФД завершения", en = "Actual end date")
+  @StormJPA(value = "dateActualEnd", queryField="jcl_document_dateActualEnd")
   public LocalDateTime date_actual_end;
 
   @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы
@@ -194,16 +201,22 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, forceShortPack = true)
   @StormJPA(value = "documentId", queryField="jcl_document_id")
   public Long document_id;
 
-  @StormColumn(orderNum = 190, useOnEdit = false)
+  @StormColumn(orderNum = 190, useOnEdit = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "doc_workflowStep_colorClass_code")
+    )
+  )
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   @StormJPA(value = "documentWorkflowStepId", queryField="jcl_document_workflowStep_id")
   public Long document_workflowStep_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public String doc_workflowStep_colorClass_code;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long primarydemand_id;
@@ -344,6 +357,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       .getResultStream().findAny().orElse(null);
     if (jcLogistic != null) {
       this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
+      this.date_actual_start = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualStart() : null;
+      this.date_actual_end = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualEnd() : null;
       this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
       this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
@@ -355,6 +370,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       this.documentsReceived = jcLogistic.getDocumentsReceived();
       this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
         ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
+      this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
+        ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
@@ -409,10 +426,9 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
   }
 
+
   @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-    StormResult stormResult = StormResult.emptySuccess();
-
     if (this.production_time_edit != null) {
       this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
     }
@@ -428,6 +444,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     } catch (Exception ex) {
       return StormResult.validationError(usr, isSilent, ex);
     }
+    StormResult stormResult = StormResult.emptySuccess();
     if (usr != null) {
       stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
     }

@@ -1,0 +1,359 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationContext;
+
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
+import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.base.ITreeView;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import javax.persistence.EntityManager;
+
+import static java.math.BigDecimal.ZERO;
+import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
+import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
+
+@StormLang(ru = "Тарные места документа исполнения", en = "Document packages")
+@StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "document_id"), @StormDefaultOrder(column = "number")})
+public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPackageEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
+
+  @StormColumn(useOnTable = false, useOnEdit = false, useInSingleString = true)
+  @StormLang(ru = "Документ исполнения", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  public Long document_id;
+
+  @StormColumn(orderNum = 10, useOnCreate = true, useOnEdit = false, useOnLookup = true)
+  @StormLang(ru = "Логистическая заявка", en = "Logistics order")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, backFilterJS = "bf().in('id', O.logisticsOrders_ids).endBf")
+  @StormValidator(screenRequired = true)
+  @StormJPA("logisticsOrder_id")
+  public Long logisticsorder_id;
+
+  @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true, useInSingleString = true)
+  @StormLang(ru = "№", en = "#")
+  public Integer number;
+
+  @StormColumn(orderNum = 25, useOnCreate = true, useOnLookup = true)
+  @StormLang(ru = "Идентификатор", en = "Identifier")
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvName, screenRequired = true)
+  @StormJPA("code")
+  public String str_code;
+
+  @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Тип тарного места", en = "Container")
+  @StormEntityRef(lazyLinkTo = Container.class)
+  public Long container_id;
+
+  @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Длина (мм)", en = "Length (mm)")
+  @StormValidator(valGE = 0)
+  @StormJPA("dimLength")
+  public BigDecimal dim_length;
+
+  @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Ширина (мм)", en = "Width (mm)")
+  @StormValidator(valGE = 0)
+  @StormJPA("dimWidth")
+  public BigDecimal dim_width;
+
+  @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Высота (мм)", en = "Height (mm)")
+  @StormValidator(valGE = 0)
+  @StormJPA("dimHeight")
+  public BigDecimal dim_height;
+
+  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Вес НЕТТО (кг)", en = "Net weight (kg)")
+  @StormValidator(valGE = 0)
+  @StormJPA("netWeight")
+  public BigDecimal net_weight;
+
+  @StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true)
+  @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
+  @StormValidator(valGE = 0,
+    js = "function (x,o,oo) { return " +
+      "Number(x.gross_weight) >= Number(x.net_weight) || !x.gross_weight || !x.net_weight ? true " +
+      ": \"@{order min <= order max_@@_Вес БРУТТО должен быть не меньше веса НЕТТО}@\";}")
+  @StormJPA("grossWeight")
+  public BigDecimal gross_weight;
+
+  @StormColumn(orderNum = 90, useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Кол-во мест", en = "Number of units")
+  @StormValidator(valGE = 0)
+  public Integer qty = 1;
+
+  @StormColumn(orderNum = 100, useOnEdit = false, showOnTable = false)
+  @StormLang(ru = "Общий вес НЕТТО (кг)", en = "Total net weight (kg)")
+  @StormJPA(value = "totalNetWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"netWeight", "qty"}))
+  public BigDecimal total_net_weight;
+
+  @StormColumn(orderNum = 110, useOnEdit = false, showOnTable = false)
+  @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
+  @StormJPA(value = "totalGrossWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"grossWeight", "qty"}))
+  public BigDecimal total_gross_weight;
+
+  @StormColumn(orderNum = 120, useOnEdit = false)
+  @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
+  @StormValidator(valGE = 0)
+  @StormJPA("paidWeight")
+  public BigDecimal paid_weight;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long logisticsorderPackage_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public String logisticsOrders_ids;
+
+
+  @Override
+  public Long getWorkflowStep_id(Search colSearch) {
+    Long parentId = this.document_id;
+    if (parentId == null && colSearch != null) {
+      parentId = colSearch.getSearchElementLongValue("!document_id");
+    }
+    LeverageDocument parent = StormEntity.findByID(LeverageDocument.class, parentId);
+    return (parent == null) ? null : parent.getWorkflowStep_id();
+  }
+
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!document_id", id);
+	}
+
+  @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    LeverageDocumentPackage model = (LeverageDocumentPackage) super.initRecord(copyFromId, usr, locale);
+    model.str_code = model.getNextNumber().toString();
+    if (model.document_id != null) {
+      model.logisticsOrders_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+        .createQuery("select distinct e.jobcomponent.primarydemand.id from JobComponentLogisticEntity e " +
+          "where e.document.id = :docId " +
+          "  and e.jobcomponent.primarydemand is not null", Long.class)
+        .setParameter("docId", model.document_id)
+        .getResultStream().map(Objects::toString).collect(Collectors.joining(LINKED_DELIM)), null);
+    }
+    return model;
+  }
+
+  @Override
+  public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, Contexts contextWp) {
+    StormWidgetParamsMeta params;
+    if (StringUtils.isBlank(mef.wdg_pars)) {
+      params = new StormWidgetParamsMeta();
+    } else {
+      params = JsonHelper.jsonNodeToObject(JsonHelper.parse(mef.wdg_pars), StormWidgetParamsMeta.class);
+    }
+    params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.total));
+
+    mef.wdg_pars = params.toJson();
+  }
+
+  @Override
+  public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, Contexts contextWp, List<? extends StormEntity> data) {
+    Map<String, Object> res = new HashMap<>();
+    Integer count = 0;
+    Integer sumQty = 0;
+    BigDecimal sumNetWeight = ZERO;
+    BigDecimal sumGrossWeight = ZERO;
+    BigDecimal sumTotalNetWeight = ZERO;
+    BigDecimal sumTotalGrossWeight = ZERO;
+    BigDecimal sumPaidWeight = ZERO;
+    res.put("gross_weight", "Итого");
+    if (data != null) {
+      count = data.size();
+      for (StormEntity rec : data) {
+        LeverageDocumentPackage model = (LeverageDocumentPackage) rec;
+        if (model.qty != null) {
+          sumQty += model.qty;
+        }
+        if (model.net_weight != null) {
+          sumNetWeight = sumNetWeight.add(model.net_weight);
+        }
+        if (model.gross_weight != null) {
+          sumGrossWeight = sumGrossWeight.add(model.gross_weight);
+        }
+        if (model.total_net_weight != null) {
+          sumTotalNetWeight = sumTotalNetWeight.add(model.total_net_weight);
+        }
+        if (model.total_gross_weight != null) {
+          sumTotalGrossWeight = sumTotalGrossWeight.add(model.total_gross_weight);
+        }
+        if (model.paid_weight != null) {
+          sumPaidWeight = sumPaidWeight.add(model.paid_weight);
+        }
+      }
+    }
+    res.put("qty", sumQty);
+    res.put("net_weight", sumNetWeight);
+    res.put("gross_weight", sumGrossWeight);
+    res.put("total_net_weight", sumTotalNetWeight);
+    res.put("total_gross_weight", sumTotalGrossWeight);
+    res.put("paid_weight", sumPaidWeight);
+    res.put("number", String.format("Итого тарных мест %s", count));
+    return res;
+  }
+
+  private Integer getNextNumber() {
+    return 1 + Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+      .createQuery("select e.number from LeverageDocumentPackageEntity e " +
+        "where e.document.id = :id " +
+        "order by e.number desc", Integer.class)
+      .setParameter("id", this.document_id)
+      .setMaxResults(1).getResultStream().findFirst().orElse(0), null);
+  }
+
+  @Override
+  public void validateBeforeSave(LeverageDocumentPackageEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
+    StormResult res;
+    if (this.document_id == null || this.logisticsorder_id == null) {
+      throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
+    }
+    if (this.number == null) {
+      this.number = getNextNumber();
+    }
+    if (this.str_code == null) {
+      this.str_code = this.number.toString();
+    }
+    this.qty = 1;
+    this.net_weight = coalesce(this.net_weight, this.gross_weight);
+    this.gross_weight = coalesce(this.gross_weight, this.net_weight);
+    this.paid_weight = coalesce(this.dim_length, ZERO)
+      .multiply(coalesce(this.dim_width, ZERO))
+      .multiply(coalesce(this.dim_height, ZERO))
+      .multiply(BigDecimal.valueOf(167))
+      .divide(BigDecimal.valueOf(1_000_000_000))
+      .max(coalesce(this.gross_weight, ZERO))
+      .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
+
+    // Добавить/обновить тарное место в заявке
+    if (this.isFromCRUD) {
+      LogisticsOrderPackages loPck;
+      if (this.isJustCreated) {
+        loPck = copyEntity(this, new LogisticsOrderPackages(), mef -> true);
+        loPck.number = null;
+        loPck.fromDocument_id = this.document_id;
+      } else {
+        loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+        loPck.str_code = this.str_code;
+        loPck.container_id = this.container_id;
+        loPck.dim_length = this.dim_length;
+        loPck.dim_width = this.dim_width;
+        loPck.dim_height = this.dim_height;
+        loPck.net_weight = this.net_weight;
+        loPck.gross_weight = this.gross_weight;
+        loPck.paid_weight = this.paid_weight;
+        loPck.qty = this.qty;
+        loPck.fromDocPackage_id = this.id;
+      }
+      res = loPck.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+      	throw new ApplicationException(res);
+      }
+      this.logisticsorderPackage_id = loPck.id;
+    }
+
+  }
+
+  @Override
+  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+    if (this.isFromCRUD) {
+      // Удалить тарное место из заявки
+      LogisticsOrderPackages loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+      if (loPck != null) {
+        loPck.fromDocPackage_id = this.id;
+        StormResult res = loPck.delete(usr, isSilent, false, null);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    }
+    //TODO service.renumberPackages
+    return super.checkDelete(usr, isSilent);
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
+    boolean canChange = false;
+    if (Search.isNotEmpty(colSearch)) {
+      Long docId = colSearch.getSearchElementLongValue("!document_id");
+      LeverageDocument doc = StormEntity.findByIDRO(LeverageDocument.class, docId);
+      if (doc != null) {
+        Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
+        if (status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0) {
+          List<String> types = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION, STORING);
+          canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+            .createQuery("select e.id from TransportationLogViewEntity e " +
+              "where e.document.id = :docId and e.itemLogistic.serviceType.code in (:types)", Long.class)
+            .setParameter("docId", docId)
+            .setParameter("types", types)
+            .setMaxResults(1).getResultStream().findAny().isPresent(), null);
+        }
+      }
+    }
+    if (!canChange) {
+      entityConfigMeta.setDisableCreate(true);
+      entityConfigMeta.setDisableDelete(true);
+      entityConfigMeta.setDisableCopy(true);
+      entityConfigMeta.setDisableEdit(true);
+      entityConfigMeta.setDisableSave(true);
+    }
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return StormEntity.findByID(LeverageDocument.class, this.document_id);
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return Stream.empty();
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
+}

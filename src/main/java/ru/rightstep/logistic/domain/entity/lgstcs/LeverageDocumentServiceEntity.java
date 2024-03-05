@@ -26,16 +26,16 @@ import java.math.BigDecimal;
 /** Услуги документа исполнения */
 @Entity
 @Table(
-  name = "lgstcs_transportation_document_service",
+  name = "lgstcs_leverage_document_service",
   uniqueConstraints = @UniqueConstraint(
-    name = "bk_lgstcs_transportation_document_service_document_service2contract_idx",
+    name = "bk_lgstcs_leverage_document_service_doc_srv2ctr_idx",
     columnNames = {"document_id", "service2contract_id"}
   )
 )
-public class TransportationDocumentServiceEntity extends EntityBase implements IParent {
+public class LeverageDocumentServiceEntity extends EntityBase implements IParent {
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private TransportationDocumentEntity document;
+  private LeverageDocumentEntity document;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "service2contract_id")
@@ -51,11 +51,11 @@ public class TransportationDocumentServiceEntity extends EntityBase implements I
   }
 
 
-  public TransportationDocumentEntity getDocument() {
+  public LeverageDocumentEntity getDocument() {
     return document;
   }
 
-  public void setDocument(TransportationDocumentEntity document) {
+  public void setDocument(LeverageDocumentEntity document) {
     this.document = document;
   }
 

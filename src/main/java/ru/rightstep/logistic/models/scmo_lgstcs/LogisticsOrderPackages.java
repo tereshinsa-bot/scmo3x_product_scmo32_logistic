@@ -18,34 +18,36 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
-import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
+import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import javax.persistence.EntityManager;
 
 import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
@@ -59,13 +61,19 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
 
   @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, forceShortPack = true)
   @StormJPA("logisticsOrder_id")
   public Long logisticsorder_id;
 
   @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
   public Integer number;
+
+  @StormColumn(orderNum = 25, useOnCreate = true, useOnLookup = true)
+  @StormLang(ru = "Идентификатор", en = "Identifier")
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvName, screenRequired = true)
+  @StormJPA("code")
+  public String str_code;
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Тип тарного места", en = "Container")
@@ -105,17 +113,17 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("grossWeight")
   public BigDecimal gross_weight;
 
-  @StormColumn(orderNum = 90, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 90, useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Кол-во мест", en = "Number of units")
   @StormValidator(valGE = 0)
   public Integer qty = 1;
 
-  @StormColumn(orderNum = 100, useOnEdit = false)
+  @StormColumn(orderNum = 100, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Общий вес НЕТТО (кг)", en = "Total net weight (kg)")
   @StormJPA(value = "totalNetWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"netWeight", "qty"}))
   public BigDecimal total_net_weight;
 
-  @StormColumn(orderNum = 110, useOnEdit = false)
+  @StormColumn(orderNum = 110, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
   @StormJPA(value = "totalGrossWeight", fieldExpression = @StormJPAFunction(expression = "{0} * {1}", fields = {"grossWeight", "qty"}))
   public BigDecimal total_gross_weight;
@@ -126,15 +134,33 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
 
+  public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
+  public Long fromDocument_id; //ДИ (источник изменений)
+
+
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {
 		Long parentId = this.logisticsorder_id;
 		if (parentId==null && colSearch!=null) {
-			parentId = colSearch.getSearchElementLongValue("!logisticsorder_id");
-		}
+      parentId = Optional.of(colSearch)
+        .map(cs -> cs.getSearchElement("!logisticsorder_id", Eq.class))
+        .map(SearchElement::readFilterUnq).map(Long::parseLong).orElse(null);
+    }
 		LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
 		return (parent==null) ? null : parent.getWorkflowStep_id();
 	}
+
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!logisticsorder_id", id);
+	}
+
+  @Override
+  public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
+    LogisticsOrderPackages model = (LogisticsOrderPackages) super.initRecord(copyFromId, usr, locale);
+    model.str_code = model.getNextNumber().toString();
+    return model;
+  }
 
   @Override
   public void overrideTableFooterColEach(UserBase usr, MetaEntityField mef, Search colSearch, Contexts contextWp) {
@@ -152,16 +178,26 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @Override
   public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, Contexts contextWp, List<? extends StormEntity> data) {
     Map<String, Object> res = new HashMap<>();
+    Integer count = 0;
     Integer sumQty = 0;
+    BigDecimal sumNetWeight = ZERO;
+    BigDecimal sumGrossWeight = ZERO;
     BigDecimal sumTotalNetWeight = ZERO;
     BigDecimal sumTotalGrossWeight = ZERO;
     BigDecimal sumPaidWeight = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
+      count = data.size();
       for (StormEntity rec : data) {
         LogisticsOrderPackages model = (LogisticsOrderPackages) rec;
         if (model.qty != null) {
           sumQty += model.qty;
+        }
+        if (model.net_weight != null) {
+          sumNetWeight = sumNetWeight.add(model.net_weight);
+        }
+        if (model.gross_weight != null) {
+          sumGrossWeight = sumGrossWeight.add(model.gross_weight);
         }
         if (model.total_net_weight != null) {
           sumTotalNetWeight = sumTotalNetWeight.add(model.total_net_weight);
@@ -175,14 +211,17 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       }
     }
     res.put("qty", sumQty);
+    res.put("net_weight", sumNetWeight);
+    res.put("gross_weight", sumGrossWeight);
     res.put("total_net_weight", sumTotalNetWeight);
     res.put("total_gross_weight", sumTotalGrossWeight);
     res.put("paid_weight", sumPaidWeight);
+    res.put("number", String.format("Итого тарных мест %s", count));
     return res;
   }
 
   private Integer getNextNumber() {
-    return 1 + Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+    return 1 + getDataSource().executeInCommonTransaction((em, l) -> em
       .createQuery("select e.number from LogisticsOrderPackagesEntity e " +
         "where e.logisticsOrder.id = :id " +
         "order by e.number desc", Integer.class)
@@ -190,10 +229,9 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .setMaxResults(1).getResultStream().findFirst().orElse(0), null);
   }
 
-
   @Override
-	public void validateBeforeSave(LogisticsOrderPackagesEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  public void validateBeforeSave(LogisticsOrderPackagesEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
     if (this.logisticsorder_id == null) {
       throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
@@ -201,6 +239,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     if (this.number == null) {
       this.number = getNextNumber();
     }
+    if (this.str_code == null) {
+      this.str_code = this.number.toString();
+    }
+    this.qty = 1;
     this.net_weight = coalesce(this.net_weight, this.gross_weight);
     this.gross_weight = coalesce(this.gross_weight, this.net_weight);
     this.paid_weight = coalesce(this.dim_length, ZERO)
@@ -209,15 +251,85 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(coalesce(this.gross_weight, ZERO))
-      .multiply(BigDecimal.valueOf(this.qty));
-	}
+      .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
+
+  }
 
   @Override
-  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+  public StormResult checkSave(UserBase usr, boolean isSilent) {
+    StormResult res;
+    // Добавить/обновить тарные места в ДИ
+    if (this.isJustCreated) {
+      Long exclDocId = this.fromDocument_id != null ? this.fromDocument_id : EMPTY_ID;
+      List<Long> docIds = getDataSource().executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.document.id from JobComponentLogisticEntity e " +
+          "where e.jobcomponent.primarydemand.id = :id " +
+          "  and e.document is not null and e.document.id != :exclDocId " +
+          "  and e.document.status.isCompleted = false and e.document.status.isClosed = false", Long.class)
+        .setParameter("id", this.logisticsorder_id)
+        .setParameter("exclDocId", exclDocId)
+        .getResultList(), null);
+      for (Long docId : docIds) {
+        LeverageDocumentPackage docPck = copyEntity(this, new LeverageDocumentPackage(), mef -> true);
+        docPck.document_id = docId;
+        docPck.logisticsorderPackage_id = this.id;
+        docPck.number = null;
+        res = docPck.save(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    } else {
+      List<LeverageDocumentPackage> docPackages = getLeverageDocumentPackages(usr);
+      for (LeverageDocumentPackage docPck : docPackages) {
+        docPck.str_code = this.str_code;
+        docPck.container_id = this.container_id;
+        docPck.dim_length = this.dim_length;
+        docPck.dim_width = this.dim_width;
+        docPck.dim_height = this.dim_height;
+        docPck.net_weight = this.net_weight;
+        docPck.gross_weight = this.gross_weight;
+        docPck.paid_weight = this.paid_weight;
+        docPck.qty = this.qty;
+        res = docPck.save(usr, isSilent, false, null);
+        if (!res.wasSuccessful()) {
+          return res;
+        }
+      }
+    }
+    return super.checkSave(usr, isSilent);
+  }
+
+  @Override
+  public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
     LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
     Storm.getInstance().getApplicationContext()
       .publishEvent(new TransactionAfterCommitEvent(() -> logisticsOrderService.renumberPackages(this.logisticsorder_id)));
-    return super.checkDelete(usr, isSilent);
+    // Удалить связанные тарные места из ДИ
+    List<LeverageDocumentPackage> docPackages = getLeverageDocumentPackages(usr);
+    for (LeverageDocumentPackage docPck : docPackages) {
+      StormResult res = docPck.delete(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+  }
+
+  private List<LeverageDocumentPackage> getLeverageDocumentPackages(UserBase usr) {
+    List<LeverageDocumentPackage> docPackages = StormEntity.asStream(LeverageDocumentPackage.class, usr, "",
+        new Search().eqUnquoted("logisticsorderPackage_id", this.id))
+      .filter(pck -> !pck.id.equals(this.fromDocPackage_id))
+      .filter(pck -> {
+        LeverageDocument doc = StormEntity.findByIDRO(LeverageDocument.class, pck.document_id);
+        if (doc == null) {
+          return false;
+        }
+        Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
+        return status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0;
+      })
+      .collect(Collectors.toList());
+    return docPackages;
   }
 
   @Override

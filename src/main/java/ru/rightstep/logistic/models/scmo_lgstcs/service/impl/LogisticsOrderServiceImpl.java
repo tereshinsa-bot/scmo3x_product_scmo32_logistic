@@ -40,6 +40,8 @@ import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.bpm.AbstractWorkflowEntity;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
@@ -74,19 +76,20 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
 import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
-import static ru.rightstep.scmo.storm.base.StormEntity.findByIDRO;
 
 @Service(LogisticsOrderService.NAME)
 public class LogisticsOrderServiceImpl extends ServiceCommon implements LogisticsOrderService {
@@ -373,7 +376,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         Long mlmNodeId = jobStep.getMlmNodeId();
 
         if (childJobComponent.getOffsetTime() != null && childJobComponent.getOffsetTime().compareTo(BigDecimal.ZERO) != 0) {
-          MlmNode mlmNode = findByIDRO(MlmNode.class, mlmNodeId);
+          MlmNode mlmNode = MlmNode.findByIDRO(MlmNode.class, mlmNodeId);
           Long calendarId = mlmNode.getJobCalendarIdRO();
           long tmpSec = jobCalendarService.toSec(arrivalDate, calendarId, null);
           tmpSec = tmpSec +
@@ -468,11 +471,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
   private StormResult calcJobStep(JobStepEntity jobStep, LocalDateTime date_due, BigDecimal qty
     , JobComponentEntity jobComponentPlanning, UserBase usr, boolean isLastStep, boolean globalPlan) {
 
-    EntityManager em = this.entityManager;
+//    EntityManager em = this.entityManager;
     StormResult res = StormResult.emptySuccess();
     Long primarydemand_id = jobComponentPlanning.getPrimarydemand().getId();
 
-    MlmNode mlmNode = findByIDRO(MlmNode.class, jobStep.getMlmNodeId());
+    MlmNode mlmNode = MlmNode.findByIDRO(MlmNode.class, jobStep.getMlmNodeId());
 
     if (mlmNode == null) {
       SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.MlmNode
@@ -868,5 +871,119 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     self.updateRouteRevision(logisticsorderId, routeRevision.id, usr);
     usr.createMessage(UserMessageLevel.INFO, String.format("Создан эталонный маршрут %s", routeRevision.presentAsSingleString()));
   }
+
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public Long getWorkflowStepId(Long logisticsorderId, String workflowStepName) {
+		Long ret = null;
+		if (ScmoTools.isEmptyId(logisticsorderId) || StringUtils.isBlank(workflowStepName)) {
+			return ret;
+		}
+		LogisticsOrderEntity enLogisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+		if (enLogisticsOrder == null) {
+			return ret;
+		}
+		WorkflowStepEntity enWorkflowStep = enLogisticsOrder.getWorkflowStep();
+		if (enWorkflowStep == null) {
+			return ret;
+		}
+		AbstractWorkflowEntity enWorkflow = enWorkflowStep.getWorkflow();
+		if (enWorkflow == null) {
+			return ret;
+		}
+		List<WorkflowStepEntity> listWorkflowStepEntity = enWorkflow.getSteps();
+		if (listWorkflowStepEntity == null || listWorkflowStepEntity.isEmpty()) {
+			return ret;
+		}
+		WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream().filter((e) -> e.getName() != null && e.getName().equals(workflowStepName)).findAny().orElse(null);
+		if (enWorkflowStepEntity == null) {
+			String msg = String.format("Шаг \"%s\" не найден в рабочем процессе \"%s\".", workflowStepName, enWorkflow.getName());
+			log.warn(msg);
+			return ret;
+		}
+		ret = enWorkflowStepEntity.getId();
+		return ret;
+	}
+
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public Long getWorkflowStepId(Long logisticsorderId, Long toStatusId) {
+		Long ret = null;
+		if (ScmoTools.isEmptyId(logisticsorderId) || ScmoTools.isEmptyId(toStatusId)) {
+			return ret;
+		}
+		LogisticsOrderEntity enLogisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+		if (enLogisticsOrder == null) {
+			return ret;
+		}
+		WorkflowStepEntity enWorkflowStep = enLogisticsOrder.getWorkflowStep();
+		if (enWorkflowStep == null) {
+			return ret;
+		}
+		AbstractWorkflowEntity enWorkflow = enWorkflowStep.getWorkflow();
+		if (enWorkflow == null) {
+			return ret;
+		}
+		List<WorkflowStepEntity> listWorkflowStepEntity = enWorkflow.getSteps();
+		if (listWorkflowStepEntity == null || listWorkflowStepEntity.isEmpty()) {
+			return ret;
+		}
+		WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream().filter((e) -> e.getChangeStatusTo() != null && Objects.equals(e.getChangeStatusTo().getId(), toStatusId)).findAny().orElse(null);
+		if (enWorkflowStepEntity == null) {
+			StatusEntity enStatus = entityManager.find(StatusEntity.class, toStatusId);
+			String msg = String.format("Шаг с переходом на статус \"%s\" не найден в рабочем процессе \"%s\".", enStatus.getName(), enWorkflow.getName());
+			log.warn(msg);
+			return ret;
+		}
+		ret = enWorkflowStepEntity.getId();
+		return ret;
+	}
+
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public Map<Long, List<Long>> getMapJobLeverageIdsByLeverageDocumentId(Long leverageDocumentId) {
+		Map<Long,List<Long>> ret = new HashMap<Long, List<Long>>();
+		if (ScmoTools.isEmptyId(leverageDocumentId)) {
+			return ret;
+		}
+		List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentIds(leverageDocumentId);
+		if (listLogisticsOrderIds.isEmpty()) {
+			return ret;
+		}
+		// Мапа плеч по заявкам
+		ret = entityManager
+				.createQuery(""
+						+ "select"
+							+ " e.jobcomponent.primarydemand.id, e.id"
+						+ " from JobComponentLogisticEntity e"
+						+ " where e.jobcomponent.primarydemand.id in (:pListIds)"
+							+ " and e.jobcomponent.bomLevel > 1"
+							+ " and e.extensionType = :pExtensionType"
+							, Object[].class)
+				.setParameter("pListIds", listLogisticsOrderIds)
+				.setParameter("pExtensionType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+				.getResultStream()
+				.collect(Collectors.groupingBy(
+						(o) -> (Long) o[0],
+						Collectors.mapping((o) -> (Long) o[1], Collectors.toList())
+						))
+				;
+		return ret;
+	}
+
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getListLogisticsOrderIdsByLeverageDocumentIds(Long leverageDocumentId) {
+		List<Long> ret = new ArrayList<Long>();
+		if (ScmoTools.isEmptyId(leverageDocumentId)) {
+			return ret;
+		}
+		ret = entityManager
+				.createQuery("select distinct e.logisticsorder.id from TransportationLogViewEntity e where e.document.id = :docId", Long.class)
+				.setParameter("docId", leverageDocumentId)
+				.getResultList()
+				;
+		return ret;
+	}
 
 }

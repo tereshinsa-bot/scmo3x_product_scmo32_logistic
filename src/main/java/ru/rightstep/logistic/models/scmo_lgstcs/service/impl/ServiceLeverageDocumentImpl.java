@@ -1,0 +1,98 @@
+package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import static ru.rightstep.scmo.storm.base.StormEntity.copyEntity;
+
+@Service(ServiceLeverageDocument.NAME)
+public class ServiceLeverageDocumentImpl extends ServiceCommon implements ServiceLeverageDocument {
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void updatePackageFromOrder(Long logisticsorderId, Long documentId, UserBase usr) {
+    if (ScmoTools.isEmptyId(logisticsorderId) || ScmoTools.isEmptyId(documentId)) {
+      return;
+    }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (document == null) {
+      throw new ApplicationException("Не найден исполнительный документ.");
+    }
+    if (document.getStatus() != null && (document.getStatus().getIsCompleted() || document.getStatus().getIsClosed())) {
+      throw new ApplicationException("Перенос тарных мест запрещен. Документ выполнен.");
+    }
+
+    Map<Long, Long> docPckMap = entityManager
+      .createQuery("select e from LeverageDocumentPackageEntity e " +
+        "where e.document.id = :id and e.logisticsorderPackage is not null", LeverageDocumentPackageEntity.class)
+      .setParameter("id", documentId)
+      .getResultStream().collect(Collectors.toMap(pck -> pck.getLogisticsorderPackage().getId(), EntityBase::getId, (f, s) -> f));
+
+    LeverageDocumentPackage docPck;
+    List<LogisticsOrderPackages> loPckList = StormEntity.asList(LogisticsOrderPackages.class, null, "",
+      new Search().eqUnquoted("!logisticsorder_id", logisticsorderId));
+    if (loPckList.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN, "Нет тарных мест для переноса.");
+      return;
+    }
+    for (LogisticsOrderPackages loPck : loPckList) {
+      if (docPckMap.containsKey(loPck.id)) {
+        docPck = StormEntity.findByID(LeverageDocumentPackage.class, docPckMap.get(loPck.id));
+        docPck.str_code = loPck.str_code;
+        docPck.container_id = loPck.container_id;
+        docPck.dim_length = loPck.dim_length;
+        docPck.dim_width = loPck.dim_width;
+        docPck.dim_height = loPck.dim_height;
+        docPck.net_weight = loPck.net_weight;
+        docPck.gross_weight = loPck.gross_weight;
+        docPck.paid_weight = loPck.paid_weight;
+        docPck.qty = loPck.qty;
+      } else {
+        docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
+        docPck.document_id = documentId;
+        docPck.logisticsorderPackage_id = loPck.id;
+        docPck.number = null;
+      }
+      StormResult res = docPck.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    usr.createMessage(UserMessageLevel.INFO, "Данные тарных мест перенесены.");
+  }
+}

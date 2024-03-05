@@ -19,7 +19,7 @@ package ru.rightstep.logistic.domain.entity.jm;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.annotations.SetNullOnTargetDelete;
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -82,7 +82,7 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @SetNullOnTargetDelete
-  private TransportationDocumentEntity document;
+  private LeverageDocumentEntity document;
 
   @Column(name = "calculation_rule")
   @Enumerated(EnumType.STRING)
@@ -191,11 +191,11 @@ public class JobComponentLogisticEntity extends EntityBase {
     this.transportationType = transportationType;
   }
 
-  public TransportationDocumentEntity getDocument() {
+  public LeverageDocumentEntity getDocument() {
     return document;
   }
 
-  public void setDocument(TransportationDocumentEntity document) {
+  public void setDocument(LeverageDocumentEntity document) {
     this.document = document;
   }
 

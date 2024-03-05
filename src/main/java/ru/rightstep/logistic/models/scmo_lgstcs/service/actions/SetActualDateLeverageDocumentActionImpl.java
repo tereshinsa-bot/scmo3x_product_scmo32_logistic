@@ -1,0 +1,190 @@
+package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
+
+import java.beans.PropertyDescriptor;
+import java.lang.reflect.Method;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.stereotype.Service;
+
+import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.SetActualDateLeverageDocumentActionConfig;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
+import ru.rightstep.scmo.models.base.ActionAbstract;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.utils.ReflectionUtil;
+
+/** Действие "Установка ФД" */
+@Service(SetActualDateLeverageDocumentActionImpl.SERVICE_CODE)
+public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon implements IWorkflowAction<SetActualDateLeverageDocumentActionConfig, LeverageDocument> {
+
+	public static final String SERVICE_CODE = "SetActualDateLeverageDocumentAction";
+
+
+
+
+
+	@Override
+	public Long getActionClassId() {
+		return new Integer(SetActualDateLeverageDocumentActionImpl.class.getSimpleName().hashCode()).longValue();
+	}
+
+	@Override
+	public Class<SetActualDateLeverageDocumentActionConfig> getActionClass() {
+		return SetActualDateLeverageDocumentActionConfig.class;
+	}
+
+	@Override
+	public <E extends EntityBase> void performAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+
+		LeverageDocumentEntity enLeverageDocument = null;
+		if (objectId != null) {
+			enLeverageDocument = entityManager.find(LeverageDocumentEntity.class, objectId);
+		}
+		if (enLeverageDocument == null) {
+			String msg = String.format("Action \"%s\": leverage document not found!", SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+
+		log.debug(String.format("Set actual date leverage document action perform start. Leverage document\"%s\".", enLeverageDocument.getStormSingleString()));
+
+		if (action == null){
+			String msg = String.format("Action \"%s\" settings not found!", SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+
+		SetActualDateLeverageDocumentActionConfig actionConfig = (SetActualDateLeverageDocumentActionConfig) action;
+		if (StringUtils.isBlank(actionConfig.map_date_actual)) {
+			String msg = String.format("В настройках действия \"%s\" не указан атрибут для работы.", SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+
+		LocalDateTime date = LocalDateTime.now();
+		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+		String fieldName = dateActual.getField_name();
+		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
+		Method setter = pd.getWriteMethod();
+		if (setter == null) {
+			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+		try {
+			setter.invoke(enLeverageDocument, date);
+		} catch (Exception ex) {
+			throw new ApplicationException(ex.getLocalizedMessage(),ex);
+		}
+
+		String jobFieldName = dateActual.getJob_field_name();
+		List<JobStepEntity> listJobStepEntity = entityManager
+				.createQuery(""
+						+ "select"
+							+ " e.firstJobstep"
+						+ " from TransportationLogViewEntity e"
+						+ " where e.document.id = :pDocId"
+						, JobStepEntity.class)
+				.setParameter("pDocId", objectId)
+				.getResultList()
+				;
+		if (!listJobStepEntity.isEmpty()) {
+			for (JobStepEntity enJobStep : listJobStepEntity) {
+				JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
+				ReflectionUtil.setFieldValue(mJobStepLog, jobFieldName, date, true);
+				StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+				if (!res.wasSuccessful()) {
+					throw new ApplicationException(res.getLastMessage());
+				}
+			}
+		}
+
+		log.debug(String.format("Set actual date leverage document action perform end. Leverage document \"%s\".", enLeverageDocument.getStormSingleString()));
+	}
+
+	@Override
+	public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+
+		LeverageDocumentEntity enLeverageDocument = null;
+		if (objectId != null) {
+			enLeverageDocument = entityManager.find(LeverageDocumentEntity.class, objectId);
+		}
+		if (enLeverageDocument == null) {
+			String msg = String.format("Action \"%s\": leverage document not found!", SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+
+		log.debug(String.format("Set actual date leverage document action revert start. Leverage document \"%s\".", enLeverageDocument.getStormSingleString()));
+
+		if (action == null){
+			String msg = String.format("Action \"%s\" settings not found!", SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+
+		SetActualDateLeverageDocumentActionConfig actionConfig = (SetActualDateLeverageDocumentActionConfig) action;
+		if (StringUtils.isBlank(actionConfig.map_date_actual)) {
+			String msg = String.format("В настройках действия \"%s\" не указан атрибут для работы.", SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+
+		LocalDateTime date = null;
+		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+
+		String jobFieldName = dateActual.getJob_field_name();
+		List<JobStepEntity> listJobStepEntity = entityManager
+				.createQuery(""
+						+ "select"
+							+ " e.firstJobstep"
+						+ " from TransportationLogViewEntity e"
+						+ " where e.document.id = :pDocId"
+						, JobStepEntity.class)
+				.setParameter("pDocId", objectId)
+				.getResultList()
+				;
+		if (!listJobStepEntity.isEmpty()) {
+			for (JobStepEntity enJobStep : listJobStepEntity) {
+				JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
+				ReflectionUtil.setFieldValue(mJobStepLog, jobFieldName, date, true);
+				StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+				if (!res.wasSuccessful()) {
+					throw new ApplicationException(res.getLastMessage());
+				}
+			}
+		}
+
+		// Из-за наличия LeverageDocumentEntity.doPreUpdate это делаем в последнюю очередь
+		String fieldName = dateActual.getField_name();
+		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
+		Method setter = pd.getWriteMethod();
+		if (setter == null) {
+			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+		try {
+			setter.invoke(enLeverageDocument, date);
+		} catch (Exception ex) {
+			throw new ApplicationException(ex.getLocalizedMessage(),ex);
+		}
+
+		log.debug(String.format("Set actual date leverage document action revert end. Leverage document \"%s\".", enLeverageDocument.getStormSingleString()));
+	}
+
+	@Override
+	public boolean isSuitableFor(Class<?> c) {
+		Object o = null;
+		try {
+			o = c.newInstance();
+		} catch (Exception ex) {
+			log.debug(ex.getLocalizedMessage(),ex);
+		}
+		return (o != null && o instanceof LeverageDocument);
+	}
+
+}

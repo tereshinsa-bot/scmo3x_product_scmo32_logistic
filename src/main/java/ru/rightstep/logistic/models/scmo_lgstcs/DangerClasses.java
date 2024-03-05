@@ -19,6 +19,8 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 @StormLang(ru = "Классы опасности", en = "Danger classes")
 public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
 
+  public static final String DANGER_CLASSES_BACK_FILTER_JS = "bf().eqUnq('!obsoleted', false).endBf";
+
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, required = true, screenRequired = true)
@@ -34,6 +36,9 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
   public String description;
 
+  @StormColumn(orderNum = 50)
+  @StormLang(ru = "Устаревшая", en = "Obsoleted")
+  public Boolean obsoleted = false;
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -58,10 +63,10 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
 
   @Override
   public void validateBeforeSave(DangerClassesEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (str_code == null) {
       str_code = LastFieldKey.createLastFieldKey(usr, DangerClasses.class, "str_code", "", null);
     }
-  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
 }

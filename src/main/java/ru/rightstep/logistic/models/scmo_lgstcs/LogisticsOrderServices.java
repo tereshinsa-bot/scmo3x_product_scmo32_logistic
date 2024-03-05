@@ -1,11 +1,5 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
-import java.util.Locale;
-
-import javax.persistence.EntityManager;
-
-import org.springframework.context.ApplicationContext;
-
 import ru.rightstep.core.exceptions.ApplicationException;
 
 /*-
@@ -36,6 +30,14 @@ import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
+
+import java.util.Locale;
+
+import javax.persistence.EntityManager;
+
+import org.springframework.context.ApplicationContext;
+
 @StormLang(ru = "Услуги", en = "Services")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
 public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderServicesEntity> implements IWorkflowObjectLine{
@@ -52,7 +54,7 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
 
   @StormColumn(orderNum = 30, useOnCreate = true)
   @StormLang(ru = "Тип", en = "Resource group type")
-  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA("serviceType_id")
   public Long servicetype_id;
 
@@ -81,7 +83,7 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
     if (this.number == null) {
       this.number = getNextNumber();
     }
-	}
+  }
 
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {
@@ -91,6 +93,11 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
 		}
 		LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
 		return (parent==null) ? null : parent.getWorkflowStep_id();
+	}
+
+	@Override
+	public Search getSearchByMainObjectId(Long id) {
+		return new Search().eqUnquoted("!logisticsorder_id", id);
 	}
 
 }
