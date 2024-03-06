@@ -64,7 +64,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setContractorRequisites(getContractorRequisites(doc));
     model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
     model.setContractName(contract != null ? contract.getName() : null);
-    model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumber());
+    model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress());
     model.setReceiverAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
     model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
     model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
@@ -77,7 +77,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setDriverContact(getDriverContact(docStorm, doc));
     model.setVehicleMake(docStorm.vehicleMake);
     model.setVehicleNo(docStorm.vehicleNo);
-    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
+    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
     model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));
     model.setDateCalcStart(docStorm.findDateCalcStart() != null ? docStorm.findDateCalcStart().format(formatter) : null);
     model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
