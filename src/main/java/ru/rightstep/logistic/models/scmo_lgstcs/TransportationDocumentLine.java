@@ -176,6 +176,9 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "dateDue":
         mef.order_num = 50;
         break;
+      case "dateApprovalStart":
+        mef.order_num = 55;
+        break;
       case "grossWeight":
         mef.order_num = 60;
         break;

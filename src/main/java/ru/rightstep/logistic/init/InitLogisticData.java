@@ -223,27 +223,24 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			lst.add(new CreateTransitionByNames(entityName, null, Status.NEW, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, WAITING, 1));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVED, 2));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.PROCESSING, 3));
-			lst.add(new CreateTransitionByNames(entityName, Status.NEW, HALTED, 4));
+			lst.add(new CreateTransitionByNames(entityName, Status.NEW, Status.APPROVING, 1));
 
-			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.APPROVED, 1));
-			lst.add(new CreateTransitionByNames(entityName, WAITING, Status.OBSOLETE, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.NEW, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.APPROVED, 2));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.PROCESSING, 1));
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.COMPLETED, 2));
-			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, HALTED, 3));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.NEW, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.APPROVING, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.PROCESSING, 3));
 			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.OBSOLETE, 4));
 
-			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.COMPLETED, 1));
-			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, HALTED, 2));
-			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.OBSOLETE, 3));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.APPROVED, 1));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.COMPLETED, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.STOPPED, 3));
+			lst.add(new CreateTransitionByNames(entityName, Status.PROCESSING, Status.OBSOLETE, 4));
 
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.NEW, 1));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.APPROVED, 2));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.PROCESSING, 3));
-			lst.add(new CreateTransitionByNames(entityName, HALTED, Status.OBSOLETE, 4));
+			lst.add(new CreateTransitionByNames(entityName, Status.COMPLETED, Status.PROCESSING, 1));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.STOPPED, Status.PROCESSING, 1));
 		}
 
 		// Документ исполнения транспортировки
@@ -342,32 +339,20 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			String code = String.join("_", entry.entityName.toUpperCase(), (statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getId().toString()) , statusTo.getId().toString());
 
-			if (mapExistsStatusTransitionsCodes.containsKey(code)) {
-				StatusTransitionEntity st = mapExistsStatusTransitionsCodes.get(code);
-				if (!st.isSystem()) {
-					st.setSystem(true); // Теперь переход стал системным
-					if (st.getPriority() < 0) {
-						// Если приоритет отрицательный, значит сработала проверка на дубли переходов и теперь переход надо установить в свой приоритет
-						st.setPriority(entry.priority);
-					}
-				}
-				statusTransitionsIds.add(st.getId());
-				continue;
-			}
-
 			StatusTransition.ENTITIES entityName = StatusTransition.ENTITIES.valueOf(entry.entityName);
 			// Проверка наличия по ключу entity_name, status_from_id, priority
 			StatusEntity finalStatusFrom = statusFrom;
 			StatusTransitionEntity existsStatusTransitionEntity = statusTransitions
-					.stream()
-					.filter((e) 
-							-> Objects.equals(e.getEntityName(),entityName) 
-							&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
-							&& Objects.equals(e.getPriority(),entry.priority)
-							)
-					.findAny()
-					.orElse(null)
-					;
+				.stream()
+				.filter((e)
+					-> (!mapExistsStatusTransitionsCodes.containsKey(code) || !Objects.equals(e, mapExistsStatusTransitionsCodes.get(code)))
+					&& Objects.equals(e.getEntityName(),entityName)
+					&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
+					&& Objects.equals(e.getPriority(),entry.priority)
+				)
+				.findAny()
+				.orElse(null)
+				;
 			if (existsStatusTransitionEntity != null) {
 				/**
 				 * Нашли по ключу entity_name, status_from_id, priority переход - снимаем признак СИСТЕМНЫЙ и меняем приоритет на отрицательный.
@@ -375,34 +360,50 @@ public class InitLogisticData extends AbstractInitScmoClass {
 				 */
 				String entityNameRU = LangRU.get(StormEntity.entityColonPrefix(StatusTransition.class, "entity_name") + entityName.name());
 				String msg = String.format(
-						"При обработке перехода объекта \"%s\" из статуса \"%s\" в статус \"%s\" с приоритетом %d"
-						+ " попался переход из статуса \"%s\" в статус \"%s\" с таким же приоритетом %d.", 
-						entityNameRU, 
-						(statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getName()),
-						statusTo.getName(),
-						entry.priority,
-						(existsStatusTransitionEntity.getStatusFrom() == null ? StormEntity.STR_EMPTY : existsStatusTransitionEntity.getStatusFrom().getName()),
-						existsStatusTransitionEntity.getStatusTo().getName(),
-						existsStatusTransitionEntity.getPriority()
-						);
+					"При обработке перехода объекта \"%s\" из статуса \"%s\" в статус \"%s\" с приоритетом %d"
+						+ " попался переход из статуса \"%s\" в статус \"%s\" с таким же приоритетом %d.",
+					entityNameRU,
+					(statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getName()),
+					statusTo.getName(),
+					entry.priority,
+					(existsStatusTransitionEntity.getStatusFrom() == null ? StormEntity.STR_EMPTY : existsStatusTransitionEntity.getStatusFrom().getName()),
+					existsStatusTransitionEntity.getStatusTo().getName(),
+					existsStatusTransitionEntity.getPriority()
+				);
 				log.warn(msg);
 				// У всех последующих переходов меняем приоритет и системность
 				statusTransitions.stream()
-				.filter((e) 
-						-> Objects.equals(e.getEntityName(),entityName) 
+					.filter((e)
+						-> Objects.equals(e.getEntityName(),entityName)
 						&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
 						&& e.getPriority() > existsStatusTransitionEntity.getPriority()
-						)
-				.forEach((e) -> {
-					e.setSystem(false);
-					e.setPriority(100 * (0 - e.getPriority()));
-				});
-				;
+					)
+					.forEach((e) -> {
+						e.setSystem(false);
+						if (e.getPriority() > 0) {
+							e.setPriority(100 * (0 - e.getPriority()));
+						}
+					});
 				// У найденого тоже меняем приоритет и системность
 				existsStatusTransitionEntity.setSystem(false);
-				existsStatusTransitionEntity.setPriority(100 * (0 - existsStatusTransitionEntity.getPriority()));
+				if (existsStatusTransitionEntity.getPriority() > 0) {
+					existsStatusTransitionEntity.setPriority(100 * (0 - existsStatusTransitionEntity.getPriority()));
+				}
 				// Все изменения сразу сбрасываем в базу
 				em.flush();
+			}
+
+			if (mapExistsStatusTransitionsCodes.containsKey(code)) {
+				StatusTransitionEntity st = mapExistsStatusTransitionsCodes.get(code);
+				if (!st.isSystem()) {
+					st.setSystem(true); // Теперь переход стал системным
+					if (st.getPriority() < 0 || !Objects.equals(st.getPriority(),entry.priority)) {
+						// Если приоритет отрицательный, значит сработала проверка на дубли переходов и теперь переход надо установить в свой приоритет
+						st.setPriority(entry.priority);
+					}
+				}
+				statusTransitionsIds.add(st.getId());
+				continue;
 			}
 
 			StatusTransitionEntity newStatusTransition = new StatusTransitionEntity();

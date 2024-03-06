@@ -54,10 +54,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormMultiLineAction;
-import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
@@ -116,6 +113,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     LangRU.put(ERR_NOTIFICATION, "Не приложены документы транспортировки.");
 
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION), "Отклонить", "Reject");
   }
 
 
@@ -278,6 +276,11 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "ФД доставки", en = "Actual end date")
   @StormJPA("document_dateActualEnd")
   public LocalDateTime dateActualEnd;
+
+  @StormColumn(orderNum = 95, useOnEdit = false)
+  @StormLang(ru = "Дата начала согласования", en = "Approval start date")
+  @StormJPA("jobComponentLogistic_dateApprovalStart")
+  public LocalDateTime dateApprovalStart;
 
 
   /* Грузоотправитель */
@@ -507,16 +510,11 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("firstJobstep_status_isNew")
-  public Boolean isNew;
+  public Long logisticsorder_status_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("logisticsorder_status_isApproved")
-  public Boolean logisticsorder_isApproved;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("logisticsorder_status_isProcessing")
-  public Boolean logisticsorder_isProcessing;
+  @StormJPA("logisticsorder_logisticsOrderType_approvalTime")
+  public BigDecimal approvalTime;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isNotFirstLeverage = false;
@@ -539,33 +537,17 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   }
 
   public String getColoredStatus() {
-    return getColoredStatus(this.status_id);
+    Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+    if (status != null && Status.APPROVING.equals(status.str_code) && //TODO избавиться от хардкода статуса
+      this.approvalTime != null && this.dateApprovalStart != null &&
+      LocalDateTime.now().isAfter(this.dateApprovalStart.plusMinutes(this.approvalTime.multiply(BigDecimal.valueOf(60)).longValue()))) {
+      return ColorClass.base_red.getCode();
+    }
+    return AbstractLeverageLog.getColoredStatus(this.status_id);
   }
 
   public String getColoredStatusPrev() {
-    return getColoredStatus(this.prevStatus_id);
-  }
-
-  public static String getColoredStatus(Long statusId) {
-    if (statusId == null) {
-      return "";
-    }
-    Status status = StormEntity.findByIDRO(Status.class, statusId);
-    if (status == null) {
-      return "";
-    }
-    switch (status.str_code) {
-      case DELIVERED:
-        return ColorClass.base_green.getCode();
-      case WAITING:
-      case STORING:
-        return ColorClass.base_yellow.getCode();
-      case UNREADY:
-      case HALTED:
-        return ColorClass.base_red.getCode();
-      default:
-        return "";
-    }
+    return AbstractLeverageLog.getColoredStatus(this.prevStatus_id);
   }
 
   public JsonNode getPackagesContext() {
@@ -770,14 +752,20 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
       .in("serviceType_id", serviceTypes)
-      .eqQuoted("extensionType", "LEVERAGE")
-      .eqUnquoted("logisticsorder_isApproved", false);
+      .eqQuoted("extensionType", "LEVERAGE");
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(TransportationLogConf.class);
     if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      List<Status> statuses = StormEntity.asList(Status.class);
+      List<Long> loStatuses = statuses.stream()
+        .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVING) >= 0)
+        .map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> lvStatuses = statuses.stream()
+        .filter(s -> s.is_new || s.is_approving)
+        .map(StormEntity::getId).collect(Collectors.toList());
       colSearch
-        .eqUnquoted("logisticsorder_isProcessing", true)
-        .eqUnquoted("isNew", true);
+        .in("logisticsorder_status_id", loStatuses)
+        .in("status_id", lvStatuses);
     }
     return colSearch;
   }
@@ -839,13 +827,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 	              ERR_NOTIFICATION, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
 	          }
 	        }
-	        // Изменение статуса плеча
-	        JobStepLog jobStep = StormEntity.findByID(JobStepLog.class, this.firstJobstep_id);
-	        jobStep.status_id = this.status_id;
-	        res = jobStep.save(usr, isSilent, disableSec, contextWp);
-	        if (!res.wasSuccessful()) {
-	          return res;
-	        }
 	      }
 	    }
 	    // Изменение атрибутов плеча
@@ -860,6 +841,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 	    jobLeverage.contractorContact_id = this.contractorContact_id;
 	    jobLeverage.transportationType_id = this.transportationType_id;
 	    jobLeverage.document_id = this.document_id;
+	    jobLeverage.status_id = this.status_id;
 	    res = jobLeverage.save(usr, isSilent, disableSec, contextWp);
 	    // Создание ДИ
 	    if (res.wasSuccessful() && needCreateDoc) {
@@ -897,7 +879,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
           }
           return BaseController.ok();
         }
-      }
+      },
+
+      new StormModalAction(
+        AbstractLeverageLog.REJECT_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION)),
+        RejectJobLeverageModal.class)
     );
   }
 

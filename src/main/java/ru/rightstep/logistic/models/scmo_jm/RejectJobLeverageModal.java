@@ -1,0 +1,149 @@
+package ru.rightstep.logistic.models.scmo_jm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import com.google.common.collect.Lists;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessageTemplate;
+import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageService;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.StormColumn;
+import ru.rightstep.scmo.storm.annotation.StormEntityRef;
+import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.annotation.StormValidator;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityModal;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@StormLang(ru = "Отклонить плечи заявки", en = "Reject logistics order leverages")
+public class RejectJobLeverageModal extends StormEntityModal<Long> {
+
+  private static final String EXECUTE_ACTION = "execute";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION), "Отклонить", "Reject");
+  }
+
+  @StormColumn(orderNum = 10)
+  @StormLang(ru = "Шаблон", en = "Template")
+  @StormEntityRef(lazyLinkTo = ObjectMessageTemplate.class)
+  @StormValidator(screenRequired = true)
+  public Long template_id;
+
+  @StormColumn(orderNum = 20, useOnCreate = true, widgetType = StormColumn.widget.textArea)
+  @StormLang(ru = "Текст сообщения", en = "Text")
+  public String body;
+
+
+  @Override
+  protected Long convertParentData(StormEntity parentRec) {
+    return parentRec.id;
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(UserBase usr) {
+    return Lists.newArrayList(
+      new StormAction<RejectJobLeverageModal>(EXECUTE_ACTION, new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(RejectJobLeverageModal model, UserBase usr) {
+          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+          IObjectMessageService objectMessageService = Storm.getBean(IObjectMessageService.class);
+          StatusTransitionService stService = Storm.getBean(StatusTransitionService.class);
+          try {
+            List<Long> leverageIds = obtainParentData(model._parentData, Long.class, usr);
+            Set<Long> loIds = new HashSet<>();
+            for (Long leverageId : leverageIds) {
+              JobLeverage leverage = StormEntity.findByID(JobLeverage.class, leverageId);
+              if (leverage != null) {
+                Status status = StormEntity.findByIDRO(Status.class, leverage.status_id);
+                if (status.is_approving) {
+                  leverage.status_id = stService.getStoppedStatusId(StatusAllowedJobStepLog.class, usr);
+                  jobLeverageService.updateLeverage(leverage, usr);
+                  loIds.add(leverage.primarydemand_id);
+                }
+              }
+            }
+
+            MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+            for (Long objectId : loIds) {
+              LogisticsOrder lo = StormEntity.findByIDRO(LogisticsOrder.class, objectId);
+              if (lo == null) {
+                continue;
+              }
+
+              ObjectMessage msg = new ObjectMessage();
+              msg.objectId = objectId;
+              msg.me_id = me.id;
+              msg.messageType = ObjectMessageType.NOTIFICATION.name();
+              msg.template_id = model.template_id;
+              objectMessageService.applyTemplate(model.template_id, msg);
+              if (model.body != null) {
+                msg.body = model.body;
+              }
+              StormResult res = msg.save(usr, false, false, null);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res.getLastMessage());
+              }
+
+              if (lo.planner_contact_id != null) {
+                Long userId = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+                  .createQuery("select e.id from UserEntity e where e.employee.id = :id", Long.class)
+                  .setParameter("id", lo.planner_contact_id)
+                  .getResultStream().findAny().orElse(null), null);
+
+                ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
+                rcpt.message_id = msg.getId();
+                rcpt.user_id = userId;
+                res = rcpt.save(usr, true, false, null);
+                if (!res.wasSuccessful()) {
+                  throw new ApplicationException(res.getLastMessage());
+                }
+              }
+            }
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
+    );
+  }
+
+}

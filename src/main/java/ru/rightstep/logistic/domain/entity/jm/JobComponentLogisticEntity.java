@@ -28,6 +28,7 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "jm_jobcomponentlogistic",
@@ -100,6 +101,10 @@ public class JobComponentLogisticEntity extends EntityBase {
   @Column(name="extension_type")
   @Enumerated(EnumType.STRING)
   private EXTENSION_TYPE extensionType; //Тип расширения
+
+  @Column(name="date_approval_start")
+  private LocalDateTime dateApprovalStart;  //Дата начала согласования
+
 
   @Override
   protected void doPrePersist() {
@@ -237,6 +242,14 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   public void setExtensionType(EXTENSION_TYPE extensionType) {
     this.extensionType = extensionType;
+  }
+
+  public LocalDateTime getDateApprovalStart() {
+    return dateApprovalStart;
+  }
+
+  public void setDateApprovalStart(LocalDateTime dateApprovalStart) {
+    this.dateApprovalStart = dateApprovalStart;
   }
 
 }
