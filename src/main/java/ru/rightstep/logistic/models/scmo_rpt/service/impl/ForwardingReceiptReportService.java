@@ -44,7 +44,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     model.setDocNumber(doc.getCreateDate() != null ? doc.getCode() : "");
     model.setContractName(contract != null ? contract.getName() : null);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
-    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumber());
+    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
     model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
     model.setContractorRequisites(getContractorRequisites(doc));
     model.setContainerPlaceTypeQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
