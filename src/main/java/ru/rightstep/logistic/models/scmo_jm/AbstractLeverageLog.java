@@ -498,20 +498,16 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     if (status == null) {
       return "";
     }
+    if (status.is_completed) {
+      return ColorClass.base_green.getCode();
+    }
+    if (status.is_approving || status.is_processing) {
+      return ColorClass.base_yellow.getCode();
+    }
     if (status.is_stopped) {
       return ColorClass.base_red.getCode();
     }
-    switch (status.str_code) { //TODO избавиться от хардкода статусов
-      case DELIVERED:
-        return ColorClass.base_green.getCode();
-      case WAITING:
-      case STORING:
-        return ColorClass.base_yellow.getCode();
-      case UNREADY:
-        return ColorClass.base_red.getCode();
-      default:
-        return "";
-    }
+    return "";
   }
 
   public JsonNode getPackagesContext() {
