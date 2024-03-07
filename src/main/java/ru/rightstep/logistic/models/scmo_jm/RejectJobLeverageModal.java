@@ -122,6 +122,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
             }
 
             MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+            ObjectMessageTemplate tmpl = StormEntity.findByIDRO(ObjectMessageTemplate.class, model.template_id);
             for (Long objectId : loIds) {
               LogisticsOrder lo = StormEntity.findByIDRO(LogisticsOrder.class, objectId);
               if (lo == null) {
@@ -131,7 +132,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
               ObjectMessage msg = new ObjectMessage();
               msg.objectId = objectId;
               msg.me_id = me.id;
-              msg.messageType = ObjectMessageType.NOTIFICATION.name();
+              msg.messageType =  tmpl != null ? tmpl.messageType : ObjectMessageType.NOTIFICATION.name();
               msg.template_id = model.template_id;
               objectMessageService.applyTemplate(model.template_id, msg);
               if (model.body != null) {
