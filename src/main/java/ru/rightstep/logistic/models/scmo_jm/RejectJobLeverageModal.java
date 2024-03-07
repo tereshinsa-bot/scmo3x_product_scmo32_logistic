@@ -25,17 +25,19 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageTemplateEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessageTemplate;
 import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageService;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormEntityRef;
@@ -43,9 +45,12 @@ import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.annotation.StormValidator;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @StormLang(ru = "Отклонить плечи заявки", en = "Reject logistics order leverages")
@@ -59,7 +64,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION), "Отклонить", "Reject");
   }
 
-  @StormColumn(orderNum = 10)
+  @StormColumn(orderNum = 10, refreshFormOnChange = true)
   @StormLang(ru = "Шаблон", en = "Template")
   @StormEntityRef(lazyLinkTo = ObjectMessageTemplate.class)
   @StormValidator(screenRequired = true)
@@ -69,6 +74,23 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   @StormLang(ru = "Текст сообщения", en = "Text")
   public String body;
 
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    switch (fieldName) {
+      case "template_id":
+        if (this.template_id != null) {
+          this.body = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(ObjectMessageTemplateEntity.class, this.template_id))
+            .map(ObjectMessageTemplateEntity::getBody).orElse(null), null);
+        }
+        break;
+    }
+    return cols;
+  }
 
   @Override
   protected Long convertParentData(StormEntity parentRec) {
@@ -83,7 +105,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
         protected ResponseEntity<?> execute(RejectJobLeverageModal model, UserBase usr) {
           JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
           IObjectMessageService objectMessageService = Storm.getBean(IObjectMessageService.class);
-          StatusTransitionService stService = Storm.getBean(StatusTransitionService.class);
+          Long statusId = StormCache.findIDByStr(Status.class, Status.REJECTED);
           try {
             List<Long> leverageIds = obtainParentData(model._parentData, Long.class, usr);
             Set<Long> loIds = new HashSet<>();
@@ -92,7 +114,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
               if (leverage != null) {
                 Status status = StormEntity.findByIDRO(Status.class, leverage.status_id);
                 if (status.is_approving) {
-                  leverage.status_id = stService.getStoppedStatusId(StatusAllowedJobStepLog.class, usr);
+                  leverage.status_id = statusId;
                   jobLeverageService.updateLeverage(leverage, usr);
                   loIds.add(leverage.primarydemand_id);
                 }

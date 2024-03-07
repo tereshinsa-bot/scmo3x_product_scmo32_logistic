@@ -679,7 +679,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-        return status != null && status.getIsNew();
+        return status != null && status.getIsApproving();
       })
       .collect(Collectors.groupingBy(TrDocAggregator::new));
     if (mapDocAggregator.isEmpty()) {
@@ -1067,7 +1067,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-        return status != null && status.getIsNew();
+        return status != null && status.getIsApproving();
       })
       .collect(Collectors.groupingBy(MhDocAggregator::new));
     if (aggMap.isEmpty()) {
