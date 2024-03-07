@@ -45,6 +45,7 @@ import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.DATES_FOREMAN;
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.EXECUTOR;
@@ -141,6 +142,10 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
         mef.columnNameRU = "РД завершения";
         mef.group_name = DATES_FOREMAN;
         break;
+      case "dateApprovalStart":
+        mef.order_num = 165;
+        mef.group_name = DATES_FOREMAN;
+        break;
       case "foreman_id":
         mef.order_num = 170;
         mef.group_name = DATES_FOREMAN;
@@ -217,9 +222,16 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? MultipurposeHaulLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(MultipurposeHaulLogConf.class);
     if (MultipurposeHaulLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      List<Status> statuses = StormEntity.asList(Status.class);
+      List<Long> loStatuses = statuses.stream()
+        .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVING) >= 0)
+        .map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> lvStatuses = statuses.stream()
+        .filter(s -> s.is_new || s.is_approving)
+        .map(StormEntity::getId).collect(Collectors.toList());
       colSearch
-        .eqUnquoted("logisticsorder_isProcessing", true)
-        .eqUnquoted("isNew", true);
+        .in("logisticsorder_status_id", loStatuses)
+        .in("status_id", lvStatuses);
     }
     return colSearch;
   }
@@ -249,8 +261,9 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    List<StormAction<?>> lst = super.getAvailableActions(usr);
     ApplicationContext appContext = Storm.getInstance().getApplicationContext();
-    return Lists.newArrayList(
+    lst.add(
       new StormMultiLineAction<MultipurposeHaulLog>(
         CREATE_DOCUMENTS_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
@@ -267,6 +280,7 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
         }
       }
     );
+    return lst;
   }
 
 }

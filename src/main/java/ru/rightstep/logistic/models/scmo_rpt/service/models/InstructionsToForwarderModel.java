@@ -26,6 +26,7 @@ public class InstructionsToForwarderModel {
   private String totalGrossWeight;
   private String totalGrossAmount;
   private String receiverName;
+  private String receiverNameAndTaxpayerNumber;
   private String receiverLegalAddress;
   private String receiverFullName;
   private String receiverPosition;
@@ -50,6 +51,9 @@ public class InstructionsToForwarderModel {
   private String contractorFullName;
   private String contractorPhone;
   private String contractorEmail;
+  private String logisticOrdersAndProjects;
+
+  private List<InstructionsToForwarderTableModel> table;
 
   public String getContractorEmail() {
     return contractorEmail;
@@ -82,8 +86,6 @@ public class InstructionsToForwarderModel {
   public void setRouts(String routs) {
     this.routs = routs;
   }
-
-  private List<InstructionsToForwarderTableModel> table;
 
   public List<InstructionsToForwarderTableModel> getTable() {
     return table;
@@ -437,5 +439,21 @@ public class InstructionsToForwarderModel {
 
   public void setContractSiteName(String contractSiteName) {
     this.contractSiteName = contractSiteName;
+  }
+
+  public String getReceiverNameAndTaxpayerNumber() {
+    return receiverNameAndTaxpayerNumber;
+  }
+
+  public void setReceiverNameAndTaxpayerNumber(String receiverNameAndTaxpayerNumber) {
+    this.receiverNameAndTaxpayerNumber = receiverNameAndTaxpayerNumber;
+  }
+
+  public String getLogisticOrdersAndProjects() {
+    return logisticOrdersAndProjects;
+  }
+
+  public void setLogisticOrdersAndProjects(String logisticOrdersAndProjects) {
+    this.logisticOrdersAndProjects = logisticOrdersAndProjects;
   }
 }

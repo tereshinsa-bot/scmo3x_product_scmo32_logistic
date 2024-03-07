@@ -24,6 +24,7 @@ import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
@@ -34,6 +35,7 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -73,6 +75,7 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
     @StormDefaultOrder(column = "number", isDesc = true)
   })
 @StormLang(ru = "Маршрут", en = "Order route")
+@StormSmartPack(shortPackRef = true, depthPackShift = 1)
 public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -132,6 +135,19 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "foremanId", queryField="jcl_foreman_id")
   public Long foreman_id;
 
+  @StormColumn(orderNum = 75, useOnEdit = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
+    ))
+  @StormLang(ru = "Статус плеча", en = "Status")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormJPA(value = "statusId", fieldExpression = @StormJPAFunction( //для обхода soft-фильтрации
+    expression = "(select js1.status.id from JobStepEntity js1 " +
+      "where js1.jobcomponent = {0} " +
+      "and js1.number = (select min(js2.number) from JobStepEntity js2 where js1.jobcomponent = {0}))",
+    fields = "id"))
+  public Long status_id;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Срок исполнения, дней", en = "Production time")
   public BigDecimal production_time;
@@ -187,6 +203,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormLang(ru = "ФД завершения", en = "Actual end date")
   @StormJPA(value = "dateActualEnd", queryField="jcl_document_dateActualEnd")
   public LocalDateTime date_actual_end;
+
+  @StormColumn(orderNum = 161, useOnEdit = false)
+  @StormLang(ru = "Дата начала согласования", en = "Approval start date")
+  @StormJPA(value = "dateApprovalStart", queryField="jcl_dateApprovalStart")
+  public LocalDateTime date_approval_start;
 
   @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы
   @StormLang(ru = "ТМЦ", en = "Item")
@@ -257,6 +278,28 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   @StormJPA(value = "extensionType", queryField="jcl_extensionType")
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public BigDecimal approvalTime;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean isStopped;
+
+
+  public String getColoredStatus() {
+    if (isExpiredApproval()) {
+      return ColorClass.base_red.getCode();
+    }
+    return AbstractLeverageLog.getColoredStatus(this.status_id);
+  }
+
+  public boolean isExpiredApproval() {
+    Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+    return status != null && status.is_approving &&
+      this.approvalTime != null && this.date_approval_start != null &&
+      LocalDateTime.now()
+        .isAfter(this.date_approval_start.plusMinutes(this.approvalTime.multiply(BigDecimal.valueOf(60)).longValue()));
+  }
+
 
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
@@ -276,6 +319,20 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       model.shipperAddress_id = il.getReceiverAddress() != null ? il.getReceiverAddress().getId() : null;
     }
     return model;
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isEmptyId(entId)) {
+      return cols;
+    }
+    Status status = Status.findByIDRO(Status.class, this.status_id);
+    boolean disable = status != null && (status.is_processing || status.is_completed);
+    if (disable) {
+      cols.forEach(mef -> mef.use_on_edit = false);
+    }
+    return cols;
   }
 
   @Override
@@ -356,6 +413,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       .setParameter("id", entity.getId())
       .getResultStream().findAny().orElse(null);
     if (jcLogistic != null) {
+      this.date_approval_start = jcLogistic.getDateApprovalStart();
       this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
       this.date_actual_start = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualStart() : null;
       this.date_actual_end = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualEnd() : null;
@@ -374,8 +432,16 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
         ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
+      this.status_id = entity.getJobSteps().get(0).getStatusId();
+      this.isStopped = Optional.ofNullable(entity.getJobSteps().get(0).getStatus()).map(s -> s.getIsStopped()).orElse(null);
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
       this.production_time_edit = getProduction_time_edit();
+    }
+    if (entity.getPrimarydemand() != null) {
+      LogisticsOrderEntity lo = em.find(LogisticsOrderEntity.class, entity.getPrimarydemand().getId());
+      if (lo != null) {
+        this.approvalTime = lo.getLogisticsOrderType() != null ? lo.getLogisticsOrderType().getApprovalTime() : null;
+      }
     }
   }
 
@@ -410,6 +476,16 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     }
     List<JobLeverage> oldLeverages = StormEntity.asList(JobLeverage.class, usr, "",
       new Search().eqUnquoted("primarydemand_id", primarydemandId).gt("bom_level", "1"));
+    Integer minIndex = oldLeverages.stream()
+      .filter(l -> l.status_id != null)
+      .filter(l -> StormEntity.byIDRO(Status.class, l.status_id).filter(s -> s.is_processing || s.is_completed).isPresent())
+      .map(l -> l.index).max(Integer::compareTo).orElse(0);
+    models.forEach(m -> {
+      JobLeverage leverage = (JobLeverage) m;
+      if (leverage.index != null) {
+        leverage.index += minIndex;
+      }
+    });
     Map<Long, Integer> indexMap = oldLeverages.stream().collect(Collectors.toMap(l -> l.id, l -> l.index)); //мап предыдущих значений №пп
     List<JobLeverage> otherLeverages = oldLeverages.stream().filter(l -> !ids.contains(l.id)).collect(Collectors.toList());
     List<JobLeverage> sortedLeverages = Stream.concat(models.stream().map(m -> (JobLeverage) m), otherLeverages.stream())

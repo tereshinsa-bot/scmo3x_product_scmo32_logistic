@@ -10,7 +10,10 @@ select
   , pck.qty as qty_packages
   , pck.gross_weight
   , pck.paid_weight
-  , case when (st.is_approved or st.is_processing or st.is_completed) then true else false end as show_in_transportation_log
+  , case
+      when (st.is_approving or st.is_approved or st.is_processing or st.is_completed) then true
+      else false
+    end as show_in_transportation_log
 from jm_jobcomponent as jc
 join lgstcs_logisticsorder lo on lo.id = jc.primarydemand_id
 left join mdm_itemlogistic il on il.item_id = jc.item_id
@@ -23,15 +26,14 @@ left join lateral (
 left join lateral (
   select
     cjs.status_id,
-    case cst.str_code
-      when 'DELIVERED' then 1
-      when 'ENROUTE' then 2
-      when 'STORING' then 3
-      when 'WAITING' then 5
-      when 'NEW' then 6
-      when 'UNREADY' then 7
-      when 'HALTED' then 8
-      when 'OBSOLETE' then 9
+    case
+      when cst.is_closed = true then 1
+      when cst.is_completed = true then 2
+      when cst.is_processing = true then 3
+      when cst.is_approved = true then 4
+      when cst.is_approving = true then 5
+      when cst.is_new = true then 6
+      when cst.is_stopped = true then 7
       else -1
     end as rank
   from jm_jobcomponent cjc

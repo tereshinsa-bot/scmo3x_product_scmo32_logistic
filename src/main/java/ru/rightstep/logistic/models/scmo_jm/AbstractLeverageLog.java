@@ -17,7 +17,9 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
@@ -29,6 +31,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -44,6 +47,8 @@ import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -53,6 +58,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -65,7 +71,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
-import static ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog.*;
+import static ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog.PACKAGES;
+import static ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog.SERVICES;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
@@ -78,6 +85,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
+
+  public static final String REJECT_ACTION = "reject";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), REJECT_ACTION), "Отклонить", "Reject");
+  }
 
   @StormColumn(orderNum = 10, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormLang(ru = "№ плеча", en = "#")
@@ -228,6 +243,11 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "ФД доставки", en = "Actual end date")
   @StormJPA("document_dateActualEnd")
   public LocalDateTime dateActualEnd;
+
+  @StormColumn(orderNum = 235, useOnEdit = false)
+  @StormLang(ru = "Дата начала согласования", en = "Approval start date")
+  @StormJPA("jobComponentLogistic_dateApprovalStart")
+  public LocalDateTime dateApprovalStart;
 
 
   /* Грузоотправитель */
@@ -440,16 +460,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("firstJobstep_status_isNew")
-  public Boolean isNew;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("logisticsorder_status_isApproved")
-  public Boolean logisticsorder_isApproved;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("logisticsorder_status_isProcessing")
-  public Boolean logisticsorder_isProcessing;
+  public Long logisticsorder_status_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isNotFirstLeverage = false;
@@ -487,18 +498,16 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     if (status == null) {
       return "";
     }
-    switch (status.str_code) {
-      case DELIVERED:
-        return ColorClass.base_green.getCode();
-      case WAITING:
-      case STORING:
-        return ColorClass.base_yellow.getCode();
-      case UNREADY:
-      case HALTED:
-        return ColorClass.base_red.getCode();
-      default:
-        return "";
+    if (status.is_completed) {
+      return ColorClass.base_green.getCode();
     }
+    if (status.is_approving || status.is_processing) {
+      return ColorClass.base_yellow.getCode();
+    }
+    if (status.is_stopped) {
+      return ColorClass.base_red.getCode();
+    }
+    return "";
   }
 
   public JsonNode getPackagesContext() {
@@ -691,8 +700,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     return colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
-      .eqQuoted("extensionType", "LEVERAGE")
-      .eqUnquoted("logisticsorder_isApproved", false);
+      .eqQuoted("extensionType", "LEVERAGE");
   }
 
 	@Override
@@ -721,15 +729,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
           StatusTransitionService stService = getStatusTransitionService();
           this.status_id = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
         }
-        if (!Objects.equals(this.status_id, this.oldStatus_id)) {
-          // Изменение статуса плеча
-          JobStepLog jobStep = StormEntity.findByID(JobStepLog.class, this.firstJobstep_id);
-          jobStep.status_id = this.status_id;
-          StormResult res = jobStep.save(usr, isSilent, disableSec, contextWp);
-          if (!res.wasSuccessful()) {
-            return res;
-          }
-        }
       }
       // Изменение атрибутов плеча
       JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.id);
@@ -743,6 +742,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.contractorContact_id = this.contractorContact_id;
       jobLeverage.transportationType_id = this.transportationType_id;
       jobLeverage.document_id = this.document_id;
+      jobLeverage.status_id = this.status_id;
       return jobLeverage.save(usr, isSilent, disableSec, contextWp);
 
   	}, HttpRequestHelper.getCurrentLocale());
@@ -751,6 +751,16 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    return Lists.newArrayList(
+      new StormModalAction(
+        REJECT_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), REJECT_ACTION)),
+        RejectJobLeverageModal.class)
+    );
   }
 
 }

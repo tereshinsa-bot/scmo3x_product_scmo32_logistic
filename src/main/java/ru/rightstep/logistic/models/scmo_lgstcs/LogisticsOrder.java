@@ -45,6 +45,7 @@ import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -84,6 +85,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
@@ -693,6 +695,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
 
+  public String getWorkflowStep_colorClass_code() {
+    if (ScmoTools.isNotEmptyId(this.id)) {
+      boolean expiredApproval = lstJobLeverage().stream().anyMatch(l -> TRUE.equals(l.isStopped) || l.isExpiredApproval());
+      if (expiredApproval) {
+        return ColorClass.base_red.getCode();
+      }
+    }
+    return this.workflowStep_colorClass_code;
+  }
+
   @JsonIgnore
   @Override
   public Predicate<MetaEntityField> getFieldsFilter() {
@@ -891,12 +903,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         }
         break;
       case "shipment_RF":
-        if (Boolean.TRUE.equals(this.shipment_RF)) {
+        if (TRUE.equals(this.shipment_RF)) {
           this.shipment_abroad = false;
         }
         break;
       case "shipment_abroad":
-        if (Boolean.TRUE.equals(this.shipment_abroad)) {
+        if (TRUE.equals(this.shipment_abroad)) {
           this.shipment_RF = null;
         }
         break;
@@ -1239,6 +1251,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION)),
       StandardRouteCreateModal.class)
     );
+  }
+
+  public List<JobLeverage> lstJobLeverage() {
+    return StormEntity.asList(JobLeverage.class, null, "",
+      new Search().eqUnquoted("logisticsorder_id", this.id));
   }
 
   public List<LogisticsOrderInvoice> lstLogisticsOrderInvoice() {
