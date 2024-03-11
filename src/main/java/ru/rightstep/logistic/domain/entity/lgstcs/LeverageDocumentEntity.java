@@ -172,6 +172,10 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="date_calc_end")
   private LocalDateTime dateCalcEnd;
 
+  /** Номер поручения экспедитора */
+  @Column(name="contractor_order_number")
+  private String contractorOrderNumber;
+
   @OneToMany(mappedBy = "document")
   @OrderBy("document, number")
   private List<LeverageDocumentPackageEntity> leverageDocumentPackages;
@@ -510,6 +514,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   /** РД доставки/РД завершения */
   public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
     this.dateCalcEnd = dateCalcEnd;
+  }
+
+  public String getContractorOrderNumber() {
+    return contractorOrderNumber;
+  }
+
+  public void setContractorOrderNumber(String contractorOrderNumber) {
+    this.contractorOrderNumber = contractorOrderNumber;
   }
 
   public List<LeverageDocumentPackageEntity> getLeverageDocumentPackages() {

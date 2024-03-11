@@ -54,6 +54,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.operations.In;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -62,6 +63,7 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -153,7 +155,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public BigDecimal logisticsorder_packages_paid_weight;
 
   /* Транспортировка */
-  @StormColumn(orderNum = 30)
+  @StormColumn(orderNum = 30, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
@@ -213,6 +215,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
        validateOnChange = "contractorsignatory_id"
       )
   public Long contractormandate_id;
+
+  @StormColumn(orderNum = 95)
+  @StormLang(ru = "Номер поручения экспедитора", en = "Contractor order number")
+  public String contractorOrderNumber;
 
   @StormColumn(orderNum = 100)
   @StormLang(ru = "Собственный транспорт", en = "Own transport")
@@ -310,6 +316,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 260)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
   public LocalDateTime dateActualEnd;
+
+  @StormColumn(orderNum = 265, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Срок исполнения, дней", en = "Execution time, days")
+  public Integer executionTime;
 
 
   /* Грузоотправитель */
@@ -550,6 +560,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       case "foremansignatory_id":
         this.foremanmandate_id = null;
         break;
+      case "contractor_id":
+        this.contract_id = null;
+        this.contractorContact_id = null;
+        this.contractorEmail = null;
+        this.contractorPhone = null;
+        this.contractorsignatory_id = null;
+        this.contractormandate_id = null;
+        this.ownTransport = null;
+        this.driverFullName = null;
+        this.driverPassportSeries = null;
+        this.driverPassportNumber = null;
+        this.driverPassportData = null;
+        this.driverPhone = null;
+        this.vehicleMake = null;
+        this.vehicleNo = null;
+        break;
     }
     cols.forEach(col -> {
       switch (col.field_name) {
@@ -614,7 +640,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           // Сохраняем значение для дальнейшего использования
           m.dateCalcEndEarliestLeverage = earliestLeverage.getDateCalcEnd();
         }
+      }
 
+      if (m.dateCalcStart != null && m.dateCalcEnd != null) {
+        m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(m.dateCalcStart, m.dateCalcEnd) / 60.0 / 24.0);
+      } else if (m.dateStart != null && m.dateDue != null) {
+        m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(m.dateStart, m.dateDue) / 60.0 / 24.0);
       }
 
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {

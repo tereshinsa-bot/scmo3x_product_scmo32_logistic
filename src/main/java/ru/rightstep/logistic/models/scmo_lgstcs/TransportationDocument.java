@@ -231,6 +231,7 @@ public class TransportationDocument extends LeverageDocument {
       case "dateDue":
       case "dateCalcEnd":
       case "dateActualEnd":
+      case "executionTime":
         mef.group_name = DATES;
         break;
       case "shipper_id":
@@ -253,6 +254,7 @@ public class TransportationDocument extends LeverageDocument {
       case "foremanPhone":
       case "foremansignatory_id":
       case "foremanmandate_id":
+      case "contractorOrderNumber":
         mef.group_name = EXECUTOR;
         break;
       case "currency_id":
