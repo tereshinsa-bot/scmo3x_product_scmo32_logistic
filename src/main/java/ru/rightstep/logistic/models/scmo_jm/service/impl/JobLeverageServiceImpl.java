@@ -30,7 +30,10 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
-import ru.rightstep.logistic.models.scmo_jm.*;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
+import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -52,7 +55,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
-import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
 import ru.rightstep.scmo.models.scmo_mdm.ItemInventoryGroup;
@@ -674,7 +676,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           return false;
         }
         StatusEntity status = entityManager.find(StatusEntity.class, lo.getStatus().getId());
-        return status != null && status.getIsProcessing();
+        return status != null && (status.getIsApproving() || status.getIsProcessing());
       })
       .filter(l -> l.status_id != null)
       .filter(l -> {
@@ -1062,7 +1064,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           return false;
         }
         StatusEntity status = entityManager.find(StatusEntity.class, lo.getStatus().getId());
-        return status != null && status.getIsProcessing();
+        return status != null && (status.getIsApproving() || status.getIsProcessing());
       })
       .filter(l -> l.status_id != null)
       .filter(l -> {
