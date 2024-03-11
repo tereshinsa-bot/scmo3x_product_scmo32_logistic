@@ -73,7 +73,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.PACKAGES;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
@@ -760,9 +759,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       List<Long> loStatuses = statuses.stream()
         .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVING) >= 0)
         .map(StormEntity::getId).collect(Collectors.toList());
-      List<Long> lvStatuses = statuses.stream()
-        .filter(s -> s.is_new || s.is_approving)
-        .map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> lvStatuses = statuses.stream().filter(s -> s.is_approving).map(StormEntity::getId).collect(Collectors.toList());
       colSearch
         .in("logisticsorder_status_id", loStatuses)
         .in("status_id", lvStatuses);

@@ -200,6 +200,10 @@ public class MultipurposeHaulDocument extends LeverageDocument {
         mef.refreshFormOnChange = true;
         mef.group_name = DATES_FOREMAN;
         break;
+      case "executionTime":
+        mef.order_num = 115;
+        mef.group_name = DATES_FOREMAN;
+        break;
       case "foreman_id":
         mef.order_num = 120;
         mef.show_on_table = true;

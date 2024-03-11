@@ -16,7 +16,6 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
-import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
@@ -226,9 +225,7 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
       List<Long> loStatuses = statuses.stream()
         .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVING) >= 0)
         .map(StormEntity::getId).collect(Collectors.toList());
-      List<Long> lvStatuses = statuses.stream()
-        .filter(s -> s.is_new || s.is_approving)
-        .map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> lvStatuses = statuses.stream().filter(s -> s.is_approving).map(StormEntity::getId).collect(Collectors.toList());
       colSearch
         .in("logisticsorder_status_id", loStatuses)
         .in("status_id", lvStatuses);
