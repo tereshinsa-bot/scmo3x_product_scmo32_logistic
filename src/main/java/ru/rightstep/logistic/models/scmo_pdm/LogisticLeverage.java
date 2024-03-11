@@ -451,6 +451,24 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   }
 
   @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    Long topRevisionId = this.top_revision_id;
+    if (ScmoTools.isEmptyId(topRevisionId) && Search.isNotEmpty(colSearch)) {
+      topRevisionId = colSearch.getSearchElementLongValue("!top_revision_id");
+    }
+    boolean isNew = StormEntity.byIDRO(RouteRevisionLog.class, topRevisionId)
+      .map(rr -> StormEntity.findByIDRO(Status.class, rr.status_id)).filter(Objects::nonNull)
+      .map(s -> s.is_new).orElse(false);
+    if (!isNew) {
+      cols.forEach(mef -> mef.use_on_edit = false);
+    }
+
+    return cols;
+  }
+
+  @Override
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
