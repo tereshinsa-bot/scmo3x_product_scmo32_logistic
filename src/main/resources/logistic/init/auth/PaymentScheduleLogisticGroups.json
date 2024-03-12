@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Журнал платежей. Просмотр",
+    "menus": [
+      "mPaymentSchedule"
+    ],
+    "entities": [
+      {
+        "name": "scmo_ppm.PaymentSchedule",
+        "canView": true
+      }
+    ]
+  }
+]
