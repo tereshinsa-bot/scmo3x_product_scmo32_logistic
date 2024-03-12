@@ -42,6 +42,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @StormLang(ru = "Услуги документа исполнения", en = "Document services")
@@ -117,12 +118,25 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
   public BigDecimal total_amount;
 
+  @StormColumn(orderNum = 80, useOnTable = false, showOnDetail = false, widgetType = StormColumn.widget.datepicker)
+  @StormLang(ru = "ПД аванса", en = "Prepayment date due")
+  @StormJPA("dateDuePrepayment")
+  public LocalDateTime date_due_prepayment;
+
+  @StormColumn(orderNum = 90, useOnTable = false, showOnDetail = false, widgetType = StormColumn.widget.datepicker)
+  @StormLang(ru = "ПД постоплаты", en = "Postpayment date due")
+  @StormJPA("dateDuePostpayment")
+  public LocalDateTime date_due_postpayment;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("service2Contract_cost")
   public BigDecimal cost;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long rootContract_id;
+
+
+
 
 
   @Override

@@ -30,6 +30,7 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -55,7 +56,6 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
-import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
@@ -70,16 +70,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
-import static ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog.PACKAGES;
-import static ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog.SERVICES;
-import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
-import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
-import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
-
 /** Абстрактный класс с общими атрибутами для журнала логистических плеч */
-@StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
-@StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
+@StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.SERVICES, ru = "Детализация")
+@StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> {
 
@@ -114,7 +107,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 40, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Вид заявки", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormJPA("logisticsorder_logisticsOrderType_id")
   public Long logisticsOrderType_id;
 
@@ -304,7 +297,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "Адрес", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
-  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
+  @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA("itemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
@@ -391,7 +384,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public BigDecimal paidWeight;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
+    widgetType = StormColumn.widget.extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
         lazyLinkTo = ServiceJobComponent.class,
@@ -404,7 +397,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public String services;
 
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
-    widgetType = extTable,
+    widgetType = StormColumn.widget.extTable,
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(contextGetter = "packagesContext"),
       links = @StormEntityRef(
@@ -704,7 +697,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   }
 
 	@Override
-	public final void validateBeforeSave(TransportationLogViewEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
+	public final void validateBeforeSave(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
 		//Поскольку переопределен save,  этот метод не вызывается!
 	}
 

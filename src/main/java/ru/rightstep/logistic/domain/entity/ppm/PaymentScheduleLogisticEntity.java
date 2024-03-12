@@ -1,0 +1,48 @@
+package ru.rightstep.logistic.domain.entity.ppm;
+
+import javax.persistence.Entity;
+import javax.persistence.FetchType;
+import javax.persistence.ManyToOne;
+import javax.persistence.OneToOne;
+import javax.persistence.Table;
+
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.scmo.domain.entity.ppm.PaymentScheduleEntity;
+
+/** Журнал платежей */
+@Entity
+@Table(name="lgstcs_paymentschedulelogistic")
+public class PaymentScheduleLogisticEntity extends EntityBase {
+
+	/** Референс на основную строку графика платежей (от кого идет расширение) */
+	@OneToOne(fetch = FetchType.LAZY)
+	private PaymentScheduleEntity paymentschedule;
+
+	/** Документ исполнения */
+	@ManyToOne(fetch = FetchType.LAZY)
+	private LeverageDocumentEntity document;
+
+
+
+
+
+	/** Референс на основную строку графика платежей (от кого идет расширение) */
+	public PaymentScheduleEntity getPaymentschedule() {
+		return paymentschedule;
+	}
+	/** Референс на основную строку графика платежей (от кого идет расширение) */
+	public void setPaymentschedule(PaymentScheduleEntity paymentschedule) {
+		this.paymentschedule = paymentschedule;
+	}
+
+	/** Документ исполнения */
+	public LeverageDocumentEntity getDocument() {
+		return document;
+	}
+	/** Документ исполнения */
+	public void setDocument(LeverageDocumentEntity document) {
+		this.document = document;
+	}
+
+}
