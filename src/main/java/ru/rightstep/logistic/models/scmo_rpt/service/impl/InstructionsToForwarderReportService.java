@@ -18,6 +18,7 @@ import ru.rightstep.scmo.storm.Storm;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -44,6 +45,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
@@ -82,8 +84,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 //    model.setInsuranceAmount(docStorm.findAmountByInsurance(true).stripTrailingZeros().toPlainString());
     model.setInsuranceAmount(String.valueOf(0));
     model.setNotInsuranceAmount(docStorm.findAmountByService().setScale(2, RoundingMode.HALF_UP).toPlainString() + ", " + docStorm.findFinalCurrency().getName());
-    model.setTotalGrossAmount(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP).toPlainString());
-    model.setTotalGrossWeight(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP).toPlainString());
+    model.setTotalGrossAmount(decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP)));
+    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
     model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
     model.setCurrencyName(currency.getCodeEn());
     model.setShipmentName(docStorm.findShipmentNamesAndCOLs("\n"));
@@ -145,10 +147,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
   private String getDimensions(LeverageDocumentPackageEntity pack) {
-    String length = pack.getDimLength() != null ? pack.getDimLength().stripTrailingZeros().toPlainString() : "";
-    String width = pack.getDimWidth() != null ? pack.getDimWidth().stripTrailingZeros().toPlainString() : "";
-    String height = pack.getDimHeight() != null ? pack.getDimHeight().stripTrailingZeros().toPlainString() : "";
-    return String.format("%s x %s x %s", length, width, height);
+    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
+    BigDecimal length = pack.getDimLength() != null ? pack.getDimLength().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+    BigDecimal width = pack.getDimWidth() != null ? pack.getDimWidth().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+    BigDecimal height = pack.getDimHeight() != null ? pack.getDimHeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+    return String.format("%s x %s x %s", decimalFormatter.format(length), decimalFormatter.format(width), decimalFormatter.format(height));
   }
 
   private String getFullLegalAddress(Long contractorId) {
@@ -171,6 +174,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
   private List<InstructionsToForwarderTableModel> getTable(Long docId) {
+    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
     List<InstructionsToForwarderTableModel> table = new ArrayList<>();
     List<LeverageDocumentPackageEntity> packs = entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
                     "where p.document.id =:docId", LeverageDocumentPackageEntity.class)
@@ -178,12 +182,13 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
             .getResultList();
 
     for (LeverageDocumentPackageEntity pack : packs) {
+      BigDecimal grossWeight = pack.getGrossWeight() != null ? pack.getGrossWeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
       Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
       Container container = Container.findByID(Container.class, containerId);
       row.setDimensions(getDimensions(pack));
       row.setContainerSSS(container != null ? container.presentAsSingleString() : null);
-      row.setGrossWeight(pack.getGrossWeight() != null ? pack.getGrossWeight().setScale(2, RoundingMode.HALF_UP).toPlainString() : BigDecimal.ZERO.toPlainString());
+      row.setGrossWeight(decimalFormatter.format(grossWeight));
       row.setQtyPackages(pack.getCode());
       table.add(row);
     }
