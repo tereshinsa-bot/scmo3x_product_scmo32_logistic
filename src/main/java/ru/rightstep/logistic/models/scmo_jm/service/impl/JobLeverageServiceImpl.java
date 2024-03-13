@@ -25,7 +25,6 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
-import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
@@ -50,7 +49,6 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
-import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
@@ -570,48 +568,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         if (status != null) {
           js.setStatus(status);
         }
-        // Изменить шаг РП заявки
-        if (leverage.primarydemand_id != null) {
-          LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, leverage.primarydemand_id);
-          if (lo != null && lo.getStatus() != null && (lo.getStatus().getIsApproving() || lo.getStatus().getIsProcessing())) {
-            Locale locale = HttpRequestHelper.getCurrentLocale();
-            boolean toApproving = entityManager
-              .createQuery("select e.id from JobStepEntity e " +
-                "join e.status s " +
-                "join e.jobcomponent jc " +
-                "join JobComponentLogisticEntity jcl on jcl.jobcomponent = jc " +
-                "where jc.bomLevel > 1 and jc.primarydemand.id = :pdId " +
-                "  and true not in (s.isApproved, s.isProcessing, s.isCompleted) " +
-                "  and jcl.extensionType = :extType", Long.class)
-              .setParameter("pdId", leverage.primarydemand_id)
-              .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
-              .getResultStream().findAny().isPresent();
-            if (toApproving && lo.getStatus().getIsProcessing()) {
-              Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING);
-              Long wfStepId = logisticsOrderService.getWorkflowStepId(leverage.primarydemand_id, statusApprovingId);
-              if (wfStepId == null) {
-                StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovingId);
-                String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-                throw new ApplicationException(msg);
-              }
-              appContext.publishEvent(new TransactionAfterCommitEvent(() ->
-                wfService.changeStep(LogisticsOrderEntity.class, leverage.primarydemand_id, wfStepId, null, null, false, locale)
-              ));
-            }
-            if (!toApproving && lo.getStatus().getIsApproving()) {
-              Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
-              Long wfStepId = logisticsOrderService.getWorkflowStepId(leverage.primarydemand_id, statusProcessingId);
-              if (wfStepId == null) {
-                StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
-                String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-                throw new ApplicationException(msg);
-              }
-              appContext.publishEvent(new TransactionAfterCommitEvent(() ->
-                wfService.changeStep(LogisticsOrderEntity.class, leverage.primarydemand_id, wfStepId, null, null, false, locale)
-              ));
-            }
-          }
-        }
+        logisticsOrderService.changeWorkflowStepByLeveragesStatus(leverage.primarydemand_id); // Изменить шаг РП заявки
       }
     }
 
@@ -801,6 +758,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             JobStepEntity js = jcl.getJobcomponent().getJobSteps().get(0);
             js.setStatus(lvStatus);
           }
+          logisticsOrderService.changeWorkflowStepByLeveragesStatus(leverage.logisticsorder_id); // Изменить шаг РП заявки
         }
         // Заполнение тарных мест из заявок
         List<Long> loIds = leverageList.stream()
@@ -1168,6 +1126,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             dateStart = leverage.dateStart;
             dateCalcEnd = leverage.dateCalcEnd;
           }
+          logisticsOrderService.changeWorkflowStepByLeveragesStatus(leverage.logisticsorder_id); // Изменить шаг РП заявки
         }
         if (dateCalcEnd != null) {
           doc.dateCalcEnd = dateCalcEnd;

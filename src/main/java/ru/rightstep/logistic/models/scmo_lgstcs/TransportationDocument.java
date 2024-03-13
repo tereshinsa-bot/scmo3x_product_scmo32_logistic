@@ -512,6 +512,11 @@ public class TransportationDocument extends LeverageDocument {
     return lstTransportationDocumentLine(this.id);
   }
 
+  public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {
+    return StormEntity.asList(LeverageDocumentPackage.class, null, "",
+      new Search().eqUnquoted("document_id", this.id));
+  }
+
   @Override
   public ITreeView findParent() {
     return null;
@@ -522,7 +527,7 @@ public class TransportationDocument extends LeverageDocument {
     Stream<ITreeView> res = lstTransportationDocumentLine()
       .stream()
       .map(line -> line);
-    return res; //TODO Stream.concat(res, <прочие подколлекции>)
+    return Stream.concat(res, lstLeverageDocumentPackage().stream());
   }
 
   @Override

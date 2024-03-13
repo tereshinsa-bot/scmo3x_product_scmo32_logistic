@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
+import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -52,13 +53,16 @@ import ru.rightstep.scmo.domain.entity.mlm.ResourceGroupEntity;
 import ru.rightstep.scmo.domain.entity.pdm.ComponentEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
 import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -79,12 +83,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
@@ -117,6 +116,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   PrimaryDemandService primaryDemandService;
+
+  @Autowired
+  private IWorkflowService wfService;
 
 
   @Override
@@ -985,5 +987,52 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 				;
 		return ret;
 	}
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void changeWorkflowStepByLeveragesStatus(Long logisticsorderId) {
+    if (logisticsorderId == null) {
+      return;
+    }
+    LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (lo != null && lo.getStatus() != null && (lo.getStatus().getIsApproving() || lo.getStatus().getIsProcessing())) {
+      Locale locale = HttpRequestHelper.getCurrentLocale();
+      boolean toApproving = entityManager
+        .createQuery("select e.id from JobStepEntity e " +
+          "join e.status s " +
+          "join e.jobcomponent jc " +
+          "join JobComponentLogisticEntity jcl on jcl.jobcomponent = jc " +
+          "where jc.bomLevel > 1 and jc.primarydemand.id = :pdId " +
+          "  and true not in (s.isApproved, s.isProcessing, s.isCompleted) " +
+          "  and jcl.extensionType = :extType", Long.class)
+        .setParameter("pdId", logisticsorderId)
+        .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+        .getResultStream().findAny().isPresent();
+      if (toApproving && lo.getStatus().getIsProcessing()) {
+        Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING);
+        Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusApprovingId);
+        if (wfStepId == null) {
+          StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovingId);
+          String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
+          throw new ApplicationException(msg);
+        }
+        appContext.publishEvent(new TransactionAfterCommitEvent(() ->
+          wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, wfStepId, null, null, false, locale)
+        ));
+      }
+      if (!toApproving && lo.getStatus().getIsApproving()) {
+        Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
+        Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusProcessingId);
+        if (wfStepId == null) {
+          StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
+          String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
+          throw new ApplicationException(msg);
+        }
+        appContext.publishEvent(new TransactionAfterCommitEvent(() ->
+          wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, wfStepId, null, null, false, locale)
+        ));
+      }
+    }
+  }
 
 }

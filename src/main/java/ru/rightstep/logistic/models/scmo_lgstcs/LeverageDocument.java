@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
@@ -79,6 +80,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   public static final String SERVICES = "Services";
 
+  public static List<Class<? extends LeverageDocument>> getSubClasses() {
+    return ClassFindUtils.getInstance().getNonAbstractClasses(LeverageDocument.class).stream()
+      .filter(c -> !c.equals(LeverageDocument.class))
+      .collect(Collectors.toList());
+  }
+
   @Override
   public ITreeView findParent() {
     return null;
@@ -86,12 +93,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @Override
   public Stream<ITreeView> streamChildren() {
-    //TODO криво, переделать
-    Stream<ITreeView> res = Stream.concat(
-      MultipurposeHaulDocument.lstMultipurposeHaulDocumentLine(this.id).stream(),
-      TransportationDocument.lstTransportationDocumentLine(this.id).stream()
-    );
-    return res;
+    return getSubClasses().stream()
+      .map(clazz -> StormEntity.findByID(clazz, this.id)).filter(Objects::nonNull)
+      .flatMap(LeverageDocument::streamChildren);
   }
 
   @Override
