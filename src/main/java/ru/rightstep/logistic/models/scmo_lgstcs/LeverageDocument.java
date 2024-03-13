@@ -19,7 +19,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
@@ -54,12 +53,10 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
-import ru.rightstep.scmo.storm.columnsearch.operations.In;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -89,7 +86,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @Override
   public Stream<ITreeView> streamChildren() {
-    return null;
+    //TODO криво, переделать
+    Stream<ITreeView> res = Stream.concat(
+      MultipurposeHaulDocument.lstMultipurposeHaulDocumentLine(this.id).stream(),
+      TransportationDocument.lstTransportationDocumentLine(this.id).stream()
+    );
+    return res;
   }
 
   @Override

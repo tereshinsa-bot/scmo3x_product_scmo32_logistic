@@ -431,7 +431,7 @@ public class TransportationDocument extends LeverageDocument {
                 continue;
               }
               Long currencyId = enInvoice.getCurrency().getId();
-              BigDecimal sum = enInvoice.getAmount();;
+              BigDecimal sum = enInvoice.getAmount();
               if (!currencyId.equals(systemParams.currency_id)) {
                 ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
                 if (exchangeRate != null) {
@@ -503,9 +503,13 @@ public class TransportationDocument extends LeverageDocument {
     );
   }
 
-  public List<TransportationDocumentLine> lstTransportationDocumentLine() {
+  public static List<TransportationDocumentLine> lstTransportationDocumentLine(Long docId) {
     return StormEntity.asList(TransportationDocumentLine.class, null, "",
-      new Search().eqUnquoted("document_id", this.id));
+      new Search().eqUnquoted("document_id", docId));
+  }
+
+  public List<TransportationDocumentLine> lstTransportationDocumentLine() {
+    return lstTransportationDocumentLine(this.id);
   }
 
   @Override

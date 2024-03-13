@@ -306,9 +306,13 @@ public class MultipurposeHaulDocument extends LeverageDocument {
     }
   }
 
-  public List<MultipurposeHaulDocumentLine> lstMultipurposeHaulDocumentLine() {
+  public static List<MultipurposeHaulDocumentLine> lstMultipurposeHaulDocumentLine(Long docId) {
     return StormEntity.asList(MultipurposeHaulDocumentLine.class, null, "",
-      new Search().eqUnquoted("document_id", this.id));
+      new Search().eqUnquoted("document_id", docId));
+  }
+
+  public List<MultipurposeHaulDocumentLine> lstMultipurposeHaulDocumentLine() {
+    return lstMultipurposeHaulDocumentLine(this.id);
   }
 
 	@Override
