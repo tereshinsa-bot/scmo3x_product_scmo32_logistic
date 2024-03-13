@@ -22,6 +22,7 @@ import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /** Услуги документа исполнения */
 @Entity
@@ -44,12 +45,22 @@ public class LeverageDocumentServiceEntity extends EntityBase implements IParent
   @Column(length = 22, precision = 20, scale = 8)
   private BigDecimal qty;
 
+  /** ПД аванса*/
+  @Column(name="date_due_prepayment")
+  private LocalDateTime dateDuePrepayment;
+
+  /** ПД постоплаты*/
+  @Column(name="date_due_postpayment")
+  private LocalDateTime dateDuePostpayment;
+
+
+
+
 
   @Override
   public EntityBase getParent() {
     return document;
   }
-
 
   public LeverageDocumentEntity getDocument() {
     return document;
@@ -73,6 +84,24 @@ public class LeverageDocumentServiceEntity extends EntityBase implements IParent
 
   public void setQty(BigDecimal qty) {
     this.qty = qty;
+  }
+
+  /** ПД аванса*/
+  public LocalDateTime getDateDuePrepayment() {
+    return dateDuePrepayment;
+  }
+  /** ПД аванса*/
+  public void setDateDuePrepayment(LocalDateTime dateDuePrepayment) {
+    this.dateDuePrepayment = dateDuePrepayment;
+  }
+
+  /** ПД постоплаты*/
+  public LocalDateTime getDateDuePostpayment() {
+    return dateDuePostpayment;
+  }
+  /** ПД постоплаты*/
+  public void setDateDuePostpayment(LocalDateTime dateDuePostpayment) {
+    this.dateDuePostpayment = dateDuePostpayment;
   }
 
 }

@@ -181,6 +181,12 @@
             "menu_name": "Рабочий процесс для документа исполнения универсального плеча",
             "page_url": "/vue/crud/scmo_lgstcs/MultipurposeHaulDocumentWorkflow",
             "order_num": 80
+          },
+          {
+            "code": "mPaymentSchedule",
+            "menu_name": "График платежей",
+            "page_url": "/vue/crud/scmo_ppm/PaymentSchedule",
+            "order_num": 90
           }
         ]
       }

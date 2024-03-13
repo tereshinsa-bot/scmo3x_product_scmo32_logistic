@@ -203,6 +203,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     if (colSearch != null && colSearch.hasElements()) {
       colSearch.deleteSearchElement("showInTransportationLog");
       colSearch.deleteSearchElement("bomLevel");
+      colSearch.deleteSearchElement("isNew");
       colSearch.deleteSearchElement("serviceType_id");
     }
     return colSearch;

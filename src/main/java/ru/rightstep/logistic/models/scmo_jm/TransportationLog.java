@@ -493,6 +493,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public Long oldStatus_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_status_isNew")
+  public Boolean isNew;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("document_id")
   public Long oldDocument_id;
 
@@ -751,6 +755,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
       .in("serviceType_id", serviceTypes)
+      .eqUnquoted("isNew", false)
       .eqQuoted("extensionType", "LEVERAGE");
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(TransportationLogConf.class);

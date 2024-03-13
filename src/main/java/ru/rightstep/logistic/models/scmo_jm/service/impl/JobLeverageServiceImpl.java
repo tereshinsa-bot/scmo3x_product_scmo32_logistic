@@ -688,7 +688,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-    Long docInitStatusId = stService.getInitStatusId(StatusAllowedTransportationDocument.class, usr);
+//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowedTransportationDocument.class, usr);
+    Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
     if (docInitStatusId == null) {
       throw new ApplicationException("Для документов исполнения не настроена матрица допустимых переходов статусов.");
     }
@@ -1076,7 +1077,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-    Long docInitStatusId = stService.getInitStatusId(StatusAllowedMultipurposeHaulDocument.class, usr);
+//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowedMultipurposeHaulDocument.class, usr);
+    Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
     if (docInitStatusId == null) {
       throw new ApplicationException("Для документов исполнения универсального плеча не настроена матрица допустимых переходов статусов.");
     }

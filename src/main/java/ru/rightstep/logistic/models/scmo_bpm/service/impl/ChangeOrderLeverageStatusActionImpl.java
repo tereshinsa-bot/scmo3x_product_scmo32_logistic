@@ -46,6 +46,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+
 @Service(ChangeOrderLeverageStatusActionImpl.NAME)
 public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implements IWorkflowAction<ChangeOrderLeverageStatusActionCfg, StormEntity>, IUpdateLang {
 
@@ -84,7 +86,11 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
     ChangeOrderLeverageStatusActionCfg cfg = (ChangeOrderLeverageStatusActionCfg) action;
 
     List<TransportationLogViewEntity> leverages = entityManager
-      .createQuery("select e from TransportationLogViewEntity e where e.logisticsorder.id = :id", TransportationLogViewEntity.class)
+      .createQuery("select e from TransportationLogViewEntity e " +
+        "where e.bomLevel > 1 and e.logisticsorder.id = :id " +
+        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
+      .setParameter("id", objectId)
+      .setParameter("type", LEVERAGE)
       .setParameter("id", objectId)
       .getResultList();
     if (leverages.isEmpty()) {
@@ -126,8 +132,11 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
     ChangeOrderLeverageStatusActionCfg cfg = (ChangeOrderLeverageStatusActionCfg) action;
 
     List<TransportationLogViewEntity> leverages = entityManager
-      .createQuery("select e from TransportationLogViewEntity e where e.logisticsorder.id = :id", TransportationLogViewEntity.class)
+      .createQuery("select e from TransportationLogViewEntity e " +
+        "where e.bomLevel > 1 and e.logisticsorder.id = :id " +
+        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("id", objectId)
+      .setParameter("type", LEVERAGE)
       .getResultList();
     if (leverages.isEmpty()) {
       return;
