@@ -444,6 +444,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public Long oldStatus_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_status_isNew")
+  public Boolean isNew;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("document_id")
   public Long oldDocument_id;
 
@@ -700,6 +704,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     return colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
+      .eqUnquoted("isNew", false)
       .eqQuoted("extensionType", "LEVERAGE");
   }
 

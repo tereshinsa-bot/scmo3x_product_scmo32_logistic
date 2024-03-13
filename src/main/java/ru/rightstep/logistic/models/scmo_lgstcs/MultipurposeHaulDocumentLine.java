@@ -48,6 +48,7 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
     if (Search.isNotEmpty(colSearch)) {
       colSearch.deleteSearchElement("showInTransportationLog");
       colSearch.deleteSearchElement("bomLevel");
+      colSearch.deleteSearchElement("isNew");
       colSearch.deleteSearchElement("serviceType_id");
     }
     return colSearch;
