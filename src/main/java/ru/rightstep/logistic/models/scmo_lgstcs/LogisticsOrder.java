@@ -174,7 +174,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
     "var dateRequestedWoTime = (new Date(dateRequested.getFullYear(), dateRequested.getMonth(), dateRequested.getDate())).getTime(); " +
     "return " +
-    "isNaN(Date.parse(x.date_ready_to_ship))) || Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateRequestedWoTime) ? true : " +
+    "isNaN(Date.parse(x.date_ready_to_ship)) || Date.parse(oo.date_ready_to_ship) === Date.parse(x.date_ready_to_ship) || (dateReadyWoTime >= currDateWoTime && dateReadyWoTime < dateRequestedWoTime) ? true : " +
     "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
 
@@ -189,7 +189,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     "var dateReadyWoTime = (new Date(dateReady.getFullYear(), dateReady.getMonth(), dateReady.getDate())).getTime(); " +
     "var dateRequestedWoTime = (new Date(dateRequested.getFullYear(), dateRequested.getMonth(), dateRequested.getDate())).getTime(); " +
     "return " +
-    "isNaN(Date.parse(x.requested_date))) || Date.parse(oo.requested_date) === Date.parse(x.requested_date) || (dateRequestedWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateRequestedWoTime > dateReadyWoTime)) ? true : " +
+    "isNaN(Date.parse(x.requested_date)) || Date.parse(oo.requested_date) === Date.parse(x.requested_date) || (dateRequestedWoTime > currDateWoTime && (isNaN(Date.parse(x.date_ready_to_ship)) || dateRequestedWoTime > dateReadyWoTime)) ? true : " +
     "\"@{Due date must be greater than current date and ready to ship date_@@_Требуемая дата доставки должна быть больше текущей даты и даты готовности груза}@\";}")
   public LocalDateTime requested_date;
 
