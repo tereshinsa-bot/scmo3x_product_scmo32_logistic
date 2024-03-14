@@ -100,7 +100,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 				 * заполнить услугам ПД аванса и создать строки графика платежей.
 				 * */
 				if (enLeverageDocumentService.getDateDuePrepayment() == null) {
-					PaymentTermsEntity enPaymentTerms = enLeverageDocumentService.getService2Contract().getContract().getPaymentTerms();
+					PaymentTermsEntity enPaymentTerms = enLeverageDocumentService.getService2Contract().getPaymentTermsInh();
 					if (enPaymentTerms == null) {
 						String msg = String.format(
 								"В контракте услуги \"%s\" документа исполнения \"%s\" не указаны условия оплаты.",
@@ -126,7 +126,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 				 * заполнить услугам ПД аванса и создать строки графика платежей.
 				 * */
 				if (enLeverageDocumentService.getDateDuePostpayment() == null) {
-					PaymentTermsEntity enPaymentTerms = enLeverageDocumentService.getService2Contract().getContract().getPaymentTerms();
+					PaymentTermsEntity enPaymentTerms = enLeverageDocumentService.getService2Contract().getPaymentTermsInh();
 					if (enPaymentTerms == null) {
 						String msg = String.format(
 								"В контракте услуги \"%s\" документа исполнения \"%s\" не указаны условия оплаты.",

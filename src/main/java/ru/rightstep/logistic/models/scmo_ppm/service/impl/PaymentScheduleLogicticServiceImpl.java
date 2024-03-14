@@ -194,8 +194,8 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 			/** Валюта контракта услуги */
 			CurrencyEntity enCurrency = enContract.getCurrency();
 			Long currencyId = (enCurrency == null ? null : enCurrency.getId());
-			/** Условия оплаты контракта услуги */
-			PaymentTermsEntity enPaymentTerms = enContract.getPaymentTerms();
+			/** Условия оплаты услуги */
+			PaymentTermsEntity enPaymentTerms = enService2Contract.getPaymentTermsInh();
 			if (enPaymentTerms == null) {
 				String msg = String.format(
 						"В контракте \"%s\" услуги \"%s\" документа исполнения \"%s\" не указаны условия оплаты.",
