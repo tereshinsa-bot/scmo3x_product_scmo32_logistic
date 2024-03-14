@@ -27,8 +27,10 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_jm.ChangeOrderLeverageStatusActionCfg;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -37,6 +39,7 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.time.LocalDateTime;
@@ -129,6 +132,7 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
       return;
     }
 
+    StormResult res;
     ChangeOrderLeverageStatusActionCfg cfg = (ChangeOrderLeverageStatusActionCfg) action;
 
     List<TransportationLogViewEntity> leverages = entityManager
@@ -155,8 +159,11 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
       }
     }
     for (TransportationLogViewEntity leverage : leverages) {
-      if (leverage.getFirstJobstep() != null && fromStatus != null) {
-        leverage.getFirstJobstep().setStatus(fromStatus);
+      JobStepEntity step = leverage.getFirstJobstep();
+      if (step != null && fromStatus != null) {
+        if (step.getStatusId() == null || (!step.getStatus().getIsProcessing() && !step.getStatus().getIsCompleted())) {
+          leverage.getFirstJobstep().setStatus(fromStatus);
+        }
       }
       if (cfg.changeDateApprovalStart) {
         JobComponentLogisticEntity jcl = leverage.getJobComponentLogistic();
@@ -171,6 +178,19 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
           if (jcl != null) {
             docIds.add(jcl.getDocument().getId());
             jcl.setDocument(null);
+            // Почистить тарные места в документе
+            Search search = new Search()
+              .eqUnquoted("document_id", leverage.getDocument().getId())
+              .eqUnquoted("logisticsorder_id", leverage.getLogisticsorder().getId());
+            List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
+            if (!listDocPck.isEmpty()) {
+              for (LeverageDocumentPackage docPck : listDocPck) {
+                res = docPck.delete(usr, true, false, null);
+                if (!res.wasSuccessful()) {
+                  throw new ApplicationException(res.getLastMessage());
+                }
+              }
+            }
           }
         }
         for (Long docId : docIds) {
@@ -180,7 +200,7 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
             .getResultStream().findAny().isPresent();
           if (!docNotEmpty) {
             LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, docId);
-            StormResult res = doc.delete(usr, true, false, null);
+            res = doc.delete(usr, true, false, null);
             if (!res.wasSuccessful()) {
               throw new ApplicationException(res.getLastMessage());
             }
