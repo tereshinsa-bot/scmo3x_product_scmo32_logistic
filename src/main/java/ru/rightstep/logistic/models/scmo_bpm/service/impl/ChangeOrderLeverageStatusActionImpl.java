@@ -29,6 +29,7 @@ import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -155,8 +156,11 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
       }
     }
     for (TransportationLogViewEntity leverage : leverages) {
-      if (leverage.getFirstJobstep() != null && fromStatus != null) {
-        leverage.getFirstJobstep().setStatus(fromStatus);
+      JobStepEntity step = leverage.getFirstJobstep();
+      if (step != null && fromStatus != null) {
+        if (step.getStatusId() == null || (!step.getStatus().getIsProcessing() && !step.getStatus().getIsCompleted())) {
+          leverage.getFirstJobstep().setStatus(fromStatus);
+        }
       }
       if (cfg.changeDateApprovalStart) {
         JobComponentLogisticEntity jcl = leverage.getJobComponentLogistic();
