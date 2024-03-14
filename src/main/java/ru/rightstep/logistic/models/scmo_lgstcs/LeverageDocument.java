@@ -913,28 +913,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, finalCurrency_id), null);
   }
 
-//  public BigDecimal findAmountByInsurance(Boolean isForInsurance) {
-//    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
-//            new Search().eqUnquoted("document_id", this.id));
-//    BigDecimal amount = BigDecimal.ZERO;
-//    CurrencyEntity finalCurrency = findFinalCurrency();
-//    SystemParams systemParams = SystemParams.obtainRO();
-//    Boolean isNotBaseCurrency = !systemParams.currency_id.equals(finalCurrency.getId());
-//    for (TransportationDocumentLine line : lines) {
-//      LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction( (entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id), null);
-//      if (isForInsurance) {
-//        if (lo != null && lo.getInsurance() != null) {
-//          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
-//        }
-//      } else {
-//        if (lo != null && lo.getInsurance() == null) {
-//          amount = amount.add(findAmountByCurrency(line, isNotBaseCurrency));
-//        }
-//      }
-//    }
-//    return amount;
-//  }
-
   public BigDecimal findAmountByService() {
     List<LeverageDocumentService> lines = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
             new Search().eqUnquoted("document_id", this.id));
