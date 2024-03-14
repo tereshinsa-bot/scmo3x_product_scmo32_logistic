@@ -5,6 +5,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.Container;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
@@ -15,6 +16,7 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -81,8 +83,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setTable(getTable(docId));
     model.setComment(docStorm.findShipmentInformation(", \n"));
-//    model.setInsuranceAmount(docStorm.findAmountByInsurance(true).stripTrailingZeros().toPlainString());
-    model.setInsuranceAmount(String.valueOf(0));
+    model.setInsuranceAmount(getAmountInsurance(docStorm));
     model.setNotInsuranceAmount(docStorm.findAmountByService().setScale(2, RoundingMode.HALF_UP).toPlainString() + ", " + docStorm.findFinalCurrency().getName());
     model.setTotalGrossAmount(decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP)));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
@@ -144,6 +145,24 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String order = logisticOrders.size() > 1 ? "Заявки" : "Заявка";
     String project = projects.size() > 1 ? "Проекты" : "Проект";
     return String.format("%s:  %s   %s:  %s", order, logisticOrdersSSS, project, projectsSSS);
+  }
+
+  private String getAmountInsurance(TransportationDocument docStorm) {
+    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
+    List<LeverageDocumentService> services = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
+            new Search().eqUnquoted("document_id", docStorm.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    for (LeverageDocumentService service : services) {
+      ru.rightstep.scmo.models.scmo_mdm.Service serv = ru.rightstep.scmo.models.scmo_mdm.Service.findByID(ru.rightstep.scmo.models.scmo_mdm.Service.class, service.service_id);
+      Boolean isIns = false;
+      if (serv != null && serv.externalCols.containsKey("insurance")) {
+        isIns = (Boolean) serv.externalCols.get("insurance");
+      }
+      if (isIns) {
+        amount = amount.add(service.total_amount != null ? service.total_amount : BigDecimal.ZERO);
+      }
+    }
+    return decimalFormatter.format(amount.setScale(2, RoundingMode.HALF_UP));
   }
 
   private String getDimensions(LeverageDocumentPackageEntity pack) {
