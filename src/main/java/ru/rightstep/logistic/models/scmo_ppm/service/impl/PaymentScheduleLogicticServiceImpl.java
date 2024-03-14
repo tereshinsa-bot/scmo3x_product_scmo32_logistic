@@ -36,6 +36,7 @@ import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.domain.entity.ppm.PaymentScheduleEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule.PAYMENT_TYPE;
 import ru.rightstep.scmo.models.scmo_ppm.service.PaymentScheduleService;
@@ -173,6 +174,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 						enLeverageDocument.getStormSingleString()
 						);
 				log.warn(msg);
+				if (usr != null) {
+					usr.createMessage(UserMessageLevel.WARN, msg);
+				}
 				continue;
 			}
 
@@ -185,6 +189,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 						enLeverageDocument.getStormSingleString()
 						);
 				log.warn(msg);
+				if (usr != null) {
+					usr.createMessage(UserMessageLevel.WARN, msg);
+				}
 				continue;
 			}
 
@@ -204,6 +211,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 						enLeverageDocument.getStormSingleString()
 						);
 				log.warn(msg);
+				if (usr != null) {
+					usr.createMessage(UserMessageLevel.WARN, msg);
+				}
 				continue;
 			}
 
@@ -228,6 +238,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 						enLeverageDocument.getStormSingleString()
 				);
 				log.warn(msg);
+				if (usr != null) {
+					usr.createMessage(UserMessageLevel.WARN, msg);
+				}
 			}
 
 			if (totalPrc.compareTo(BigDecimal.ZERO) <= 0) {
@@ -239,6 +252,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 						enLeverageDocument.getStormSingleString()
 				);
 				log.warn(msg);
+				if (usr != null) {
+					usr.createMessage(UserMessageLevel.WARN, msg);
+				}
 				continue;
 			}
 
@@ -258,6 +274,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 							enLeverageDocument.getStormSingleString()
 							);
 					log.warn(msg);
+					if (usr != null) {
+						usr.createMessage(UserMessageLevel.WARN, msg);
+					}
 					continue;
 				}
 				BigDecimal paymentAmount = BigDecimal.ZERO;
@@ -279,6 +298,9 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 							enLeverageDocument.getStormSingleString()
 							);
 					log.warn(msg);
+					if (usr != null) {
+						usr.createMessage(UserMessageLevel.WARN, msg);
+					}
 					continue;
 				}
 				LeverageDocumentServiceAggregator aggregator = new LeverageDocumentServiceAggregator(currencyId, enLeverageDocumentService.getDateDuePostpayment(), taxId, isVatIncluded);
@@ -304,7 +326,7 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 
 		// Создание окончательных платежей
 		for (LeverageDocumentServiceAggregator aggregator : mapFinalpayment.keySet()) {
-			BigDecimal paymentAmount = mapPrepayment.get(aggregator);
+			BigDecimal paymentAmount = mapFinalpayment.get(aggregator);
 			if (paymentAmount.compareTo(BigDecimal.ZERO) <= 0) {
 				continue;
 			}

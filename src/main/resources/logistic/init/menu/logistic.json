@@ -184,7 +184,7 @@
           },
           {
             "code": "mPaymentSchedule",
-            "menu_name": "График платежей",
+            "menu_name": "Журнал платежей",
             "page_url": "/vue/crud/scmo_ppm/PaymentSchedule",
             "order_num": 90
           }

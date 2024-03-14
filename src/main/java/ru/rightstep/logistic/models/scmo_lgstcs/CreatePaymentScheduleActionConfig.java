@@ -17,7 +17,7 @@ public class CreatePaymentScheduleActionConfig extends ActionAbstract<CreatePaym
 	@StormLang(ru = "Тип платежа", en = "Payment type")
 	@StormFieldGroup(fieldGroupName = ActionAbstract.Mode.SETTINGS)
 	@StormFixedSelect(enumClass = PAYMENT_TYPE.class)
-	@StormValidator(screenRequired = true)
+	@StormValidator(js = "function(x,o,oo) {return (o.payment_type == null || !o.payment_type.length || o.payment_type.trim().length < 1) ? \"@{Required_@@_Обязательное поле}@\" : true ;}")
 	@StormJPA("paymentType")
 	public String payment_type;
 

@@ -116,8 +116,6 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 					LocalDateTime date = paymentTermsService.getPrepaymentDate(curDate,enPaymentTerms.getId());
 					enLeverageDocumentService.setDateDuePrepayment(date);
 				}
-				/** Создание графика авансовых платежей */
-				paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.PREPAYMENT,usr);
 			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
 				/**
 				 * #16081
@@ -142,9 +140,15 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 					LocalDateTime date = paymentTermsService.getPostpaymentDate(curDate,enPaymentTerms.getId());
 					enLeverageDocumentService.setDateDuePostpayment(date);
 				}
-				/** Создание графика окончательных платежей */
-				paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT,usr);
 			} 
+		}
+
+		if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
+			/** Создание графика авансовых платежей */
+			paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.PREPAYMENT,usr);
+		} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
+			/** Создание графика окончательных платежей */
+			paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT,usr);
 		}
 
 		log.debug(String.format("Action \"%s\" perform end. Leverage document\"%s\".", SERVICE_CODE, enLeverageDocument.getStormSingleString()));
