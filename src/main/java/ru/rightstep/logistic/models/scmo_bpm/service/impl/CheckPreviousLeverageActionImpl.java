@@ -66,11 +66,11 @@ public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IW
     boolean notCompleted = entityManager
       .createQuery("select e from TransportationLogViewEntity e " +
         "where e.document.id = :docId " +
+        "  and e.prevStatus.isCompleted = false and e.prevStatus.isClosed = false " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("docId", objectId)
       .setParameter("type", LEVERAGE)
-      .getResultStream()
-      .anyMatch(l -> l.getPrevStatus() == null || (!l.getPrevStatus().getIsCompleted() && !l.getPrevStatus().getIsClosed()));
+      .setMaxResults(1).getResultStream().findAny().isPresent();
     if (notCompleted) {
       throw new ApplicationException("Переход не выполнен, так как не все предыдущие плечи были завершены.");
     }

@@ -861,6 +861,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
     ApplicationContext appContext = Storm.getInstance().getApplicationContext();
     return Lists.newArrayList(
+      // Запустить в работу
       new StormMultiLineAction<TransportationLog>(
         CREATE_DOCUMENTS_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
