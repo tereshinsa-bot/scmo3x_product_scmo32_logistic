@@ -732,6 +732,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
         }
+        // В созданном ДИ плановые даты определяются по ПД плеча с самой ранней плановой датой начала. РД ДИ копируются из плеча с самой ранней плановой датой начала.
+        doc.dateCalcStart = leverage0.dateCalcStart;
+        doc.dateCalcEnd = leverage0.dateCalcEnd;
         StormResult res = doc.save(usr, false, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
