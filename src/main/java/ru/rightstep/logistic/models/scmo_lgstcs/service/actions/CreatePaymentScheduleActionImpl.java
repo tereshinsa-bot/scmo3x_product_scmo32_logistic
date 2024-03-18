@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.CreatePaymentScheduleActionConfig;
@@ -84,8 +85,18 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 			throw new ApplicationException(msg);
 		}
 
+		TransportationLogViewEntity earliestLeverage = null;
+		if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
+			earliestLeverage = entityManager
+					.createQuery("select e from TransportationLogViewEntity e where e.document.id = :pDocId order by e.dateStart", TransportationLogViewEntity.class)
+					.setParameter("pDocId", objectId)
+					.getResultStream()
+					.findAny()
+					.orElse(null)
+					;
+			}
+
 		/** Расчет плановых дат оплат (при необходимости) */
-		LocalDateTime curDate = LocalDateTime.now();
 		List<LeverageDocumentServiceEntity> listLeverageDocumentServiceEntity = entityManager
 				.createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :pDocId", LeverageDocumentServiceEntity.class)
 				.setParameter("pDocId", objectId)
@@ -113,7 +124,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 						}
 						continue;
 					}
-					LocalDateTime date = paymentTermsService.getPrepaymentDate(curDate,enPaymentTerms.getId());
+					LocalDateTime date = paymentTermsService.getPrepaymentDate(earliestLeverage.getDateStart(),enPaymentTerms.getId());
 					enLeverageDocumentService.setDateDuePrepayment(date);
 				}
 			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
@@ -137,7 +148,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 						}
 						continue;
 					}
-					LocalDateTime date = paymentTermsService.getPostpaymentDate(curDate,enPaymentTerms.getId());
+					LocalDateTime date = paymentTermsService.getPostpaymentDate(enLeverageDocument.getDateActualEnd(),enPaymentTerms.getId());
 					enLeverageDocumentService.setDateDuePostpayment(date);
 				}
 			} 
@@ -184,6 +195,20 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 		} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
 			/** Удаление графика окончательных платежей */
 			paymentScheduleLogicticService.deletePaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT,usr);
+		}
+
+		List<LeverageDocumentServiceEntity> listLeverageDocumentServiceEntity = entityManager
+				.createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :pDocId", LeverageDocumentServiceEntity.class)
+				.setParameter("pDocId", objectId)
+				.getResultList()
+				;
+		for (LeverageDocumentServiceEntity enLeverageDocumentService : listLeverageDocumentServiceEntity) {
+			// Убираю плановые даты оплат
+			if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
+				enLeverageDocumentService.setDateDuePrepayment(null);
+			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
+				enLeverageDocumentService.setDateDuePostpayment(null);
+			}
 		}
 
 		log.debug(String.format("Action \"%s\" revert end. Leverage document\"%s\".", SERVICE_CODE, enLeverageDocument.getStormSingleString()));
