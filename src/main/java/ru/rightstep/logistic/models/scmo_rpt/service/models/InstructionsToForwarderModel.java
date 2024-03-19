@@ -54,6 +54,15 @@ public class InstructionsToForwarderModel {
   private String logisticOrdersAndProjects;
 
   private List<InstructionsToForwarderTableModel> table;
+  private List<InstructionsToForwarderServiceModel> services;
+
+  public List<InstructionsToForwarderServiceModel> getServices() {
+    return services;
+  }
+
+  public void setServices(List<InstructionsToForwarderServiceModel> services) {
+    this.services = services;
+  }
 
   public String getContractorEmail() {
     return contractorEmail;
