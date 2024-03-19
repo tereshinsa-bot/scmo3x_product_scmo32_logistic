@@ -9,6 +9,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
+import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderTableModel;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -16,7 +17,9 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.utils.FinanceHelper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -47,7 +50,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
@@ -70,6 +73,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
                     .setParameter("id", docStorm.foreman_id)
                     .getResultStream()
                     .findAny().orElse(null), null);
+    BigDecimal amountInsurance = getAmountInsurance(docStorm);
+    BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
 
     InstructionsToForwarderModel model = new InstructionsToForwarderModel();
     model.setDocDate(LocalDateTime.now().format(formatter));
@@ -82,15 +87,16 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setTable(getTable(docId));
+    model.setServices(getNotInsuarenceServices(docId, amountNotInsurance));
     model.setComment(docStorm.findShipmentInformation(", \n"));
-    model.setInsuranceAmount(getAmountInsurance(docStorm));
-    model.setNotInsuranceAmount(docStorm.findAmountByService().setScale(2, RoundingMode.HALF_UP).toPlainString() + ", " + docStorm.findFinalCurrency().getName());
+    model.setInsuranceAmount(decimalFormatter.format(amountInsurance));
+    model.setNotInsuranceAmount(decimalFormatter.format(amountNotInsurance));
     model.setTotalGrossAmount(decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP)));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
     model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
     model.setCurrencyName(currency.getCodeEn());
     model.setShipmentName(docStorm.findShipmentNamesAndCOLs("\n"));
-    model.setHasInsurance(docStorm.hasInsurance());
+    model.setHasInsurance(amountInsurance.compareTo(BigDecimal.ZERO) > 0);
     model.setContractName(contract != null ? contract.getName() : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
@@ -147,8 +153,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return String.format("%s:  %s   %s:  %s", order, logisticOrdersSSS, project, projectsSSS);
   }
 
-  private String getAmountInsurance(TransportationDocument docStorm) {
-    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
+  private BigDecimal getAmountInsurance(TransportationDocument docStorm) {
     List<LeverageDocumentService> services = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
             new Search().eqUnquoted("document_id", docStorm.id));
     BigDecimal amount = BigDecimal.ZERO;
@@ -162,7 +167,24 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         amount = amount.add(service.total_amount != null ? service.total_amount : BigDecimal.ZERO);
       }
     }
-    return decimalFormatter.format(amount.setScale(2, RoundingMode.HALF_UP));
+    return amount.setScale(2, RoundingMode.HALF_UP);
+  }
+
+  private BigDecimal getAmountNotInsurance(TransportationDocument docStorm) {
+    List<LeverageDocumentService> services = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
+            new Search().eqUnquoted("document_id", docStorm.id));
+    BigDecimal amount = BigDecimal.ZERO;
+    for (LeverageDocumentService service : services) {
+      ru.rightstep.scmo.models.scmo_mdm.Service serv = ru.rightstep.scmo.models.scmo_mdm.Service.findByID(ru.rightstep.scmo.models.scmo_mdm.Service.class, service.service_id);
+      Boolean isIns = false;
+      if (serv != null && serv.externalCols.containsKey("insurance")) {
+        isIns = (Boolean) serv.externalCols.get("insurance");
+      }
+      if (!isIns) {
+        amount = amount.add(service.total_amount != null ? service.total_amount : BigDecimal.ZERO);
+      }
+    }
+    return amount.setScale(2, RoundingMode.HALF_UP);
   }
 
   private String getDimensions(LeverageDocumentPackageEntity pack) {
@@ -193,7 +215,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
   private List<InstructionsToForwarderTableModel> getTable(Long docId) {
-    DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderTableModel> table = new ArrayList<>();
     List<LeverageDocumentPackageEntity> packs = entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
                     "where p.document.id =:docId", LeverageDocumentPackageEntity.class)
@@ -214,6 +236,52 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     if (table.isEmpty()) {
       table.add(new InstructionsToForwarderTableModel());
+    }
+    return table;
+  }
+
+  private List<InstructionsToForwarderServiceModel> getNotInsuarenceServices(Long docId, BigDecimal amountNotInsurance) {
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    List<InstructionsToForwarderServiceModel> table = new ArrayList<>();
+    List<LeverageDocumentServiceEntity> services = entityManager.createQuery("select s from LeverageDocumentServiceEntity s " +
+            "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
+            .setParameter("docId", docId)
+            .getResultList();
+    int count = 0;
+    for (LeverageDocumentServiceEntity serviceDoc : services) {
+      LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
+      Service2ContractEntity s2c = serviceDoc.getService2Contract();
+      ServiceEntity serviceEnt = s2c !=null ? s2c.getService() : null;
+      ru.rightstep.scmo.models.scmo_mdm.Service service = null;
+      if (serviceEnt != null) {
+        service = StormEntity.findByID(ru.rightstep.scmo.models.scmo_mdm.Service.class, serviceEnt.getId());
+      }
+      Boolean isIns = false;
+      if (service != null && service.externalCols.containsKey("insurance")) {
+        isIns = (Boolean) service.externalCols.get("insurance");
+      }
+      if (!isIns) {
+        InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
+        UnitMeasureEntity um = s2c != null ? s2c.getUnitmeasure() : null;
+        CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
+        TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
+        BigDecimal taxAmount = null;
+        if (tax != null && currency != null) {
+          taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+        }
+        BigDecimal total_amount = serviceDocStorm.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+
+        serviceModel.setServiceName(serviceEnt != null ? serviceEnt.getStormSingleString() : null);
+        serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
+        serviceModel.setQty(decimalFormatter.format(serviceDoc.getQty() != null ? serviceDoc.getQty() : BigDecimal.ZERO));
+        serviceModel.setCurrencyCode(currency != null ? currency.getCodeEn() : null);
+        serviceModel.setAmount(decimalFormatter.format(serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO));
+        serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
+        serviceModel.setTotalAmount(decimalFormatter.format(total_amount));
+        serviceModel.setNumber(String.valueOf(++count));
+        serviceModel.setAmountNotInsurance(decimalFormatter.format(amountNotInsurance));
+        table.add(serviceModel);
+      }
     }
     return table;
   }
