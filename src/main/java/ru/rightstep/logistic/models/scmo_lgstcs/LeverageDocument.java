@@ -510,6 +510,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long mainContractId;
 
+  /** График авансовых платежей создан */
+  @StormColumn(useOnTable = false, useOnEdit = false, showOnDetail = false)
+  @StormJPA("createdPrepayment")
+  public Boolean created_prepayment = false;
+
+  /** График постоплат создан */
+  @StormColumn(useOnTable = false, useOnEdit = false, showOnDetail = false)
+  @StormJPA("createdPostpayment")
+  public Boolean created_postpayment = false;
+
 
 
 
