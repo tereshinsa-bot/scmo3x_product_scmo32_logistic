@@ -30,7 +30,6 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -468,8 +467,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("itemLogistic_serviceType_id")
-  public Long serviceType_id;
+  @StormJPA("itemLogistic_serviceType_leverageType")
+  public String leverageType;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Boolean showInTransportationLog;
@@ -745,16 +744,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = colSearch == null ? new Search() : colSearch;
-    List<Long> serviceTypes = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from ServiceTypeEntity e " +
-          "where e.code in (:codes)", Long.class)
-        .setParameter("codes", Arrays.asList(ServiceTypeEntity.Codes.RF_TRANSPORTATION, ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION))
-        .getResultList()
-      , null);
     colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
-      .in("serviceType_id", serviceTypes)
+      .eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.TRANSPORT)
       .eqUnquoted("isNew", false)
       .eqQuoted("extensionType", "LEVERAGE");
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");

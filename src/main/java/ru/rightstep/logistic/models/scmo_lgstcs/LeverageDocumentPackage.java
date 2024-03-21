@@ -48,7 +48,6 @@ import java.util.stream.Stream;
 import javax.persistence.EntityManager;
 
 import static java.math.BigDecimal.ZERO;
-import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
 import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места документа исполнения", en = "Document packages")
@@ -323,12 +322,11 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       if (doc != null) {
         Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
         if (status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0) {
-          List<String> types = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION, STORING);
           canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
             .createQuery("select e.id from TransportationLogViewEntity e " +
-              "where e.document.id = :docId and e.itemLogistic.serviceType.code in (:types)", Long.class)
+              "where e.document.id = :docId and e.itemLogistic.serviceType.leverageType in (:leverageTypes)", Long.class)
             .setParameter("docId", docId)
-            .setParameter("types", types)
+            .setParameter("leverageTypes", Arrays.asList(ServiceType.LEVERAGE_TYPE.TRANSPORT, ServiceType.LEVERAGE_TYPE.STORING))
             .setMaxResults(1).getResultStream().findAny().isPresent(), null);
         }
       }

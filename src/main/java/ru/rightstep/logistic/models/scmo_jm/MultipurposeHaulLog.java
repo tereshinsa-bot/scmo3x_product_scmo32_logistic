@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -212,11 +213,7 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = super.prepareSearch(usr, colSearch);
 
-    Long serviceTypeId = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from ServiceTypeEntity e where e.code = :code", Long.class)
-        .setParameter("code", ServiceTypeEntity.Codes.MULTIPURPOSE_HAUL_ROUTE)
-        .getResultStream().findAny().orElse(null), null);
-    colSearch.eqUnquoted("serviceType_id", serviceTypeId);
+    colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.TRANSPORT);
 
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? MultipurposeHaulLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(MultipurposeHaulLogConf.class);

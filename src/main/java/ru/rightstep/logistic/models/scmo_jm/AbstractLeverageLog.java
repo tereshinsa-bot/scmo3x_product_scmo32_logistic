@@ -412,8 +412,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("itemLogistic_serviceType_id")
-  public Long serviceType_id;
+  @StormJPA("itemLogistic_serviceType_leverageType")
+  public String leverageType;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Boolean showInTransportationLog;
