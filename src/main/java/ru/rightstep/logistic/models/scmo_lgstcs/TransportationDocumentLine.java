@@ -1,7 +1,5 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
-import org.apache.commons.lang3.StringUtils;
-
 /*-
  * #%L
  * RightStep SCMO
@@ -57,6 +55,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
+import org.apache.commons.lang3.StringUtils;
+
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -288,12 +288,14 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
-    List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null /*orderBy*/, colSearchForDeletePackage);
-    if (!listDocPck.isEmpty()) {
-      for (LeverageDocumentPackage docPck : listDocPck) {
-        res = docPck.delete(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
+    if (!this.getParentContext()) {
+      List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null /*orderBy*/, colSearchForDeletePackage);
+      if (!listDocPck.isEmpty()) {
+        for (LeverageDocumentPackage docPck : listDocPck) {
+          res = docPck.delete(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
         }
       }
     }
@@ -330,9 +332,16 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     return Stream.empty();
   }
 
+  private boolean parentContext = false;
+
   @Override
   public boolean getParentContext() {
-    return false;
+    return parentContext;
+  }
+
+  @Override
+  public void setParentContext(boolean parentContext) {
+    this.parentContext = parentContext;
   }
 
 	@Override

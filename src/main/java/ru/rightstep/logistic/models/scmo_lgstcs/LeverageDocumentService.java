@@ -25,6 +25,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -44,9 +45,10 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Stream;
 
 @StormLang(ru = "Услуги документа исполнения", en = "Document services")
-public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter {
+public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter, ITreeView {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -259,4 +261,18 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     return res;
   }
 
+  @Override
+  public ITreeView findParent() {
+    return StormEntity.findByID(LeverageDocument.class, this.document_id);
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return Stream.empty();
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
+  }
 }

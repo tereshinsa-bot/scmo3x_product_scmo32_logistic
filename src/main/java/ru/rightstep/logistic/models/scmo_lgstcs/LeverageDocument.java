@@ -87,6 +87,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       .collect(Collectors.toList());
   }
 
+  public List<LeverageDocumentService> lstLeverageDocumentService() {
+    return StormEntity.asList(LeverageDocumentService.class, null, "",
+      new Search().eqUnquoted("document_id", this.id));
+  }
+
   @Override
   public ITreeView findParent() {
     return null;

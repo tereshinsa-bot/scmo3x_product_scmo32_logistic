@@ -318,12 +318,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
     Stream<ITreeView> res = lstMultipurposeHaulDocumentLine()
       .stream()
       .map(line -> line);
-    return res; //TODO Stream.concat(res, <прочие подколлекции>)
-  }
-
-  @Override
-  public boolean getParentContext() {
-    return false;
+    return Stream.concat(res, lstLeverageDocumentService().stream());
   }
 
   @Override
