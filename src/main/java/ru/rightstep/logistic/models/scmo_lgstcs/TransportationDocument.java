@@ -197,6 +197,8 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_routerevisions":
       case "logisticsorder_packages_volum":
       case "logisticsorder_packages_paid_weight":
+      case "waybill":
+      case "dateWaybill":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;

@@ -177,6 +177,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="contractor_order_number")
   private String contractorOrderNumber;
 
+  /** Номер ТН */
+  @Column
+  private String waybill;
+
+  /** Дата ТН */
+  @Column(name="date_waybill")
+  private LocalDateTime dateWaybill;
+
   @OneToMany(mappedBy = "document")
   @OrderBy("document, number")
   private List<LeverageDocumentPackageEntity> leverageDocumentPackages;
@@ -534,6 +542,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setContractorOrderNumber(String contractorOrderNumber) {
     this.contractorOrderNumber = contractorOrderNumber;
+  }
+
+  public String getWaybill() {
+    return waybill;
+  }
+
+  public void setWaybill(String waybill) {
+    this.waybill = waybill;
+  }
+
+  public LocalDateTime getDateWaybill() {
+    return dateWaybill;
+  }
+
+  public void setDateWaybill(LocalDateTime dateWaybill) {
+    this.dateWaybill = dateWaybill;
   }
 
   public List<LeverageDocumentPackageEntity> getLeverageDocumentPackages() {

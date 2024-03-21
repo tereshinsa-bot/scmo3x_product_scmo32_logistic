@@ -232,6 +232,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Номер поручения экспедитора", en = "Contractor order number")
   public String contractorOrderNumber;
 
+  @StormColumn(orderNum = 96)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  public String waybill;
+
+  @StormColumn(orderNum = 97)
+  @StormLang(ru = "Дата ТН", en = "Waybill date")
+  public LocalDateTime dateWaybill;
+
   @StormColumn(orderNum = 100)
   @StormLang(ru = "Собственный транспорт", en = "Own transport")
   public Boolean ownTransport = false;
