@@ -192,6 +192,24 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "currency_id":
         mef.order_num = 90;
         break;
+      case "shipperContact_id":
+        mef.columnNameRU = "Контакт грузоотправителя";
+        break;
+      case "shipperEmail":
+        mef.columnNameRU = "E-mail грузоотправителя";
+        break;
+      case "shipperPhone":
+        mef.columnNameRU = "Телефон грузоотправителя";
+        break;
+      case "receiverContact_id":
+        mef.columnNameRU = "Контакт грузополучателя";
+        break;
+      case "receiverEmail":
+        mef.columnNameRU = "E-mail грузополучателя";
+        break;
+      case "receiverPhone":
+        mef.columnNameRU = "Телефон грузополучателя";
+        break;
       default:
         mef.use_on_table = false;
         break;
