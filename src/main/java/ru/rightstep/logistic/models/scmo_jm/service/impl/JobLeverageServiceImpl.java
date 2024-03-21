@@ -555,6 +555,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       if (!Objects.equals(leverage.production_time, dbLeverage.production_time)) {
         js.setProductionTime(leverage.production_time != null ? leverage.production_time : BigDecimal.ZERO);
       }
+      if (!Objects.equals(leverage.date_promised_end, dbLeverage.date_promised_end)) {
+        js.setDatePromisedEnd(leverage.date_promised_end);
+      }
       if (!Objects.equals(leverage.foreman_id, dbLeverage.foreman_id)) {
         MlmNodeEntity mlmNode = getMlmNodeByForeman(leverage.foreman_id);
         if (mlmNode != null) {
@@ -732,9 +735,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
         }
-        // В созданном ДИ плановые даты определяются по ПД плеча с самой ранней плановой датой начала. РД ДИ копируются из плеча с самой ранней плановой датой начала.
-        doc.dateCalcStart = leverage0.dateCalcStart;
-        doc.dateCalcEnd = leverage0.dateCalcEnd;
         StormResult res = doc.save(usr, false, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
@@ -906,11 +906,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // Определим требуемый статус плеча по существующим плечам базового документа
     // TODO использовать более надежный способ определения статуса плеч через шаг документа,
     //  либо менять статусы плеч через откат-накат шагов документа
-    StatusEntity toStatus = entityManager
-      .createQuery("select e.firstJobstep.status from TransportationLogViewEntity e " +
-        "where e.document.id = :id and e.firstJobstep.status is not null", StatusEntity.class)
+    List<JobStepEntity> jsOldList = entityManager
+      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
+        "where e.document.id = :id and e.firstJobstep is not null", JobStepEntity.class)
       .setParameter("id", documentId)
-      .setMaxResults(1).getResultStream().findFirst().orElse(null);
+      .getResultList();
+    StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
+    LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
     for (JobLeverage leverage : leverages) {
       leverage.document_id = documentId;
       leverage.contract_id = ScmoTools.coalesce(leverage.contract_id, contractId);
@@ -921,13 +923,18 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
     }
     // Привести статус плеч в соответствие с шагом документа
-    if (toStatus != null) {
-      List<Long> jcIds = leverages.stream().map(StormEntity::getId).collect(Collectors.toList());
-      entityManager
-        .createQuery("update JobStepEntity set status = :status where jobcomponent.id in (:ids)")
-        .setParameter("status", toStatus)
-        .setParameter("ids", jcIds)
-        .executeUpdate();
+    List<Long> jcIds = leverages.stream().map(StormEntity::getId).collect(Collectors.toList());
+    List<JobStepEntity> jsNewList = entityManager
+      .createQuery("select e from JobStepEntity e where e.jobcomponent.id in (:ids)", JobStepEntity.class)
+      .setParameter("ids", jcIds)
+      .getResultList();
+    for (JobStepEntity js : jsNewList) {
+      if (toStatus != null) {
+        js.setStatus(toStatus);
+      }
+      if (!Objects.equals(js.getDatePromisedEnd(), datePromisedEnd)) {
+        js.setDatePromisedEnd(datePromisedEnd);
+      }
     }
     // Вдруг не все строки из документов были перенесены
     List<LeverageDocumentEntity> wrongDocs = entityManager
@@ -1106,8 +1113,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         }
 
         MultipurposeHaulDocumentEntity document = entityManager.find(MultipurposeHaulDocumentEntity.class, doc.id);
-        LocalDateTime dateStart = null;
-        LocalDateTime dateCalcEnd = null;
 
         for (MultipurposeHaulLog leverage : leverageList) {
           assert leverage.jobComponentLogistic_id != null;
@@ -1124,19 +1129,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             JobStepEntity js = listJobStepEntity.get(0);
             js.setStatus(lvStatus);
           }
-          /** Расчет РД доставки/РД завершения для документа */
-          if (dateStart == null || dateStart.isAfter(leverage.dateStart)) {
-            dateStart = leverage.dateStart;
-            dateCalcEnd = leverage.dateCalcEnd;
-          }
           logisticsOrderService.changeWorkflowStepByLeveragesStatus(leverage.logisticsorder_id); // Изменить шаг РП заявки
-        }
-        if (dateCalcEnd != null) {
-          doc.dateCalcEnd = dateCalcEnd;
-          res = doc.save(usr, false, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res.getLastMessage());
-          }
         }
       }
     }
@@ -1262,11 +1255,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // Определим требуемый статус плеча по существующим плечам базового документа
     // TODO использовать более надежный способ определения статуса плеч через шаг документа,
     //  либо менять статусы плеч через откат-накат шагов документа
-    StatusEntity toStatus = entityManager
-      .createQuery("select e.firstJobstep.status from TransportationLogViewEntity e " +
-        "where e.document.id = :id and e.firstJobstep.status is not null", StatusEntity.class)
+    List<JobStepEntity> jsOldList = entityManager
+      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
+        "where e.document.id = :id and e.firstJobstep is not null", JobStepEntity.class)
       .setParameter("id", documentId)
-      .setMaxResults(1).getResultStream().findFirst().orElse(null);
+      .getResultList();
+    StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
+    LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
     for (JobLeverage leverage : leverages) {
       leverage.document_id = documentId;
       leverage.contract_id = ScmoTools.coalesce(leverage.contract_id, contractId);
@@ -1277,13 +1272,18 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
     }
     // Привести статус плеч в соответствие с шагом документа
-    if (toStatus != null) {
-      List<Long> jcIds = leverages.stream().map(StormEntity::getId).collect(Collectors.toList());
-      entityManager
-        .createQuery("update JobStepEntity set status = :status where jobcomponent.id in (:ids)")
-        .setParameter("status", toStatus)
-        .setParameter("ids", jcIds)
-        .executeUpdate();
+    List<Long> jcIds = leverages.stream().map(StormEntity::getId).collect(Collectors.toList());
+    List<JobStepEntity> jsNewList = entityManager
+      .createQuery("select e from JobStepEntity e where e.jobcomponent.id in (:ids)", JobStepEntity.class)
+      .setParameter("ids", jcIds)
+      .getResultList();
+    for (JobStepEntity js : jsNewList) {
+      if (toStatus != null) {
+        js.setStatus(toStatus);
+      }
+      if (!Objects.equals(js.getDatePromisedEnd(), datePromisedEnd)) {
+        js.setDatePromisedEnd(datePromisedEnd);
+      }
     }
     // Вдруг не все строки из документов были перенесены
     List<LeverageDocumentEntity> wrongDocs = entityManager
@@ -1378,6 +1378,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         jobStep.setProductionTime(BigDecimal.ZERO);
         jobStep.setIsProductionTimeFixed(false);
         jobStep.setDateArrival(parentJc.getDateDue());
+        jobStep.setDatePromisedEnd(leverage.date_promised_end);
         String jsSS = parentJc.getItem().getName() + ": " + jobStep.getNumber();
         jobStep.setStormSingleString(jsSS);
         entityManager.persist(jobStep);

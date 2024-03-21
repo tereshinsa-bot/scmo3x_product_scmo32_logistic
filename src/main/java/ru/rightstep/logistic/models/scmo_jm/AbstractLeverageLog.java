@@ -441,6 +441,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public Boolean isNew;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_datePromisedEnd")
+  public LocalDateTime datePromisedEnd;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("document_id")
   public Long oldDocument_id;
 
@@ -747,6 +751,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.transportationType_id = this.transportationType_id;
       jobLeverage.document_id = this.document_id;
       jobLeverage.status_id = this.status_id;
+      jobLeverage.date_promised_end = this.datePromisedEnd;
       return jobLeverage.save(usr, isSilent, disableSec, contextWp);
 
   	}, HttpRequestHelper.getCurrentLocale());

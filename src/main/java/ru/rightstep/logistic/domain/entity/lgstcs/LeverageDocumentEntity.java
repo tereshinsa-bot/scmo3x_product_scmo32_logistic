@@ -28,6 +28,7 @@ import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -181,6 +182,17 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   private List<LeverageDocumentPackageEntity> leverageDocumentPackages;
 
 
+  /** ОД/РД доставки / ОД/РД завершения */
+  @Transient
+  public LocalDateTime getDatePromisedEnd() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLines().stream()
+      .min(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+      .map(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getDatePromisedEnd() != null
+        ? l.getFirstJobstep().getDatePromisedEnd() : l.getDateCalcEnd()).orElse(null);
+  }
 
   @Transient
   public Set<LogisticsOrderEntity> getLogisticsOrders() {

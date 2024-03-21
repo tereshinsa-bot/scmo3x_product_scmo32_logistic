@@ -58,6 +58,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -302,22 +303,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false) // , isPersisted = false
+  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "РД доставки", en = "Calc end date")
+  @StormJPA(value = "datePromisedEnd", fieldExpression = @StormJPAFunction(
+    expression = "(select max(coalesce(lv.firstJobstep.datePromisedEnd, lv.dateCalcEnd)) from TransportationLogViewEntity lv where lv.document.id = {0})",
+    fields = "id"))
   public LocalDateTime dateCalcEnd;
-
-  /** РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ */
-  @StormColumn(useOnTable = false, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  public LocalDateTime dateCalcEndEarliestLeverage;
-  public LocalDateTime getDateCalcEndEarliestLeverage() {
-    if (this.dateCalcEndEarliestLeverage == null) {
-      TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
-      if (earliestLeverage != null) {
-        this.dateCalcEndEarliestLeverage = earliestLeverage.getDateCalcEnd();
-      }
-    }
-    return this.dateCalcEndEarliestLeverage;
-  }
 
   @StormColumn(orderNum = 260)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
@@ -511,9 +502,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public Long mainContractId;
 
 
-
-
-
   @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
@@ -636,15 +624,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       LeverageDocument m = (LeverageDocument) model;
       if (leverageMap.containsKey(m.id)) {
         List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
-        TransportationLogViewEntity earliestLeverage = leverages.stream()
-                .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
-                .findAny().orElse(null);
+        TransportationLogViewEntity earliestLeverage = findEarliestLeverage(leverages);
         if (earliestLeverage != null) {
           m.dateStart = earliestLeverage.getDateStart();
           m.dateCalcStart = earliestLeverage.getDateCalcStart();
           m.dateDue = earliestLeverage.getDateDue();
-          // Сохраняем значение для дальнейшего использования
-          m.dateCalcEndEarliestLeverage = earliestLeverage.getDateCalcEnd();
         }
       }
 
@@ -676,9 +660,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   /** Получить самое раннее плечо */
   private TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
-    return leverages.stream()
-            .sorted(Comparator.comparing(TransportationLogViewEntity::getDateStart))
-            .findAny().orElse(null);
+    return leverages.stream().min(Comparator.comparing(TransportationLogViewEntity::getDateStart)).orElse(null);
   }
 
   public List<LogisticsOrderEntity> findLogisticsOrders() {
@@ -686,6 +668,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .map(TransportationLogViewEntity::getLogisticsorder)
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
+  }
+
+  /** РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ */
+  private LocalDateTime getDateCalcEndEarliestLeverage() {
+    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    if (earliestLeverage != null) {
+      return earliestLeverage.getDateCalcEnd();
+    }
+    return null;
   }
 
   @JsonIgnore
@@ -1148,24 +1139,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
 
-    if (this.dateCalcEnd == null) {
-      if (this.dateCalcEndEarliestLeverage == null) {
-        this.dateCalcEndEarliestLeverage = this.getDateCalcEndEarliestLeverage();
-      }
-      this.dateCalcEnd = this.dateCalcEndEarliestLeverage;
-    }
-    if (this.dateCalcEnd == null) {
-      this.dateCalcEnd = LocalDateTime.now();
-    }
+    // Если dateCalcEnd==NULL значит сбросили ОД и надо взять РД
+    LocalDateTime checkDate = ScmoTools.coalesce(this.dateCalcEnd, this.getDateCalcEndEarliestLeverage());
 
     if (this.contractorsignatory_id == null) {
       this.contractormandate_id = null;
     }
     if (this.contractormandate_id != null && (entity.getContractormandate() == null || !Objects.equals(this.contractormandate_id, entity.getContractormandate().getId()))) {
       PowerOfAttorneyService poaService = getPowerOfAttorneyService();
-      Boolean checkOk = poaService.checkPowerOfAttorney(this.contractormandate_id,this.dateCalcEnd);
+      Boolean checkOk = poaService.checkPowerOfAttorney(this.contractormandate_id, checkDate);
       if (!checkOk) {
-        String msg = String.format("На дату %s срок действия доверенности исполнителя истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+        String msg = String.format("На дату %s срок действия доверенности исполнителя истекает.", DateHelper.dateToString(checkDate, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
         throw new ApplicationException(msg);
       }
     }
@@ -1175,9 +1159,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
     if (this.foremanmandate_id != null && (entity.getForemanmandate() == null || !Objects.equals(this.foremanmandate_id, entity.getForemanmandate().getId()))) {
       PowerOfAttorneyService poaService = getPowerOfAttorneyService();
-      Boolean checkOk = poaService.checkPowerOfAttorney(this.foremanmandate_id,this.dateCalcEnd);
+      Boolean checkOk = poaService.checkPowerOfAttorney(this.foremanmandate_id, checkDate);
       if (!checkOk) {
-        String msg = String.format("На дату %s срок действия доверенности заказчика истекает.", DateHelper.dateToString(this.dateCalcEnd, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+        String msg = String.format("На дату %s срок действия доверенности заказчика истекает.", DateHelper.dateToString(checkDate, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
         throw new ApplicationException(msg);
       }
     }
@@ -1246,6 +1230,26 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
     return super.checkSave(usr, isSilent);
+  }
+
+  @Override
+  public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+
+    if (!this.getIsJustCreated()) {
+      // Изменили РД завершения
+      if (!Objects.equals(this.dateCalcEnd, entity.getDatePromisedEnd())) {
+        Set<TransportationLogViewEntity> list = entity.getLines();
+        if (list != null && !list.isEmpty()) {
+          for (TransportationLogViewEntity enLeverage : list) {
+            JobStepEntity enJs = enLeverage.getFirstJobstep();
+            if (enJs != null) {
+              enJs.setDatePromisedEnd(this.dateCalcEnd);
+            }
+          }
+        }
+      }
+    }
   }
 
   protected static PowerOfAttorneyService getPowerOfAttorneyService() {

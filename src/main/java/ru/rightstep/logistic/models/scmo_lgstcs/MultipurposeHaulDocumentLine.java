@@ -68,6 +68,7 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     this.document_id = null;
+    this.datePromisedEnd = null;
     StormResult res = super.save(usr, false, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());

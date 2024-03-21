@@ -19,12 +19,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.MultipurposeHaulDocumentEntity;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
-import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -34,14 +31,11 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
-import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
-import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.*;
@@ -98,9 +92,6 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
-
-  /** При сбросе значения dateCalcEnd сбрасывать обещанную дату */
-  public Boolean clearDatePromisedEnd = false;
 
 
   @Override
@@ -319,18 +310,8 @@ public class MultipurposeHaulDocument extends LeverageDocument {
 	public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
 		this.documentType = DOCUMENT_TYPE.MH.name();
 
-		// Атрибут this.dateCalcEnd заполнится в super.validateBeforeSave
-		if (this.dateCalcEnd == null) {
-			this.clearDatePromisedEnd = true;
-		}
-
 		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 	}
-
-  @Override
-  public ITreeView findParent() {
-    return null;
-  }
 
   @Override
   public Stream<ITreeView> streamChildren() {
@@ -349,49 +330,6 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   public Class<? extends LeverageDocumentEntity> getJPAEntityClass() {
     return MultipurposeHaulDocumentEntity.class;
   }
-
-	@Override
-	public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-		super.afterSave(entity, httpRequest, context, em, appContext, usr);
-		/**
-		 * Для атрибута "РД завершения" реализовать следующую логику:
-		 * При создании ДИ копировать в него значение РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ (как и раньше).
-		 * Дать пользователю возможность его редактировать, если дата введена вручную, то записывать ее не только как РД ДИ, но и как обещанную дату последнего захода для всех плеч, консолидированных в ДИ.
-		 * Если значение было вручную удалено, то в РД завершения опять записать РД завершения плеча с самой ранней ПД начала, из плеч, которые консолидированы в ДИ. Обещанные даты завершения заходов плеч в ДИ очищать в этом случае.
-		 */
-		if (!this.getIsJustCreated()) {
-			// Изменили РД завершения
-			if (!Objects.equals(this.dateCalcEnd,this.dateCalcEndEarliestLeverage) || this.clearDatePromisedEnd) {
-				List<TransportationLogViewEntity> list = this.findLeverages();
-				if (!list.isEmpty()) {
-					for (TransportationLogViewEntity enLeverage : list) {
-						JobComponentEntity enJobComponent = enLeverage.getJobComponentLogistic().getJobcomponent();
-						List<JobStepEntity> listJobStepEntity = enJobComponent.getJobStepsDesc();
-						if (listJobStepEntity != null && !listJobStepEntity.isEmpty()) {
-							JobStepEntity enLastJobStep = listJobStepEntity.get(0);
-							if (this.clearDatePromisedEnd) {
-								enLastJobStep.setDatePromisedEnd(null);
-							} else {
-								enLastJobStep.setDatePromisedEnd(this.dateCalcEnd);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-
-	@Override
-	public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, Contexts contextWp) {
-		List<MetaEntityField> mefs = super.refreshOnDataChange(fieldName, usr, search, contextWp);
-		if ("dateCalcEnd".equals(fieldName)) {
-			if (this.dateCalcEnd == null) {
-				this.clearDatePromisedEnd = true;
-				this.dateCalcEnd = this.dateCalcEndEarliestLeverage; // this.getDateCalcEndEarliestLeverage();
-			}
-		}
-		return mefs;
-	}
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
