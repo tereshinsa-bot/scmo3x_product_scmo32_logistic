@@ -20,11 +20,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.base.BaseController;
-import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -213,7 +211,7 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = super.prepareSearch(usr, colSearch);
 
-    colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.TRANSPORT);
+    colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.MULTIPURPOSE);
 
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? MultipurposeHaulLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(MultipurposeHaulLogConf.class);
