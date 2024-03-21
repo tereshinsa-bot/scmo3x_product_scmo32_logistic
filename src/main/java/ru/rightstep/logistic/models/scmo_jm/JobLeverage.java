@@ -35,8 +35,10 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
@@ -53,6 +55,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
@@ -76,7 +79,7 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
   })
 @StormLang(ru = "Маршрут", en = "Order route")
 @StormSmartPack(shortPackRef = true, depthPackShift = 1)
-public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
+public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IOverrideMetaEntityRefs {
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("primarydemand_id")
@@ -275,6 +278,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
   public Long contractorContact_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA(value = "leverageType", queryField="il_serviceType_leverageType")
+  public String leverageType;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA(value = "extensionType", queryField="jcl_extensionType")
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
@@ -404,6 +411,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
         .getResultStream().findAny().orElse(null);
       if (itemLogistic != null) {
         this.serviceType_id = itemLogistic.getServiceType() != null ? itemLogistic.getServiceType().getId() : null;
+        this.leverageType = itemLogistic.getServiceType() != null ? itemLogistic.getServiceType().getLeverageType().name() : null;
         this.shipper_id = itemLogistic.getShipper() != null ? itemLogistic.getShipper().getId() : null;
         this.shipperAddress_id = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getId() : null;
         this.receiver_id = itemLogistic.getReceiver() != null ? itemLogistic.getReceiver().getId() : null;
@@ -436,7 +444,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.status_id = entity.getJobSteps().get(0).getStatusId();
-      this.isStopped = Optional.ofNullable(entity.getJobSteps().get(0).getStatus()).map(s -> s.getIsStopped()).orElse(null);
+      this.isStopped = Optional.ofNullable(entity.getJobSteps().get(0).getStatus()).map(StatusEntity::getIsStopped).orElse(null);
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
       this.production_time_edit = getProduction_time_edit();
       this.date_promised_end = entity.getJobSteps().get(0).getDatePromisedEnd();
@@ -541,6 +549,19 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity> {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("serviceType_id")) {
+      jobLeverageService.findAndAddMetaEntityRef(this.id, this.leverageType, refs, this.getClass().getSimpleName());
+      return true;
+    }
+    return false;
   }
 
   @Override

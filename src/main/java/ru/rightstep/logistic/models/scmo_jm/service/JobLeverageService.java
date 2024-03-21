@@ -19,6 +19,8 @@ package ru.rightstep.logistic.models.scmo_jm.service;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
 import java.util.List;
@@ -86,5 +88,24 @@ public interface JobLeverageService {
    * @param usr         пользователь
    */
   void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Возвращает публикатор (контекстный переход на детальную карточку) по типу плеча
+   *
+   * @param leverageType тип плеча
+   * @param leverageId   id плеча (Id JobComponent)
+   * @return mef
+   */
+  MetaEntityRef getPublicator(ServiceType.LEVERAGE_TYPE leverageType, Long leverageId);
+
+  /**
+   * Поиск и добавление найденного контекстного перехода согласно типу и id плеча
+   *
+   * @param leverageId    id плеча (Id JobComponent)
+   * @param leverageType  строка типа плеча
+   * @param refs          лист контекстных переходов
+   * @param fromClassName имя класса откуда вызывался метод, для отлавливания классов в которых не определен тип плеча (Временный)
+   */
+  void findAndAddMetaEntityRef(Long leverageId, String leverageType, List<MetaEntityRef> refs, String fromClassName);
 
 }

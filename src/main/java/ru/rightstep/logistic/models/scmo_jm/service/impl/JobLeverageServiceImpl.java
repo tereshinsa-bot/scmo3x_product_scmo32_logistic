@@ -27,6 +27,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -49,11 +50,9 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
-import ru.rightstep.scmo.models.scmo_jm.JobComponent;
+import ru.rightstep.scmo.models.scmo_jm.*;
 import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
 import ru.rightstep.scmo.models.scmo_mdm.ItemInventoryGroup;
 import ru.rightstep.scmo.models.scmo_mdm.ItemPlanningGroup;
@@ -66,6 +65,7 @@ import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -1642,6 +1642,64 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .setParameter("siteType", SiteType.SITE_TYPE.LOGISTIC_SITE)
       .getResultStream().findAny().orElse(null);
     return siteEn;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public void findAndAddMetaEntityRef(Long leverageId, String leverageType, List<MetaEntityRef> refs, String fromClassName) {
+    refs.clear();
+    if (leverageId == null) {
+      return;
+    }
+    // Если по какой-то причине тип плеча не подтянулся
+    if (leverageType == null) {
+      TransportationLogViewEntity leverage = entityManager.find(TransportationLogViewEntity.class, leverageId);
+      if (leverage == null || leverage.getItemLogistic() == null ||
+        leverage.getItemLogistic().getServiceType() == null || leverage.getItemLogistic().getServiceType().getLeverageType() == null ) {
+        return;
+      }
+      leverageType = leverage.getItemLogistic().getServiceType().getLeverageType().name();
+    }
+    ServiceType.LEVERAGE_TYPE type = ServiceType.LEVERAGE_TYPE.valueOf(leverageType);
+    MetaEntityRef ref = self.getPublicator(type, leverageId);
+    if (ref != null) {
+      refs.add(ref);
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public MetaEntityRef getPublicator(ServiceType.LEVERAGE_TYPE leverageType, Long leverageId) {
+    if (leverageId == null) {
+      return null;
+    }
+
+    Class<? extends StormEntity> pubClass = null;
+    String pubName = null;
+
+    if (leverageType.equals(ServiceType.LEVERAGE_TYPE.TRANSPORT)) {
+      pubClass = TransportationLog.class;
+    } else if (leverageType.equals(ServiceType.LEVERAGE_TYPE.MULTIPURPOSE)) {
+      pubClass = MultipurposeHaulLog.class;
+    } //TODO прочие типы плечей надо тоже добавить? когда будут для них экраны
+
+    if (pubClass != null) {
+      MetaEntity me = MetaEntity.getForEntityClass(pubClass);
+      MetaEntityRef ref = new MetaEntityRef();
+      ref.name = (pubName == null) ? me.descr : pubName;
+      ref.targetEntity_id = me.getId();
+      ref.url = Storm.getDetailURL(me, leverageId);
+      ref.order_num = 10;
+      ref.useAsAction = false;
+      ref.in_new_tab = true;
+      ref.typeDevice = TypeDevice.PC.name();
+
+      return ref;
+    }
+
+    return null;
   }
 
 }
