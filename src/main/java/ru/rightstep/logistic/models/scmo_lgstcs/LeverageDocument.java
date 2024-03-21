@@ -229,7 +229,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 100)
   @StormLang(ru = "Собственный транспорт", en = "Own transport")
-  public Boolean ownTransport;
+  public Boolean ownTransport = false;
 
   @StormColumn(orderNum = 110)
   @StormLang(ru = "ФИО водителя", en = "Driver's full name")
