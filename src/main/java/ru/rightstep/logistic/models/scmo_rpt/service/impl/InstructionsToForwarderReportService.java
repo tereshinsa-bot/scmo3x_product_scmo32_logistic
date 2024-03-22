@@ -52,7 +52,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
-    LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
+    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
     String deliveryTime = String.format("%2d", TimeUnit.MILLISECONDS.toDays(duration));
     CurrencyEntity currency = docStorm.findFinalCurrency();
