@@ -26,6 +26,7 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
@@ -135,7 +136,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null || Stream
       .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code",
-        "routerevision_id", "is_changed", "insurance_id", "date_due")
+        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date")
       .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
@@ -1210,6 +1211,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @Override
   public void afterSave(PrimaryDemandEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    if (this.isJustCreated && ScmoTools.isNotEmptyId(this.copyFrom_id)) {
+      List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "",
+        new Search().eqUnquoted("logisticsorder_id", this.copyFrom_id));
+      for (LogisticsOrderPackages fromPck : packageList) {
+        LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
+        toPck.logisticsorder_id = this.id;
+        StormResult res = toPck.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+      }
+    }
     if (!this.isJustCreated) {
       PrimaryDemandService primaryDemandService = appContext.getBean(PrimaryDemandService.class);
       JobComponentService jobComponentService = appContext.getBean(JobComponentService.class);
@@ -1219,7 +1232,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         em.flush();
       }
     }
-
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
   }
 
