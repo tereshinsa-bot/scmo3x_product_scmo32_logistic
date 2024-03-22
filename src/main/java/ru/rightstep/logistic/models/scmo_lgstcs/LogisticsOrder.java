@@ -439,24 +439,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 700)
   @StormLang(ru = "Хрупкий", en = "Fragile")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Boolean fragile;
+  public Boolean fragile = false;
 
   @StormColumn(orderNum = 710)
   @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("proneToBroke")
-  public Boolean prone_to_broke;
+  public Boolean prone_to_broke = false;
 
   @StormColumn(orderNum = 720)
   @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("doNotTilt")
-  public Boolean do_not_tilt;
+  public Boolean do_not_tilt = false;
 
   @StormColumn(orderNum = 730, refreshFormOnChange = true)
   @StormLang(ru = "Опасный", en = "Hazardous")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Boolean hazardous;
+  public Boolean hazardous = false;
 
   @StormColumn(orderNum = 740)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
@@ -469,7 +469,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Контроль штабелирования", en = "Stacking control")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("stackingControl")
-  public Boolean stacking_control;
+  public Boolean stacking_control = false;
 
   @StormColumn(orderNum = 760)
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
@@ -482,7 +482,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Температурный контроль", en = "Temperature control")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormJPA("temperatureControl")
-  public Boolean temperature_control;
+  public Boolean temperature_control = false;
 
   @StormColumn(orderNum = 780)
   @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
