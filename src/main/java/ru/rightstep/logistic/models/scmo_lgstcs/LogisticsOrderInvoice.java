@@ -381,7 +381,8 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     if (this.amount == null && this.total_amount == null) {
       return null;
     }
-    if (this.amount == null && this.total_amount != null) {
+    if (fieldName.equals("currency_id") || fieldName.equals("tax_id") ||
+      fieldName.equals("total_amount") && this.total_amount != null) {
       this.amount = caclAmount();
     }
     BigDecimal amountBasicCurrency = getAmountBasicCurrency(null);
