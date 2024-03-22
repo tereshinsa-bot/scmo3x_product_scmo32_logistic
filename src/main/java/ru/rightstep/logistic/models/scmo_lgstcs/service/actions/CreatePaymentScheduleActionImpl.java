@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.models.scmo_mdm.service.PaymentTermsService;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
+import ru.rightstep.scmo.models.scmo_ppm.service.PaymentScheduleService;
 
 /** Действие "Добавить в Журнал платежей" */
 @Service(CreatePaymentScheduleActionImpl.SERVICE_CODE)
@@ -35,6 +37,9 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 
 	@Autowired
 	private PaymentTermsService paymentTermsService;
+
+	@Autowired
+	private PaymentScheduleService paymentScheduleService;
 
 
 
@@ -80,10 +85,12 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 		}
 
 		CreatePaymentScheduleActionConfig actionConfig = (CreatePaymentScheduleActionConfig) action;
-		if (actionConfig.payment_type == null) {
+		if (StringUtils.isBlank(actionConfig.payment_type)) {
 			String msg = String.format("Action \"%s\": parameter \"Payment type\" is empty!", SERVICE_CODE);
 			throw new ApplicationException(msg);
 		}
+
+		PaymentSchedule.PAYMENT_TYPE paymentType = paymentScheduleService.getPaymentType(actionConfig.payment_type);
 
 		TransportationLogViewEntity earliestLeverage = null;
 		if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
@@ -97,13 +104,10 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 			}
 
 		/** Расчет плановых дат оплат (при необходимости) */
-		List<LeverageDocumentServiceEntity> listLeverageDocumentServiceEntity = entityManager
-				.createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :pDocId", LeverageDocumentServiceEntity.class)
-				.setParameter("pDocId", objectId)
-				.getResultList()
-				;
+		List<LeverageDocumentServiceEntity> listLeverageDocumentServiceEntity = enLeverageDocument.getLeverageDocumentServices();
+
 		for (LeverageDocumentServiceEntity enLeverageDocumentService : listLeverageDocumentServiceEntity) {
-			if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
+			if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT, paymentType)) {
 				/**
 				 * #16081
 				 * Если действие задано на переходе шага на шаг с флагом, не равным "Выполнен", то определить для всех услуг, 
@@ -127,7 +131,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 					LocalDateTime date = paymentTermsService.getPrepaymentDate(earliestLeverage.getDateStart(),enPaymentTerms.getId());
 					enLeverageDocumentService.setDateDuePrepayment(date);
 				}
-			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
+			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT, paymentType)) {
 				/**
 				 * #16081
 				 * Если действие задано на переходе шага на шаг с флагом, равным "Выполнен", то определить для всех услуг, 
@@ -154,13 +158,8 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 			} 
 		}
 
-		if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
-			/** Создание графика авансовых платежей */
-			paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.PREPAYMENT,usr);
-		} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
-			/** Создание графика окончательных платежей */
-			paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT,usr);
-		}
+		/** Создание графика платежей */
+		paymentScheduleLogicticService.createPaymentScheduleLogisticByLeverageDocument(objectId,paymentType,usr);
 
 		log.debug(String.format("Action \"%s\" perform end. Leverage document\"%s\".", SERVICE_CODE, enLeverageDocument.getStormSingleString()));
 	}
@@ -184,18 +183,14 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 		}
 
 		CreatePaymentScheduleActionConfig actionConfig = (CreatePaymentScheduleActionConfig) action;
-		if (actionConfig.payment_type == null) {
+		if (StringUtils.isBlank(actionConfig.payment_type)) {
 			String msg = String.format("Action \"%s\": parameter \"Payment type\" is empty!", SERVICE_CODE);
 			throw new ApplicationException(msg);
 		}
 
-		if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
-			/** Удаление графика авансовых платежей */
-			paymentScheduleLogicticService.deletePaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.PREPAYMENT,usr);
-		} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
-			/** Удаление графика окончательных платежей */
-			paymentScheduleLogicticService.deletePaymentScheduleLogisticByLeverageDocument(objectId,PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT,usr);
-		}
+		/** Удаление графика платежей */
+		PaymentSchedule.PAYMENT_TYPE paymentType = paymentScheduleService.getPaymentType(actionConfig.payment_type);
+		paymentScheduleLogicticService.deletePaymentScheduleLogisticByLeverageDocument(objectId,paymentType,usr);
 
 		List<LeverageDocumentServiceEntity> listLeverageDocumentServiceEntity = entityManager
 				.createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :pDocId", LeverageDocumentServiceEntity.class)
@@ -204,14 +199,15 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 				;
 		for (LeverageDocumentServiceEntity enLeverageDocumentService : listLeverageDocumentServiceEntity) {
 			// Убираю плановые даты оплат
-			if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
+			if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT, paymentType)) {
 				enLeverageDocumentService.setDateDuePrepayment(null);
-			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT.name(), actionConfig.payment_type)) {
+			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT, paymentType)) {
 				enLeverageDocumentService.setDateDuePostpayment(null);
 			}
 		}
 
 		log.debug(String.format("Action \"%s\" revert end. Leverage document\"%s\".", SERVICE_CODE, enLeverageDocument.getStormSingleString()));
+
 	}
 
 }

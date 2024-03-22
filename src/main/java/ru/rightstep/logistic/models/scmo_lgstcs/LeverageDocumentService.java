@@ -19,7 +19,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogicticService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -31,6 +33,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
@@ -38,10 +41,13 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.FinanceHelper;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -58,7 +64,6 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   public final static String ERR_CONTRACTOR = "Contractor does not correspond to the document.";
   public final static String ERR_CONTRACT = "Contract does not correspond to the document.";
 
-
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
@@ -70,6 +75,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
   }
+
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
@@ -136,6 +142,9 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long rootContract_id;
+
+  /** Запустить обновление графика платежей */
+  private boolean updatePaymentSchedule = false;
 
 
 
@@ -275,4 +284,47 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   public boolean getParentContext() {
     return false;
   }
+
+	@Override
+	public void validateBeforeSave(LeverageDocumentServiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+		if (this.isJustCreated || NumbersHelper.ne(entity.getQty(), this.qty)) {
+			this.updatePaymentSchedule = true;
+			if (this.isJustCreated) {
+				PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+				this.date_due_prepayment = paymentScheduleLogicticService.getPrepaymentDate(this.document_id,this.service2Contract_id,usr);
+				this.date_due_postpayment = paymentScheduleLogicticService.getPostpaymentDate(this.document_id,this.service2Contract_id,usr);
+			}
+		}
+		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+	}
+
+	@Override
+	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+
+		if (this.updatePaymentSchedule) {
+			PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
+		}
+
+		super.afterSave(entity, httpRequest, context, em, appContext, usr);
+	}
+
+	@Override
+	public StormResult checkDelete(UserBase usr, boolean isSilent) {
+		StormResult stormResult = StormResult.emptySuccess();
+		PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+		try {
+			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
+		} catch (Exception ex) {
+			stormResult = StormResult.validationError(usr, false /*isSilent*/, ex);
+		}
+		if (stormResult.wasSuccessful()) {
+			stormResult = super.checkDelete(usr, isSilent);
+		}
+		return stormResult;
+	}
+
+	private static PaymentScheduleLogicticService getPaymentScheduleLogicticService() {
+		return Storm.getBean(PaymentScheduleLogicticService.class);
+	}
 }
