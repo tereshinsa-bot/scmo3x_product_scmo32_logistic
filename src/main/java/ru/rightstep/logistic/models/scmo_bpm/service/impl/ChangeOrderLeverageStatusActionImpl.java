@@ -178,6 +178,9 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
           if (jcl != null) {
             docIds.add(jcl.getDocument().getId());
             jcl.setDocument(null);
+            if (leverage.getFirstJobstep() != null) {
+              leverage.getFirstJobstep().setDatePromisedEnd(null);
+            }
             // Почистить тарные места в документе
             Search search = new Search()
               .eqUnquoted("document_id", leverage.getDocument().getId())

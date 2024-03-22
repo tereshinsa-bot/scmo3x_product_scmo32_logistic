@@ -19,6 +19,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -28,6 +29,7 @@ import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -176,11 +178,50 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="contractor_order_number")
   private String contractorOrderNumber;
 
+  /** Номер ТН */
+  @Column
+  private String waybill;
+
+  /** Дата ТН */
+  @Column(name="date_waybill")
+  private LocalDateTime dateWaybill;
+
   @OneToMany(mappedBy = "document")
   @OrderBy("document, number")
   private List<LeverageDocumentPackageEntity> leverageDocumentPackages;
 
+  /** Услуги документа исполнения */
+  @OneToMany(mappedBy = "document")
+  private List<LeverageDocumentServiceEntity> leverageDocumentServices;
 
+  /** График авансовых платежей создан */
+  @Column(name = "created_prepayment")
+  @ColumnDefault("false")
+  private Boolean createdPrepayment = false;
+
+  /** График постоплат создан */
+  @Column(name = "created_postpayment")
+  @ColumnDefault("false")
+  private Boolean createdPostpayment = false;
+
+  /** График платежей */
+  @OneToMany(mappedBy = "document")
+  private List<PaymentScheduleLogisticEntity> listPaymentScheduleLogistic;
+
+
+
+
+  /** ОД/РД доставки / ОД/РД завершения */
+  @Transient
+  public LocalDateTime getDatePromisedEnd() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLines().stream()
+      .min(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+      .map(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getDatePromisedEnd() != null
+        ? l.getFirstJobstep().getDatePromisedEnd() : l.getDateCalcEnd()).orElse(null);
+  }
 
   @Transient
   public Set<LogisticsOrderEntity> getLogisticsOrders() {
@@ -524,6 +565,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.contractorOrderNumber = contractorOrderNumber;
   }
 
+  public String getWaybill() {
+    return waybill;
+  }
+
+  public void setWaybill(String waybill) {
+    this.waybill = waybill;
+  }
+
+  public LocalDateTime getDateWaybill() {
+    return dateWaybill;
+  }
+
+  public void setDateWaybill(LocalDateTime dateWaybill) {
+    this.dateWaybill = dateWaybill;
+  }
+
   public List<LeverageDocumentPackageEntity> getLeverageDocumentPackages() {
     return leverageDocumentPackages;
   }
@@ -531,4 +588,42 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   public void setLeverageDocumentPackages(List<LeverageDocumentPackageEntity> leverageDocumentPackages) {
     this.leverageDocumentPackages = leverageDocumentPackages;
   }
+
+  /** Услуги документа исполнения */
+  public List<LeverageDocumentServiceEntity> getLeverageDocumentServices() {
+    return leverageDocumentServices;
+  }
+
+  /** Услуги документа исполнения */
+  public void setLeverageDocumentServices(List<LeverageDocumentServiceEntity> leverageDocumentServices) {
+    this.leverageDocumentServices = leverageDocumentServices;
+  }
+
+  /** График авансовых платежей создан */
+  public Boolean getCreatedPrepayment() {
+    return createdPrepayment;
+  }
+  /** График авансовых платежей создан */
+  public void setCreatedPrepayment(Boolean createdPrepayment) {
+    this.createdPrepayment = createdPrepayment;
+  }
+
+  /** График постоплат создан */
+  public Boolean getCreatedPostpayment() {
+    return createdPostpayment;
+  }
+  /** График постоплат создан */
+  public void setCreatedPostpayment(Boolean createdPostpayment) {
+    this.createdPostpayment = createdPostpayment;
+  }
+
+  /** График платежей */
+  public List<PaymentScheduleLogisticEntity> getListPaymentScheduleLogistic() {
+    return listPaymentScheduleLogistic;
+  }
+  /** График платежей */
+  public void setListPaymentScheduleLogistic(List<PaymentScheduleLogisticEntity> listPaymentScheduleLogistic) {
+    this.listPaymentScheduleLogistic = listPaymentScheduleLogistic;
+  }
+
 }

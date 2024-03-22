@@ -30,7 +30,6 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -438,6 +437,16 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
+  @StormColumn(orderNum = 240)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  @StormJPA("document_waybill")
+  public String waybill;
+
+  @StormColumn(orderNum = 250)
+  @StormLang(ru = "Дата ТН", en = "Waybill date")
+  @StormJPA("document_dateWaybill")
+  public LocalDateTime dateWaybill;
+
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -468,8 +477,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("itemLogistic_serviceType_id")
-  public Long serviceType_id;
+  @StormJPA("itemLogistic_serviceType_leverageType")
+  public String leverageType;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Boolean showInTransportationLog;
@@ -495,6 +504,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("firstJobstep_status_isNew")
   public Boolean isNew;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_datePromisedEnd")
+  public LocalDateTime datePromisedEnd;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("document_id")
@@ -745,16 +758,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = colSearch == null ? new Search() : colSearch;
-    List<Long> serviceTypes = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from ServiceTypeEntity e " +
-          "where e.code in (:codes)", Long.class)
-        .setParameter("codes", Arrays.asList(ServiceTypeEntity.Codes.RF_TRANSPORTATION, ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION))
-        .getResultList()
-      , null);
     colSearch
       .eqUnquoted("showInTransportationLog", true)
       .gt("bomLevel", "1")
-      .in("serviceType_id", serviceTypes)
+      .eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.TRANSPORT)
       .eqUnquoted("isNew", false)
       .eqQuoted("extensionType", "LEVERAGE");
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
@@ -838,6 +845,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 	    jobLeverage.transportationType_id = this.transportationType_id;
 	    jobLeverage.document_id = this.document_id;
 	    jobLeverage.status_id = this.status_id;
+      jobLeverage.date_promised_end = this.datePromisedEnd;
 	    res = jobLeverage.save(usr, isSilent, disableSec, contextWp);
 	    // Создание ДИ
 	    if (res.wasSuccessful() && needCreateDoc) {

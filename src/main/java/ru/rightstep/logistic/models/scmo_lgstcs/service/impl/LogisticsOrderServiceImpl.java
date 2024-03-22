@@ -87,7 +87,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
-import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
 
 @Service(LogisticsOrderService.NAME)
@@ -725,9 +725,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     Long loReceiverId = lo.getReceiver().getId();
     Long loReceiverAddressId = lo.getReceiverAddress().getId();
 
-    List<String> transportationTypes = Arrays.asList(RF_TRANSPORTATION, INTERNATIONAL_TRANSPORTATION);
-    List<String> otherTypes = Arrays.asList(CUSTOMS_CLEARANCE, STORING, INSURANCE);
-
     Integer maxLevel = entityManager
       .createQuery("select coalesce(max(e.jobcomponent.bomLevel), 0) from JobComponentLogisticEntity e " +
         "where e.jobcomponent.primarydemand.id = :pdId and e.extensionType = :type", Integer.class)
@@ -743,8 +740,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         "  and (e.bomLevel = :maxLevel and (il.shipper.id != :shipperId or il.shipperAddress.id != :shipperAddressId) " +
         "    or e.bomLevel = 2 and (il.receiver.id != :receiverId or il.receiverAddress.id != :receiverAddressId) " +
         "    or e.bomLevel > 2 and (il.receiver != pil.shipper or il.receiverAddress != pil.shipperAddress) " +
-        "    or il.serviceType.code in (:otherTypes) and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
-        "    or il.serviceType.code in (:transportationTypes) and il.receiver = il.shipper and il.receiverAddress = il.shipperAddress) " +
+        "    or il.serviceType.leverageType != :transport and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
+        "    or il.serviceType.leverageType = :transport and il.receiver = il.shipper and il.receiverAddress = il.shipperAddress) " +
         "order by e.bomLevel desc", TransportationLogViewEntity.class)
       .setParameter("pdId", logisticsorderId)
       .setParameter("type", LEVERAGE)
@@ -753,8 +750,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       .setParameter("shipperAddressId", loShipperAddressId)
       .setParameter("receiverId", loReceiverId)
       .setParameter("receiverAddressId", loReceiverAddressId)
-      .setParameter("transportationTypes", transportationTypes)
-      .setParameter("otherTypes", otherTypes)
+      .setParameter("transport", TRANSPORT)
       .getResultStream().findFirst().orElse(null);
     if (wrongLeverage != null) {
       String msg = "Не соблюдается правило:";
@@ -776,11 +772,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           String.format(
             "%s Грузополучатель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в заявке.",
             msg, number));
-      } else if (otherTypes.contains(itemLogistic.getServiceType().getCode()) && (!Objects.equals(wlReceiverId, wlShipperId) || !Objects.equals(wlReceiverAddressId, wlShipperAddressId))) {
+      } else if (!TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) && (!Objects.equals(wlReceiverId, wlShipperId) || !Objects.equals(wlReceiverAddressId, wlShipperAddressId))) {
         return StormResult.processError(StormResult.Action.EXEC, usr, false,
           String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес не равны Грузополучателю и его адресу.",
             msg, number, itemLogistic.getServiceType().getStormSingleString()));
-      } else if (transportationTypes.contains(itemLogistic.getServiceType().getCode()) && Objects.equals(wlReceiverId, wlShipperId) && Objects.equals(wlReceiverAddressId, wlShipperAddressId)) {
+      } else if (TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) && Objects.equals(wlReceiverId, wlShipperId) && Objects.equals(wlReceiverAddressId, wlShipperAddressId)) {
         return StormResult.processError(StormResult.Action.EXEC, usr, false,
           String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес равны Грузополучателю и его адресу.",
             msg, number, itemLogistic.getServiceType().getStormSingleString()));

@@ -29,6 +29,17 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "name")})
 public class ServiceType extends StormEntityJPADict<ServiceTypeEntity> { //StormEntitySQL
 
+  public enum LEVERAGE_TYPE {
+    @StormLang(en="Multipurpose", ru = "Универсальное")
+    MULTIPURPOSE,
+    @StormLang(en="Transport", ru = "Транспорт")
+    TRANSPORT,
+    @StormLang(en="Storing", ru = "Хранение")
+    STORING,
+    @StormLang(en="Customs", ru = "Таможня")
+    CUSTOMS
+  }
+
   public static final String SERVICE_TYPE_BACK_FILTER_JS = "bf().eqUnq('!obsoleted', false).endBf";
   public static final String ITEMS = "Items";
 
@@ -50,7 +61,13 @@ public class ServiceType extends StormEntityJPADict<ServiceTypeEntity> { //Storm
   @StormLang(ru = "Услуги по умолчанию", en = "Default services")
   public String serviceItems;
 
-  @StormColumn(orderNum = 40)
+  @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
+  @StormFixedSelect(enumClass = LEVERAGE_TYPE.class)
+  @StormValidator(required = true, screenRequired = true)
+  @StormLang(ru = "Тип плеча", en = "Leverage type")
+  public String leverageType = LEVERAGE_TYPE.MULTIPURPOSE.name();
+
+  @StormColumn(orderNum = 50)
   @StormLang(ru = "Устаревшая", en = "Obsoleted")
   public Boolean obsoleted = false;
 

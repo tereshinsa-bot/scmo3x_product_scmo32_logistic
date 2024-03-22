@@ -145,7 +145,8 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private String shipmentNameEng; //Наименование груза (eng)
 
   @Column
-  private Boolean hazardous; //Опасный
+  @ColumnDefault("false")
+  private Boolean hazardous = false; //Опасный
 
 //TODO удалить из базы
 //  @Column(name = "hazard_class")
@@ -156,13 +157,15 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private DangerClassesEntity hazardClass; //Класс опасности
 
   @Column(name = "stacking_control")
-  private Boolean stackingControl; //Контроль штабелирования
+  @ColumnDefault("false")
+  private Boolean stackingControl = false; //Контроль штабелирования
 
   @Column(name = "number_stacking_tiers")
   private Integer numberStackingTiers; //Кол-во ярусов штабелирования
 
   @Column(name = "temperature_control")
-  private Boolean temperatureControl; //Температурный контроль
+  @ColumnDefault("false")
+  private Boolean temperatureControl = false; //Температурный контроль
 
   @Column(name = "temperature_min")
   private BigDecimal temperatureMin; //Минимальная температура
@@ -171,13 +174,16 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private BigDecimal temperatureMax; //Максимальная температура
 
   @Column
-  private Boolean fragile; //Хрупкий
+  @ColumnDefault("false")
+  private Boolean fragile = false; //Хрупкий
 
   @Column(name = "prone_to_broke")
-  private Boolean proneToBroke; //Подвержен бою
+  @ColumnDefault("false")
+  private Boolean proneToBroke = false; //Подвержен бою
 
   @Column(name = "do_not_tilt")
-  private Boolean doNotTilt; //Запрещено кантовать
+  @ColumnDefault("false")
+  private Boolean doNotTilt = false; //Запрещено кантовать
 
   @ManyToMany
   @ReferenceSearchIgnored

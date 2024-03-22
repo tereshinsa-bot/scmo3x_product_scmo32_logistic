@@ -18,11 +18,9 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import javax.persistence.*;
 
 /** Типы услуг */
 @Entity
@@ -51,6 +49,11 @@ public class ServiceTypeEntity extends DictEntityBase {
   @Column(length = DESCRIPTION_LENGTH)
   private String description;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "leverage_type")
+  @ColumnDefault("'MULTIPURPOSE'")
+  private ServiceType.LEVERAGE_TYPE leverageType = ServiceType.LEVERAGE_TYPE.MULTIPURPOSE;
+
   @ColumnDefault("false")
   private boolean obsoleted = false;  //Устаревшая
 
@@ -58,11 +61,12 @@ public class ServiceTypeEntity extends DictEntityBase {
     super();
   }
 
-  public ServiceTypeEntity(String code, String name, String description) {
+  public ServiceTypeEntity(String code, String name, String description, ServiceType.LEVERAGE_TYPE leverageType) {
     super();
     setCode(code);
     setName(name);
     setDescription(description);
+    setLeverageType(leverageType);
     setStormSingleString(name);
     setSystem(true);
   }
@@ -74,6 +78,14 @@ public class ServiceTypeEntity extends DictEntityBase {
 
   public void setDescription(String description) {
     this.description = description;
+  }
+
+  public ServiceType.LEVERAGE_TYPE getLeverageType() {
+    return leverageType;
+  }
+
+  public void setLeverageType(ServiceType.LEVERAGE_TYPE leverageType) {
+    this.leverageType = leverageType;
   }
 
   public boolean isObsoleted() {

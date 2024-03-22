@@ -510,12 +510,12 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 	private void syncServiceType() {
 		List<ServiceTypeEntity> list = new ArrayList<>();
-		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.CUSTOMS_CLEARANCE, "Таможенное оформление", "Таможенное оформление"));
-		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INSURANCE, "Страхование", "Страхование"));
-		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION, "Транспортировка м/н", "Транспортировка м/н"));
-		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.RF_TRANSPORTATION, "Транспортировка РФ", "Транспортировка РФ"));
-		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.STORING, "Хранение", "Хранение"));
-		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.MULTIPURPOSE_HAUL_ROUTE, "Универсальное плечо", "Универсальное плечо"));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.CUSTOMS_CLEARANCE, "Таможенное оформление", "Таможенное оформление", ServiceType.LEVERAGE_TYPE.CUSTOMS));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INSURANCE, "Страхование", "Страхование", ServiceType.LEVERAGE_TYPE.MULTIPURPOSE));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION, "Транспортировка м/н", "Транспортировка м/н", ServiceType.LEVERAGE_TYPE.TRANSPORT));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.RF_TRANSPORTATION, "Транспортировка РФ", "Транспортировка РФ", ServiceType.LEVERAGE_TYPE.TRANSPORT));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.STORING, "Хранение", "Хранение", ServiceType.LEVERAGE_TYPE.STORING));
+		list.add(new ServiceTypeEntity(ServiceTypeEntity.Codes.MULTIPURPOSE_HAUL_ROUTE, "Универсальное плечо", "Универсальное плечо", ServiceType.LEVERAGE_TYPE.MULTIPURPOSE));
 		stdSyncDict(ServiceTypeEntity.class, list);
 	}
 

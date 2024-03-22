@@ -197,6 +197,8 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_routerevisions":
       case "logisticsorder_packages_volum":
       case "logisticsorder_packages_paid_weight":
+      case "waybill":
+      case "dateWaybill":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;
@@ -518,21 +520,12 @@ public class TransportationDocument extends LeverageDocument {
   }
 
   @Override
-  public ITreeView findParent() {
-    return null;
-  }
-
-  @Override
   public Stream<ITreeView> streamChildren() {
     Stream<ITreeView> res = lstTransportationDocumentLine()
       .stream()
       .map(line -> line);
-    return Stream.concat(res, lstLeverageDocumentPackage().stream());
-  }
-
-  @Override
-  public boolean getParentContext() {
-    return false;
+    return Stream.of(res, lstLeverageDocumentPackage().stream(), lstLeverageDocumentService().stream())
+      .flatMap(s -> s);
   }
 
   @Override
