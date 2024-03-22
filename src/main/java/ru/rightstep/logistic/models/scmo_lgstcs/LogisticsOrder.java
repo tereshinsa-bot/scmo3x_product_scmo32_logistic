@@ -263,7 +263,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 200, refreshFormOnChange = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class,
+    lookupShowColumns = {"str_code", "name", "taxpayer_number"},
+    backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   public Long supplier_id;
 
@@ -306,7 +308,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 300, refreshFormOnChange = true)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class,
+    lookupShowColumns = {"str_code", "name", "taxpayer_number"},
+    backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   public Long shipper_id;
 
@@ -344,7 +348,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 400, refreshFormOnChange = true)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class,
+    lookupShowColumns = {"str_code", "name", "taxpayer_number"},
+    backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   public Long receiver_id;
 
