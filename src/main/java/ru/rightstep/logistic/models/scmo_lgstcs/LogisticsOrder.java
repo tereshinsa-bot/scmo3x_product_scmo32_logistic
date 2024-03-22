@@ -27,11 +27,14 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverageStatus;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
@@ -40,6 +43,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
@@ -87,6 +91,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
+import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
@@ -623,6 +628,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     (o) -> StormInhV.byLink(o.supplier_topContract_id, Contract.class, sf -> sf.government_contract_id.getValLocal())
   ));
 
+  @StormColumn(orderNum = 985, useOnEdit = false, isPersisted = false)
+  @StormCrudLookup(
+    hasRecordGetter = "hasLeverages",
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageStatus.class,
+      backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Статусы плеч заявки", en = "Order leverages statuses")
+    )
+  )
+  @StormLang(ru = "Выполнено, %", en = "Completed, %")
+  public BigDecimal completion_rate;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean hasLeverages;
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -1064,6 +1083,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("ids", ids)
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
+    Map<Long, List<TransportationLogViewEntity>> leverageMap = em
+      .createQuery("select e from TransportationLogViewEntity e " +
+        "join fetch e.firstJobstep js " +
+        "where e.bomLevel > 1 and e.logisticsorder.id in (:ids) " +
+        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
+      .setParameter("ids", ids)
+      .setParameter("type", LEVERAGE)
+      .getResultStream()
+      .collect(Collectors.groupingBy(i -> i.getLogisticsorder().getId()));
 
     for (StormEntity model : models) {
       LogisticsOrder m = (LogisticsOrder) model;
@@ -1096,6 +1124,22 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
             new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
             .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+      }
+      m.hasLeverages = leverageMap.containsKey(m.id);
+      m.completion_rate = BigDecimal.ZERO;
+      if (m.hasLeverages) {
+        List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
+        BigDecimal productionTimeTotal = leverages.stream()
+          .map(l -> l.getFirstJobstep().getProductionTime()).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (productionTimeTotal.compareTo(BigDecimal.ZERO) != 0) {
+          BigDecimal productionTimeCompleted = leverages.stream()
+            .map(TransportationLogViewEntity::getFirstJobstep)
+            .filter(js -> js.getStatus() != null && js.getStatus().getIsCompleted())
+            .map(JobStepEntity::getProductionTime).filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, BigDecimal.ROUND_DOWN).multiply(NumbersHelper.ONE_HUNDRED);
         }
       }
     }
