@@ -87,6 +87,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
+@StormSmartPack(depthPackShift = 1, shortPackRef=true)
 public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> { //TODO extends AbstractLeverageLog
 
   public static final String SHIPPER = "Shipper";
@@ -141,7 +142,9 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @StormColumn(orderNum = 26)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class,
+  @StormEntityRef(
+  	forceShortPack=true,
+  	lazyLinkTo = TransportationDocument.class,
     backFilterJS = "bf()" +
       ".in('!status_id', O.docStatusIds)" +
       ".eqUnq('!shipper_id', O.shipper_id)" +
