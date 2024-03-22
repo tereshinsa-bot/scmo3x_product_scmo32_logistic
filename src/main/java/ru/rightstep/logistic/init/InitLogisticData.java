@@ -32,7 +32,6 @@ import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.scmo.components.services.IDataSource;
-import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntityRef;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -138,6 +137,10 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		/** Заполнение поля "РД доставки" (dateCalcEnd) в документах исполнения */
 		runOnce("#15874", (em)-> runOnce_15874(em));
+
+		/** #16211 Удаление меню "Статьи БДР" (mSectionBDR) */
+		runOnce("delete_menu_mSectionBDR", (em) -> deleteMenu("mSectionBDR"));
+
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.
@@ -339,71 +342,50 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			String code = String.join("_", entry.entityName.toUpperCase(), (statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getId().toString()) , statusTo.getId().toString());
 
-			StatusTransition.ENTITIES entityName = StatusTransition.ENTITIES.valueOf(entry.entityName);
-			// Проверка наличия по ключу entity_name, status_from_id, priority
-			StatusEntity finalStatusFrom = statusFrom;
-			StatusTransitionEntity existsStatusTransitionEntity = statusTransitions
-				.stream()
-				.filter((e)
-					-> (!mapExistsStatusTransitionsCodes.containsKey(code) || !Objects.equals(e, mapExistsStatusTransitionsCodes.get(code)))
-					&& Objects.equals(e.getEntityName(),entityName)
-					&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
-					&& Objects.equals(e.getPriority(),entry.priority)
-				)
-				.findAny()
-				.orElse(null)
-				;
-			if (existsStatusTransitionEntity != null) {
-				/**
-				 * Нашли по ключу entity_name, status_from_id, priority переход - снимаем признак СИСТЕМНЫЙ и меняем приоритет на отрицательный.
-				 * По признаку несистемности и отрицательного приоритета потом установится правильный приоритет и системность.
-				 */
-				String entityNameRU = LangRU.get(StormEntity.entityColonPrefix(StatusTransition.class, "entity_name") + entityName.name());
-				String msg = String.format(
-					"При обработке перехода объекта \"%s\" из статуса \"%s\" в статус \"%s\" с приоритетом %d"
-						+ " попался переход из статуса \"%s\" в статус \"%s\" с таким же приоритетом %d.",
-					entityNameRU,
-					(statusFrom == null ? StormEntity.STR_EMPTY : statusFrom.getName()),
-					statusTo.getName(),
-					entry.priority,
-					(existsStatusTransitionEntity.getStatusFrom() == null ? StormEntity.STR_EMPTY : existsStatusTransitionEntity.getStatusFrom().getName()),
-					existsStatusTransitionEntity.getStatusTo().getName(),
-					existsStatusTransitionEntity.getPriority()
-				);
-				log.warn(msg);
-				// У всех последующих переходов меняем приоритет и системность
-				statusTransitions.stream()
-					.filter((e)
-						-> Objects.equals(e.getEntityName(),entityName)
-						&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
-						&& e.getPriority() > existsStatusTransitionEntity.getPriority()
-					)
-					.forEach((e) -> {
-						e.setSystem(false);
-						if (e.getPriority() > 0) {
-							e.setPriority(100 * (0 - e.getPriority()));
-						}
-					});
-				// У найденого тоже меняем приоритет и системность
-				existsStatusTransitionEntity.setSystem(false);
-				if (existsStatusTransitionEntity.getPriority() > 0) {
-					existsStatusTransitionEntity.setPriority(100 * (0 - existsStatusTransitionEntity.getPriority()));
-				}
-				// Все изменения сразу сбрасываем в базу
-				em.flush();
-			}
-
 			if (mapExistsStatusTransitionsCodes.containsKey(code)) {
 				StatusTransitionEntity st = mapExistsStatusTransitionsCodes.get(code);
 				if (!st.isSystem()) {
 					st.setSystem(true); // Теперь переход стал системным
-					if (st.getPriority() < 0 || !Objects.equals(st.getPriority(),entry.priority)) {
-						// Если приоритет отрицательный, значит сработала проверка на дубли переходов и теперь переход надо установить в свой приоритет
-						st.setPriority(entry.priority);
-					}
 				}
 				statusTransitionsIds.add(st.getId());
 				continue;
+			}
+
+			Integer priority = entry.priority;
+			StatusTransition.ENTITIES entityName = StatusTransition.ENTITIES.valueOf(entry.entityName);
+
+			/**
+			 * Т.к. приоритет могут изменять пользователи, в том числе и у системных записей,
+			 * то не будем настаивать на приоритете из JSON и просто проверим перед добавлением,
+			 * чтобы не было приоритета по ключу entity_name, status_from_id, priority
+			 */
+			StatusEntity finalStatusFrom = statusFrom;
+			// Список по entity_name, status_from_id
+			List<StatusTransitionEntity> listExistsStatusTransition = mapExistsStatusTransitionsCodes
+					.values()
+					.stream()
+					.filter((e) 
+							-> Objects.equals(e.getEntityName(),entityName) 
+							&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
+							)
+					.collect(Collectors.toList())
+					;
+			// Ищем приоритет
+			Integer finalPriority= priority;
+			StatusTransitionEntity enExistsStatusTransition = listExistsStatusTransition
+					.stream()
+					.filter((e) -> Objects.equals(e.getPriority(),finalPriority))
+					.findAny()
+					.orElse(null)
+					;
+			if (enExistsStatusTransition != null) {
+				/**
+				 * Такой приоритет есть.
+				 * Изменим значение приоритета из JSON на доступный.
+				 * Потом пользователи сами его изменят на нормальный
+				 * */
+				Integer maxPriority = listExistsStatusTransition.stream().map((e) -> e.getPriority()).max(Integer::compareTo).orElse(0);
+				priority = maxPriority + 1;
 			}
 
 			StatusTransitionEntity newStatusTransition = new StatusTransitionEntity();
@@ -411,7 +393,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			newStatusTransition.setStatusFrom(statusFrom);
 			newStatusTransition.setStatusTo(statusTo);
 			newStatusTransition.setSystem(true);
-			newStatusTransition.setPriority(entry.priority);
+			newStatusTransition.setPriority(priority);
 
 			em.persist(newStatusTransition);
 

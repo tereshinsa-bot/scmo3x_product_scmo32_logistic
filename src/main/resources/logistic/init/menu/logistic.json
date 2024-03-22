@@ -73,12 +73,6 @@
                 "order_num": 100
               },
               {
-                "code": "mSectionBDR",
-                "menu_name": "Статьи БДР",
-                "page_url": "/vue/crud/scmo_lgstcs/SectionBDR",
-                "order_num": 110
-              },
-              {
                 "code": "mContainer",
                 "menu_name": "Тара",
                 "page_url": "/vue/crud/scmo_lgstcs/Container",

@@ -58,10 +58,6 @@
         "canView": true
       },
       {
-        "name": "scmo_lgstcs.SectionBDR",
-        "canView": true
-      },
-      {
         "name": "scmo_lgstcs.Material",
         "canView": true
       },
@@ -191,13 +187,6 @@
       },
       {
         "name": "scmo_lgstcs.DangerClasses",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDR",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
