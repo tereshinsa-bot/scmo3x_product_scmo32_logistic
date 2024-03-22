@@ -694,7 +694,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   /** РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ */
-  private LocalDateTime getDateCalcEndEarliestLeverage() {
+  public LocalDateTime getDateCalcEndEarliestLeverage() {
     TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
     if (earliestLeverage != null) {
       return earliestLeverage.getDateCalcEnd();
