@@ -653,6 +653,38 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           m.dateCalcStart = earliestLeverage.getDateCalcStart();
           m.dateDue = earliestLeverage.getDateDue();
         }
+        // Если у заявок разные виды, то указывается наименьшее значение по приоритету
+        LogisticsOrderTypeEntity enLogisticsOrderTypePriority = leverages
+          .parallelStream()
+          .map((e) -> e.getLogisticsorder().getLogisticsOrderType())
+          .distinct()
+          .min(new Comparator<LogisticsOrderTypeEntity>() {
+            @Override
+            public int compare(LogisticsOrderTypeEntity l, LogisticsOrderTypeEntity r) {
+              return l.getPriority().compareTo(r.getPriority());
+            }
+          })
+          .orElse(null)
+          ;
+        if (enLogisticsOrderTypePriority != null) {
+          m.logisticsordertype_id = enLogisticsOrderTypePriority.getId();
+        }
+        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
+        m.logisticsorder_numbers = leverages
+          .parallelStream()
+          .map((e) -> e.getLogisticsorder().getCode())
+          .distinct()
+          .sorted()
+          .collect(Collectors.joining(";"))
+        ;
+        // Если несколько заявок, то указывается самая поздняя из дат заявок.
+        m.logisticsorder_datereceive = leverages
+          .parallelStream()
+          .map((e) -> e.getLogisticsorder().getDateReceive())
+          .distinct()
+          .max(LocalDateTime::compareTo)
+          .orElse(null)
+        ;
       }
 
       if (m.dateCalcStart != null && m.dateCalcEnd != null) {

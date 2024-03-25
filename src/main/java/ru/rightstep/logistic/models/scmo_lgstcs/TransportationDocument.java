@@ -21,13 +21,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.data.util.Pair;
-
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -50,8 +48,6 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -362,38 +358,6 @@ public class TransportationDocument extends LeverageDocument {
                 .map(LogisticsOrderEntity::getNote).filter(StringUtils::isNotBlank)
                 .collect(Collectors.joining(System.lineSeparator()));
 
-        // Если у заявок разные виды, то указывается наименьшее значение по приоритету
-        LogisticsOrderTypeEntity enLogisticsOrderTypePriority = leverages
-            .parallelStream()
-            .map((e) -> e.getLogisticsorder().getLogisticsOrderType())
-            .distinct()
-            .min(new Comparator<LogisticsOrderTypeEntity>() {
-              @Override
-              public int compare(LogisticsOrderTypeEntity l, LogisticsOrderTypeEntity r) {
-                return l.getPriority().compareTo(r.getPriority());
-              }
-            })
-            .orElse(null)
-            ; 
-        if (enLogisticsOrderTypePriority != null) {
-          m.logisticsordertype_id = enLogisticsOrderTypePriority.getId();
-        }
-        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
-        m.logisticsorder_numbers = leverages
-            .parallelStream()
-            .map((e) -> e.getLogisticsorder().getCode())
-            .distinct()
-            .sorted()
-            .collect(Collectors.joining(";"))
-            ;
-        // Если несколько заявок, то указывается самая поздняя из дат заявок.
-        m.logisticsorder_datereceive = leverages
-            .parallelStream()
-            .map((e) -> e.getLogisticsorder().getDateReceive())
-            .distinct()
-            .max(LocalDateTime::compareTo)
-            .orElse(null)
-            ;
         // Если у одной из заявок Транспортировка м/н = Да, то ДА, иначе Нет.
         m.logisticsorder_shipmentabroad = leverages
             .parallelStream()

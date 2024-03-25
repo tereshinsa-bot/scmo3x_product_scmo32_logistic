@@ -103,6 +103,9 @@ public class MultipurposeHaulDocument extends LeverageDocument {
       case "lines":
       case "packages":
       case "str_code":
+      case "logisticsordertype_id":
+      case "logisticsorder_numbers":
+      case "logisticsorder_datereceive":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;
