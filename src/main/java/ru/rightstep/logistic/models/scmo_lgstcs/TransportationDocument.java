@@ -98,6 +98,11 @@ public class TransportationDocument extends LeverageDocument {
 
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Наименование груза", en = "Shipment name")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  public String shipmentNames;
+
+  @StormColumn(orderNum = 705, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Хрупкий", en = "Fragile")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public Boolean fragile;
@@ -182,6 +187,7 @@ public class TransportationDocument extends LeverageDocument {
       case "documentsReceived":
       case "isClosed":
       case "paidWeight":
+      case "shipmentNames":
       case "fragile":
       case "prone_to_broke":
       case "do_not_tilt":
@@ -335,6 +341,8 @@ public class TransportationDocument extends LeverageDocument {
         List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
                 .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
+        m.shipmentNames = logisticsOrders.stream().map(LogisticsOrderEntity::getShipmentName)
+          .filter(StringUtils::isNotBlank).distinct().sorted().collect(Collectors.joining(STR_COMMA_SPACE));
         m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
         m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
         m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));

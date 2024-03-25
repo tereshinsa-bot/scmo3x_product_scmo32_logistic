@@ -32,6 +32,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.ScmoDataType;
@@ -143,6 +144,38 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   @StormJPA("logisticsorder_note")
   public String note;
 
+  @StormColumn(orderNum = 800, useOnEdit = false)
+  @StormLang(ru = "Контакт грузоотправителя из заявки", en = "Shipper contact from order")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class)
+  @StormJPA("logisticsorder_shipperContact_id")
+  public Long orderShipperContact_id;
+
+  @StormColumn(orderNum = 810, useOnEdit = false)
+  @StormLang(ru = "E-mail грузоотправителя из заявки", en = "Shipper e-mail from order")
+  @StormJPA("logisticsorder_shipperContact_email")
+  public String orderShipperEmail;
+
+  @StormColumn(orderNum = 820, useOnEdit = false)
+  @StormLang(ru = "Телефон грузоотправителя из заявки", en = "Shipper phone from order")
+  @StormJPA("logisticsorder_shipperContact_phone")
+  public String orderShipperPhone;
+
+  @StormColumn(orderNum = 830, useOnEdit = false)
+  @StormLang(ru = "Контакт грузополучателя из заявки", en = "Receiver contact from order")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class)
+  @StormJPA("logisticsorder_receiverContact_id")
+  public Long orderReceiverContact_id;
+
+  @StormColumn(orderNum = 840, useOnEdit = false)
+  @StormLang(ru = "E-mail грузополучателя из заявки", en = "Receiver e-mail from order")
+  @StormJPA("logisticsorder_receiverContact_email")
+  public String orderReceiverEmail;
+
+  @StormColumn(orderNum = 850, useOnEdit = false)
+  @StormLang(ru = "Телефон грузополучателя из заявки", en = "Receiver phone from order")
+  @StormJPA("logisticsorder_receiverContact_phone")
+  public String orderReceiverPhone;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -162,6 +195,12 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "temperature_max":
       case "amount_basic_currency":
       case "note":
+      case "orderShipperContact_id":
+      case "orderShipperEmail":
+      case "orderShipperPhone":
+      case "orderReceiverContact_id":
+      case "orderReceiverEmail":
+      case "orderReceiverPhone":
         break;
       case "shipmentName":
         mef.order_num = 10;
@@ -191,24 +230,6 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
         break;
       case "currency_id":
         mef.order_num = 90;
-        break;
-      case "shipperContact_id":
-        mef.columnNameRU = "Контакт грузоотправителя";
-        break;
-      case "shipperEmail":
-        mef.columnNameRU = "E-mail грузоотправителя";
-        break;
-      case "shipperPhone":
-        mef.columnNameRU = "Телефон грузоотправителя";
-        break;
-      case "receiverContact_id":
-        mef.columnNameRU = "Контакт грузополучателя";
-        break;
-      case "receiverEmail":
-        mef.columnNameRU = "E-mail грузополучателя";
-        break;
-      case "receiverPhone":
-        mef.columnNameRU = "Телефон грузополучателя";
         break;
       default:
         mef.use_on_table = false;

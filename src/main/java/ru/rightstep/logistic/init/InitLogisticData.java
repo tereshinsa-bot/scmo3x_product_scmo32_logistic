@@ -104,7 +104,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		syncStatuses();
 		createDefaultStatusTransition(); // Добавим дополнительные статусы в матрицу переходов
-		runOnce("#15705_delete", this::runOnce_deleteStatusTransition);
 		statusTransitionService.refreshCache();
 
 		syncMetaEntityRef();
@@ -542,13 +541,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.EMERGENCY, "Аварийная", 2));
 		list.add(new LogisticsOrderTypeEntity(LogisticsOrderTypeEntity.Codes.PLANNED, "Стандартная", 3));
 		stdSyncDict(LogisticsOrderTypeEntity.class, list);
-	}
-
-	/** Удалить лишние переходы статусов */
-	private void runOnce_deleteStatusTransition(EntityManager em) {
-		em.createQuery("delete from StatusTransitionEntity where entityName in (:entityNames) and system = false")
-			.setParameter("entityNames", Arrays.asList(StatusTransition.ENTITIES.JOBSTEP, StatusTransition.ENTITIES.ROUTEREVISION))
-			.executeUpdate();
 	}
 
 	/**
