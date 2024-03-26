@@ -87,7 +87,7 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     Long statusStoppedId = StormCache.findIDByStr(Status.class, Status.STOPPED); //statusService.getStoppedStatusId();
     List<LogisticsOrderEntity> orders = entityManager
       .createQuery("select lo from TransportationLogViewEntity e " +
-        "join e.logisticsorder lo" +
+        "join e.logisticsorder lo " +
         "where e.document.id = :docId " +
         "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
       .setParameter("docId", objectId)
@@ -111,7 +111,7 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     }
     List<LogisticsOrderEntity> orders = entityManager
       .createQuery("select lo from TransportationLogViewEntity e " +
-        "join e.logisticsorder lo" +
+        "join e.logisticsorder lo " +
         "where e.document.id = :docId " +
         "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
       .setParameter("docId", objectId)
@@ -122,7 +122,7 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     }
     List<Long> loIds = orders.stream().map(EntityBase::getId).collect(Collectors.toList());
     Map<LogisticsOrderEntity, List<TransportationLogViewEntity>> leverageMap = entityManager
-      .createQuery("select lo from TransportationLogViewEntity e " +
+      .createQuery("select e from TransportationLogViewEntity e " +
         "where e.logisticsorder.id in (:loIds) " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("loIds", loIds)
