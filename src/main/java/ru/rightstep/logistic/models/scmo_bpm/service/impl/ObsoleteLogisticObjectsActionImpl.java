@@ -87,7 +87,7 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
     }
     Locale locale = HttpRequestHelper.getCurrentLocale();
     List<TransportationLogViewEntity> leverages = entityManager
-      .createQuery("select lo from TransportationLogViewEntity e " +
+      .createQuery("select e from TransportationLogViewEntity e " +
         "where e.logisticsorder.id = :loId " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("loId", objectId)
@@ -112,7 +112,8 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
       leverage.getFirstJobstep().setStatus(statusObsolete);
       obsoleteLeverages.add(leverage);
     }
-    Set<LeverageDocumentEntity> docs = obsoleteLeverages.stream().map(TransportationLogViewEntity::getDocument).collect(Collectors.toSet());
+    Set<LeverageDocumentEntity> docs = obsoleteLeverages.stream()
+      .map(TransportationLogViewEntity::getDocument).filter(Objects::nonNull).collect(Collectors.toSet());
     for (LeverageDocumentEntity doc : docs) {
       if (doc.getLines() == null) {
         continue;
