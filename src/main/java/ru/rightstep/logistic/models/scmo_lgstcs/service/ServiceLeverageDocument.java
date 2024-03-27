@@ -16,7 +16,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  * #L%
  */
 
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+
+import java.util.List;
 
 public interface ServiceLeverageDocument {
 
@@ -38,5 +42,32 @@ public interface ServiceLeverageDocument {
    * @param usr              пользователь
    */
   void messageToCustomer(Long documentId, UserBase usr);
+
+  /**
+   * Поиск и добавление найденного контекстного перехода на детальную карточку документа исполнения согласно типу и id документа
+   *
+   * @param documentId   id документа исполнения
+   * @param documentType строка типа документа
+   * @param refs         лист контекстных переходов
+   */
+  void findAndAddMetaEntityRef(Long documentId, String documentType, List<MetaEntityRef> refs);
+
+  /**
+   * Поиск и добавление найденного контекстного перехода на детальную карточку документа исполнения согласно типу и id плеча
+   *
+   * @param leverageId   id плеча (Id JobComponent)
+   * @param leverageType строка типа плеча
+   * @param refs         лист контекстных переходов
+   */
+  void findAndAddMetaEntityRefByLeverage(Long leverageId, String leverageType, List<MetaEntityRef> refs);
+
+  /**
+   * Возвращает публикатор (контекстный переход на детальную карточку документа исполнения) по типу документа
+   *
+   * @param documentType тип документа
+   * @param documentId   id документа исполнения
+   * @return mef
+   */
+  MetaEntityRef getPublicator(LeverageDocument.DOCUMENT_TYPE documentType, Long documentId);
 
 }

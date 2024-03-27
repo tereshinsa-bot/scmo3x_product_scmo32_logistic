@@ -30,6 +30,7 @@ import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -554,11 +555,16 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
     JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
     if (mef == null || mef.field_name == null) {
       return false;
     }
     if (mef.field_name.equals("serviceType_id")) {
       jobLeverageService.findAndAddMetaEntityRef(this.id, this.leverageType, refs, this.getClass().getSimpleName());
+      return true;
+    }
+    if (mef.field_name.equals("document_id")) {
+      documentService.findAndAddMetaEntityRefByLeverage(this.id, this.leverageType, refs);
       return true;
     }
     return false;
