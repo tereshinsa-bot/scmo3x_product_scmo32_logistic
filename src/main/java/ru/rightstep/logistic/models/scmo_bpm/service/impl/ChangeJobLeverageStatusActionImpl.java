@@ -120,10 +120,10 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     StatusTransitionEntity statusTransition = em.find(StatusTransitionEntity.class, cfg.statusTransition_id);
     Set<JobComponentEntity> wrongStatusLines = lineSteps.stream()
       .filter(s -> !Objects.equals(s.getStatus(), statusTransition.getStatusFrom()))
-      .map(s -> s.getJobcomponent()).filter(Objects::nonNull)
+      .map(JobStepEntity::getJobcomponent).filter(Objects::nonNull)
       .collect(Collectors.toSet());
     if (!wrongStatusLines.isEmpty()) {
-      String wrongStatusLinesSS = wrongStatusLines.stream().map(jc -> jc.getStormSingleString()).collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
+      String wrongStatusLinesSS = wrongStatusLines.stream().map(EntityBase::getStormSingleString).collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
       throw new ApplicationException(String.format("Плечи %s имеют неправильный статус для перехода.", wrongStatusLinesSS));
     }
 
@@ -142,6 +142,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
       if (!mapJobLeverageIds.isEmpty()) {
 //        String workflowStepName = "Исполнена";
         Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getCompletedStatusId();
+        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
         Locale locale = HttpRequestHelper.getCurrentLocale();
         for (Long logisticsOrderId : mapJobLeverageIds.keySet()) {
           List<JobComponentLogisticEntity> listJobLeverage = entityManager
@@ -151,25 +152,42 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
               ;
           if (!listJobLeverage.isEmpty()) {
             // Флаг, что есть незакрытые плечи
-            Boolean notComplete = listJobLeverage
+            boolean notComplete = listJobLeverage
                 .parallelStream()
                 /**
                  * Если есть плечи без документов
                  * Или если есть плечи не в статусе "Выполнен", которые относятся к другим документам исполнения
                  * */
-                .filter((e) -> (e.getDocument() == null || (!Objects.equals(e.getDocument().getId(), objectId) && !e.getDocument().getStatus().getIsCompleted())))
-                .findAny()
-                .isPresent()
+                .anyMatch((e) -> (e.getDocument() == null || (!Objects.equals(e.getDocument().getId(), objectId) && !e.getDocument().getStatus().getIsCompleted())))
                 ;
             if (!notComplete) {
               // Все плечи закрыты - закрываем заявку
               Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusCompletedId);
               if (newStepId == null) {
                 StatusEntity enStatus = entityManager.find(StatusEntity.class, statusCompletedId);
-                String msg = String.format("Не получилось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+                String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
                 throw new ApplicationException(msg);
               }
               workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+            } else {
+              // Если все плечи закрыты или аннулированы - аннулируем заявку
+              List<StatusEntity> lvStatuses = listJobLeverage.parallelStream()
+                .map(JobComponentLogisticEntity::getJobcomponent)
+                .filter(jc -> jc.getJobSteps() != null && !jc.getJobSteps().isEmpty())
+                .map(jc -> jc.getJobSteps().get(0))
+                .map(JobStepEntity::getStatus).filter(Objects::nonNull)
+                .collect(Collectors.toList());
+              boolean obsoleteOrder = lvStatuses.parallelStream().allMatch(s -> s.getIsCompleted() || s.getIsObsolete());
+              obsoleteOrder = obsoleteOrder && lvStatuses.parallelStream().anyMatch(StatusEntity::getIsObsolete);
+              if (obsoleteOrder) {
+                Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusObsoleteId);
+                if (newStepId == null) {
+                  StatusEntity enStatus = entityManager.find(StatusEntity.class, statusCompletedId);
+                  String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+                  throw new ApplicationException(msg);
+                }
+                workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+              }
             }
           }
         }
@@ -222,7 +240,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusProcessingId);
           if (newStepId == null) {
             StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
-            String msg = String.format("Не получилось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+            String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
 //            String msg = String.format("Не получилось определить шаг с наименованием \"%s\".", workflowStepName);
             throw new ApplicationException(msg);
           }
