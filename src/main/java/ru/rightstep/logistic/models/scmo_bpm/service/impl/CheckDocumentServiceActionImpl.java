@@ -1,0 +1,85 @@
+package ru.rightstep.logistic.models.scmo_bpm.service.impl;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.stereotype.Service;
+import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.models.base.ActionAbstract;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.Objects;
+
+@Service(CheckDocumentServiceActionImpl.NAME)
+public class CheckDocumentServiceActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
+
+  protected static final String NAME = "CheckDocumentServiceActionImpl";
+
+  @Override
+  public void updateLang() {
+    LangRU.put(NAME + ".name", "Проверка услуг документа исполнения", "Checking the document services");
+    LangRU.put(NAME + ".description", "Проверка услуг документа исполнения", "Checking the document services");
+  }
+
+  @Override
+  public Long getActionClassId() {
+    return Integer.valueOf(CheckDocumentServiceActionImpl.class.getSimpleName().hashCode()).longValue();
+  }
+
+  @Override
+  public Class<ActionAbstract<?>> getActionClass() {
+    return null;
+  }
+
+  @Override
+  public boolean isSuitableFor(Class<?> c) {
+    return LeverageDocument.class.isAssignableFrom(c);
+  }
+
+  @Override
+  public <E extends EntityBase> void performAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    LeverageDocument document = StormEntity.findByIDRO(LeverageDocument.class, objectId);
+    if (document == null) {
+      return;
+    }
+    if (Objects.equals(document.contractor_id, document.foreman_mlmNode_site_contractor_id)) {
+      return;
+    }
+    boolean hasService = entityManager
+      .createQuery("select e.id from LeverageDocumentServiceEntity e where e.document.id = :docId", Long.class)
+      .setParameter("docId", objectId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    if (!hasService) {
+      throw new ApplicationException("Необходимо заполнить вкладку \"Детализация\".");
+    }
+  }
+
+  @Override
+  public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+  }
+
+}

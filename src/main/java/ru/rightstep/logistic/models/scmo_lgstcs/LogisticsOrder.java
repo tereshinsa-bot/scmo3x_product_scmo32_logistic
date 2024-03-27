@@ -241,7 +241,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 104)
   @StormLang(ru = "Страхование", en = "Insurance")
   @StormEntityRef(lazyLinkTo = Insurance.class)
-  @StormValidator(screenRequired = true)
   public Long insurance_id;
 
   //TODO кандидат на перенос в LogisticsOrderVisible
@@ -826,7 +825,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             break;
           case "insurance_id":
             mef.use_on_edit = (mef.use_on_edit && this.hasCost);
-            mef.is_screen_required = (mef.is_screen_required && this.hasCost);
+            if (this.hasCost) {
+              mef.pseudoScreenRequired = true;
+            }
             break;
 //          case "customerorder_id":
 //            mef.use_on_edit = (mef.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));

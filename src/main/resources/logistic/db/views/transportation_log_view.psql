@@ -10,6 +10,7 @@ select
   , pck.qty as qty_packages
   , pck.gross_weight
   , pck.paid_weight
+  , pck.volume
   , case
       when (st.is_approving or st.is_approved or st.is_processing or st.is_completed) then true
       else false
@@ -47,7 +48,8 @@ left join lateral (
   select
     sum(pck.qty) as qty,
     sum(pck.gross_weight * pck.qty) as gross_weight,
-    sum(pck.paid_weight) as paid_weight
+    sum(pck.paid_weight) as paid_weight,
+    sum(pck.dim_length * dim_width * dim_height) as volume
   from lgstcs_logisticsorder_packages pck
   where pck.logisticsorder_id = jc.primarydemand_id
 ) pck on true
