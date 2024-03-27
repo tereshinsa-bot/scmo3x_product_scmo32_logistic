@@ -171,6 +171,7 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   private Boolean isClosed = false; //Закрыто
 
   /** РД доставки/РД завершения */
+  @Deprecated
   @Column(name="date_calc_end")
   private LocalDateTime dateCalcEnd;
 
