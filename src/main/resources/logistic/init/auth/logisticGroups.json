@@ -8,7 +8,6 @@
       "mDeliveryObjective",
       "mGoodsOwner",
       "mIncoterm",
-      "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
       "mDocumentType",
@@ -37,10 +36,6 @@
       },
       {
         "name": "scmo_lgstcs.Incoterm",
-        "canView": true
-      },
-      {
-        "name": "scmo_lgstcs.MVZ",
         "canView": true
       },
       {
@@ -110,7 +105,6 @@
       "mDeliveryObjective",
       "mGoodsOwner",
       "mIncoterm",
-      "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
       "mDocumentType",
@@ -147,13 +141,6 @@
       },
       {
         "name": "scmo_lgstcs.Incoterm",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.MVZ",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

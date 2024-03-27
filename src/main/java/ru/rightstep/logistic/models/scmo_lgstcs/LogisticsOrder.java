@@ -95,7 +95,7 @@ import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
-import static ru.rightstep.logistic.models.scmo_lgstcs.MVZ.MVZ_BACK_FILTER_JS;
+import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
@@ -579,11 +579,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Long company_code_id;
 
   @StormColumn(orderNum = 920)
-  @StormLang(ru = "МВЗ", en = "MVZ")
+  @StormLang(ru = "МВЗ", en = "Cost center")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = MVZ.class, backFilterJS = MVZ_BACK_FILTER_JS)
+  @StormEntityRef(lazyLinkTo = CostCenter.class, backFilterJS = COSTCENTER_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
-  public Long mvz_id;
+  public Long costcenter_id;
 
   @StormColumn(orderNum = 940)
   @StormLang(ru = "ОАУ", en = "Analytical object")

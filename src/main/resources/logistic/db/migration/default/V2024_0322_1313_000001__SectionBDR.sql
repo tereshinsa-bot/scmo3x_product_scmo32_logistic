@@ -19,8 +19,13 @@ begin
 		alter table lgstcs_section_bdr rename to mdm_incomeandexpenditurebudgetitem;
 
 		alter table mdm_incomeandexpenditurebudgetitem rename constraint lgstcs_section_bdr_pkey to mdm_incomeandexpenditurebudgetitem_pkey;
+
+		alter table mdm_incomeandexpenditurebudgetitem drop constraint if exists uklfu1dymcp1yemy2luxanmxbdj;
 		alter table mdm_incomeandexpenditurebudgetitem add constraint uklfu1dymcp1yemy2luxanmxbdj unique (str_code);
+
+		alter table mdm_incomeandexpenditurebudgetitem drop constraint if exists ukjvbvspur2tcnlavso2aicx1g7;
 		alter table mdm_incomeandexpenditurebudgetitem add constraint ukjvbvspur2tcnlavso2aicx1g7 unique (name);
+
 	end if;
 
 end

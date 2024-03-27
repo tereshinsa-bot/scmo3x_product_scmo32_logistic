@@ -18,7 +18,11 @@ begin
 		alter table lgstcs_funding_source rename to mdm_funding_source;
 
 		alter table mdm_funding_source rename constraint lgstcs_funding_source_pkey to mdm_funding_source_pkey;
+
+		alter table mdm_funding_source drop constraint if exists ukgsgss774105bvjj58pq32hj5n;
 		alter table mdm_funding_source add constraint ukgsgss774105bvjj58pq32hj5n unique (str_code);
+
+		alter table mdm_funding_source drop constraint if exists ukhmhabjl1wwdo5co6d5758wl2n;
 		alter table mdm_funding_source add constraint ukhmhabjl1wwdo5co6d5758wl2n unique (name);
 
 		alter table lgstcs_logisticsorder drop constraint if exists fk4xv5egd6cyq0u139cn2c01emy;

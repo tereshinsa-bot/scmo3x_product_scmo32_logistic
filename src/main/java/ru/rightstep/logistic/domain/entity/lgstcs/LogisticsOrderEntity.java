@@ -113,7 +113,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private ClassifierEntity projectClassification; //Проект
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private MVZEntity mvz; //МВЗ
+  private CostCenterEntity costcenter; //МВЗ
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "company_code_id")
@@ -394,12 +394,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.projectClassification = projectClassification;
   }
 
-  public MVZEntity getMvz() {
-    return mvz;
+  public CostCenterEntity getCostcenter() {
+    return costcenter;
   }
 
-  public void setMvz(MVZEntity mvz) {
-    this.mvz = mvz;
+  public void setCostcenter(CostCenterEntity costcenter) {
+    this.costcenter = costcenter;
   }
 
   public CompanyCodesEntity getCompanyCode() {
@@ -617,4 +617,5 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   public void setIsChanged(boolean isChanged) {
     this.isChanged = isChanged;
   }
+
 }

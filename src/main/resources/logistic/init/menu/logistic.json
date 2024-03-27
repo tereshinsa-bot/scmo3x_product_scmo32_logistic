@@ -49,12 +49,6 @@
                 "order_num": 70
               },
               {
-                "code": "mMVZ",
-                "menu_name": "МВЗ",
-                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
-                "order_num": 80
-              },
-              {
                 "code": "mGoodsOwner",
                 "menu_name": "Собственник имущества",
                 "page_url": "/vue/crud/scmo_lgstcs/GoodsOwner",
