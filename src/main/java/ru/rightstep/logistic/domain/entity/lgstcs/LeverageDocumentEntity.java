@@ -242,6 +242,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       if (this.getStatus().getIsCompleted() && this.getDateActualEnd() == null) {
         this.setDateActualEnd(LocalDateTime.now());
       }
+      if ((this.getStatus().getIsApproved() || this.getStatus().getIsObsolete()) && this.getDateActualEnd() != null) {
+        this.setDateActualEnd(null);
+      }
     }
   }
 
