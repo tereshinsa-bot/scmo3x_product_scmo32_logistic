@@ -436,16 +436,21 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("logisticsorder_routerevision_id")
   public Long routerevision_id;
 
-  @StormColumn(orderNum = 230, useOnEdit = false, showOnDetail = false)
+  @StormColumn(orderNum = 230, useOnEdit = false)
+  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  @StormJPA("volumeM3")
+  public BigDecimal volume;
+
+  @StormColumn(orderNum = 240, useOnEdit = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
-  @StormColumn(orderNum = 240)
+  @StormColumn(orderNum = 250)
   @StormLang(ru = "№ ТН", en = "Waybill number")
   @StormJPA("document_waybill")
   public String waybill;
 
-  @StormColumn(orderNum = 250)
+  @StormColumn(orderNum = 260)
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   @StormJPA("document_dateWaybill")
   public LocalDateTime dateWaybill;
