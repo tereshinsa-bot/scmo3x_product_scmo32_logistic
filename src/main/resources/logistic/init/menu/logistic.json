@@ -25,12 +25,6 @@
                 "order_num": 10
               },
               {
-                "code": "mFundingSource",
-                "menu_name": "Источники финансирования",
-                "page_url": "/vue/crud/scmo_lgstcs/FundingSource",
-                "order_num": 20
-              },
-              {
                 "code": "mDangerClasses",
                 "menu_name": "Классы опасности",
                 "page_url": "/vue/crud/scmo_lgstcs/DangerClasses",

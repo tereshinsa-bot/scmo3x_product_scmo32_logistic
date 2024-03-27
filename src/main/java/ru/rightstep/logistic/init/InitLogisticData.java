@@ -141,6 +141,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("delete_menu_mSectionBDR", (em) -> deleteMenu("mSectionBDR"));
 		/** #16211 Удаление меню "Статьи БДДС" (mSectionBDDS) */
 		runOnce("delete_menu_mSectionBDDS", (em) -> deleteMenu("mSectionBDDS"));
+		/** #16211 Удаление меню "Источники финансирования" (mFundingSource) */
+		runOnce("delete_menu_mFundingSource", (em) -> deleteMenu("mFundingSource"));
 
 	}
 
