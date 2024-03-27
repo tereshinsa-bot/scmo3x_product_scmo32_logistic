@@ -1179,15 +1179,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.contractorNotification = isSiteContractor();
     }
     if (entity.getStatus() != null) {
-      if (entity.getStatus().getIsProcessing()) {
-        if (this.dateActualStart == null) {
-          this.dateActualStart = LocalDateTime.now();
-        }
-      }
       if (entity.getStatus().getIsCompleted()) {
-        if (this.dateActualEnd == null) {
-          this.dateActualEnd = LocalDateTime.now();
-        }
         if (!TRUE.equals(this.isClosed)) {
           this.isClosed = isSiteContractor();
         }

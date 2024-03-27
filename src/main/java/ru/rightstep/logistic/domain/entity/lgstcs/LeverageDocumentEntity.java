@@ -232,21 +232,6 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     return this.getLines().stream().map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toSet());
   }
 
-  @Override
-  protected void doPreUpdate() {
-    super.doPreUpdate();
-    if (this.getStatus() != null) {
-      if (this.getStatus().getIsProcessing() && this.getDateActualStart() == null) {
-        this.setDateActualStart(LocalDateTime.now());
-      }
-      if (this.getStatus().getIsCompleted() && this.getDateActualEnd() == null) {
-        this.setDateActualEnd(LocalDateTime.now());
-      }
-      if ((this.getStatus().getIsApproved() || this.getStatus().getIsObsolete()) && this.getDateActualEnd() != null) {
-        this.setDateActualEnd(null);
-      }
-    }
-  }
 
   public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
     return documentType;
