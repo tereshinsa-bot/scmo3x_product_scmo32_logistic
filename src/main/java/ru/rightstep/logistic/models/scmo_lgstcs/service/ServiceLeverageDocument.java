@@ -31,4 +31,12 @@ public interface ServiceLeverageDocument {
    */
   void updatePackageFromOrder(Long logisticsorderId, Long documentId, UserBase usr);
 
+  /**
+   * Уведомление заказчика. Создание комментария по каждой из заявок, плечи которых входят в ДИ.
+   *
+   * @param documentId       ID Документа исполнения
+   * @param usr              пользователь
+   */
+  void messageToCustomer(Long documentId, UserBase usr);
+
 }

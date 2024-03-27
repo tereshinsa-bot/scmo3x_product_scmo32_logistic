@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,20 +25,29 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 import static ru.rightstep.scmo.storm.base.StormEntity.copyEntity;
 
 @Service(ServiceLeverageDocument.NAME)
@@ -95,4 +105,53 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     }
     usr.createMessage(UserMessageLevel.INFO, "Данные тарных мест перенесены.");
   }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void messageToCustomer(Long documentId, UserBase usr) {
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (document == null) {
+      return;
+    }
+    List<LogisticsOrderEntity> orders = entityManager
+      .createQuery("select distinct lo from TransportationLogViewEntity e " +
+        "join e.logisticsorder lo " +
+        "where e.document.id = :docId " +
+        "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
+      .setParameter("docId", documentId)
+      .setParameter("type", LEVERAGE)
+      .getResultList();
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    for (LogisticsOrderEntity lo : orders) {
+      ObjectMessage msg = new ObjectMessage();
+      msg.objectId = lo.getId();
+      msg.me_id = me.id;
+      msg.messageType = ObjectMessageType.NOTIFICATION.name();
+      msg.subject = String.format("Ожидаемая отгрузка на %s по заявке №%s",
+        document.getDatePromisedEnd().toLocalDate().format(DateTimeFormatter.ofPattern("dd.MM.uuuu")), lo.getCode());
+      msg.body = String.format("Перевозка %s экспедитором %s, транспортное средство %s %s, водитель %s %s",
+        ScmoTools.coalesce(lo.getShipmentName(), STR_EMPTY),
+        document.getContractor() != null ? document.getContractor().getStormSingleString() : STR_EMPTY,
+        ScmoTools.coalesce(document.getVehicleMake(), STR_EMPTY),
+        StringUtils.isNotBlank(document.getVehicleNo()) ? ", " + document.getVehicleNo() : STR_EMPTY,
+        ScmoTools.coalesce(document.getDriverFullName(), STR_EMPTY),
+        StringUtils.isNotBlank(document.getDriverPhone()) ? ", " + document.getDriverPhone() : STR_EMPTY
+      );
+      StormResult res = msg.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+
+      if (lo.getCreatedById() != null) {
+        ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
+        rcpt.message_id = msg.getId();
+        rcpt.user_id = lo.getCreatedById();
+        res = rcpt.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+  }
+
 }
