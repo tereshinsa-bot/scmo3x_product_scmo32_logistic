@@ -16,7 +16,6 @@
       "mContainer",
       "mElement",
       "mStandardRouteConf",
-      "mSectionBDDS",
       "mPropertyCodes",
       "mOwnTransport",
       "mServiceType",
@@ -75,10 +74,6 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
-        "canView": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDDS",
         "canView": true
       },
       {
@@ -127,7 +122,6 @@
       "mDocumentType",
       "mContainer",
       "mElement",
-      "mSectionBDDS",
       "mPropertyCodes",
       "mOwnTransport",
       "mServiceType",
@@ -222,13 +216,6 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDDS",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

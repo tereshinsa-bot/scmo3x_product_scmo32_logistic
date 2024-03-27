@@ -595,11 +595,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Long analytical_object_id;
 
   @StormColumn(orderNum = 950)
-  @StormLang(ru = "Статья БДДС", en = "Section BDDS")
+  @StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = SectionBDDS.class)
-//  @StormValidator(screenRequired = true)
-  public Long sectionBDDS_id;
+  @StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class)
+  public Long cashflowbidgetitem_id;
 
   @StormColumn(orderNum = 970, refreshFormOnChange = true)
   @StormLang(ru = "Источник финансирования", en = "Funding source")

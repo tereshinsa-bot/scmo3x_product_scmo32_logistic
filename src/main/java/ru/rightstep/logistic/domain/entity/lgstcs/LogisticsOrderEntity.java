@@ -120,8 +120,8 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private CompanyCodesEntity companyCode; //Компания
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "section_bdds_id")
-  private SectionBDDSEntity sectionBDDS; //Статьи БДДС
+  @JoinColumn(name = "cashflowbidgetitem_id")
+  private CashFlowBidgetItemEntity cashflowbidgetitem; //Статья БДДС
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "delivery_objective_id")
@@ -410,12 +410,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.companyCode = companyCode;
   }
 
-  public SectionBDDSEntity getSectionBDDS() {
-    return sectionBDDS;
+  public CashFlowBidgetItemEntity getCashflowbidgetitem() {
+    return cashflowbidgetitem;
   }
 
-  public void setSectionBDDS(SectionBDDSEntity sectionBDDS) {
-    this.sectionBDDS = sectionBDDS;
+  public void setCashflowbidgetitem(CashFlowBidgetItemEntity cashflowbidgetitem) {
+    this.cashflowbidgetitem = cashflowbidgetitem;
   }
 
   public DeliveryObjectiveEntity getDeliveryObjective() {

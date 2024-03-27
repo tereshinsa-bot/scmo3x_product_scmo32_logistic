@@ -67,12 +67,6 @@
                 "order_num": 90
               },
               {
-                "code": "mSectionBDDS",
-                "menu_name": "Статьи БДДС",
-                "page_url": "/vue/crud/scmo_lgstcs/SectionBDDS",
-                "order_num": 100
-              },
-              {
                 "code": "mContainer",
                 "menu_name": "Тара",
                 "page_url": "/vue/crud/scmo_lgstcs/Container",
