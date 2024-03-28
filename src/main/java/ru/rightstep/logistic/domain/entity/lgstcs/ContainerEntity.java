@@ -34,17 +34,6 @@ public class ContainerEntity extends DictEntityBase {
   @ColumnDefault("false")
   private Boolean IsDoNotStack = false;
 
-  @ColumnDefault("false")
-  private boolean obsoleted = false;
-
-  public boolean getObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(boolean obsoleted) {
-    this.obsoleted = obsoleted;
-  }
-
   public String getСontainerPlaceType() {
     return сontainerPlaceType;
   }

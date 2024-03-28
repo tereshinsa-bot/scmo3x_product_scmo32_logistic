@@ -54,9 +54,6 @@ public class ServiceTypeEntity extends DictEntityBase {
   @ColumnDefault("'MULTIPURPOSE'")
   private ServiceType.LEVERAGE_TYPE leverageType = ServiceType.LEVERAGE_TYPE.MULTIPURPOSE;
 
-  @ColumnDefault("false")
-  private boolean obsoleted = false;  //Устаревшая
-
   public ServiceTypeEntity() {
     super();
   }
@@ -88,11 +85,4 @@ public class ServiceTypeEntity extends DictEntityBase {
     this.leverageType = leverageType;
   }
 
-  public boolean isObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(boolean obsoleted) {
-    this.obsoleted = obsoleted;
-  }
 }

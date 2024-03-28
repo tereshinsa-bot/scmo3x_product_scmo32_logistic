@@ -1,11 +1,8 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import org.hibernate.annotations.ColumnDefault;
-import ru.rightstep.core.domain.entity.DictEntityBase;
+import javax.persistence.*;
 
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import ru.rightstep.core.domain.entity.DictEntityBase;
 
 /** Коды имущества */
 @Entity
@@ -15,14 +12,4 @@ import javax.persistence.UniqueConstraint;
 })
 public class PropertyCodesEntity extends DictEntityBase {
 
-  @ColumnDefault("false")
-  private boolean obsoleted = false;  //Устаревшая
-
-  public boolean isObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(boolean obsoleted) {
-    this.obsoleted = obsoleted;
-  }
 }

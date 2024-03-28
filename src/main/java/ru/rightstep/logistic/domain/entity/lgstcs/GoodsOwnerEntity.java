@@ -1,11 +1,8 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import org.hibernate.annotations.ColumnDefault;
-import ru.rightstep.core.domain.entity.DictEntityBase;
+import javax.persistence.*;
 
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import ru.rightstep.core.domain.entity.DictEntityBase;
 
 /** Собственник имущества */
 @Entity
@@ -33,18 +30,6 @@ public class GoodsOwnerEntity extends DictEntityBase {
     setCode(code);
     setName(name);
     setSystem(true);
-  }
-
-  @ColumnDefault("false")
-  private Boolean obsoleted = false; //Устаревшая
-
-
-  public Boolean getObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(Boolean obsoleted) {
-    this.obsoleted = obsoleted;
   }
 
 }

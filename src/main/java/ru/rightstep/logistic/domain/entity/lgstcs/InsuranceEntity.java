@@ -1,12 +1,8 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import org.hibernate.annotations.ColumnDefault;
-import ru.rightstep.core.domain.entity.DictEntityBase;
+import javax.persistence.*;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import ru.rightstep.core.domain.entity.DictEntityBase;
 
 /** Страхование */
 @Entity
@@ -19,24 +15,12 @@ public class InsuranceEntity extends DictEntityBase {
   @Column(length = DESCRIPTION_LENGTH)
   private String description;
 
-  @ColumnDefault("false")
-  private boolean obsoleted = false;  //Устаревшая
-
-
   public String getDescription() {
     return description;
   }
 
   public void setDescription(String description) {
     this.description = description;
-  }
-
-  public boolean isObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(boolean obsoleted) {
-    this.obsoleted = obsoleted;
   }
 
 }

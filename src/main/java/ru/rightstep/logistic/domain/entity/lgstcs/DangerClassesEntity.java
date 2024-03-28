@@ -1,6 +1,5 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
 import javax.persistence.Entity;
@@ -18,17 +17,6 @@ public class DangerClassesEntity extends DictEntityBase {
   private String hazardClass;
   private String unNumber;
   private String description;
-
-  @ColumnDefault("false")
-  private boolean obsoleted = false;  //Устаревшая
-
-  public boolean isObsoleted() {
-    return obsoleted;
-  }
-
-  public void setObsoleted(boolean obsoleted) {
-    this.obsoleted = obsoleted;
-  }
 
   public String getHazardClass() {
     return hazardClass;
