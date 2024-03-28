@@ -25,8 +25,4 @@ import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "name")})
 public class TransportationType extends StormEntityJPADict<TransportationTypeEntity> {
 
-  @StormColumn(orderNum = 30)
-  @StormLang(ru = "Устаревшая", en = "Obsoleted")
-  public Boolean obsoleted = false;
-
 }

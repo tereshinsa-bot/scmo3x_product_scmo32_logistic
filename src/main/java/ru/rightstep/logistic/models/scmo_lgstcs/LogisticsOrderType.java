@@ -20,10 +20,6 @@ public class LogisticsOrderType extends StormEntityJPADict<LogisticsOrderTypeEnt
 	@StormValidator(screenRequired = true, valGE = 1)
 	public Integer priority;
 
-	@StormColumn(orderNum = 40)
-	@StormLang(ru = "Устаревшая", en = "Obsoleted")
-	public Boolean obsoleted = false;
-
 	@StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
 	@StormLang(ru = "Время согласования (ч.)", en = "Approval time (h.)")
 	@StormValidator(screenRequired = true, valGE = 0)

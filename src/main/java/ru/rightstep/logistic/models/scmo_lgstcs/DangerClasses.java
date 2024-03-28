@@ -36,10 +36,6 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
   public String description;
 
-  @StormColumn(orderNum = 50)
-  @StormLang(ru = "Устаревшая", en = "Obsoleted")
-  public Boolean obsoleted = false;
-
   @Override
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);

@@ -39,9 +39,6 @@ public class Incoterm extends StormEntityJPADict<IncotermEntity> {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription, screenRequired = true)
   public String description;
 
-  @StormColumn(orderNum = 40)
-  @StormLang(ru = "Устаревшая", en = "Obsoleted")
-  public Boolean obsoleted = false;
 
   @Override
   public void overrideColEach(MetaEntityField mef) {

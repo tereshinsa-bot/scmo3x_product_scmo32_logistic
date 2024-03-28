@@ -7,11 +7,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * Copyright (C) ООО «Райтстеп»
  * %%
  * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
- * 
+ *
  * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
  * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
  * другое использование программы, возможны только с разрешения правообладателя.
- * 
+ *
  * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
  * #L%
  */
@@ -66,9 +66,5 @@ public class ServiceType extends StormEntityJPADict<ServiceTypeEntity> { //Storm
   @StormValidator(required = true, screenRequired = true)
   @StormLang(ru = "Тип плеча", en = "Leverage type")
   public String leverageType = LEVERAGE_TYPE.MULTIPURPOSE.name();
-
-  @StormColumn(orderNum = 50)
-  @StormLang(ru = "Устаревшая", en = "Obsoleted")
-  public Boolean obsoleted = false;
 
 }
