@@ -759,21 +759,27 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public String findInvoicesNames() {
     List<Long> logisticsOrderIds = findLogisticsOrders().stream()
             .map(EntityBase::getId).distinct().collect(Collectors.toList());
-
-    List<LogisticsOrderInvoiceEntity> invoices = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
-            "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
-            .setParameter("ids", logisticsOrderIds)
-            .getResultList(), null);
     List<String> listInvoicesNames = new ArrayList<String>();
-    for (LogisticsOrderInvoiceEntity invoice : invoices) {
-      ClassifierEntity classifier = invoice.getClassifier();
-      String classifierName = classifier != null ? classifier.getName() : "";
-      String documentsName = classifierName != null && invoice.getDocumentNumber() != null ? classifierName + " № " + invoice.getDocumentNumber() : null;
-      if (documentsName != null) {
-        listInvoicesNames.add(documentsName);
+    String result = null;
+    if (!logisticsOrderIds.isEmpty()) {
+      List<LogisticsOrderInvoiceEntity> invoices = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
+                      "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+              .setParameter("ids", logisticsOrderIds)
+              .getResultList(), null);
+      for (LogisticsOrderInvoiceEntity invoice : invoices) {
+        ClassifierEntity classifier = invoice.getClassifier();
+        String classifierName = classifier != null ? classifier.getName() : "";
+        String documentsName = classifierName != null && invoice.getDocumentNumber() != null ? classifierName + " № " + invoice.getDocumentNumber() : null;
+        if (documentsName != null) {
+          listInvoicesNames.add(documentsName);
+        }
+      }
+      if (!listInvoicesNames.isEmpty()) {
+        result = String.join(STR_COMMA_SPACE, listInvoicesNames);
       }
     }
-    return String.join(STR_COMMA_SPACE, listInvoicesNames);
+
+    return result;
   }
 
   public LocalDateTime findDateCalcStart() {
