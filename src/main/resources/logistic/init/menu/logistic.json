@@ -25,12 +25,6 @@
                 "order_num": 10
               },
               {
-                "code": "mFundingSource",
-                "menu_name": "Источники финансирования",
-                "page_url": "/vue/crud/scmo_lgstcs/FundingSource",
-                "order_num": 20
-              },
-              {
                 "code": "mDangerClasses",
                 "menu_name": "Классы опасности",
                 "page_url": "/vue/crud/scmo_lgstcs/DangerClasses",
@@ -43,40 +37,16 @@
                 "order_num": 50
               },
               {
-                "code": "mAnalyticalObject",
-                "menu_name": "Коды ОАУ",
-                "page_url": "/vue/crud/scmo_lgstcs/AnalyticalObject",
-                "order_num": 60
-              },
-              {
                 "code": "mMaterials",
                 "menu_name": "Материалы",
                 "page_url": "/vue/crud/scmo_lgstcs/Material",
                 "order_num": 70
               },
               {
-                "code": "mMVZ",
-                "menu_name": "МВЗ",
-                "page_url": "/vue/crud/scmo_lgstcs/MVZ",
-                "order_num": 80
-              },
-              {
                 "code": "mGoodsOwner",
                 "menu_name": "Собственник имущества",
                 "page_url": "/vue/crud/scmo_lgstcs/GoodsOwner",
                 "order_num": 90
-              },
-              {
-                "code": "mSectionBDDS",
-                "menu_name": "Статьи БДДС",
-                "page_url": "/vue/crud/scmo_lgstcs/SectionBDDS",
-                "order_num": 100
-              },
-              {
-                "code": "mSectionBDR",
-                "menu_name": "Статьи БДР",
-                "page_url": "/vue/crud/scmo_lgstcs/SectionBDR",
-                "order_num": 110
               },
               {
                 "code": "mContainer",

@@ -9,16 +9,16 @@ import javax.persistence.EntityManager;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.MVZEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.SectionBDDSEntity;
 import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.MVZ;
-import ru.rightstep.logistic.models.scmo_lgstcs.SectionBDDS;
+import ru.rightstep.scmo.domain.entity.mdm.CashFlowBidgetItemEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CostCenterEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
+import ru.rightstep.scmo.models.scmo_mdm.CashFlowBidgetItem;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
+import ru.rightstep.scmo.models.scmo_mdm.CostCenter;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentOrder;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
@@ -87,15 +87,15 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 	public Long contractorContact_id;
 
 	@StormColumn(useOnEdit = false, isPersisted = false)
-	@StormLang(ru = "МВЗ", en = "MVZ")
-	@StormEntityRef(lazyLinkTo = MVZ.class)
+	@StormLang(ru = "МВЗ", en = "Cost center")
+	@StormEntityRef(lazyLinkTo = CostCenter.class)
 	@StormValidator(required = true, screenRequired = true)
-	public Long mvz_id;
+	public Long costcenter_id;
 
 	@StormColumn(useOnEdit = false, isPersisted = false)
-	@StormLang(ru = "Статья БДДС", en = "Section BDDS")
-	@StormEntityRef(lazyLinkTo = SectionBDDS.class)
-	public Long sectionBDDS_id;
+	@StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
+	@StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class)
+	public Long cashflowbidgetitem_id;
 
 
 
@@ -179,10 +179,10 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 		case "contractorContact_id":
 			mef.order_num = 200;
 			break;
-		case "mvz_id":
+		case "costcenter_id":
 			mef.order_num = 210;
 			break;
-		case "sectionBDDS_id":
+		case "cashflowbidgetitem_id":
 			mef.order_num = 220;
 			break;
 		case "tax_id":
@@ -208,8 +208,8 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 		for (Object m : models) {
 			if (m instanceof PaymentSchedule) {
 				PaymentSchedule model = (PaymentSchedule) m;
-				Long mvzId = null;
-				Long sectionBDDSId = null;
+				Long costCenterId = null;
+				Long cashFlowBidgetItemId = null;
 				PaymentScheduleLogisticEntity enPaymentScheduleLogistic = em
 						.createQuery("select e from PaymentScheduleLogisticEntity e where e.paymentschedule.id = :pId", PaymentScheduleLogisticEntity.class)
 						.setParameter("pId", model.getId())
@@ -223,40 +223,40 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 							continue; // Какая-то фигня
 						}
 
-						if (!Objects.equals(mvzId, -1L)) {
-							Long docMvzId = null;
-							MVZEntity enMVZ = enLogisticsOrder.getMvz();
-							if (enMVZ != null) {
-								docMvzId = enMVZ.getId();
+						if (!Objects.equals(costCenterId, -1L)) {
+							Long docCostCenterId = null;
+							CostCenterEntity enCostCenter = enLogisticsOrder.getCostcenter();
+							if (enCostCenter != null) {
+								docCostCenterId = enCostCenter.getId();
 							}
-							if (mvzId == null) {
-								mvzId = docMvzId;
-							} else if (!Objects.equals(docMvzId, mvzId)) {
-								mvzId = -1L; // Признак того, что значения МВЗ разные
-							}
-						}
-
-						if (!Objects.equals(sectionBDDSId, -1L)) {
-							Long docSectionBDDSId = null;
-							SectionBDDSEntity enSectionBDDS = enLogisticsOrder.getSectionBDDS();
-							if (enSectionBDDS != null) {
-								docSectionBDDSId = enSectionBDDS.getId();
-							}
-							if (sectionBDDSId == null) {
-								sectionBDDSId = docSectionBDDSId;
-							} else if (!Objects.equals(docSectionBDDSId, sectionBDDSId)) {
-								sectionBDDSId = -1L; // Признак того, что значения Статьи БДДС разные
+							if (costCenterId == null) {
+								costCenterId = docCostCenterId;
+							} else if (!Objects.equals(docCostCenterId, costCenterId)) {
+								costCenterId = -1L; // Признак того, что значения МВЗ разные
 							}
 						}
 
-						if (Objects.equals(mvzId, -1L) && Objects.equals(sectionBDDSId, -1L)) {
+						if (!Objects.equals(cashFlowBidgetItemId, -1L)) {
+							Long docCashFlowBidgetItemId = null;
+							CashFlowBidgetItemEntity enCashFlowBidgetItem = enLogisticsOrder.getCashflowbidgetitem();
+							if (enCashFlowBidgetItem != null) {
+								docCashFlowBidgetItemId = enCashFlowBidgetItem.getId();
+							}
+							if (cashFlowBidgetItemId == null) {
+								cashFlowBidgetItemId = docCashFlowBidgetItemId;
+							} else if (!Objects.equals(docCashFlowBidgetItemId, cashFlowBidgetItemId)) {
+								cashFlowBidgetItemId = -1L; // Признак того, что значения Статья БДДС разные
+							}
+						}
+
+						if (Objects.equals(costCenterId, -1L) && Objects.equals(cashFlowBidgetItemId, -1L)) {
 							break; // Больше нечего искать
 						}
 					}
 				}
 
-				model.externalCols.put("mvz_id", (mvzId == null || mvzId == -1L ? null : mvzId));
-				model.externalCols.put("sectionBDDS_id", (sectionBDDSId == null || sectionBDDSId == -1L ? null : sectionBDDSId));
+				model.externalCols.put("costcenter_id", (costCenterId == null || costCenterId == -1L ? null : costCenterId));
+				model.externalCols.put("cashflowbidgetitem_id", (cashFlowBidgetItemId == null || cashFlowBidgetItemId == -1L ? null : cashFlowBidgetItemId));
 			}
 		}
 	}
