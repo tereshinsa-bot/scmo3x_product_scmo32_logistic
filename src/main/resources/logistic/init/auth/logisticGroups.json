@@ -4,19 +4,15 @@
     "menus": [
       "mLogistics",
       "mMasterData",
-      "mAnalyticalObject",
       "mDeliveryObjective",
-      "mFundingSource",
       "mGoodsOwner",
       "mIncoterm",
-      "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
       "mDocumentType",
       "mContainer",
       "mElement",
       "mStandardRouteConf",
-      "mSectionBDDS",
       "mPropertyCodes",
       "mOwnTransport",
       "mServiceType",
@@ -26,15 +22,7 @@
     ],
     "entities": [
       {
-        "name": "scmo_lgstcs.AnalyticalObject",
-        "canView": true
-      },
-      {
         "name": "scmo_lgstcs.DeliveryObjective",
-        "canView": true
-      },
-      {
-        "name": "scmo_lgstcs.FundingSource",
         "canView": true
       },
       {
@@ -46,19 +34,11 @@
         "canView": true
       },
       {
-        "name": "scmo_lgstcs.MVZ",
-        "canView": true
-      },
-      {
         "name": "scmo_lgstcs.LogisticsOrderType",
         "canView": true
       },
       {
         "name": "scmo_lgstcs.DangerClasses",
-        "canView": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDR",
         "canView": true
       },
       {
@@ -79,10 +59,6 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
-        "canView": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDDS",
         "canView": true
       },
       {
@@ -120,18 +96,14 @@
     "menus": [
       "mLogistics",
       "mMasterData",
-      "mAnalyticalObject",
       "mDeliveryObjective",
-      "mFundingSource",
       "mGoodsOwner",
       "mIncoterm",
-      "mMVZ",
       "mLogisticsOrderType",
       "mDangerClasses",
       "mDocumentType",
       "mContainer",
       "mElement",
-      "mSectionBDDS",
       "mPropertyCodes",
       "mOwnTransport",
       "mServiceType",
@@ -141,21 +113,7 @@
     ],
     "entities": [
       {
-        "name": "scmo_lgstcs.AnalyticalObject",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
         "name": "scmo_lgstcs.DeliveryObjective",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.FundingSource",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
@@ -176,13 +134,6 @@
         "canExecute": true
       },
       {
-        "name": "scmo_lgstcs.MVZ",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
         "name": "scmo_lgstcs.LogisticsOrderType",
         "canCreate": true,
         "canDelete": true,
@@ -191,13 +142,6 @@
       },
       {
         "name": "scmo_lgstcs.DangerClasses",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDR",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
@@ -233,13 +177,6 @@
       },
       {
         "name": "scmo_lgstcs.StandardRouteConf",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
-      },
-      {
-        "name": "scmo_lgstcs.SectionBDDS",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

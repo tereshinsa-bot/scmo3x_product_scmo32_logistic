@@ -24,6 +24,8 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ReflectionUtil;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL_VALUE.CURRENT;
+
 /** Действие "Установка ФД" */
 @Service(SetActualDateLeverageDocumentActionImpl.SERVICE_CODE)
 public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon implements IWorkflowAction<SetActualDateLeverageDocumentActionConfig, LeverageDocument> {
@@ -69,17 +71,25 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 			throw new ApplicationException(msg);
 		}
 
-		LocalDateTime date = LocalDateTime.now();
+		LocalDateTime date = CURRENT.name().equals(actionConfig.date_actual_value) ?  LocalDateTime.now() : null;
 		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 		String fieldName = dateActual.getField_name();
 		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
+		if (pd == null) {
+			String msg = String.format("Ошибка при определении getter/setter для атрибута \"%s\", указанного в настройках действия \"%s\".", fieldName, SERVICE_CODE);
+			throw new ApplicationException(msg);
+		}
+		Method getter = pd.getReadMethod();
 		Method setter = pd.getWriteMethod();
-		if (setter == null) {
-			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
+		if (getter == null || setter == null) {
+			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен getter или setter.", fieldName, SERVICE_CODE);
 			throw new ApplicationException(msg);
 		}
 		try {
-			setter.invoke(enLeverageDocument, date);
+			Object oldDate = getter.invoke(enLeverageDocument);
+			if (oldDate == null && date != null || oldDate != null && date == null) {
+				setter.invoke(enLeverageDocument, date);
+			}
 		} catch (Exception ex) {
 			throw new ApplicationException(ex.getLocalizedMessage(),ex);
 		}
@@ -129,48 +139,49 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 		}
 
 		SetActualDateLeverageDocumentActionConfig actionConfig = (SetActualDateLeverageDocumentActionConfig) action;
-		if (StringUtils.isBlank(actionConfig.map_date_actual)) {
-			String msg = String.format("В настройках действия \"%s\" не указан атрибут для работы.", SERVICE_CODE);
-			throw new ApplicationException(msg);
-		}
 
-		LocalDateTime date = null;
-		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+		if (actionConfig.reset_date_actual_on_revert) {
+			if (StringUtils.isBlank(actionConfig.map_date_actual)) {
+				String msg = String.format("В настройках действия \"%s\" не указан атрибут для работы.", SERVICE_CODE);
+				throw new ApplicationException(msg);
+			}
 
-		String jobFieldName = dateActual.getJob_field_name();
-		List<JobStepEntity> listJobStepEntity = entityManager
+			LocalDateTime date = null;
+			SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+
+			String jobFieldName = dateActual.getJob_field_name();
+			List<JobStepEntity> listJobStepEntity = entityManager
 				.createQuery(""
 						+ "select"
-							+ " e.firstJobstep"
+						+ " e.firstJobstep"
 						+ " from TransportationLogViewEntity e"
 						+ " where e.document.id = :pDocId"
-						, JobStepEntity.class)
+					, JobStepEntity.class)
 				.setParameter("pDocId", objectId)
-				.getResultList()
-				;
-		if (!listJobStepEntity.isEmpty()) {
-			for (JobStepEntity enJobStep : listJobStepEntity) {
-				JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
-				ReflectionUtil.setFieldValue(mJobStepLog, jobFieldName, date, true);
-				StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
-				if (!res.wasSuccessful()) {
-					throw new ApplicationException(res.getLastMessage());
+				.getResultList();
+			if (!listJobStepEntity.isEmpty()) {
+				for (JobStepEntity enJobStep : listJobStepEntity) {
+					JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
+					ReflectionUtil.setFieldValue(mJobStepLog, jobFieldName, date, true);
+					StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+					if (!res.wasSuccessful()) {
+						throw new ApplicationException(res.getLastMessage());
+					}
 				}
 			}
-		}
 
-		// Из-за наличия LeverageDocumentEntity.doPreUpdate это делаем в последнюю очередь
-		String fieldName = dateActual.getField_name();
-		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
-		Method setter = pd.getWriteMethod();
-		if (setter == null) {
-			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
-			throw new ApplicationException(msg);
-		}
-		try {
-			setter.invoke(enLeverageDocument, date);
-		} catch (Exception ex) {
-			throw new ApplicationException(ex.getLocalizedMessage(),ex);
+			String fieldName = dateActual.getField_name();
+			PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
+			Method setter = pd.getWriteMethod();
+			if (setter == null) {
+				String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен setter.", fieldName, SERVICE_CODE);
+				throw new ApplicationException(msg);
+			}
+			try {
+				setter.invoke(enLeverageDocument, date);
+			} catch (Exception ex) {
+				throw new ApplicationException(ex.getLocalizedMessage(), ex);
+			}
 		}
 
 		log.debug(String.format("Set actual date leverage document action revert end. Leverage document \"%s\".", enLeverageDocument.getStormSingleString()));

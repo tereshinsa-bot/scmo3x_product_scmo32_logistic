@@ -29,7 +29,6 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.FundingSourceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
@@ -47,6 +46,7 @@ import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mdm.FundingSourceEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
@@ -95,7 +95,7 @@ import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
-import static ru.rightstep.logistic.models.scmo_lgstcs.MVZ.MVZ_BACK_FILTER_JS;
+import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
@@ -241,7 +241,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 104)
   @StormLang(ru = "Страхование", en = "Insurance")
   @StormEntityRef(lazyLinkTo = Insurance.class)
-  @StormValidator(screenRequired = true)
   public Long insurance_id;
 
   //TODO кандидат на перенос в LogisticsOrderVisible
@@ -580,11 +579,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Long company_code_id;
 
   @StormColumn(orderNum = 920)
-  @StormLang(ru = "МВЗ", en = "MVZ")
+  @StormLang(ru = "МВЗ", en = "Cost center")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = MVZ.class, backFilterJS = MVZ_BACK_FILTER_JS)
+  @StormEntityRef(lazyLinkTo = CostCenter.class, backFilterJS = COSTCENTER_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
-  public Long mvz_id;
+  public Long costcenter_id;
 
   @StormColumn(orderNum = 940)
   @StormLang(ru = "ОАУ", en = "Analytical object")
@@ -595,11 +594,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Long analytical_object_id;
 
   @StormColumn(orderNum = 950)
-  @StormLang(ru = "Статья БДДС", en = "Section BDDS")
+  @StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = SectionBDDS.class)
-//  @StormValidator(screenRequired = true)
-  public Long sectionBDDS_id;
+  @StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class)
+  public Long cashflowbidgetitem_id;
 
   @StormColumn(orderNum = 970, refreshFormOnChange = true)
   @StormLang(ru = "Источник финансирования", en = "Funding source")
@@ -827,7 +825,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             break;
           case "insurance_id":
             mef.use_on_edit = (mef.use_on_edit && this.hasCost);
-            mef.is_screen_required = (mef.is_screen_required && this.hasCost);
+            if (this.hasCost) {
+              mef.pseudoScreenRequired = true;
+            }
             break;
 //          case "customerorder_id":
 //            mef.use_on_edit = (mef.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));

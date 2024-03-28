@@ -46,12 +46,35 @@ public class SetActualDateLeverageDocumentActionConfig extends ActionAbstract<Se
 		}
 	}
 
+	public enum DATE_ACTUAL_VALUE {
+		@StormLang(en = "Current date", ru = "Текущая дата")
+		CURRENT,
+		@StormLang(en = "Blank date", ru = "Пустая дата")
+		BLANK
+	}
+
+
 	@StormColumn(orderNum = 10, useOnCreate = true, useOnCopy = true)
 	@StormLang(ru = "Атрибут фактической даты", en = "Date actual attribute")
-	@StormFieldGroup(fieldGroupName = ActionAbstract.Mode.MAPPING)
+	@StormFieldGroup(fieldGroupName = Mode.MAPPING)
 	@StormFixedSelect(enumClass = DATE_ACTUAL.class)
 	@StormValidator(screenRequired = true)
 	@StormJPA("mapDateActual")
 	public String map_date_actual;
+
+	@StormColumn(orderNum = 20)
+	@StormLang(ru = "Установить значение даты", en = "Set date value")
+	@StormFieldGroup(fieldGroupName = Mode.SETTINGS)
+	@StormFixedSelect(enumClass = DATE_ACTUAL_VALUE.class)
+	@StormValidator(screenRequired = true)
+	@StormJPA("dateActualValue")
+	public String date_actual_value = DATE_ACTUAL_VALUE.CURRENT.name();
+
+	@StormColumn(orderNum = 30)
+	@StormLang(ru = "Сбросить фактическую дату при откате", en = "Reset actual date on revert action")
+	@StormFieldGroup(fieldGroupName = Mode.SETTINGS)
+	@StormValidator(screenRequired = true)
+	@StormJPA("resetDateActualOnRevert")
+	public Boolean reset_date_actual_on_revert = true;
 
 }

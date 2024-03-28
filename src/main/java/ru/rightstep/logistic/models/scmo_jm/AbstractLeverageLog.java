@@ -29,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -39,6 +40,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
@@ -55,6 +57,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -74,7 +77,7 @@ import java.util.stream.Stream;
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
-public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> {
+public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
@@ -754,6 +757,19 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
     return true; //!!! Означает не вызывать стандартную операцию удаления
+  }
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("document_id")) {
+      documentService.findAndAddMetaEntityRefByLeverage(this.id, this.leverageType, refs);
+      return true;
+    }
+    return false;
   }
 
   @Override

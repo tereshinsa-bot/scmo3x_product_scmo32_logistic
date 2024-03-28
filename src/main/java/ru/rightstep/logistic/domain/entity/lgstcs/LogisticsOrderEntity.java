@@ -113,15 +113,15 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private ClassifierEntity projectClassification; //Проект
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private MVZEntity mvz; //МВЗ
+  private CostCenterEntity costcenter; //МВЗ
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "company_code_id")
   private CompanyCodesEntity companyCode; //Компания
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "section_bdds_id")
-  private SectionBDDSEntity sectionBDDS; //Статьи БДДС
+  @JoinColumn(name = "cashflowbidgetitem_id")
+  private CashFlowBidgetItemEntity cashflowbidgetitem; //Статья БДДС
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "delivery_objective_id")
@@ -394,12 +394,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.projectClassification = projectClassification;
   }
 
-  public MVZEntity getMvz() {
-    return mvz;
+  public CostCenterEntity getCostcenter() {
+    return costcenter;
   }
 
-  public void setMvz(MVZEntity mvz) {
-    this.mvz = mvz;
+  public void setCostcenter(CostCenterEntity costcenter) {
+    this.costcenter = costcenter;
   }
 
   public CompanyCodesEntity getCompanyCode() {
@@ -410,12 +410,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.companyCode = companyCode;
   }
 
-  public SectionBDDSEntity getSectionBDDS() {
-    return sectionBDDS;
+  public CashFlowBidgetItemEntity getCashflowbidgetitem() {
+    return cashflowbidgetitem;
   }
 
-  public void setSectionBDDS(SectionBDDSEntity sectionBDDS) {
-    this.sectionBDDS = sectionBDDS;
+  public void setCashflowbidgetitem(CashFlowBidgetItemEntity cashflowbidgetitem) {
+    this.cashflowbidgetitem = cashflowbidgetitem;
   }
 
   public DeliveryObjectiveEntity getDeliveryObjective() {
@@ -617,4 +617,5 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   public void setIsChanged(boolean isChanged) {
     this.isChanged = isChanged;
   }
+
 }

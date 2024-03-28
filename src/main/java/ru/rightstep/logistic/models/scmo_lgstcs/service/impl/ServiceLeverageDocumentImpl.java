@@ -16,32 +16,45 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
+import ru.rightstep.scmo.models.scmo_adm.*;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 import static ru.rightstep.scmo.storm.base.StormEntity.copyEntity;
 
 @Service(ServiceLeverageDocument.NAME)
 public class ServiceLeverageDocumentImpl extends ServiceCommon implements ServiceLeverageDocument {
+
+  @Autowired
+  private ServiceLeverageDocument self;
+
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
@@ -95,4 +108,146 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     }
     usr.createMessage(UserMessageLevel.INFO, "Данные тарных мест перенесены.");
   }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void messageToCustomer(Long documentId, UserBase usr) {
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (document == null) {
+      return;
+    }
+    List<LogisticsOrderEntity> orders = entityManager
+      .createQuery("select distinct lo from TransportationLogViewEntity e " +
+        "join e.logisticsorder lo " +
+        "where e.document.id = :docId " +
+        "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
+      .setParameter("docId", documentId)
+      .setParameter("type", LEVERAGE)
+      .getResultList();
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    for (LogisticsOrderEntity lo : orders) {
+      ObjectMessage msg = new ObjectMessage();
+      msg.objectId = lo.getId();
+      msg.me_id = me.id;
+      msg.messageType = ObjectMessageType.NOTIFICATION.name();
+      msg.subject = String.format("Ожидаемая отгрузка на %s по заявке №%s",
+        document.getDatePromisedEnd().toLocalDate().format(DateTimeFormatter.ofPattern("dd.MM.uuuu")), lo.getCode());
+      msg.body = String.format("Перевозка %s экспедитором %s, транспортное средство %s %s, водитель %s %s",
+        ScmoTools.coalesce(lo.getShipmentName(), STR_EMPTY),
+        document.getContractor() != null ? document.getContractor().getStormSingleString() : STR_EMPTY,
+        ScmoTools.coalesce(document.getVehicleMake(), STR_EMPTY),
+        StringUtils.isNotBlank(document.getVehicleNo()) ? ", " + document.getVehicleNo() : STR_EMPTY,
+        ScmoTools.coalesce(document.getDriverFullName(), STR_EMPTY),
+        StringUtils.isNotBlank(document.getDriverPhone()) ? ", " + document.getDriverPhone() : STR_EMPTY
+      );
+      StormResult res = msg.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+
+      if (lo.getCreatedById() != null) {
+        ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
+        rcpt.message_id = msg.getId();
+        rcpt.user_id = lo.getCreatedById();
+        res = rcpt.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public void findAndAddMetaEntityRef(Long documentId, String documentType, List<MetaEntityRef> refs) {
+    refs.clear();
+    if (documentId == null) {
+      return;
+    }
+    // Если по какой-то причине тип плеча не подтянулся
+    if (documentType == null) {
+      LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+      if (document == null) {
+        return;
+      }
+      documentType = document.getDocumentType().name();
+    }
+    LeverageDocument.DOCUMENT_TYPE type = LeverageDocument.DOCUMENT_TYPE.valueOf(documentType);
+    MetaEntityRef ref = self.getPublicator(type, documentId);
+    if (ref != null) {
+      refs.add(ref);
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public void findAndAddMetaEntityRefByLeverage(Long leverageId, String leverageType, List<MetaEntityRef> refs) {
+    refs.clear();
+    if (leverageId == null) {
+      return;
+    }
+    TransportationLogViewEntity leverage = entityManager.find(TransportationLogViewEntity.class, leverageId);
+    if (leverage == null || leverage.getDocument() == null) {
+      return;
+    }
+
+    // Если по какой-то причине тип плеча не подтянулся
+    if (leverageType == null) {
+      if (leverage.getItemLogistic() != null && leverage.getItemLogistic().getServiceType() != null &&
+        leverage.getItemLogistic().getServiceType().getLeverageType() != null) {
+        leverageType = leverage.getItemLogistic().getServiceType().getLeverageType().name();
+      }
+    }
+
+    LeverageDocument.DOCUMENT_TYPE documentType = null;
+    if (ServiceType.LEVERAGE_TYPE.TRANSPORT.name().equals(leverageType)) {
+      documentType = LeverageDocument.DOCUMENT_TYPE.TR;
+    } else if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(leverageType)) {
+      documentType = LeverageDocument.DOCUMENT_TYPE.MH;
+    } //TODO прочие типы плечей надо тоже добавить? когда будут для них экраны
+
+    MetaEntityRef ref = self.getPublicator(documentType, leverage.getDocument().getId());
+    if (ref != null) {
+      refs.add(ref);
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public MetaEntityRef getPublicator(LeverageDocument.DOCUMENT_TYPE documentType, Long documentId) {
+    if (documentId == null) {
+      return null;
+    }
+
+    Class<? extends StormEntity> pubClass = null;
+    String pubName = null;
+
+    if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
+      pubClass = TransportationDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.MH.equals(documentType)) {
+      pubClass = MultipurposeHaulDocument.class;
+    } else {
+      pubClass = LeverageDocument.class;
+    } //TODO прочие типы документов надо тоже добавить? когда будут для них экраны
+
+    if (pubClass != null) {
+      MetaEntity me = MetaEntity.getForEntityClass(pubClass);
+      MetaEntityRef ref = new MetaEntityRef();
+      ref.name = (pubName == null) ? me.descr : pubName;
+      ref.targetEntity_id = me.getId();
+      ref.url = Storm.getDetailURL(me, documentId);
+      ref.order_num = 10;
+      ref.useAsAction = false;
+      ref.in_new_tab = true;
+      ref.typeDevice = TypeDevice.PC.name();
+
+      return ref;
+    }
+
+    return null;
+  }
+
 }

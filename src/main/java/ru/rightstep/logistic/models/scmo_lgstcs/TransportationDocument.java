@@ -21,13 +21,17 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.data.util.Pair;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
@@ -83,12 +87,14 @@ public class TransportationDocument extends LeverageDocument {
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
   public static final String UPDATE_PACKAGES_ACTION = "updatePackages";
+  public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), UPDATE_PACKAGES_ACTION), "Перенести данные тарных мест", "Update packages");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
   }
 
 
@@ -473,7 +479,23 @@ public class TransportationDocument extends LeverageDocument {
         UPDATE_PACKAGES_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), UPDATE_PACKAGES_ACTION)),
         UpdatePackageFromOrderModal.class
-      )
+      ),
+
+      new StormAction<TransportationDocument>(MESSAGE_TO_CUSTOMER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(TransportationDocument model, UserBase usr) {
+          ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
+          try {
+            serviceLeverageDocument.messageToCustomer(model.id, usr);
+            return BaseController.ok();
+          } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), e);
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
     );
   }
 
