@@ -1265,29 +1265,25 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   @Override
-  public StormResult checkSave(UserBase usr, boolean isSilent) {
+  public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+
     if (!this.isJustCreated) {
       LeverageDocument dbDoc = StormEntity.findByIDInNewTransRO(LeverageDocument.class, this.id);
       if (dbDoc != null) {
         if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
           List<JobLeverage> leverages = StormEntity.asList(JobLeverage.class, usr, "",
-            new Search().eqUnquoted("document_id", this.id));
+                  new Search().eqUnquoted("document_id", this.id));
           for (JobLeverage jl : leverages) {
             jl.transportationType_id = this.transportationType_id;
-            StormResult res = jl.save(usr, isSilent, false, null);
+            StormResult res = jl.save(usr, true, false, null);
             if (!res.wasSuccessful()) {
-              return res;
+              throw new ApplicationException(res);
             }
           }
         }
       }
     }
-    return super.checkSave(usr, isSilent);
-  }
-
-  @Override
-  public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
     if (!this.getIsJustCreated()) {
       // Изменили РД завершения

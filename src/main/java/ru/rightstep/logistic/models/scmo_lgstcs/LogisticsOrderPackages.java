@@ -256,19 +256,20 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   }
 
   @Override
-  public StormResult checkSave(UserBase usr, boolean isSilent) {
+  public void afterSave(LogisticsOrderPackagesEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+
     StormResult res;
     // Добавить/обновить тарные места в ДИ
     if (this.isJustCreated) {
       Long exclDocId = this.fromDocument_id != null ? this.fromDocument_id : EMPTY_ID;
-      List<Long> docIds = getDataSource().executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.document.id from JobComponentLogisticEntity e " +
-          "where e.jobcomponent.primarydemand.id = :id " +
-          "  and e.document is not null and e.document.id != :exclDocId " +
-          "  and e.document.status.isCompleted = false and e.document.status.isClosed = false", Long.class)
-        .setParameter("id", this.logisticsorder_id)
-        .setParameter("exclDocId", exclDocId)
-        .getResultList(), null);
+      List<Long> docIds = em.createQuery("select e.document.id from JobComponentLogisticEntity e " +
+                      "where e.jobcomponent.primarydemand.id = :id " +
+                      "  and e.document is not null and e.document.id != :exclDocId " +
+                      "  and e.document.status.isCompleted = false and e.document.status.isClosed = false", Long.class)
+              .setParameter("id", this.logisticsorder_id)
+              .setParameter("exclDocId", exclDocId)
+              .getResultList();
       for (Long docId : docIds) {
         LeverageDocumentPackage docPck = copyEntity(this, new LeverageDocumentPackage(), mef -> true);
         docPck.document_id = docId;
@@ -276,7 +277,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         docPck.number = null;
         res = docPck.save(usr, false, false, null);
         if (!res.wasSuccessful()) {
-          return res;
+          throw new ApplicationException(res);
         }
       }
     } else {
@@ -291,13 +292,12 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         docPck.gross_weight = this.gross_weight;
         docPck.paid_weight = this.paid_weight;
         docPck.qty = this.qty;
-        res = docPck.save(usr, isSilent, false, null);
+        res = docPck.save(usr, true, false, null);
         if (!res.wasSuccessful()) {
-          return res;
+          throw new ApplicationException(res);
         }
       }
     }
-    return super.checkSave(usr, isSilent);
   }
 
   @Override

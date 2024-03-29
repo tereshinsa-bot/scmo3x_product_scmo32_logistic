@@ -17,14 +17,19 @@ package ru.rightstep.logistic.models.scmo_pdm;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
-import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormDefaultOrder;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
 import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+
+import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 
 /** Модель для расширения в модуле Логистика */
 @StormLang(ru = "Эталонный маршрут", en = "Standard route")
@@ -44,10 +49,9 @@ public class RouteRevisionLog extends RouteRevision {
 	}
 
 	@Override
-	public StormResult checkSave(UserBase usr, boolean isSilent) {
+	public void afterSave(RouteRevisionEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
 		// Состав ревизии копировать не надо.
 		// У эталонных маршрутов собственный механизм копирования, см.RouteRevisionLogistic::afterSave.
-		return StormResult.emptySuccess();
+		super.afterSave(entity, httpRequest, context, em, appContext, usr);
 	}
-
 }
