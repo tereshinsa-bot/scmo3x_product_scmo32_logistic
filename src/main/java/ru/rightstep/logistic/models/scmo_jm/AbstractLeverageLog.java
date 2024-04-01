@@ -386,6 +386,36 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
+  @StormColumn(orderNum = 500)
+  @StormLang(ru = "Акт приема, №", en = "Receipt document")
+  @StormJPA("jobComponentLogistic_documentReceipt")
+  public String documentReceipt;
+
+  @StormColumn(orderNum = 510)
+  @StormLang(ru = "Дата Акта приема", en = "Receipt document date")
+  @StormJPA("jobComponentLogistic_dateDocumentReceipt")
+  public LocalDateTime dateDocumentReceipt;
+
+  @StormColumn(orderNum = 520)
+  @StormLang(ru = "Акт выдачи, №", en = "Issue document")
+  @StormJPA("jobComponentLogistic_documentIssue")
+  public String documentIssue;
+
+  @StormColumn(orderNum = 530)
+  @StormLang(ru = "Дата Акта выдачи", en = "Issue document date")
+  @StormJPA("jobComponentLogistic_dateDocumentIssue")
+  public LocalDateTime dateDocumentIssue;
+
+  @StormColumn(orderNum = 540, showOnTable = false)
+  @StormLang(ru = "Документы на хранение", en = "Storage documents")
+  @StormJPA("jobComponentLogistic_receiptDocuments")
+  public Boolean receiptDocuments;
+
+  @StormColumn(orderNum = 550, showOnTable = false)
+  @StormLang(ru = "Документы на выдачу", en = "Issue documents")
+  @StormJPA("jobComponentLogistic_issueDocuments")
+  public Boolean issueDocuments;
+
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = StormColumn.widget.extTable,
     widgetParms = @StormWidgetParams(
@@ -755,6 +785,12 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.document_id = this.document_id;
       jobLeverage.status_id = this.status_id;
       jobLeverage.date_promised_end = this.datePromisedEnd;
+      jobLeverage.documentReceipt = this.documentReceipt;
+      jobLeverage.dateDocumentReceipt = this.dateDocumentReceipt;
+      jobLeverage.documentIssue = this.documentIssue;
+      jobLeverage.dateDocumentIssue = this.dateDocumentIssue;
+      jobLeverage.receiptDocuments = this.receiptDocuments;
+      jobLeverage.issueDocuments = this.issueDocuments;
       return jobLeverage.save(usr, isSilent, disableSec, contextWp);
 
   	}, HttpRequestHelper.getCurrentLocale());

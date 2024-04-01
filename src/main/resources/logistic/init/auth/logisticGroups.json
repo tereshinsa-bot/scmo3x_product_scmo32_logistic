@@ -520,5 +520,118 @@
         "canExecute": true
       }
     ]
+  },
+  {
+    "name": "Хранение. Просмотр",
+    "menus": [
+      "mLogistics",
+      "mStoringLogConf"
+    ],
+    "entities": [
+      {
+        "name": "scmo_jm.StoringLogConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_jm.StoringLog",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrderPackages",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.ObjectMessage",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Classifier",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Vendor",
+        "canView": true
+      },
+      {
+        "name": "scmo_hrm.Employee",
+        "canView": true
+      },
+      {
+        "name": "scmo_log.LogObjectFieldsDetailed",
+        "canView": true
+      }
+    ]
+  },
+  {
+    "name": "Хранение. Редактирование",
+    "entities": [
+      {
+        "name": "scmo_jm.StoringLogConf",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_jm.StoringLog",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_mdm.ContractorContact",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.ContractorLog",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.Contract",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.ObjectMessage",
+        "canView": true,
+        "canCreate": true,
+        "canEdit": true
+      },
+      {
+        "name": "scmo_jm.JobStepLog",
+        "canDelete": true,
+        "canEdit": true
+      },
+      {
+        "name": "scmo_mdm.ItemLog",
+        "canEdit": true
+      },
+      {
+        "name": "scmo_mdm.ContractorContactPowerOfAttorney",
+        "canView": true
+      },
+      {
+        "name": "scmo_sys.UserGroupComplex",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.LogisticsOrder",
+        "canEdit": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.LeverageDocumentService",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      }
+    ]
   }
 ]

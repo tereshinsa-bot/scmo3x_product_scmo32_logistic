@@ -153,10 +153,16 @@
             "order_num": 80
           },
           {
+            "code": "mStoringLogConf",
+            "menu_name": "Журнал Хранения",
+            "page_url": "/vue/monitoring/scmo_jm/StoringLogConf",
+            "order_num": 90
+          },
+          {
             "code": "mPaymentSchedule",
             "menu_name": "Журнал платежей",
             "page_url": "/vue/crud/scmo_ppm/PaymentSchedule",
-            "order_num": 90
+            "order_num": 110
           }
         ]
       }

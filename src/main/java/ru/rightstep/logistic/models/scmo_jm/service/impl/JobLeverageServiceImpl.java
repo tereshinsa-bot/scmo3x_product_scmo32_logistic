@@ -49,6 +49,7 @@ import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
+import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
@@ -584,24 +585,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       jcExt.setJobcomponent(jc);
       entityManager.persist(jcExt);
     }
-    EmployeeEntity foreman = leverage.foreman_id != null ? entityManager.find(EmployeeEntity.class, leverage.foreman_id) : null;
-    ContractorEntity contractor = leverage.contractor_id != null ? entityManager.find(ContractorEntity.class, leverage.contractor_id) : null;
-    ContractEntity contract = leverage.contract_id != null ? entityManager.find(ContractEntity.class, leverage.contract_id) : null;
-    TransportationTypeEntity transportationType = leverage.transportationType_id != null ? entityManager.find(TransportationTypeEntity.class, leverage.transportationType_id) : null;
-    ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
-    ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
-    ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
-    LeverageDocumentEntity document = leverage.document_id != null ? entityManager.find(LeverageDocumentEntity.class, leverage.document_id) : null;
-    jcExt.setForeman(foreman);
-    jcExt.setContractor(contractor);
-    jcExt.setContract(contract);
-    jcExt.setTransportationType(transportationType);
-    jcExt.setShipperContact(shipperContact);
-    jcExt.setReceiverContact(receiverContact);
-    jcExt.setContractorContact(contractorContact);
-    jcExt.setContractorNotification(leverage.contractorNotification);
-    jcExt.setDocumentsReceived(leverage.documentsReceived);
-    jcExt.setDocument(document);
+    fillJobComponentLogistic(leverage, jcExt);
 
     ItemLog item = StormEntity.findByID(ItemLog.class, leverage.item_id);
     setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
@@ -610,6 +594,26 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       throw new ApplicationException(res.getLastMessage());
     }
     return jobComponentId;
+  }
+
+  private void fillJobComponentLogistic(JobLeverage leverage, JobComponentLogisticEntity jcExt) {
+    jcExt.setForeman(leverage.foreman_id != null ? entityManager.getReference(EmployeeEntity.class, leverage.foreman_id) : null);
+    jcExt.setContractor(leverage.contractor_id != null ? entityManager.getReference(ContractorEntity.class, leverage.contractor_id) : null);
+    jcExt.setContract(leverage.contract_id != null ? entityManager.getReference(ContractEntity.class, leverage.contract_id) : null);
+    jcExt.setTransportationType(leverage.transportationType_id != null ? entityManager.getReference(TransportationTypeEntity.class, leverage.transportationType_id) : null);
+    jcExt.setShipperContact(leverage.shipperContact_id != null ? entityManager.getReference(ContractorContactEntity.class, leverage.shipperContact_id) : null);
+    jcExt.setReceiverContact(leverage.receiverContact_id != null ? entityManager.getReference(ContractorContactEntity.class, leverage.receiverContact_id) : null);
+    jcExt.setContractorContact(leverage.contractorContact_id != null ? entityManager.getReference(ContractorContactEntity.class, leverage.contractorContact_id) : null);
+    jcExt.setContractorNotification(leverage.contractorNotification);
+    jcExt.setDocumentsReceived(leverage.documentsReceived);
+    jcExt.setDocument(leverage.document_id != null ? entityManager.getReference(LeverageDocumentEntity.class, leverage.document_id) : null);
+    jcExt.setStockNode(leverage.stockNode_id != null ? entityManager.getReference(StockNodeEntity.class, leverage.stockNode_id) : null);
+    jcExt.setReceiptDocuments(leverage.receiptDocuments);
+    jcExt.setIssueDocuments(leverage.issueDocuments);
+    jcExt.setDocumentReceipt(leverage.documentReceipt);
+    jcExt.setDateDocumentReceipt(leverage.dateDocumentReceipt);
+    jcExt.setDocumentIssue(leverage.documentIssue);
+    jcExt.setDateDocumentIssue(leverage.dateDocumentIssue);
   }
 
   /** {@inheritDoc} */
@@ -1418,26 +1422,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jc.setFirstJobStepMlmNode(mlmNode);
     entityManager.persist(jc);
 
-    EmployeeEntity foreman = leverage.foreman_id != null ? entityManager.find(EmployeeEntity.class, leverage.foreman_id) : null;
-    ContractorEntity contractor = leverage.contractor_id != null ? entityManager.find(ContractorEntity.class, leverage.contractor_id) : null;
-    ContractEntity contract = leverage.contract_id != null ? entityManager.find(ContractEntity.class, leverage.contract_id) : null;
-    TransportationTypeEntity transportationType = leverage.transportationType_id != null ? entityManager.find(TransportationTypeEntity.class, leverage.transportationType_id) : null;
-    ContractorContactEntity shipperContact = leverage.shipperContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.shipperContact_id) : null;
-    ContractorContactEntity receiverContact = leverage.receiverContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.receiverContact_id) : null;
-    ContractorContactEntity contractorContact = leverage.contractorContact_id != null ? entityManager.find(ContractorContactEntity.class, leverage.contractorContact_id) : null;
-    LeverageDocumentEntity document = leverage.document_id != null ? entityManager.find(LeverageDocumentEntity.class, leverage.document_id) : null;
     JobComponentLogisticEntity jcExt = new JobComponentLogisticEntity();
     jcExt.setJobcomponent(jc);
-    jcExt.setForeman(foreman);
-    jcExt.setContractor(contractor);
-    jcExt.setContract(contract);
-    jcExt.setTransportationType(transportationType);
-    jcExt.setShipperContact(shipperContact);
-    jcExt.setReceiverContact(receiverContact);
-    jcExt.setContractorContact(contractorContact);
-    jcExt.setContractorNotification(leverage.contractorNotification);
-    jcExt.setDocumentsReceived(leverage.documentsReceived);
-    jcExt.setDocument(document);
+    fillJobComponentLogistic(leverage, jcExt);
     entityManager.persist(jcExt);
 
     // Заход компонента
