@@ -29,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrderShipment;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -160,6 +161,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Дата заявки", en = "Receive date")
   public LocalDateTime logisticsorder_datereceive;
+
+  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Наименование груза", en = "Shipment name")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrderShipment.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Груз", en = "Shipment")
+    )
+  )
+  public String logisticsorder_shipments;
 
   @StormColumn(orderNum = 26, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
@@ -695,6 +707,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .distinct()
           .max(LocalDateTime::compareTo)
           .orElse(null)
+        ;
+        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
+        m.logisticsorder_shipments = leverages
+          .parallelStream()
+          .map((e) -> e.getLogisticsorder().getShipmentName())
+          .distinct()
+          .sorted()
+          .collect(Collectors.joining(";"))
         ;
       }
 

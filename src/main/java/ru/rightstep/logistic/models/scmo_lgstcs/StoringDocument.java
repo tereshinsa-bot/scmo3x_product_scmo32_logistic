@@ -145,6 +145,7 @@ public class StoringDocument extends LeverageDocument {
       case "logisticsordertype_id":
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
+      case "logisticsorder_shipments":
       case "stockNode_id":
       case "receiptDocuments":
       case "issueDocuments":

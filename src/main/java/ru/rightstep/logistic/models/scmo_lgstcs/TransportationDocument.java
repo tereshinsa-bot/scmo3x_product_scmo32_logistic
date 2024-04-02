@@ -203,6 +203,7 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_datereceive":
       case "logisticsorder_shipmentabroad":
       case "logisticsorder_routerevisions":
+      case "logisticsorder_shipments":
       case "logisticsorder_packages_volum":
       case "logisticsorder_packages_paid_weight":
       case "waybill":
