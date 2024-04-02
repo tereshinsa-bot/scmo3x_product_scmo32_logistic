@@ -7,6 +7,7 @@ select
   , jcl.document_id
   , js.id as first_jobstep_id
   , child.status_id as prev_status_id
+  , cast(child.rank as int) as prev_status_rank
   , pck.qty as qty_packages
   , pck.gross_weight
   , pck.paid_weight
@@ -35,6 +36,7 @@ left join lateral (
       when cst.is_approving = true then 5
       when cst.is_new = true then 6
       when cst.is_stopped = true then 7
+      when cst.is_obsolete = true then 8
       else -1
     end as rank
   from jm_jobcomponent cjc

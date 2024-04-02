@@ -39,6 +39,7 @@ public class InstructionsToForwarderModel {
   private String foremanFullName;
   private String foremanPhone;
   private String foremanEmail;
+  private String foremanPosition;
   private String governmentContractNames;
   private String contractorSignatory;
   private String foremanSignatory;
@@ -51,6 +52,9 @@ public class InstructionsToForwarderModel {
   private String contractorFullName;
   private String contractorPhone;
   private String contractorEmail;
+  private String contractorPosition;
+  private String contractorSignatoryPosition;
+  private String foremanSignatoryPosition;
   private String logisticOrdersAndProjects;
 
   private List<InstructionsToForwarderTableModel> table;
@@ -464,5 +468,37 @@ public class InstructionsToForwarderModel {
 
   public void setLogisticOrdersAndProjects(String logisticOrdersAndProjects) {
     this.logisticOrdersAndProjects = logisticOrdersAndProjects;
+  }
+
+  public String getForemanPosition() {
+    return foremanPosition;
+  }
+
+  public void setForemanPosition(String foremanPosition) {
+    this.foremanPosition = foremanPosition;
+  }
+
+  public String getContractorPosition() {
+    return contractorPosition;
+  }
+
+  public void setContractorPosition(String contractorPosition) {
+    this.contractorPosition = contractorPosition;
+  }
+
+  public String getContractorSignatoryPosition() {
+    return contractorSignatoryPosition;
+  }
+
+  public void setContractorSignatoryPosition(String contractorSignatoryPosition) {
+    this.contractorSignatoryPosition = contractorSignatoryPosition;
+  }
+
+  public String getForemanSignatoryPosition() {
+    return foremanSignatoryPosition;
+  }
+
+  public void setForemanSignatoryPosition(String foremanSignatoryPosition) {
+    this.foremanSignatoryPosition = foremanSignatoryPosition;
   }
 }
