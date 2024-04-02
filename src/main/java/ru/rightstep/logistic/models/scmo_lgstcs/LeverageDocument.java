@@ -113,11 +113,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     @StormLang(en = "Transportation document", ru = "Документы исполнения транспортировки")
     TR,
     @StormLang(en = "Multipurpose haul document", ru = "Документ исполнения универсального плеча")
-    MH;
+    MH,
+    @StormLang(en = "Storing document", ru = "Документ исполнения хранения")
+    ST;
 
     public static class CONST {
       public static final String TR = "TR";
       public static final String MH = "MH";
+      public static final String ST = "ST";
     }
   }
 
@@ -1176,6 +1179,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         prefix = "У_";
       } else if (DOCUMENT_TYPE.TR.name().equals(this.documentType)) {
         prefix = "Т_";
+      } else if (DOCUMENT_TYPE.ST.name().equals(this.documentType)) {
+        prefix = "Х_";
       } else {
         subkey = prefix = STR_EMPTY;
       }

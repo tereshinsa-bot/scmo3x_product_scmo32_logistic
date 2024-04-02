@@ -537,6 +537,22 @@
         "canView": true
       },
       {
+        "name": "scmo_bpm.WFPrintReportModal",
+        "canView": true
+      },
+      {
+        "name": "scmo_bpm.WFReportAssociation",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.StoringDocument",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.StoringDocumentLine",
+        "canView": true
+      },
+      {
         "name": "scmo_lgstcs.LogisticsOrderPackages",
         "canView": true
       },
@@ -575,6 +591,33 @@
       {
         "name": "scmo_jm.StoringLog",
         "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.WFPrintReportModal",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_bpm.WFReportAssociation",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.StoringDocument",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.StoringDocumentLine",
         "canDelete": true,
         "canEdit": true,
         "canExecute": true

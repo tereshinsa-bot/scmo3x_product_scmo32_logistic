@@ -48,6 +48,7 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -415,6 +416,12 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "Документы на выдачу", en = "Issue documents")
   @StormJPA("jobComponentLogistic_issueDocuments")
   public Boolean issueDocuments;
+
+  @StormColumn(orderNum = 560, showOnTable = false)
+  @StormLang(en = "Warehouse", ru = "Склад")
+  @StormEntityRef(lazyLinkTo = StockNode.class)
+  @StormJPA("jobComponentLogistic_stockNode_id")
+  public Long stockNode_id;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = StormColumn.widget.extTable,
@@ -785,6 +792,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.document_id = this.document_id;
       jobLeverage.status_id = this.status_id;
       jobLeverage.date_promised_end = this.datePromisedEnd;
+      jobLeverage.stockNode_id = this.stockNode_id;
       jobLeverage.documentReceipt = this.documentReceipt;
       jobLeverage.dateDocumentReceipt = this.dateDocumentReceipt;
       jobLeverage.documentIssue = this.documentIssue;

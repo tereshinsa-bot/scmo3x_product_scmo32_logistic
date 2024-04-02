@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.StoringLogConfEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
@@ -101,23 +102,23 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   @StormLang(ru = "Журнал Хранения", en = "Storing log")
   public String leverages;
 
-//  @StormColumn(orderNum = 910, showOnTable = false, isPersisted = false, useOnEdit = false,
-//    widgetType = extTable,
-//    widgetParms = @StormWidgetParams(
-//      blockDetailedView = false,
-//      links = {
-//        @StormEntityRef(
-//          lazyLinkTo = StoringDocument.class,
-//          backFilterJS = "bf()" +
-//            ".eqUnq('!contractor_id', O.contractor_id)" +
-//            ".eqUnq('!foreman_id', O.foreman_id)" +
-//            ".gte('!dateStart', O.period_from)" +
-//            ".lte('!dateStart', O.period_to)" +
-//            ".endBf")
-//      }
-//    ))
-//  @StormFieldGroup(fieldGroupName = "StoringDocs")
-//  @StormLang(ru = "Документы исполнения", en = "Storing documents")
-//  public String documents;
+  @StormColumn(orderNum = 910, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = StoringDocument.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "StoringDocs")
+  @StormLang(ru = "Документы исполнения", en = "Storing documents")
+  public String documents;
 
 }
