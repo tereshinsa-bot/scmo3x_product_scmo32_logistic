@@ -34,7 +34,7 @@ import ru.rightstep.scmo.storm.base.StormEntityModal;
 
 import java.util.List;
 
-@StormLang(ru = "Создать Эталонного маршрута", en = "Standard route creation")
+@StormLang(ru = "Создать эталонный маршрут", en = "Standard route creation")
 public class StandardRouteCreateModal extends StormEntityModal<Long> {
 
   private static final String EXECUTE_ACTION = "execute";
