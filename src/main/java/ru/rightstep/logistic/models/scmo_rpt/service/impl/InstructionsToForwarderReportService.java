@@ -3,16 +3,19 @@ package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Container;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderTableModel;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
@@ -27,7 +30,10 @@ import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -42,7 +48,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     Long docId = (Long) params.get("id");
     TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
-    TransportationDocument docStorm = TransportationDocumentLine.findByID(TransportationDocument.class, docId);
+    TransportationDocument docStorm = TransportationDocument.findByID(TransportationDocument.class, docId);
 
     if (doc == null || docStorm == null) {
       return null;
@@ -63,13 +69,33 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     ContractorContactEntity receiverContact = doc.getReceiverContact();
     ContractorContactEntity shipperContact = doc.getShipperContact();
     ContractorContactEntity contractorContact = doc.getContractorContact();
+    ContractorContactEntity contractorSignatory = doc.getContractorsignatory();
+    ContractorContactEntity foremanSignatory = doc.getForemansignatory();
     ContractorAddressEntity shipperAddress = doc.getShipperAddress();
     String receiverCity = receiverAddress != null && receiverAddress.getAddress() != null ? receiverAddress.getAddress().getCity() : null;
     String shipperCity = shipperAddress != null && shipperAddress.getAddress() != null ? shipperAddress.getAddress().getCity() : null;
-    UserEntity foreman = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+    PowerOfAttorneyEntity foremanMandate = doc.getForemanmandate();
+    PowerOfAttorneyEntity contractorMandate = doc.getContractormandate();
+    String foremanMand = null;
+    String contractorMand = null;
+    if (foremanMandate != null) {
+      foremanMand = String.format("%s%s", foremanMandate.getCode(), foremanMandate.getDateDocument() != null ? " от " + foremanMandate.getDateDocument().format(formatter) : "");
+    }
+    if (contractorMandate != null) {
+      contractorMand = String.format("%s%s", contractorMandate.getCode(), contractorMandate.getDateDocument() != null ? " от " + contractorMandate.getDateDocument().format(formatter) : "");
+    }
+
+    UserEntity foremanUser = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
             entityManager.createQuery("select e from UserEntity e " +
                             "join fetch e.employee empl " +
                             "where empl.id =:id", UserEntity.class)
+                    .setParameter("id", docStorm.foreman_id)
+                    .getResultStream()
+                    .findAny().orElse(null), null);
+
+    EmployeeEntity foremanEmpl = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+            entityManager.createQuery("select e from EmployeeEntity e " +
+                            "where e.id =:id", EmployeeEntity.class)
                     .setParameter("id", docStorm.foreman_id)
                     .getResultStream()
                     .findAny().orElse(null), null);
@@ -121,13 +147,17 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setContractorFullName(docStorm.findContractorContactShortFullName() != null ? docStorm.findContractorContactShortFullName() : TAB);
     model.setContractorPhone(contractorContact != null ? contractorContact.getPhone() : TAB);
     model.setContractorEmail(contractorContact != null ? contractorContact.getEmail() : TAB);
+    model.setContractorPosition(contractorContact != null ? contractorContact.getPosition() : TAB);
+    model.setContractorSignatoryPosition(contractorSignatory != null ? contractorSignatory.getPosition() : TAB);
+    model.setForemanSignatoryPosition(foremanSignatory != null ? foremanSignatory.getPosition() : TAB);
     model.setForemanFullName(docStorm.findEmployeeShortFullName());
-    model.setForemanPhone(foreman != null && foreman.getPhone() != null ? foreman.getPhone() : TAB);
-    model.setForemanEmail(foreman != null && foreman.getEmail() != null ? foreman.getEmail() : TAB);
+    model.setForemanPhone(foremanUser != null && foremanUser.getPhone() != null ? foremanUser.getPhone() : TAB);
+    model.setForemanEmail(foremanUser != null && foremanUser.getEmail() != null ? foremanUser.getEmail() : TAB);
+    model.setForemanPosition(foremanEmpl != null && foremanEmpl.getPosition() != null ? foremanEmpl.getPosition() : TAB);
     model.setContractorSignatory(doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : TAB);
     model.setForemanSignatory(doc.getForemansignatory() != null ? doc.getForemansignatory().getStormSingleString() : TAB);
-    model.setForemanMandate(doc.getForemanmandate() != null ? doc.getForemanmandate().getStormSingleString() : TAB);
-    model.setContractorMandate(doc.getContractormandate() != null ? doc.getContractormandate().getStormSingleString() : TAB);
+    model.setForemanMandate(foremanMand != null ? foremanMand : TAB);
+    model.setContractorMandate(contractorMand != null ? contractorMand : TAB);
     model.setRouts(receiverCity != null && shipperCity != null ? String.format("%s - %s", shipperCity, receiverCity) : TAB);
     model.setLogisticOrdersAndProjects(getLogisticOrdersAndProjects(docStorm));
 
@@ -266,22 +296,29 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
         TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
         BigDecimal taxAmount = null;
-        if (tax != null && currency != null) {
-          taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+        BigDecimal total_amount = null;
+        if (serviceDocStorm != null) {
+          if (tax != null && currency != null) {
+            taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+          }
+          total_amount = serviceDocStorm.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
         }
-        BigDecimal total_amount = serviceDocStorm.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
 
         serviceModel.setServiceName(serviceEnt != null ? serviceEnt.getStormSingleString() : null);
         serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
         serviceModel.setQty(decimalFormatter.format(serviceDoc.getQty() != null ? serviceDoc.getQty() : BigDecimal.ZERO));
         serviceModel.setCurrencyCode(currency != null ? currency.getCodeEn() : null);
-        serviceModel.setAmount(decimalFormatter.format(serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO));
+        serviceModel.setAmount(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO));
         serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
         serviceModel.setTotalAmount(decimalFormatter.format(total_amount));
         serviceModel.setNumber(String.valueOf(++count));
         serviceModel.setAmountNotInsurance(decimalFormatter.format(amountNotInsurance));
         table.add(serviceModel);
       }
+    }
+    if (table.isEmpty()) {
+      InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
+      table.add(serviceModel);
     }
     return table;
   }
