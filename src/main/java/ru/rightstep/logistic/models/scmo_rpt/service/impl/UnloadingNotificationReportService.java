@@ -39,9 +39,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     }
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
-    ContractorEntity shipper = doc.getShipper();
-    ContractorEntity contractor = doc.getContractor();
+    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
 
     List<NotificationModel> data = new ArrayList<>();
 
@@ -50,10 +48,10 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
     model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes(", "));
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
-    model.setDocNumber(doc.getCode());
-    model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : null);
+    model.setDocNumber(doc.getContractorOrderNumber());
     model.setShipperAddress(doc.getShipperAddress() != null ? doc.getShipperAddress().getFullAddress() : null);
-    model.setReceiverName(contractor != null ? String.format("\"%s\"", contractor.getName()) : null);
+    model.setShipperName(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
+    model.setReceiverName(docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress());
     model.setReceiverAddress(doc.getReceiverAddress() != null ? doc.getReceiverAddress().getFullAddress() : null);
     model.setDriverFullName(doc.getDriverFullName());
     model.setDriverPassportSeries(doc.getDriverPassportSeries());
