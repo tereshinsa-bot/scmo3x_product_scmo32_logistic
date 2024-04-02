@@ -28,6 +28,7 @@ import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -147,6 +148,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "№ заявки", en = "Order number")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrder.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
+    )
+  )
   public String logisticsorder_numbers;
 
   @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
