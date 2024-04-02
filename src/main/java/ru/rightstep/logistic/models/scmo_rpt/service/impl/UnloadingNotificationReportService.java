@@ -40,11 +40,12 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
+    LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
 
     List<NotificationModel> data = new ArrayList<>();
 
     NotificationModel model = new NotificationModel();
-    model.setDateActualStart(docStorm.dateActualStart != null ? docStorm.dateActualStart.format(formatter) : null);
+    model.setDateActualStart(dateCalcStart != null ? dateCalcStart.format(formatter) : null);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
     model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes(", "));
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
