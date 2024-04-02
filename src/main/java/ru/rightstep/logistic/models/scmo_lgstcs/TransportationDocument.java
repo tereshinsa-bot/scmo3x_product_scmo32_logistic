@@ -183,6 +183,7 @@ public class TransportationDocument extends LeverageDocument {
       case "packages":
       case "str_code":
       case "status_id":
+      case "prevStatus_id":
       case "contractorNotification":
       case "transportationType_id":
       case "amount_basic_currency":

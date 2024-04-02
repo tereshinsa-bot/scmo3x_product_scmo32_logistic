@@ -149,6 +149,7 @@ public class StoringDocument extends LeverageDocument {
       case "stockNode_id":
       case "receiptDocuments":
       case "issueDocuments":
+      case "prevStatus_id":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;

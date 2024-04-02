@@ -306,6 +306,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(screenRequired = true)
   public Long status_id;
 
+  @StormColumn(orderNum = 185, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  public Long prevStatus_id;
+
   @StormColumn(orderNum = 190, showOnTable = false)
   @StormLang(ru = "Уведомление ТЭК", en = "Contractor notification")
   @StormJPA("contractorNotification")
@@ -715,6 +720,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .distinct()
           .sorted()
           .collect(Collectors.joining(";"))
+        ;
+        // Самый худщий статус предыдущего плеча для всех плеч в ДИ
+        m.prevStatus_id = leverages
+          .parallelStream()
+          .filter((e) -> e.getPrevStatusRank() != null)
+          .sorted(Comparator.comparing(TransportationLogViewEntity::getPrevStatusRank).reversed())
+          .map(TransportationLogViewEntity::getPrevStatus).filter(Objects::nonNull)
+          .map(EntityBase::getId)
+          .findFirst().orElse(null)
         ;
       }
 

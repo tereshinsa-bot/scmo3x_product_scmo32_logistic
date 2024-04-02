@@ -142,6 +142,9 @@ public class MultipurposeHaulDocument extends LeverageDocument {
         mef.use_on_edit = false;
         mef.is_screen_required = true;
         break;
+      case "prevStatus_id":
+        mef.order_num = 55;
+        break;
       case "documentsReceived":
         mef.order_num = 60;
         mef.show_on_table = true;
