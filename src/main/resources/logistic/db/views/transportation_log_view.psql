@@ -35,7 +35,8 @@ left join lateral (
       when cst.is_approving = true then 5
       when cst.is_new = true then 6
       when cst.is_stopped = true then 7
-      else -1
+      when cst.is_obsolete = true then 8
+      else 99
     end as rank
   from jm_jobcomponent cjc
   join jm_jobstep cjs on cjs.jobcomponent_id = cjc.id
