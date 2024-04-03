@@ -683,6 +683,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jcExt.setDateDocumentReceipt(leverage.dateDocumentReceipt);
     jcExt.setDocumentIssue(leverage.documentIssue);
     jcExt.setDateDocumentIssue(leverage.dateDocumentIssue);
+    jcExt.setDescription(leverage.description);
   }
 
   /** {@inheritDoc} */

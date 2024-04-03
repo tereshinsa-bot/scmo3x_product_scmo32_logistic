@@ -130,6 +130,9 @@ public class JobComponentLogisticEntity extends EntityBase {
   @ColumnDefault("false")
   private Boolean issueDocuments = false;  //Документы на выдачу
 
+  @Column(length = 4000)
+  private String description; // Описание
+
 
   @Override
   protected void doPrePersist() {
@@ -331,6 +334,14 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   public void setIssueDocuments(Boolean issueDocuments) {
     this.issueDocuments = issueDocuments;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
   }
 
 }

@@ -75,6 +75,7 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.SERVICES
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Documents")
@@ -520,6 +521,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
+  @StormColumn(orderNum = 900, useOnEdit = false, showOnTable = false, isPersisted = false, widgetType = textArea)
+  @StormLang(ru = "Задание", en = "Description")
+  public String description;
+
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -730,7 +735,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .map(EntityBase::getId)
           .findFirst().orElse(null)
         ;
-      }
+        // Если несколько заявок, то они перечисляются с новой строки, сортировка по возрастанию № заявки
+        m.description = leverages
+          .parallelStream()
+          .filter((e) -> StringUtils.isNotBlank(e.getJobComponentLogistic().getDescription()))
+          .sorted(Comparator.comparing((e) -> e.getLogisticsorder().getId()))
+          .map((e) -> e.getLogisticsorder().getCode() + ": " + e.getJobComponentLogistic().getDescription())
+          .collect(Collectors.joining(System.lineSeparator()))
+        ;
+      } 
 
       if (m.dateCalcStart != null && m.dateCalcEnd != null) {
         m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(m.dateCalcStart, m.dateCalcEnd) / 60.0 / 24.0);

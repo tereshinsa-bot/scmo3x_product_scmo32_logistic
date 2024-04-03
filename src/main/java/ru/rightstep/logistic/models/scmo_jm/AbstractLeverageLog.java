@@ -74,6 +74,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
+
 /** Абстрактный класс с общими атрибутами для журнала логистических плеч */
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
@@ -422,6 +424,11 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormEntityRef(lazyLinkTo = StockNode.class)
   @StormJPA("jobComponentLogistic_stockNode_id")
   public Long stockNode_id;
+
+  @StormColumn(orderNum = 900, showOnTable = false, useOnEdit = false, widgetType = textArea)
+  @StormLang(ru = "Задание", en = "Description")
+  @StormJPA("jobComponentLogistic_description")
+  public String description;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = StormColumn.widget.extTable,
