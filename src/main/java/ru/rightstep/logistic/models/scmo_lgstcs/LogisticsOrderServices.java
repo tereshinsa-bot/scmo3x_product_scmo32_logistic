@@ -53,7 +53,7 @@ public class LogisticsOrderServices extends StormEntityJPA<LogisticsOrderService
   public Integer number;
 
   @StormColumn(orderNum = 30, useOnCreate = true)
-  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA("serviceType_id")
   public Long servicetype_id;

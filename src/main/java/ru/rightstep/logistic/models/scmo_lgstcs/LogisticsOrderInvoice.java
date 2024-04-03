@@ -18,8 +18,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-
-import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
@@ -35,20 +33,18 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Tax;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
-import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
-import ru.rightstep.scmo.storm.base.StormPopup;
 import ru.rightstep.scmo.storm.columnsearch.Search;
-import ru.rightstep.scmo.storm.iface.IHavePopup;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
@@ -57,26 +53,27 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
-
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 @StormLang(ru = "Товарные накладные/инвойсы", en = "Invoices")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
-public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView, IHavePopup {
+public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
 
   public static final String CURRENCY_LOOKUP_FIELDS = "str_code,name,code_en";
+
+  private final static String WARN_AMOUNT_VALUE = "There may be an erroneous value of the Amount!";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
-    LangRU.put(StormEntity.entityPopupCode(LogisticsOrderInvoice.class, "amount", StormPopup.POPUP_CLOSE), "Закрыть", "Close");
-    LangRU.put(StormEntity.entityPopupCode(LogisticsOrderInvoice.class, "amount", StormPopup.POPUP_HEADER), "Внимание!", "Attention!");
-    LangRU.put(StormEntity.entityPopupCode(LogisticsOrderInvoice.class, "amount"),
-      "Возможно указана ошибочная стоимость груза!",
-      "There may be an erroneous value of the Amount!");
+    LangRU.put(WARN_AMOUNT_VALUE, "Возможно указана ошибочная стоимость груза!");
   }
 
   @StormColumn(orderNum = 10, useOnEdit = false, useOnTable = false)
@@ -115,7 +112,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormValidator(screenRequired = true)
   public Long currency_id;
 
-  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
+  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Сумма без НДС", en = "Amount")
   @StormValidator(valGE = 0, screenRequired = true, js = "function(x,o,oo){ return !isNumeric(o.amount) " +
     "|| o.amount <= 10000000000 ? true : \"@{incorrect value_@@_некорректное значение}@\"; }")
@@ -126,7 +123,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "НДС, %", en = "Tax")
   public Long tax_id;
 
-  @StormColumn(orderNum = 90, useOnCopy = true, isPersisted = false, refreshFormOnChange = true)
+  @StormColumn(orderNum = 90, useOnCopy = true, isPersisted = false)
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
   public BigDecimal total_amount;
 
@@ -286,7 +283,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
         int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
           ? exchangeRate.getCurrencybase().getPlacesStore() : 2;
         amountBasicCurrency = exchangeRateValue != null
-          ? this.amount.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP) : null;
+          ? this.amount.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
       }
     }
     return amountBasicCurrency;
@@ -320,6 +317,11 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     }
     if (needCaclAmount) {
       this.amount = caclAmount();
+    }
+    this.amount_basic_currency = getAmountBasicCurrency(null);
+    if (usr != null && this.amount_basic_currency != null && this.amount_basic_currency.compareTo(BigDecimal.ZERO) > 0 &&
+      this.amount_basic_currency.compareTo(NumbersHelper.ONE_HUNDRED) < 0) {
+      usr.createMessage(UserMessageLevel.WARN, LangRU.get(WARN_AMOUNT_VALUE));
     }
   }
 
@@ -376,22 +378,4 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     return false;
   }
 
-  @Override
-  public StormPopup getStormPopup(String fieldName, Search colSearch, Contexts contextWp) {
-    if (this.amount == null && this.total_amount == null) {
-      return null;
-    }
-    if (fieldName.equals("currency_id") || fieldName.equals("tax_id") ||
-      fieldName.equals("total_amount") && this.total_amount != null) {
-      this.amount = caclAmount();
-    }
-    BigDecimal amountBasicCurrency = getAmountBasicCurrency(null);
-    if (amountBasicCurrency != null &&
-      amountBasicCurrency.compareTo(BigDecimal.ZERO) > 0 && amountBasicCurrency.compareTo(NumbersHelper.ONE_HUNDRED) < 0) {
-      StormPopup popup = new StormPopup();
-      popup.setMessageResolvable(new DefaultMessageSourceResolvable(StormEntity.entityPopupCode(LogisticsOrderInvoice.class, "amount")));
-      return popup;
-    }
-    return null;
-  }
 }

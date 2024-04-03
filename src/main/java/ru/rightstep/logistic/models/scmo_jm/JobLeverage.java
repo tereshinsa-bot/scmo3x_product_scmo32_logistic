@@ -25,6 +25,7 @@ import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
@@ -91,8 +92,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormValidator(screenRequired = true, valGT = 0)
   public Integer index;
 
-  @StormColumn(orderNum = 20, useOnCreate = true)
-  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormColumn(orderNum = 20, useOnCreate = true, refreshFormOnChange = true)
+  @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "serviceTypeId", queryField="il_serviceType_id")
   public Long serviceType_id;
@@ -239,6 +240,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   @StormJPA(value = "documentWorkflowStepId", queryField="jcl_document_workflowStep_id")
   public Long document_workflowStep_id;
+
+  @StormColumn(orderNum = 200, showOnTable = false)
+  @StormLang(ru = "Задание", en = "Description")
+  @StormJPA(value = "description", queryField="jcl_description")
+  public String description;
+
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String doc_workflowStep_colorClass_code;
@@ -397,6 +404,21 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
             .map(EntityBase::getId).orElse(null), null);
         }
         break;
+      case "serviceType_id":
+        if (this.serviceType_id != null) {
+          this.leverageType = ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(ServiceTypeEntity.class, this.serviceType_id))
+            .map(ServiceTypeEntity::getLeverageType).filter(Objects::nonNull)
+            .map(Enum::name).orElse(null), null);
+        }
+        if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
+          cols.forEach(col -> {
+            if (col.field_name.equals("description")) {
+              col.use_on_create = true;
+            }
+          });
+        }
+        break;
     }
     return cols;
   }
@@ -477,6 +499,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
       this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
         ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
+      this.description = jcLogistic.getDescription();
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.status_id = entity.getJobSteps().get(0).getStatusId();

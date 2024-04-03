@@ -67,6 +67,7 @@ public class StoringLog extends AbstractLeverageLog {
       case "auditlog":
       case "packages":
       case "comments":
+      case "description":
         break;
       case "services":
         mef.use_on_table = false;

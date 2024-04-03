@@ -96,13 +96,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   private IClassifierService classifierService;
 
   @Autowired
-  private StatusTransitionService stService;
+  protected StatusTransitionService stService;
 
   @Autowired
-  private IWorkflowService wfService;
+  protected IWorkflowService wfService;
 
   @Autowired
-  private LogisticsOrderService logisticsOrderService;
+  protected LogisticsOrderService logisticsOrderService;
 
 
   //TODO после перевода TransportationLog на AbstractLeverageLog объединить TrDoc(Sub)Aggregator c MhDoc(Sub)Aggregator
@@ -683,6 +683,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jcExt.setDateDocumentReceipt(leverage.dateDocumentReceipt);
     jcExt.setDocumentIssue(leverage.documentIssue);
     jcExt.setDateDocumentIssue(leverage.dateDocumentIssue);
+    jcExt.setDescription(leverage.description);
   }
 
   /** {@inheritDoc} */

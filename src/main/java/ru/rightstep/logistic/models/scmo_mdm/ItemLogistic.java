@@ -86,7 +86,7 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
   }
 
   @StormColumn(useOnTable = false)
-  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   public Long serviceType_id;
 
