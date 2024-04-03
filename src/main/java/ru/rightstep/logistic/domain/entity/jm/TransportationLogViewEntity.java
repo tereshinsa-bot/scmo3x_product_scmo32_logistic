@@ -58,7 +58,10 @@ public class TransportationLogViewEntity extends EntityBase {
   @JoinColumn(name = "prev_status_id")
   private StatusEntity prevStatus; //"Худший" статус предыдущего плеча
 
-  @Column(name="qty_packages")
+  @Column(name = "prev_status_rank")
+  private Integer prevStatusRank; //Ранг "худшего" статуса предыдущего плеча (чем больше, тем хуже)
+
+  @Column(name = "qty_packages")
   private Integer qtyPackages; //Суммарное кол-во по всем тарным местам заявки
 
   @Column(name = "gross_weight", length = 22, precision = 20, scale = 8)
@@ -142,6 +145,14 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setPrevStatus(StatusEntity prevStatus) {
     this.prevStatus = prevStatus;
+  }
+
+  public Integer getPrevStatusRank() {
+    return prevStatusRank;
+  }
+
+  public void setPrevStatusRank(Integer prevStatusRank) {
+    this.prevStatusRank = prevStatusRank;
   }
 
   public Integer getQtyPackages() {

@@ -28,6 +28,8 @@ import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrderShipment;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -113,11 +115,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     @StormLang(en = "Transportation document", ru = "Документы исполнения транспортировки")
     TR,
     @StormLang(en = "Multipurpose haul document", ru = "Документ исполнения универсального плеча")
-    MH;
+    MH,
+    @StormLang(en = "Storing document", ru = "Документ исполнения хранения")
+    ST;
 
     public static class CONST {
       public static final String TR = "TR";
       public static final String MH = "MH";
+      public static final String ST = "ST";
     }
   }
 
@@ -144,11 +149,29 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "№ заявки", en = "Order number")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrder.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
+    )
+  )
   public String logisticsorder_numbers;
 
   @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Дата заявки", en = "Receive date")
   public LocalDateTime logisticsorder_datereceive;
+
+  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Наименование груза", en = "Shipment name")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrderShipment.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Груз", en = "Shipment")
+    )
+  )
+  public String logisticsorder_shipments;
 
   @StormColumn(orderNum = 26, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Транспортировка м/н", en = "Shipment abroad")
@@ -282,6 +305,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = Status.class)
   @StormValidator(screenRequired = true)
   public Long status_id;
+
+  @StormColumn(orderNum = 185, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  public Long prevStatus_id;
 
   @StormColumn(orderNum = 190, showOnTable = false)
   @StormLang(ru = "Уведомление ТЭК", en = "Contractor notification")
@@ -684,6 +712,23 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .distinct()
           .max(LocalDateTime::compareTo)
           .orElse(null)
+        ;
+        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
+        m.logisticsorder_shipments = leverages
+          .parallelStream()
+          .map((e) -> e.getLogisticsorder().getShipmentName())
+          .distinct()
+          .sorted()
+          .collect(Collectors.joining(";"))
+        ;
+        // Самый худщий статус предыдущего плеча для всех плеч в ДИ
+        m.prevStatus_id = leverages
+          .parallelStream()
+          .filter((e) -> e.getPrevStatusRank() != null)
+          .sorted(Comparator.comparing(TransportationLogViewEntity::getPrevStatusRank).reversed())
+          .map(TransportationLogViewEntity::getPrevStatus).filter(Objects::nonNull)
+          .map(EntityBase::getId)
+          .findFirst().orElse(null)
         ;
       }
 
@@ -1182,6 +1227,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         prefix = "У_";
       } else if (DOCUMENT_TYPE.TR.name().equals(this.documentType)) {
         prefix = "Т_";
+      } else if (DOCUMENT_TYPE.ST.name().equals(this.documentType)) {
+        prefix = "Х_";
       } else {
         subkey = prefix = STR_EMPTY;
       }

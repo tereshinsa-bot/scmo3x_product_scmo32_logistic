@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm.service;
 
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
+import ru.rightstep.logistic.models.scmo_jm.StoringLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
@@ -88,6 +89,23 @@ public interface JobLeverageService {
    * @param usr         пользователь
    */
   void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Создание документов исполнения хранения
+   *
+   * @param models список моделей (Журнал хранения)
+   * @param usr    пользователь
+   */
+  void createStoringDocuments(List<StoringLog> models, UserBase usr);
+
+  /**
+   * Консолидация документов исполнения хранения
+   *
+   * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
+   * @param documentIds список ID документов исполнения хранения для консолидации
+   * @param usr         пользователь
+   */
+  void consolidateStoringDocuments(Long documentId, List<Long> documentIds, UserBase usr);
 
   /**
    * Возвращает публикатор (контекстный переход на детальную карточку) по типу плеча

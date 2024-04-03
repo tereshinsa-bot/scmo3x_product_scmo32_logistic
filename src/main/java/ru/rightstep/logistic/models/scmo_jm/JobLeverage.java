@@ -278,6 +278,34 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "contractorContactId", queryField="jcl_contractorContact_id")
   public Long contractorContact_id;
 
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "stockNodeId", queryField="jcl_stockNode_id")
+  public Long stockNode_id;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "documentReceipt", queryField="jcl_documentReceipt")
+  public String documentReceipt;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "dateDocumentReceipt", queryField="jcl_dateDocumentReceipt")
+  public LocalDateTime dateDocumentReceipt;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "documentIssue", queryField="jcl_documentIssue")
+  public String documentIssue;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "dateDocumentIssue", queryField="jcl_dateDocumentIssue")
+  public LocalDateTime dateDocumentIssue;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "receiptDocuments", queryField="jcl_receiptDocuments")
+  public Boolean receiptDocuments;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "issueDocuments", queryField="jcl_issueDocuments")
+  public Boolean issueDocuments;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA(value = "leverageType", queryField="il_serviceType_leverageType")
   public String leverageType;
@@ -437,7 +465,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       this.receiverContact_id = jcLogistic.getReceiverContact() != null ? jcLogistic.getReceiverContact().getId() : null;
       this.contractorContact_id = jcLogistic.getContractorContact() != null ? jcLogistic.getContractorContact().getId() : null;
       this.contractorNotification = jcLogistic.getContractorNotification();
+      this.stockNode_id = jcLogistic.getStockNode() != null ? jcLogistic.getStockNode().getId() : null;
       this.documentsReceived = jcLogistic.getDocumentsReceived();
+      this.receiptDocuments = jcLogistic.getReceiptDocuments();
+      this.issueDocuments = jcLogistic.getIssueDocuments();
+      this.documentReceipt = jcLogistic.getDocumentReceipt();
+      this.dateDocumentReceipt = jcLogistic.getDateDocumentReceipt();
+      this.documentIssue = jcLogistic.getDocumentIssue();
+      this.dateDocumentIssue = jcLogistic.getDateDocumentIssue();
       this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
         ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
       this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
