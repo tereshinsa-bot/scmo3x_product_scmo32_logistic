@@ -14,6 +14,8 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -36,45 +38,29 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     ContractEntity contract = doc.getContract();
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", docId));
+    LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
 
     List<ForwardingReceiptModel> data = new ArrayList<>();
 
     ForwardingReceiptModel model = new ForwardingReceiptModel();
-    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : "");
-    model.setDocNumber(doc.getCreateDate() != null ? doc.getCode() : "");
+    model.setDocDate(dateCalcStart != null ? dateCalcStart.format(formatter) : "");
+    model.setDocNumber(doc.getContractorOrderNumber());
     model.setContractName(contract != null ? contract.getName() : null);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
     model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
     model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
-    model.setContractorRequisites(getContractorRequisites(doc));
+    model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
     model.setContainerPlaceTypeQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
     model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
     model.setTotalVolume(getTotalVolume(lines).stripTrailingZeros().toPlainString());
     model.setCargoAmountAndCurrency(getTotalCargoAmountAndCurrency(docStorm));
     model.setRoute(docStorm.findRoute());
     model.setComment(docStorm.findShipmentInformation(", "));
-    model.setFullContractorRequisites(getFullContractorRequisites(doc, docStorm));
+    model.setFullContractorRequisites(getFullContractorRequisites(doc));
 
     data.add(model);
 
     return data;
-  }
-
-  private String getContractorRequisites(TransportationDocumentEntity doc) {
-    ContractorEntity contractor = doc.getContractor();
-    StringBuilder builder = new StringBuilder();
-    String name = contractor != null ? String.format("\"%s\"", contractor.getName()) : null;
-    String legalAddress = contractor != null ? getFullLegalAddress(contractor.getId()) : null;
-    if (name != null) {
-      builder.append(name);
-    }
-    if (name != null && legalAddress != null) {
-      builder.append(", ");
-    }
-    if (legalAddress != null) {
-      builder.append(legalAddress);
-    }
-    return builder.toString();
   }
 
   private String getFullLegalAddress(Long contractorId) {
@@ -103,17 +89,19 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
         totalVolume = totalVolume.add(volume);
       }
     }
-    totalVolume = totalVolume.setScale(2, RoundingMode.FLOOR);
+    totalVolume = totalVolume.divide(BigDecimal.valueOf(1000), RoundingMode.UP).setScale(2, RoundingMode.FLOOR);
     return totalVolume;
   }
 
   private String getTotalCargoAmountAndCurrency(TransportationDocument docStorm) {
     CurrencyEntity finalCurrency = docStorm.findFinalCurrency();
     BigDecimal cargoAmount = docStorm.findTotalAmount();
-    return cargoAmount.stripTrailingZeros().toPlainString() + ", " + finalCurrency.getName();
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    String totalAmount = decimalFormatter.format(cargoAmount != null ? cargoAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+    return totalAmount + " " + finalCurrency.getCodeEn();
   }
 
-  private String getFullContractorRequisites(TransportationDocumentEntity doc, TransportationDocument docStorm) {
+  private String getFullContractorRequisites(TransportationDocumentEntity doc) {
     ContractorEntity contractor = doc.getContractor();
     ContractorContactEntity contact = doc.getContractorContact();
     StringBuilder builder = new StringBuilder();
@@ -127,7 +115,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
       String code = mandate.getCode() != null ? mandate.getCode() : "";
       String date_document = mandate.getDateDocument() != null ? mandate.getDateDocument().format(formatter) : "";
       String expiration_date = mandate.getExpirationDate() != null ? mandate.getExpirationDate().format(formatter) : "";
-      mandateStr = String.format("Доверенность № %s от %s, срок действия по %s", code, date_document, expiration_date);
+      mandateStr = String.format("Доверенность %s от %s, срок действия по %s", code, date_document, expiration_date);
     }
 
     String signatory = doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : null;

@@ -1161,6 +1161,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return findNameAndTaxpayerNumberAndLegalAddressByContractor(contractor);
   }
 
+  public String findContractorNameAndTaxpayerNumberAndLegalAddress() {
+    ContractorEntity contractor = this.contractor_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorEntity.class, this.contractor_id), null) : null;
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(contractor);
+  }
+
   private String findNameAndTaxpayerNumberAndLegalAddressByContractor(ContractorEntity contractor) {
     StringBuilder builder = new StringBuilder();
     String nameAndTaxpayerNumber = findNameAndTaxpayerNumberByContractor(contractor);
