@@ -93,7 +93,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Integer index;
 
   @StormColumn(orderNum = 20, useOnCreate = true, refreshFormOnChange = true)
-  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "serviceTypeId", queryField="il_serviceType_id")
   public Long serviceType_id;

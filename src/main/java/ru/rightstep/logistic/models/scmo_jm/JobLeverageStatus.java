@@ -37,7 +37,7 @@ import java.math.RoundingMode;
 public class JobLeverageStatus extends StormEntityJPA<TransportationLogViewEntity> {
 
   @StormColumn(orderNum = 10)
-  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class)
   @StormJPA("itemLogistic_serviceType_id")
   public Long serviceType_id;

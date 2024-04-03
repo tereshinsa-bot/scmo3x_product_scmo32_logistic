@@ -161,7 +161,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   }
 
   @StormColumn(orderNum = 720, useOnTable = false)
-  @StormLang(ru = "Тип", en = "Resource group type")
+  @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "viewLeverage_serviceType_id",
     fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
