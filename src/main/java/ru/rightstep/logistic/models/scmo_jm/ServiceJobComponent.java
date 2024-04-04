@@ -45,6 +45,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -257,13 +258,14 @@ public class ServiceJobComponent extends StormEntityJPA<JobComponentLogisticEnti
   }
 
   @Override
-  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+  public void afterDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
+
     JobComponent jc = StormEntity.findByID(JobComponent.class, this.jobcomponent_id);
-    StormResult res = jc.delete(usr, true, false, null);
+    StormResult res = jc != null ? jc.delete(usr, true, false, null) : StormResult.emptySuccess();
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
-    return super.checkDelete(usr, isSilent);
   }
 
   @Override
