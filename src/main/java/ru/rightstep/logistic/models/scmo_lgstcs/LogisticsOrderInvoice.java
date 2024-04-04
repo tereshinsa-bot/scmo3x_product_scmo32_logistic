@@ -336,31 +336,24 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   @Override
-  public StormResult checkDelete(UserBase usr, boolean isSilent) {
-    StormResult res = updateOrderInsurance(usr, isSilent);
-    if (!res.wasSuccessful()) {
-      return res;
-    }
-    return super.checkDelete(usr, isSilent);
+  public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
+    updateOrderInsurance(usr, true);
   }
 
   @Override
 	public void afterSave(LogisticsOrderInvoiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
 		super.afterSave(entity, httpRequest, context, em, appContext, usr);
-    StormResult res = updateOrderInsurance(usr, true);
-    if (!res.wasSuccessful()) {
-    	throw new ApplicationException(res);
-    }
+    updateOrderInsurance(usr, true);
 	}
 
-  public StormResult updateOrderInsurance(UserBase usr, boolean isSilent) {
+  public void updateOrderInsurance(UserBase usr, boolean isSilent) {
     LogisticsOrderService logisticsOrderService = Storm.getBean(LogisticsOrderService.class);
     try {
       logisticsOrderService.updateInsurance(this.logisticsorder_id, usr);
     } catch (Exception e) {
-      return StormResult.processError(StormResult.Action.EXEC, usr, isSilent, e.getLocalizedMessage());
+      throw new ApplicationException(StormResult.processError(StormResult.Action.EXEC, usr, isSilent, e.getLocalizedMessage()));
     }
-    return StormResult.emptySuccess();
   }
 
   @Override

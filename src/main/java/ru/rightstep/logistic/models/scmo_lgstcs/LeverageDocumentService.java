@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
@@ -309,22 +310,19 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 		super.afterSave(entity, httpRequest, context, em, appContext, usr);
 	}
 
-	@Override
-	public StormResult checkDelete(UserBase usr, boolean isSilent) {
-		StormResult stormResult = StormResult.emptySuccess();
-		PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
-		try {
-			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
-		} catch (Exception ex) {
-			stormResult = StormResult.validationError(usr, false /*isSilent*/, ex);
-		}
-		if (stormResult.wasSuccessful()) {
-			stormResult = super.checkDelete(usr, isSilent);
-		}
-		return stormResult;
-	}
-
 	private static PaymentScheduleLogicticService getPaymentScheduleLogicticService() {
 		return Storm.getBean(PaymentScheduleLogicticService.class);
 	}
+
+  @Override
+  public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
+
+    PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+    try {
+      paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
+    } catch (Exception ex) {
+      throw new ApplicationException(StormResult.validationError(usr, false /*isSilent*/, ex));
+    }
+  }
 }
