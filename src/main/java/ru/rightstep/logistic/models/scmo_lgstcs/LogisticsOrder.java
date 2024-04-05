@@ -570,14 +570,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormValidator(screenRequired = true)
   public Long delivery_objective_id;
 
-  @StormColumn(orderNum = 900)
-  @StormLang(ru = "Компания", en = "Company")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = CompanyCodes.class)
-  @StormJPA("companyCode_id")
-//  @StormValidator(screenRequired = true)
-  public Long company_code_id;
-
   @StormColumn(orderNum = 920)
   @StormLang(ru = "МВЗ", en = "Cost center")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
