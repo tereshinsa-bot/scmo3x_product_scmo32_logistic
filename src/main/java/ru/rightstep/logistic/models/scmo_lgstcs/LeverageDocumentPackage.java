@@ -46,6 +46,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 
 import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
@@ -294,20 +295,20 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   }
 
   @Override
-  public StormResult checkDelete(UserBase usr, boolean isSilent) {
+  public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
     if (this.isFromCRUD) {
       // Удалить тарное место из заявки
       LogisticsOrderPackages loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
       if (loPck != null) {
         loPck.fromDocPackage_id = this.id;
-        StormResult res = loPck.delete(usr, isSilent, false, null);
+        StormResult res = loPck.delete(usr, true, false, null);
         if (!res.wasSuccessful()) {
-          return res;
+          throw new ApplicationException(res);
         }
       }
     }
     //TODO service.renumberPackages
-    return super.checkDelete(usr, isSilent);
   }
 
   @Override
