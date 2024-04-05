@@ -107,6 +107,8 @@ public class MultipurposeHaulDocument extends LeverageDocument {
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
       case "logisticsorder_shipments":
+      case "supplier_ids":
+      case "supplierContract_ids":
       case "description":
         break;
       case "workflowStep_id":

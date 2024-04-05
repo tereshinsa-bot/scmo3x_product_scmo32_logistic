@@ -137,11 +137,17 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   public Long document_workflowStep_id;
 
-  @StormColumn(orderNum = 70, useOnEdit = false, showOnDetail = false)
+  @StormColumn(orderNum = 70, useOnEdit = false)
   @StormLang(ru = "Поставщик", en = "Supplier")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormJPA("logisticsorder_supplier_id")
   public Long supplier_id;
+
+  @StormColumn(orderNum = 75, useOnEdit = false)
+  @StormLang(ru = "Договор поставщика", en = "Supplier contract")
+  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).endBf")
+  @StormJPA("logisticsorder_supplierContract_id")
+  public Long supplierContract_id;
 
   @StormColumn(orderNum = 80, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Наименование груза", en = "Shipment name")

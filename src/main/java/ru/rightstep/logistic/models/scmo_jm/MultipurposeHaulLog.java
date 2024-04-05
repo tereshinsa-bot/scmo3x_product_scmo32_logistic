@@ -188,6 +188,12 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
         mef.columnNameRU = "Телефон исполнителя";
         mef.group_name = EXECUTOR;
         break;
+      case "supplier_id":
+        mef.order_num = 260;
+        break;
+      case "supplierContract_id":
+        mef.order_num = 270;
+        break;
       default:
         mef.show_on_table = false;
         mef.show_on_detail = false;

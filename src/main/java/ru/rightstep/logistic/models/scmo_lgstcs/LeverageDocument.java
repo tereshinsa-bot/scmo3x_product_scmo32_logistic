@@ -521,6 +521,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
+  @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, isMultiple = true)
+  public String supplier_ids;
+
+  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Договор поставщика", en = "Supplier contract")
+  @StormEntityRef(lazyLinkTo = Contract.class, isMultiple = true)
+  public String supplierContract_ids;
+
   @StormColumn(orderNum = 900, useOnEdit = false, showOnTable = false, isPersisted = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
   public String description;
@@ -743,7 +753,23 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .map((e) -> e.getLogisticsorder().getCode() + ": " + e.getJobComponentLogistic().getDescription())
           .collect(Collectors.joining(System.lineSeparator()))
         ;
-      } 
+        m.supplier_ids = leverages
+          .parallelStream()
+          .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+          .map(LogisticsOrderEntity::getSupplier).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.supplierContract_ids = leverages
+          .parallelStream()
+          .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+          .map(LogisticsOrderEntity::getSupplierContract).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+      }
 
       if (m.dateCalcStart != null && m.dateCalcEnd != null) {
         m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(m.dateCalcStart, m.dateCalcEnd) / 60.0 / 24.0);

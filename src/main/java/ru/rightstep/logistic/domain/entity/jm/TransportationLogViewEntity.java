@@ -74,7 +74,7 @@ public class TransportationLogViewEntity extends EntityBase {
   private BigDecimal volume; //Суммарный объем тарных мест по заявке
 
   @Column(length = 22, precision = 20, scale = 8)
-  @Formula("round(volume / 1000000000, 8)")
+  @Formula("round(volume / 1000000000, 3)")
   private BigDecimal volumeM3; //Суммарный объем тарных мест по заявке (м3)
 
   @Column(name = "show_in_transportation_log")
