@@ -36,6 +36,7 @@ import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -340,10 +341,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 220, useOnEdit = false, isPersisted = false,
     widgetParms = @StormWidgetParams(
-      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDate")
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateStart")
     ))
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
+
+  public String getColoredStatusDateStart() {
+    return this.dateStart != null && this.dateCalcStart != null &&
+      this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
+  }
 
   @StormColumn(orderNum = 230)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
@@ -354,12 +360,20 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
+    ))
   @StormLang(ru = "РД доставки", en = "Calc end date")
   @StormJPA(value = "datePromisedEnd", fieldExpression = @StormJPAFunction(
     expression = "(select max(coalesce(lv.firstJobstep.datePromisedEnd, lv.dateCalcEnd)) from TransportationLogViewEntity lv where lv.document.id = {0})",
     fields = "id"))
   public LocalDateTime dateCalcEnd;
+
+  public String getColoredStatusDateEnd() {
+    return this.dateDue != null && this.dateCalcEnd != null &&
+      this.dateCalcEnd.isAfter(this.dateDue) ? ColorClass.base_red.getCode() : "";
+  }
 
   @StormColumn(orderNum = 260)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
