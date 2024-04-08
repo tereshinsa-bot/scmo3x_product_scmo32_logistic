@@ -3,6 +3,7 @@ package ru.rightstep.logistic.models.scmo_rpt.service.models;
 public class WaybillModel {
 
   private String docDate;
+  private String nowDate;
   private String docNumber;
   private String isExpeditor;
   private String contractorRequisites;
@@ -22,10 +23,55 @@ public class WaybillModel {
   private String vehicleMake;
   private String vehicleNo;
   private String shipperRequisites;
+  private String shipperRequisites2;
   private String dateCalcStart;
   private String shipperAddress;
   private String receiverActualAddress;
   private String dateCalcEnd;
+  private String totalGrossWeightWithContractorOrder;
+  private String totalGrossWeight;
+  private String qtyPackages;
+  private String driverFullName;
+
+  public String getTotalGrossWeight() {
+    return totalGrossWeight;
+  }
+
+  public void setTotalGrossWeight(String totalGrossWeight) {
+    this.totalGrossWeight = totalGrossWeight;
+  }
+
+  public String getDriverFullName() {
+    return driverFullName;
+  }
+
+  public void setDriverFullName(String driverFullName) {
+    this.driverFullName = driverFullName;
+  }
+
+  public String getQtyPackages() {
+    return qtyPackages;
+  }
+
+  public void setQtyPackages(String qtyPackages) {
+    this.qtyPackages = qtyPackages;
+  }
+
+  public String getShipperRequisites2() {
+    return shipperRequisites2;
+  }
+
+  public void setShipperRequisites2(String shipperRequisites2) {
+    this.shipperRequisites2 = shipperRequisites2;
+  }
+
+  public String getTotalGrossWeightWithContractorOrder() {
+    return totalGrossWeightWithContractorOrder;
+  }
+
+  public void setTotalGrossWeightWithContractorOrder(String totalGrossWeightWithContractorOrder) {
+    this.totalGrossWeightWithContractorOrder = totalGrossWeightWithContractorOrder;
+  }
 
   public String getDocDate() {
     return docDate;
@@ -33,6 +79,14 @@ public class WaybillModel {
 
   public void setDocDate(String docDate) {
     this.docDate = docDate;
+  }
+
+  public String getNowDate() {
+    return nowDate;
+  }
+
+  public void setNowDate(String nowDate) {
+    this.nowDate = nowDate;
   }
 
   public String getDocNumber() {

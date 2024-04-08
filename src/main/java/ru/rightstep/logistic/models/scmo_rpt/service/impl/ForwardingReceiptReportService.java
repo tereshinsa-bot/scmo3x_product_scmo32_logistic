@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
+import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
@@ -8,6 +9,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.ForwardingReceiptModel;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -35,6 +37,8 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     }
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
     ContractEntity contract = doc.getContract();
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
             new Search().eqUnquoted("document_id", docId));
@@ -45,14 +49,14 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     ForwardingReceiptModel model = new ForwardingReceiptModel();
     model.setDocDate(dateCalcStart != null ? dateCalcStart.format(formatter) : "");
     model.setDocNumber(doc.getContractorOrderNumber());
-    model.setContractName(contract != null ? contract.getName() : null);
+    model.setContractCode(contract != null ? contract.getCode() : null);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
     model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
     model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
     model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
     model.setContainerPlaceTypeQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
-    model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
-    model.setTotalVolume(getTotalVolume(lines).stripTrailingZeros().toPlainString());
+    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight()));
+    model.setTotalVolume(decimalFormatterVolume.format(getTotalVolumeInCubicMeter(lines)));
     model.setCargoAmountAndCurrency(getTotalCargoAmountAndCurrency(docStorm));
     model.setRoute(docStorm.findRoute());
     model.setComment(docStorm.findShipmentInformation(", "));
@@ -72,7 +76,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     return address != null ? address.getFullAddress() : null;
   }
 
-  private BigDecimal getTotalVolume(List<TransportationDocumentLine> lines) {
+  private BigDecimal getTotalVolumeInCubicMeter(List<TransportationDocumentLine> lines) {
     BigDecimal totalVolume = BigDecimal.ZERO;
     for (TransportationDocumentLine line : lines) {
       LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
@@ -82,14 +86,13 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
               .getResultList();
 
       for (LogisticsOrderPackagesEntity pack : packages) {
-        BigDecimal length = pack.getDimLength() != null ? pack.getDimLength().divide(new BigDecimal(100), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal width = pack.getDimWidth() != null ? pack.getDimWidth().divide(new BigDecimal(100), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal height = pack.getDimHeight() != null ? pack.getDimHeight().divide(new BigDecimal(100), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal volume = length.multiply(width).multiply(height);
-        totalVolume = totalVolume.add(volume);
+        BigDecimal lengthMetre = pack.getDimLength() != null ? pack.getDimLength().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
+        BigDecimal widthMetre = pack.getDimWidth() != null ? pack.getDimWidth().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
+        BigDecimal heightMetre = pack.getDimHeight() != null ? pack.getDimHeight().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
+        BigDecimal volumeMetre = lengthMetre.multiply(widthMetre).multiply(heightMetre);
+        totalVolume = totalVolume.add(volumeMetre);
       }
     }
-    totalVolume = totalVolume.divide(BigDecimal.valueOf(1000), RoundingMode.UP).setScale(2, RoundingMode.FLOOR);
     return totalVolume;
   }
 
@@ -115,7 +118,10 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
       String code = mandate.getCode() != null ? mandate.getCode() : "";
       String date_document = mandate.getDateDocument() != null ? mandate.getDateDocument().format(formatter) : "";
       String expiration_date = mandate.getExpirationDate() != null ? mandate.getExpirationDate().format(formatter) : "";
-      mandateStr = String.format("Доверенность %s от %s, срок действия по %s", code, date_document, expiration_date);
+      ClassifierEntity classifier = mandate.getClassifier();
+      String documentType = classifier != null ? classifier.getName() : "";
+//      mandateStr = String.format("%s %s от %s, срок действия по %s", documentType, code, date_document, expiration_date);
+      mandateStr = String.format("%s %s от %s г.", documentType, code, date_document, expiration_date);
     }
 
     String signatory = doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : null;
