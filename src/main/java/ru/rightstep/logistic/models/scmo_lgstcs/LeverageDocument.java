@@ -29,7 +29,6 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
-import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrderShipment;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -148,7 +147,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   public Long logisticsordertype_id;
 
-  @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+    contexts = @StormContext(context = @StormContextItem(
+      key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+      value = "logisticsorder_id,status_id,dateReceive"))
+  ))
   @StormLang(ru = "№ заявки", en = "Order number")
   @StormCrudLookup(
     links = @StormEntityRef(
@@ -163,11 +167,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Дата заявки", en = "Receive date")
   public LocalDateTime logisticsorder_datereceive;
 
-  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(context = @StormContextItem(
+        key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+        value = "logisticsorder_id,shipmentName"))
+    ))
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   @StormCrudLookup(
     links = @StormEntityRef(
-      lazyLinkTo = JobLeverageOrderShipment.class,
+      lazyLinkTo = JobLeverageOrder.class,
       backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
       tabLang = @StormLang(ru = "Груз", en = "Shipment")
     )
@@ -521,13 +530,37 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
-  @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(context = @StormContextItem(
+        key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+        value = "logisticsorder_id,supplier_id"))
+    ))
   @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrder.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
+    )
+  )
   @StormEntityRef(lazyLinkTo = ContractorLog.class, isMultiple = true)
   public String supplier_ids;
 
-  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(context = @StormContextItem(
+        key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+        value = "logisticsorder_id,supplier_id,supplierContract_id"))
+    ))
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrder.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
+    )
+  )
   @StormEntityRef(lazyLinkTo = Contract.class, isMultiple = true)
   public String supplierContract_ids;
 
