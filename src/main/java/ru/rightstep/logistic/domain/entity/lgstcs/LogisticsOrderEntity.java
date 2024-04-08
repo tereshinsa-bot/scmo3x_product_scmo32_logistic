@@ -116,10 +116,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private CostCenterEntity costcenter; //МВЗ
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "company_code_id")
-  private CompanyCodesEntity companyCode; //Компания
-
-  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "cashflowbidgetitem_id")
   private CashFlowBidgetItemEntity cashflowbidgetitem; //Статья БДДС
 
@@ -404,14 +400,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setCostcenter(CostCenterEntity costcenter) {
     this.costcenter = costcenter;
-  }
-
-  public CompanyCodesEntity getCompanyCode() {
-    return companyCode;
-  }
-
-  public void setCompanyCode(CompanyCodesEntity companyCode) {
-    this.companyCode = companyCode;
   }
 
   public CashFlowBidgetItemEntity getCashflowbidgetitem() {
