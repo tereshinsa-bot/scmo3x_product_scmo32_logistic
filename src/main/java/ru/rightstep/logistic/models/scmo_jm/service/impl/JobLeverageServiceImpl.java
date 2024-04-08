@@ -38,6 +38,7 @@ import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
+import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -88,6 +89,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
   @Autowired
   private IRouteRevisionService routeRevisionService;
+
+  @Autowired
+  private IRouteRevisionServiceLogistic routeRevisionServiceLogistic;
 
   @Autowired
   private IDataSource dataSource;
@@ -424,13 +428,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .getResultStream().findAny().orElse(null);
 
       ItemLog item = new ItemLog();
-      item.name = String.format("Плечо %s %s %s - %s %s", serviceType.getName(),
-        shipper.getName(), shipperAddress.getFullAddress(), receiver.getName(), receiverAddress.getFullAddress());
       item.itemtype_id = itemtypeId;
       item.itemplanninggroup_id = itemplanninggroupId;
       item.iteminventorygroup_id = iteminventorygroupId;
       item.unitmeasure_id = umId;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
+      item.name = routeRevisionServiceLogistic.calcLeverageName(item);
       MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
       mefItem.fld(item, vertexItemClassificationId);
       res = item.save(usr, true, false, null);
