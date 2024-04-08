@@ -222,6 +222,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private boolean isChanged = false; //Заявка скорректирована
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "government_contract_id")
+  private GovernmentContractEntity governmentContract;  //Идентификатор контракта по гособоронзаказу (ИГК).
+
 
   @Override
   protected void doPrePersist() {
@@ -616,6 +620,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setIsChanged(boolean isChanged) {
     this.isChanged = isChanged;
+  }
+
+  public GovernmentContractEntity getGovernmentContract() {
+    return governmentContract;
+  }
+
+  public void setGovernmentContract(GovernmentContractEntity governmentContract) {
+    this.governmentContract = governmentContract;
   }
 
 }
