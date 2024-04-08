@@ -116,10 +116,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private CostCenterEntity costcenter; //МВЗ
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "company_code_id")
-  private CompanyCodesEntity companyCode; //Компания
-
-  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "cashflowbidgetitem_id")
   private CashFlowBidgetItemEntity cashflowbidgetitem; //Статья БДДС
 
@@ -221,6 +217,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   @ColumnDefault("false")
   private boolean isChanged = false; //Заявка скорректирована
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "government_contract_id")
+  private GovernmentContractEntity governmentContract;  //Идентификатор контракта по гособоронзаказу (ИГК).
 
 
   @Override
@@ -400,14 +400,6 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setCostcenter(CostCenterEntity costcenter) {
     this.costcenter = costcenter;
-  }
-
-  public CompanyCodesEntity getCompanyCode() {
-    return companyCode;
-  }
-
-  public void setCompanyCode(CompanyCodesEntity companyCode) {
-    this.companyCode = companyCode;
   }
 
   public CashFlowBidgetItemEntity getCashflowbidgetitem() {
@@ -616,6 +608,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setIsChanged(boolean isChanged) {
     this.isChanged = isChanged;
+  }
+
+  public GovernmentContractEntity getGovernmentContract() {
+    return governmentContract;
+  }
+
+  public void setGovernmentContract(GovernmentContractEntity governmentContract) {
+    this.governmentContract = governmentContract;
   }
 
 }

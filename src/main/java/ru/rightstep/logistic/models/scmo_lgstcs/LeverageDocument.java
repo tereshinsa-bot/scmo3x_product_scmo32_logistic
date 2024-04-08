@@ -29,7 +29,6 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
-import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrderShipment;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -37,6 +36,7 @@ import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -148,7 +148,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   public Long logisticsordertype_id;
 
-  @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+    contexts = @StormContext(context = @StormContextItem(
+      key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+      value = "logisticsorder_id,status_id,dateReceive"))
+  ))
   @StormLang(ru = "№ заявки", en = "Order number")
   @StormCrudLookup(
     links = @StormEntityRef(
@@ -163,11 +168,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Дата заявки", en = "Receive date")
   public LocalDateTime logisticsorder_datereceive;
 
-  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(context = @StormContextItem(
+        key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+        value = "logisticsorder_id,shipmentName"))
+    ))
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   @StormCrudLookup(
     links = @StormEntityRef(
-      lazyLinkTo = JobLeverageOrderShipment.class,
+      lazyLinkTo = JobLeverageOrder.class,
       backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
       tabLang = @StormLang(ru = "Груз", en = "Shipment")
     )
@@ -331,10 +341,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 220, useOnEdit = false, isPersisted = false,
     widgetParms = @StormWidgetParams(
-      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDate")
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateStart")
     ))
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
+
+  public String getColoredStatusDateStart() {
+    return this.dateStart != null && this.dateCalcStart != null &&
+      this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
+  }
 
   @StormColumn(orderNum = 230)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
@@ -345,12 +360,20 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(required = true, screenRequired = true)
   public LocalDateTime dateDue;
 
-  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
+    ))
   @StormLang(ru = "РД доставки", en = "Calc end date")
   @StormJPA(value = "datePromisedEnd", fieldExpression = @StormJPAFunction(
     expression = "(select max(coalesce(lv.firstJobstep.datePromisedEnd, lv.dateCalcEnd)) from TransportationLogViewEntity lv where lv.document.id = {0})",
     fields = "id"))
   public LocalDateTime dateCalcEnd;
+
+  public String getColoredStatusDateEnd() {
+    return this.dateDue != null && this.dateCalcEnd != null &&
+      this.dateCalcEnd.isAfter(this.dateDue) ? ColorClass.base_red.getCode() : "";
+  }
 
   @StormColumn(orderNum = 260)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
@@ -521,13 +544,37 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
-  @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(context = @StormContextItem(
+        key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+        value = "logisticsorder_id,supplier_id"))
+    ))
   @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrder.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
+    )
+  )
   @StormEntityRef(lazyLinkTo = ContractorLog.class, isMultiple = true)
   public String supplier_ids;
 
-  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(context = @StormContextItem(
+        key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
+        value = "logisticsorder_id,supplier_id,supplierContract_id"))
+    ))
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = JobLeverageOrder.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
+    )
+  )
   @StormEntityRef(lazyLinkTo = Contract.class, isMultiple = true)
   public String supplierContract_ids;
 
@@ -814,6 +861,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
     if (earliestLeverage != null) {
       return earliestLeverage.getDateCalcEnd();
+    }
+    return null;
+  }
+
+  public LocalDateTime getDateStartEarliestLeverage() {
+    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    if (earliestLeverage != null) {
+      return earliestLeverage.getDateStart();
+    }
+    return null;
+  }
+
+  public LocalDateTime getDateDueEarliestLeverage() {
+    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    if (earliestLeverage != null) {
+      return earliestLeverage.getDateDue();
     }
     return null;
   }
@@ -1169,6 +1232,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
     return findNameAndTaxpayerNumberByContractor(receiver);
+  }
+
+  public String findShipperNameAndTaxpayerNumber() {
+    ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
+    return findNameAndTaxpayerNumberByContractor(shipper);
   }
 
   public String findShipperNameAndTaxpayerNumberAndLegalAddress() {

@@ -43,7 +43,6 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.FundingSourceEntity;
@@ -99,6 +98,7 @@ import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTE
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
+@StormFieldGroupDef(fieldGroupName = VENDOR, ru = "Поставщик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1000, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CONTRACTORS, ru = "Контрагенты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CUSTOMER, ru = "Заказчик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false)
@@ -122,6 +122,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     " ? true" +
     " : \"@{The minimum temperature must be less than the maximum temperature_@@_\"Минимальная температура должна быть меньше максимальной}@\";}";
 
+  public static final String VENDOR = "Vendor";
   public static final String CONTRACTORS = "Supplier";
   public static final String CUSTOMER = "Customer";
   public static final String PLANNER = "Planner";
@@ -267,7 +268,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   /* Поставщик */
   @StormColumn(orderNum = 200, refreshFormOnChange = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormFieldGroup(fieldGroupName = VENDOR)
   @StormEntityRef(lazyLinkTo = ContractorLog.class,
     lookupShowColumns = {"str_code", "name", "taxpayer_number"},
     backFilterJS = "bf().eqUnq('!active', true).endBf")
@@ -276,7 +277,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 210, refreshFormOnChange = true)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormFieldGroup(fieldGroupName = VENDOR)
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).endBf")
   @StormJPA("supplierContract_id")
   @StormValidator(screenRequired = true)
@@ -288,7 +289,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 220)
   @StormLang(ru = "Условия поставки", en = "Delivery terms")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormFieldGroup(fieldGroupName = VENDOR)
   @StormEntityRef(lazyLinkTo = Incoterm.class)
   @StormValidator(screenRequired = true)
   public Long incoterm_id;
@@ -570,14 +571,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormValidator(screenRequired = true)
   public Long delivery_objective_id;
 
-  @StormColumn(orderNum = 900)
-  @StormLang(ru = "Компания", en = "Company")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = CompanyCodes.class)
-  @StormJPA("companyCode_id")
-//  @StormValidator(screenRequired = true)
-  public Long company_code_id;
-
   @StormColumn(orderNum = 920)
   @StormLang(ru = "МВЗ", en = "Cost center")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
@@ -613,18 +606,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("fundingSourceOther")
   public String funding_source_other;
 
-  @StormColumn(orderNum = 980, useOnEdit = false)
+  @StormColumn(orderNum = 980)
   @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = GovernmentContract.class)
-  @StormJPA(value = "supplier_governmentContract_id",
-    fieldExpression = @StormJPAFunction(
-      expression = "coalesce({0}, {1})",
-      fields = {"supplierContract_governmentContract_id", "supplierContract_topContract_governmentContract_id"}))
-  public StormInhV<Long, LogisticsOrder> supplier_governmentContract_id = StormInhV.useInhV(Long.class, LogisticsOrder.class, Arrays.asList(
-    (o) -> StormInhV.byLinkInhV(o.supplier_contract_id, Contract.class, sf -> sf.government_contract_id),
-    (o) -> StormInhV.byLink(o.supplier_topContract_id, Contract.class, sf -> sf.government_contract_id.getValLocal())
-  ));
+  public Long governmentContract_id;
 
   @StormColumn(orderNum = 985, useOnEdit = false, isPersisted = false)
   @StormCrudLookup(
@@ -882,11 +868,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         this.supplier_contract_id = null;
         break;
       case "supplier_contract_id":
-        if (this.supplier_id == null && this.supplier_contract_id != null) {
-          this.supplier_id = ds.executeInCommonTransaction((em, l) -> Optional
-            .ofNullable(em.find(ContractEntity.class, this.supplier_contract_id))
-            .map(ContractEntity::getContractor).filter(Objects::nonNull)
-            .map(EntityBase::getId).orElse(null), null);
+        if (this.supplier_contract_id != null) {
+          Contract contract = StormEntity.findByIDRO(Contract.class, this.supplier_contract_id);
+          if (contract != null) {
+            if (this.supplier_id == null) {
+              this.supplier_id = contract.contractor_id;
+            }
+            this.governmentContract_id = contract.government_contract_id.getVal(contract).val;
+          }
         }
         break;
       case "shipper_id":

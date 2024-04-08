@@ -11,7 +11,9 @@ import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.RoundingMode;
 import java.net.URL;
+import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -39,6 +41,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     }
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
     LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
 
@@ -63,7 +66,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setVehicleNo(doc.getVehicleNo());
     model.setShipmentName(docStorm.findShipmentNames("\n"));
     model.setQtyPackages(String.valueOf(docStorm.findTotalQtyPackages()));
-    model.setTotalGrossWeight(docStorm.findTotalGrossWeight().stripTrailingZeros().toPlainString());
+    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
 
     data.add(model);
 
