@@ -124,7 +124,7 @@
 				<textElement textAlignment="Center">
 					<font size="9"/>
 				</textElement>
-				<text><![CDATA[согласно Договору]]></text>
+				<text><![CDATA[согласно]]></text>
 			</staticText>
 			<textField>
 				<reportElement x="5" y="30" width="550" height="20" uuid="43a509ee-f048-461c-96d3-7af1ce886a10"/>
@@ -975,14 +975,14 @@
 		<band height="1300">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField isBlankWhenNull="true">
-				<reportElement x="350" y="840" width="110" height="20" uuid="6f090769-8281-4b5a-8213-56533c2ce94f"/>
+				<reportElement x="350" y="860" width="110" height="20" uuid="6f090769-8281-4b5a-8213-56533c2ce94f"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{foremanSignatoryPosition}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="280" y="970" width="130" height="30" uuid="7f72fff7-d5ce-4189-b700-03fda5c76bd3"/>
+				<reportElement x="285" y="990" width="130" height="30" uuid="7f72fff7-d5ce-4189-b700-03fda5c76bd3"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -992,14 +992,14 @@
 				<textFieldExpression><![CDATA[$F{foremanMandate}]]></textFieldExpression>
 			</textField>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="70" y="810" width="110" height="30" uuid="21a1d6e2-7d25-4cbe-8ae0-2234049d9c50"/>
+				<reportElement x="70" y="830" width="110" height="30" uuid="21a1d6e2-7d25-4cbe-8ae0-2234049d9c50"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{receiverName}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="0" y="970" width="130" height="30" uuid="b2f98e55-7bc1-479c-bd8c-40285647f56b"/>
+				<reportElement x="5" y="990" width="130" height="30" uuid="b2f98e55-7bc1-479c-bd8c-40285647f56b"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -1009,14 +1009,14 @@
 				<textFieldExpression><![CDATA[$F{contractorMandate}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="410" y="940" width="140" height="30" uuid="6c8d6503-a4b7-4cf9-a991-e405af4e7f77"/>
+				<reportElement x="415" y="960" width="140" height="30" uuid="6c8d6503-a4b7-4cf9-a991-e405af4e7f77"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{foremanSignatory}]]></textFieldExpression>
 			</textField>
 			<textField textAdjust="StretchHeight" evaluationTime="Master" isBlankWhenNull="true">
-				<reportElement x="350" y="810" width="110" height="30" uuid="bd628fdd-2c92-4f57-966f-c66e269ea057">
+				<reportElement x="350" y="830" width="110" height="30" uuid="bd628fdd-2c92-4f57-966f-c66e269ea057">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
@@ -1025,49 +1025,49 @@
 				<textFieldExpression><![CDATA[$F{contractSiteName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="70" y="790" width="110" height="20" uuid="4aa96c82-fb07-4a6b-a761-5fca614c8cfd"/>
+				<reportElement x="70" y="810" width="110" height="20" uuid="4aa96c82-fb07-4a6b-a761-5fca614c8cfd"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[«Экспедитор»:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="5" y="760" width="550" height="20" uuid="4dc71d6a-cc2b-4ced-aef2-ec568589bed3"/>
+				<reportElement x="5" y="780" width="550" height="20" uuid="4dc71d6a-cc2b-4ced-aef2-ec568589bed3"/>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[Подписи сторон:]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="70" y="840" width="110" height="20" uuid="c1523a7d-8f30-4aa3-b228-f6382d187ca2"/>
+				<reportElement x="70" y="860" width="110" height="20" uuid="c1523a7d-8f30-4aa3-b228-f6382d187ca2"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{contractorSignatoryPosition}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="900" width="270" height="40" uuid="f2a0b0c9-dcbd-460e-be27-469fc0e62617"/>
+				<reportElement x="5" y="920" width="270" height="40" uuid="f2a0b0c9-dcbd-460e-be27-469fc0e62617"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="false"/>
 				</textElement>
 				<text><![CDATA[М.П.]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="350" y="790" width="110" height="20" uuid="4ec52028-7d30-492c-8f22-8b10b1a400dc"/>
+				<reportElement x="350" y="810" width="110" height="20" uuid="4ec52028-7d30-492c-8f22-8b10b1a400dc"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[«Заказчик»:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="280" y="900" width="270" height="40" uuid="d0c4fe74-46d2-4378-a01f-ed1fdd8e74d1"/>
+				<reportElement x="285" y="920" width="270" height="40" uuid="d0c4fe74-46d2-4378-a01f-ed1fdd8e74d1"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="false"/>
 				</textElement>
 				<text><![CDATA[М.П.]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="130" y="940" width="140" height="30" uuid="16e64909-035d-49fc-bd97-3f3c12228aa9"/>
+				<reportElement x="135" y="960" width="140" height="30" uuid="16e64909-035d-49fc-bd97-3f3c12228aa9"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
@@ -1087,7 +1087,7 @@
 				<textFieldExpression><![CDATA[$F{contractorPosition}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="665" width="350" height="40" uuid="06bfa1c9-aaff-45f5-aac7-dffe30a25a7f">
+				<reportElement x="205" y="665" width="350" height="55" uuid="06bfa1c9-aaff-45f5-aac7-dffe30a25a7f">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.rightIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -1131,7 +1131,7 @@
 				<text><![CDATA[22]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="585" width="180" height="175" uuid="551b83e8-2bec-40a1-836d-32df54ee55df"/>
+				<reportElement style="Table 1_TH" x="25" y="585" width="180" height="195" uuid="551b83e8-2bec-40a1-836d-32df54ee55df"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1170,7 +1170,7 @@
 				<text><![CDATA[Номер телефона / факса: ]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="705" width="350" height="55" uuid="e35ddde6-17ca-4ab0-a367-44aea1a13f7f">
+				<reportElement x="205" y="720" width="350" height="60" uuid="e35ddde6-17ca-4ab0-a367-44aea1a13f7f">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.rightIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -1215,7 +1215,7 @@
 				<text><![CDATA[Контактное лицо Экспедитора]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="585" width="20" height="175" uuid="d2e2f5d0-e440-4fef-a524-acb5172afbe1"/>
+				<reportElement style="Table 1_TH" x="5" y="585" width="20" height="195" uuid="d2e2f5d0-e440-4fef-a524-acb5172afbe1"/>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -2126,25 +2126,25 @@
 				<textFieldExpression><![CDATA[$F{currencyName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="1080" width="550" height="50" uuid="9150c090-5eb0-4871-82bd-4376f8027676">
+				<reportElement x="0" y="1100" width="550" height="50" uuid="9150c090-5eb0-4871-82bd-4376f8027676">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<text><![CDATA[]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="0" y="1080" width="550" height="50" uuid="2b3b6d3d-0a2b-4660-97b7-e17ac27ea093"/>
+				<reportElement x="5" y="1100" width="550" height="50" uuid="2b3b6d3d-0a2b-4660-97b7-e17ac27ea093"/>
 				<box>
 					<topPen lineWidth="0.5"/>
 					<leftPen lineWidth="0.5"/>
 					<rightPen lineWidth="0.5"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Bottom">
-					<font isBold="true"/>
+					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[ДЕТАЛИЗАЦИЯ К ПОРУЧЕНИЮ ЭКСПЕДИТОРУ ]]></text>
 			</staticText>
 			<componentElement>
-				<reportElement x="0" y="1150" width="550" height="110" uuid="81a2d7fc-cc8d-4123-8a46-821248478219">
+				<reportElement x="5" y="1170" width="550" height="110" uuid="81a2d7fc-cc8d-4123-8a46-821248478219">
 					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
 					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 1_TH"/>
 					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 1_CH"/>
@@ -2170,7 +2170,7 @@
 									<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 								</box>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[№ п/п]]></text>
 							</staticText>
@@ -2187,7 +2187,9 @@
 							<property name="com.jaspersoft.studio.unit.width" value="px"/>
 							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="30" height="50" uuid="0e88d8e8-6fd9-4e1f-b777-2e9a48f00bbe"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{number}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2199,7 +2201,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="150" height="30" uuid="786d22f5-63d3-4b5f-badd-338e42233a38"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Наименование услуги]]></text>
 							</staticText>
@@ -2213,7 +2215,9 @@
 							<property name="com.jaspersoft.studio.unit.height" value="px"/>
 							<textField isBlankWhenNull="true">
 								<reportElement stretchType="ElementGroupHeight" x="0" y="0" width="150" height="50" uuid="8af44f44-96d1-46ec-84ae-bfdfa92ecc85"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{serviceName}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2225,7 +2229,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="70" height="30" uuid="421d46e7-9c39-44a7-873d-86736a03fa1b"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Ед. измерения]]></text>
 							</staticText>
@@ -2238,7 +2242,9 @@
 						<jr:detailCell style="Table 1_TD" height="50">
 							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="70" height="50" uuid="3dfe966e-393c-4fa4-9bfb-060d3f3ea3fd"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{unitmeasure}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2250,7 +2256,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="60" height="30" uuid="0dc1fbef-f356-4501-8189-400d579930c9"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Кол-во]]></text>
 							</staticText>
@@ -2263,7 +2269,9 @@
 						<jr:detailCell style="Table 1_TD" height="50">
 							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="60" height="50" uuid="da03cd7c-23fb-4598-a2f4-eccc7c3f1bf3"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{qty}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2275,7 +2283,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="50" height="30" uuid="ade2ead7-ae14-4891-913e-90188461c4cf"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Валюта]]></text>
 							</staticText>
@@ -2288,7 +2296,9 @@
 						<jr:detailCell style="Table 1_TD" height="50">
 							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="50" height="50" uuid="643c39a0-ea57-4765-a904-0aeed4dd0299"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{currencyCode}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2300,7 +2310,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="50" height="30" uuid="a99da8f3-2f16-435a-98ee-dce95c1853cb"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Курс валюты]]></text>
 							</staticText>
@@ -2313,7 +2323,9 @@
 						<jr:detailCell style="Table 1_TD" height="50">
 							<staticText>
 								<reportElement x="0" y="0" width="50" height="50" uuid="c7180082-db72-4654-8726-1d5878a2627d"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<text><![CDATA[-]]></text>
 							</staticText>
 						</jr:detailCell>
@@ -2325,7 +2337,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="70" height="30" uuid="bc067fb4-69d9-450d-95c4-4652b5203c8d"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Тариф]]></text>
 							</staticText>
@@ -2336,14 +2348,18 @@
 								<box>
 									<pen lineWidth="0.5"/>
 								</box>
-								<textElement textAlignment="Right" verticalAlignment="Middle"/>
+								<textElement textAlignment="Right" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<text><![CDATA[ИТОГО:]]></text>
 							</staticText>
 						</jr:tableFooter>
 						<jr:detailCell style="Table 1_TD" height="50">
 							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="70" height="50" uuid="ac8f4a28-af93-4587-a381-f9ba208428c0"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{amount}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2355,7 +2371,7 @@
 							<staticText>
 								<reportElement x="0" y="0" width="70" height="30" uuid="5e8a2ded-a418-4a8c-8752-6a21bce50a78"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
-									<font isBold="true"/>
+									<font size="9" isBold="true"/>
 								</textElement>
 								<text><![CDATA[Сумма, руб. (с НДС)]]></text>
 							</staticText>
@@ -2366,14 +2382,18 @@
 								<box>
 									<pen lineWidth="0.5"/>
 								</box>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{amountNotInsurance}]]></textFieldExpression>
 							</textField>
 						</jr:tableFooter>
 						<jr:detailCell style="Table 1_TD" height="50">
 							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="70" height="50" uuid="8bf5f9c6-dfe0-4ee9-8bb4-76e16e80a4ef"/>
-								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font size="9"/>
+								</textElement>
 								<textFieldExpression><![CDATA[$F{totalAmount}]]></textFieldExpression>
 							</textField>
 						</jr:detailCell>
@@ -2381,7 +2401,7 @@
 				</jr:table>
 			</componentElement>
 			<textField>
-				<reportElement x="0" y="1130" width="550" height="20" uuid="b97a5b36-a04a-4c43-83ce-f2e548fb430b"/>
+				<reportElement x="5" y="1150" width="550" height="20" uuid="b97a5b36-a04a-4c43-83ce-f2e548fb430b"/>
 				<box>
 					<pen lineWidth="0.5"/>
 					<topPen lineWidth="0.0"/>
@@ -2392,7 +2412,7 @@
 				<textFieldExpression><![CDATA["№ " + $F{docNumber} + " от " + $F{docDate}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="1000" width="550" height="80" uuid="879a583f-42dc-4802-a980-57098456f53e">
+				<reportElement x="5" y="1020" width="550" height="80" uuid="879a583f-42dc-4802-a980-57098456f53e">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<text><![CDATA[]]></text>

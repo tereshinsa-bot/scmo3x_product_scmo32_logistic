@@ -18,7 +18,7 @@
 		<![CDATA[]]>
 	</queryString>
 	<field name="contractDate" class="java.lang.String"/>
-	<field name="contractName" class="java.lang.String">
+	<field name="contractCode" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.label" value="num"/>
 	</field>
 	<field name="docDate" class="java.lang.String"/>
@@ -40,14 +40,14 @@
 				<textElement textAlignment="Right" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<text><![CDATA[ К Договору №]]></text>
+				<text><![CDATA[ К Договору]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
 				<reportElement x="580" y="20" width="220" height="19" uuid="38f72414-916a-46f4-9eaa-bf4f44ac1518"/>
 				<textElement textAlignment="Right" verticalAlignment="Middle">
 					<font size="9"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{contractName} +  " от " + ($F{contractDate} != null ? $F{contractDate} : "")]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{contractCode} + ($F{contractDate} != null ? " от " + $F{contractDate} + " г." : "")]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="60" width="799" height="20" uuid="26788fb5-0e64-40ea-abf2-b747f75779c7"/>

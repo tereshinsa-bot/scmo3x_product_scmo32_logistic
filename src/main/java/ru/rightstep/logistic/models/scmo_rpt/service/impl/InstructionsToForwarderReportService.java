@@ -76,14 +76,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String shipperCity = shipperAddress != null && shipperAddress.getAddress() != null ? shipperAddress.getAddress().getCity() : null;
     PowerOfAttorneyEntity foremanMandate = doc.getForemanmandate();
     PowerOfAttorneyEntity contractorMandate = doc.getContractormandate();
-    String foremanMand = null;
-    String contractorMand = null;
-    if (foremanMandate != null) {
-      foremanMand = String.format("%s%s", foremanMandate.getCode(), foremanMandate.getDateDocument() != null ? " от " + foremanMandate.getDateDocument().format(formatter) : "");
-    }
-    if (contractorMandate != null) {
-      contractorMand = String.format("%s%s", contractorMandate.getCode(), contractorMandate.getDateDocument() != null ? " от " + contractorMandate.getDateDocument().format(formatter) : "");
-    }
 
     UserEntity foremanUser = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
             entityManager.createQuery("select e from UserEntity e " +
@@ -123,7 +115,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setCurrencyName(currency.getCodeEn());
     model.setShipmentName(docStorm.findShipmentNamesAndCOLs("\n"));
     model.setHasInsurance(amountInsurance.compareTo(BigDecimal.ZERO) > 0);
-    model.setContractName(contract != null ? contract.getName() : TAB);
+    model.setContractName(contract != null ? getContractName(contract, formatter) : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
             ? String.format("\"%s\"", contract.getSite().getContractor().getName())
@@ -156,14 +148,29 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setForemanPosition(foremanEmpl != null && foremanEmpl.getPosition() != null ? foremanEmpl.getPosition() : TAB);
     model.setContractorSignatory(doc.getContractorsignatory() != null ? doc.getContractorsignatory().getStormSingleString() : TAB);
     model.setForemanSignatory(doc.getForemansignatory() != null ? doc.getForemansignatory().getStormSingleString() : TAB);
-    model.setForemanMandate(foremanMand != null ? foremanMand : TAB);
-    model.setContractorMandate(contractorMand != null ? contractorMand : TAB);
+    model.setForemanMandate(foremanMandate != null ? getMandate(foremanMandate, formatter) : TAB);
+    model.setContractorMandate(contractorMandate != null ? getMandate(contractorMandate, formatter) : TAB);
     model.setRouts(receiverCity != null && shipperCity != null ? String.format("%s - %s", shipperCity, receiverCity) : TAB);
     model.setLogisticOrdersAndProjects(getLogisticOrdersAndProjects(docStorm));
 
     data.add(model);
 
     return data;
+  }
+
+  private String getContractName(ContractEntity contract, DateTimeFormatter formatter) {
+    String code = contract.getCode() != null ? contract.getCode() : "";
+    String contractType = contract.getContractType() != null ? contract.getContractType() : "";
+    String date = contract.getContractDate() != null ? "от " + contract.getContractDate().format(formatter) + " г." : "";
+    return String.format("%s %s %s", contractType, code, date);
+  }
+
+  private String getMandate(PowerOfAttorneyEntity mandate, DateTimeFormatter formatter) {
+    String code = mandate.getCode();
+    String date = mandate.getDateDocument() != null ? "от " + mandate.getDateDocument().format(formatter) + " г." : null;
+    ClassifierEntity classifier = mandate.getClassifier();
+    String documentType = classifier != null ? classifier.getName() : "";
+    return String.format("%s %s %s", documentType, code, date);
   }
 
   private String getLogisticOrdersAndProjects(TransportationDocument docStorm) {
@@ -301,7 +308,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
           if (tax != null && currency != null) {
             taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
           }
-          total_amount = serviceDocStorm.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+          BigDecimal amount = serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO;
+          total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
         }
 
         serviceModel.setServiceName(serviceEnt != null ? serviceEnt.getStormSingleString() : null);

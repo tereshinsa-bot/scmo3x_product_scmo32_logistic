@@ -2,7 +2,7 @@ package ru.rightstep.logistic.models.scmo_rpt.service.models;
 
 public class ForwardingReceiptModel {
 
-  private String contractName;
+  private String contractCode;
   private String contractDate;
   private String docDate;
   private String docNumber;
@@ -17,12 +17,12 @@ public class ForwardingReceiptModel {
   private String comment;
   private String fullContractorRequisites;
 
-  public String getContractName() {
-    return contractName;
+  public String getContractCode() {
+    return contractCode;
   }
 
-  public void setContractName(String contractName) {
-    this.contractName = contractName;
+  public void setContractCode(String contractCode) {
+    this.contractCode = contractCode;
   }
 
   public String getContractDate() {

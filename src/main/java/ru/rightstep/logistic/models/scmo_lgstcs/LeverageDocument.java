@@ -865,6 +865,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return null;
   }
 
+  public LocalDateTime getDateStartEarliestLeverage() {
+    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    if (earliestLeverage != null) {
+      return earliestLeverage.getDateStart();
+    }
+    return null;
+  }
+
+  public LocalDateTime getDateDueEarliestLeverage() {
+    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    if (earliestLeverage != null) {
+      return earliestLeverage.getDateDue();
+    }
+    return null;
+  }
+
   @JsonIgnore
   public String getGovernmentContractNames() {
     List<LogisticsOrderEntity> logisticsOrders = findLogisticsOrders();
@@ -1216,6 +1232,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
     return findNameAndTaxpayerNumberByContractor(receiver);
+  }
+
+  public String findShipperNameAndTaxpayerNumber() {
+    ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
+    return findNameAndTaxpayerNumberByContractor(shipper);
   }
 
   public String findShipperNameAndTaxpayerNumberAndLegalAddress() {
