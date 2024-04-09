@@ -415,14 +415,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
             .map(ServiceTypeEntity::getLeverageType).filter(Objects::nonNull)
             .map(Enum::name).orElse(null), null);
         }
-        if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
-          cols.forEach(col -> {
-            if (col.field_name.equals("description")) {
-              col.use_on_create = true;
-            }
-          });
-        }
         break;
+    }
+    if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
+      cols.forEach(col -> {
+        if (col.field_name.equals("description")) {
+          col.use_on_create = true;
+        }
+      });
     }
     return cols;
   }
