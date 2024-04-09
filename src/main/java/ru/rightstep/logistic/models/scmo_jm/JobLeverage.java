@@ -346,6 +346,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         .isAfter(this.date_approval_start.plusMinutes(this.approvalTime.multiply(BigDecimal.valueOf(60)).longValue()));
   }
 
+  public static String getColoredStatus(Long leverageId) {
+    return StormEntity.byIDRO(JobLeverage.class, leverageId).map(JobLeverage::getColoredStatus).orElse(null);
+  }
+
 
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
