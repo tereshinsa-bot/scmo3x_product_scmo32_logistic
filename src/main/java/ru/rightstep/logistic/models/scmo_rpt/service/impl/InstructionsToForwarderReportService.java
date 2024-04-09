@@ -160,7 +160,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
   private String getContractName(ContractEntity contract, DateTimeFormatter formatter) {
     String code = contract.getCode() != null ? contract.getCode() : "";
-    String contractType = contract.getContractType() != null ? contract.getContractType() : "";
+    String contractType = contract.getContractClass() != null ? contract.getContractClass().getStormSingleString() : "";
     String date = contract.getContractDate() != null ? "от " + contract.getContractDate().format(formatter) + " г." : "";
     return String.format("%s %s %s", contractType, code, date);
   }
