@@ -23,26 +23,27 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-@Service(FillCustomerContactActionImpl.NAME)
-public class FillCustomerContactActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
+@Service(FillPlannerContactActionImpl.NAME)
+public class FillPlannerContactActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
-  protected static final String NAME = "FillCustomerContactActionImpl";
+  protected static final String NAME = "FillPlannerContactActionImpl";
 
   @Override
   public void updateLang() {
-    LangRU.put(NAME + ".name", "Автозаполнение Плановика", "Set isChanged flag for logistics order");
-    LangRU.put(NAME + ".description", "Автозаполнение Плановика", "Set isChanged flag for logistics order");
+    LangRU.put(NAME + ".name", "Автозаполнение Плановика", "Fill planner contact");
+    LangRU.put(NAME + ".description", "Автозаполнение Плановика", "Fill planner contact");
   }
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(FillCustomerContactActionImpl.class.getSimpleName().hashCode()).longValue();
+    return Integer.valueOf(FillPlannerContactActionImpl.class.getSimpleName().hashCode()).longValue();
   }
 
   @Override
@@ -61,7 +62,12 @@ public class FillCustomerContactActionImpl extends ServiceCommon implements IWor
       return;
     }
     LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, objectId);
-    logisticsOrder.getPlannerContact(true);
+    if (logisticsOrder.getPlannerContact() == null && usr != null) {
+      UserEntity user = entityManager.find(UserEntity.class, usr.id);
+      if (user != null) {
+        logisticsOrder.setPlannerContact(user.getEmployee());
+      }
+    }
   }
 
   @Override

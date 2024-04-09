@@ -53,6 +53,12 @@ public class LeverageDocumentServiceEntity extends EntityBase implements IParent
   @Column(name="date_due_postpayment")
   private LocalDateTime dateDuePostpayment;
 
+  @Column(length = 22, precision = 20, scale = 8)
+  private BigDecimal cost; //Тариф
+
+  @Column(length = 4000)
+  private String comment; //Комментарий
+
 
 
 
@@ -102,6 +108,22 @@ public class LeverageDocumentServiceEntity extends EntityBase implements IParent
   /** ПД постоплаты*/
   public void setDateDuePostpayment(LocalDateTime dateDuePostpayment) {
     this.dateDuePostpayment = dateDuePostpayment;
+  }
+
+  public BigDecimal getCost() {
+    return cost;
+  }
+
+  public void setCost(BigDecimal cost) {
+    this.cost = cost;
+  }
+
+  public String getComment() {
+    return comment;
+  }
+
+  public void setComment(String comment) {
+    this.comment = comment;
   }
 
 }
