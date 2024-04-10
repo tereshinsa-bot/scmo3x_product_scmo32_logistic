@@ -30,6 +30,7 @@ import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
@@ -99,6 +100,8 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
 
   @Override
   public List<StormAction<?>> getAvailableActions(UserBase usr) {
+  	IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+
     return Lists.newArrayList(
       new StormAction<RejectJobLeverageModal>(EXECUTE_ACTION, new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION))) {
         @Override
@@ -144,10 +147,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
               }
 
               if (lo.planner_contact_id != null) {
-                Long userId = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-                  .createQuery("select e.id from UserEntity e where e.employee.id = :id", Long.class)
-                  .setParameter("id", lo.planner_contact_id)
-                  .getResultStream().findAny().orElse(null), null);
+                Long userId = empService.getUserByEmployee(lo.planner_contact_id);
 
                 ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
                 rcpt.message_id = msg.getId();
