@@ -548,10 +548,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Закрыто", en = "Is closed")
   public Boolean isClosed = false;
 
-  @StormColumn(orderNum = 490, useOnEdit = false, showOnDetail = false)
-  @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
-  public BigDecimal paidWeight;
-
   @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false,
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(context = @StormContextItem(
