@@ -67,6 +67,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -102,6 +103,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public final static String ERR_TRANSPORTATION_ATTRIBUTES = "Transportation details are not specified.";
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
   public final static String ERR_NOTIFICATION = "No transportation documents attached.";
+  public final static String ERR_LEVERAGE_STATUS = "Status of the selected leverages is not Approving.";
 
   public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
 
@@ -111,6 +113,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     LangRU.put(ERR_TRANSPORTATION_ATTRIBUTES, "Реквизиты транспортировки \"ТЭК\", \"Договор\", \"Ответственный\", \"Вид транспорта\" должны быть заполнены.");
     LangRU.put(ERR_FOREMAN, "Не указан ответственный Транспортник.");
     LangRU.put(ERR_NOTIFICATION, "Не приложены документы транспортировки.");
+    LangRU.put(ERR_LEVERAGE_STATUS, "Статус выбранных плеч не равен \"Согласование\".");
 
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION), "Отклонить", "Reject");
@@ -442,9 +445,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("volumeM3")
   public BigDecimal volume;
 
-  @StormColumn(orderNum = 240, useOnEdit = false)
+  @StormColumn(orderNum = 240, useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
+
+  @StormColumn(orderNum = 241, useOnEdit = false)
+  @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
+  @StormJPA(value = "paidWeightVisible", queryField = "paidWeight")
+  public BigDecimal paidWeightVisible;
 
   @StormColumn(orderNum = 250)
   @StormLang(ru = "№ ТН", en = "Waybill number")
@@ -658,6 +666,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .setParameter("jcId", entity.getId())
       .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
       .getResultStream().findAny().isPresent();
+    this.paidWeightVisible =  this.paidWeight != null ? this.paidWeight.setScale(2, RoundingMode.HALF_UP) : null;
+
   }
 
   @Override

@@ -40,6 +40,7 @@ import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -77,6 +78,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
 import static ru.rightstep.scmo.storm.base.StormEntity.*;
 
 @Service(JobLeverageServiceImpl.BEAN_NAME)
@@ -704,7 +706,19 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // или один из договоров в плечах является Головным контрактом к договорам в остальных плечах,
     // или у как минимум у одного плеча контракт с Исполнителем указан, а в остальных контракт не указан.
     // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
-    Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.stream()
+    models.parallelStream()
+      .filter(l -> {
+        if (l.status_id != null) {
+          StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
+          return status == null || !status.getIsApproving();
+        } else {
+          return true ;
+        }
+      })
+      .findAny().ifPresent(l -> {
+        throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
+      });
+    Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.parallelStream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {

@@ -190,7 +190,6 @@ public class TransportationDocument extends LeverageDocument {
       case "amount_basic_currency":
       case "documentsReceived":
       case "isClosed":
-      case "paidWeight":
       case "shipmentNames":
       case "fragile":
       case "prone_to_broke":
@@ -424,7 +423,7 @@ public class TransportationDocument extends LeverageDocument {
                     int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
                         ? exchangeRate.getCurrencybase().getPlacesStore()
                         : 2;
-                    sum = sum.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
+                    sum = sum.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP);
                   }
                 }
               }
@@ -439,7 +438,7 @@ public class TransportationDocument extends LeverageDocument {
       if (mapPackages.containsKey(m.id)) {
         Pair<BigDecimal, BigDecimal> packageSum = mapPackages.get(m.id);
         m.logisticsorder_packages_volum = packageSum.getFirst().setScale(3, RoundingMode.HALF_UP);
-        m.logisticsorder_packages_paid_weight = packageSum.getSecond();
+        m.logisticsorder_packages_paid_weight = packageSum.getSecond().setScale(2, RoundingMode.HALF_UP);
       }
     }
   }
