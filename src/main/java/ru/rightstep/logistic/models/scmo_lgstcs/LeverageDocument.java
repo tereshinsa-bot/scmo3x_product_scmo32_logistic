@@ -39,9 +39,9 @@ import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
@@ -707,6 +707,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (models == null || models.isEmpty()) {
       return;
     }
+
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
     Map<Long, List<TransportationLogViewEntity>> leverageMap = em
       .createQuery("select e from TransportationLogViewEntity e where e.document.id in (:ids)", TransportationLogViewEntity.class)
@@ -718,13 +721,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
     foremanIds.add(EMPTY_ID);
-    Map<Long, UserEntity> foremanUserMap = em // Для сотрудника берем первого попавшегося пользователя, связанного с ним
-      .createQuery("select e from UserEntity e " +
-        "join fetch e.employee empl " +
-        "where empl.id in (:ids)", UserEntity.class)
-      .setParameter("ids", foremanIds)
-      .getResultStream()
-      .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
+    Map<Long, UserEntity> foremanUserMap = empService.getUserByEmployeeMap(foremanIds, em);
 
     Map<Long, Long> contractMap = models.stream()
       .map(m -> ((LeverageDocument) m).contract_id).filter(Objects::nonNull).distinct()
@@ -799,7 +796,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Если несколько заявок, то они перечисляются с новой строки, сортировка по возрастанию № заявки
         m.description = leverages
           .parallelStream()
-          .filter((e) -> StringUtils.isNotBlank(e.getJobComponentLogistic().getDescription()))
+          .filter((e) -> e.getJobComponentLogistic() != null && StringUtils.isNotBlank(e.getJobComponentLogistic().getDescription()))
           .sorted(Comparator.comparing((e) -> e.getLogisticsorder().getId()))
           .map((e) -> e.getLogisticsorder().getCode() + ": " + e.getJobComponentLogistic().getDescription())
           .collect(Collectors.joining(System.lineSeparator()))
@@ -1475,23 +1472,24 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   public String fillForemanContact() {
+  	IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     String name = this.findEmployeeShortFullName();
-    UserEntity foreman = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
-                    entityManager.createQuery("select e from UserEntity e " +
-                                    "join fetch e.employee empl " +
-                                    "where empl.id =:id", UserEntity.class)
-                            .setParameter("id", this.foreman_id)
-                            .getResultStream()
-                            .findAny().orElse(null), null);
+
+    User foremanUser = null;
+    Long usrId = empService.getUserByEmployee(this.foreman_id);
+    if (usrId!=null) {
+    	foremanUser = StormEntity.findByID(User.class, usrId);
+    }
+
     StringBuilder builder = new StringBuilder();
     if (name != null) {
       builder.append(name);
     }
-    if (name != null && foreman != null && foreman.getPhone() != null) {
+    if (name != null && foremanUser != null && foremanUser.phone != null) {
       builder.append(", тел. ");
     }
-    if (foreman != null && foreman.getPhone() != null) {
-      builder.append(foreman.getPhone());
+    if (foremanUser != null && foremanUser.phone != null) {
+      builder.append(foremanUser.phone);
     }
     return builder.toString();
   }

@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.annotations.OverrideBean;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentViewEntity;
 import ru.rightstep.scmo.models.scmo_jm.service.impl.JobComponentServiceImpl;
 
 import javax.persistence.EntityManager;
@@ -47,7 +49,14 @@ public class JobComponentServiceImplLg extends JobComponentServiceImpl {
       if (cls.equals(JobComponentLogisticEntity.class)) {
         List<Object> l = getManagedEntitiesMap.get(cls);
         detachEntityByFilter(JobComponentLogisticEntity.class, jcl -> jcIds.contains(jcl.getJobcomponent().getId()), l, em);
+      } else if (cls.equals(JobComponentLogisticViewEntity.class)){
+        List<Object> l = getManagedEntitiesMap.get(cls);
+        l.stream()
+          .map(o->(JobComponentLogisticViewEntity)o)
+          .filter(f -> jcIds.contains(f.getJobcomponent().getId()))
+          .forEach(ent->em.detach(ent));
       }
+
     }
   }
 
