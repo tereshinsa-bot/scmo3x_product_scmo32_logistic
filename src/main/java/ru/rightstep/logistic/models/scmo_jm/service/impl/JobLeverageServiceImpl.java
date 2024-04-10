@@ -2054,18 +2054,19 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
 
     Class<? extends StormEntity> pubClass = null;
-    String pubName = null;
 
     if (leverageType.equals(ServiceType.LEVERAGE_TYPE.TRANSPORT)) {
       pubClass = TransportationLog.class;
     } else if (leverageType.equals(ServiceType.LEVERAGE_TYPE.MULTIPURPOSE)) {
       pubClass = MultipurposeHaulLog.class;
+    } else if (leverageType.equals(ServiceType.LEVERAGE_TYPE.STORING)) {
+      pubClass = StoringLog.class;
     } //TODO прочие типы плечей надо тоже добавить? когда будут для них экраны
 
     if (pubClass != null) {
       MetaEntity me = MetaEntity.getForEntityClass(pubClass);
       MetaEntityRef ref = new MetaEntityRef();
-      ref.name = (pubName == null) ? me.descr : pubName;
+      ref.name = me.descr;
       ref.targetEntity_id = me.getId();
       ref.url = Storm.getDetailURL(me, leverageId);
       ref.order_num = 10;

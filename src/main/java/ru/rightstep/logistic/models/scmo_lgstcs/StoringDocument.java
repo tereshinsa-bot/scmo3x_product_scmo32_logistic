@@ -227,14 +227,8 @@ public class StoringDocument extends LeverageDocument {
         mef.group_name = RECEIPT_ISSUE;
         break;
       case "documentReceipt":
-        mef.group_name = RECEIPT_ISSUE;
-        break;
       case "dateDocumentReceipt":
-        mef.group_name = RECEIPT_ISSUE;
-        break;
       case "documentIssue":
-        mef.group_name = RECEIPT_ISSUE;
-        break;
       case "dateDocumentIssue":
         mef.group_name = RECEIPT_ISSUE;
         break;
@@ -326,7 +320,7 @@ public class StoringDocument extends LeverageDocument {
 
 	@Override
 	public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-		this.documentType = DOCUMENT_TYPE.MH.name();
+		this.documentType = DOCUMENT_TYPE.ST.name();
 
 		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 	}
