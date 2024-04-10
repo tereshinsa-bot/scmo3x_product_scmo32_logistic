@@ -1,0 +1,13 @@
+drop view if exists logistic_jobcomponent_view cascade;
+create view logistic_jobcomponent_view as
+select
+jc_ext.id
+, jc.id as jobcomponent_id
+, jc_ext.id as jc_ext_id
+, jc.item_id
+, ext_item.id as ext_item_id
+, jc.primarydemand_id
+from jm_jobcomponent jc
+join jm_jobcomponentlogistic jc_ext on jc_ext.jobcomponent_id = jc.id
+left join mdm_itemlogistic ext_item on ext_item.item_id = jc.item_id
+;
