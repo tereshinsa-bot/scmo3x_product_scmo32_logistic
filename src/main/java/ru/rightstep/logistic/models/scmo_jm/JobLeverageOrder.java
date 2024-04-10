@@ -16,21 +16,32 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @StormLang(ru = "Логистические заявки", en = "Logistics orders")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true, disableEdit = true, disableSave = true, disableBulkUpdate = true,
   defaultOrder = @StormDefaultOrder(column = "logisticsorder_id"))
 @StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity> {
+
+  public static final String CRUD_LOOKUP_SHOW_COLUMNS = "CrudLookupShowColumns";
 
   @StormColumn(orderNum = 10)
   @StormLang(ru = "№ Заявки", en = "#")
@@ -47,6 +58,24 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
   @StormLang(ru = "Дата заявки", en = "Receive date")
   @StormJPA("logisticsorder_dateReceive")
   public LocalDateTime dateReceive;
+
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Наименование груза", en = "Shipment name")
+  @StormJPA("logisticsorder_shipmentName")
+  public String shipmentName;
+
+  @StormColumn(orderNum = 50)
+  @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormJPA("logisticsorder_supplier_id")
+  public Long supplier_id;
+
+  @StormColumn(orderNum = 60)
+  @StormLang(ru = "Договор поставщика", en = "Supplier contract")
+  @StormEntityRef(lazyLinkTo = Contract.class)
+  @StormJPA("logisticsorder_supplierContract_id")
+  public Long supplierContract_id;
+
 
   @StormColumn(useOnTable = false)
   public Long document_id;
@@ -68,4 +97,20 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
     return colSearch;
   }
 
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (contextWp != null) {
+      String crudColsStr = contextWp.getString(CRUD_LOOKUP_SHOW_COLUMNS);
+      if (StringUtils.isNotBlank(crudColsStr)) {
+        List<String> crudCols = Stream.of(crudColsStr.split(StormEntity.STR_COMMA)).collect(Collectors.toList());
+        cols.forEach(mef -> {
+          if (!crudCols.contains(mef.field_name)) {
+            mef.use_on_table = false;
+          }
+        });
+      }
+    }
+    return cols;
+  }
 }

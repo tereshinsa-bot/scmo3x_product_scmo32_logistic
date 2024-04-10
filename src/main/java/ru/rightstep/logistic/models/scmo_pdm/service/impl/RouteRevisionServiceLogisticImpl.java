@@ -70,6 +70,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
+
 @Service(RouteRevisionServiceLogisticImpl.BEAN_NAME)
 @OverrideBean(RouteRevisionServiceImpl.BEAN_NAME)
 public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl implements IRouteRevisionServiceLogistic {
@@ -445,13 +447,12 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         .getResultStream().findAny().orElse(null);
 
       ItemLog item = new ItemLog();
-      item.name = String.format("Плечо %s %s %s - %s %s", serviceType.getName(),
-        shipper.getName(), shipperAddress.getFullAddress(), receiver.getName(), receiverAddress.getFullAddress());
       item.itemtype_id = itemtypeId;
       item.itemplanninggroup_id = itemplanninggroupId;
       item.iteminventorygroup_id = iteminventorygroupId;
       item.unitmeasure_id = umId;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
+      item.name = self.calcLeverageName(item);
       MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
       if (mefItem != null) {
         mefItem.fld(item, vertexItemClassificationId);
@@ -856,6 +857,26 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       LogisticLeverage leverage = dataSource.entity2Model(leverageEn, LogisticLeverage.class, null, null, entityManager);
       self.deleteLeverage(leverage, usr);
     });
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public String calcLeverageName(ItemLog item) {
+    Long serviceTypeId = (Long) item.externalCols.get("serviceType_id");
+    String serviceTypeName = STR_EMPTY;
+    if (serviceTypeId != null) {
+      ServiceTypeEntity serviceType = entityManager.find(ServiceTypeEntity.class, serviceTypeId);
+      if (serviceType != null) {
+        serviceTypeName = serviceType.getName();
+      }
+    }
+    return String.format("%s: %s %s - %s %s", serviceTypeName,
+      item.externalCols.get("shipper_id"),
+      item.externalCols.get("shipperAddress_id"),
+      item.externalCols.get("receiver_id"),
+      item.externalCols.get("receiverAddress_id")
+    );
   }
 
   private static boolean isStandardRoute(Long routeRevisionId, EntityManager em) {

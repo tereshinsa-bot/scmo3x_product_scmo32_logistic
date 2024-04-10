@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_pdm.service;
  * #L%
  */
 
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -85,5 +86,13 @@ public interface IRouteRevisionServiceLogistic {
    * @param usr            пользователь
    */
   void copyLeverages(Long frRtRevisionId, Long toRtRevisionId, UserBase usr);
+
+  /**
+   * Вычисление обозначения ТМЦ плеча по его атрибутам
+   *
+   * @param item ТМЦ
+   * @return вычисленное значение name
+   */
+  String calcLeverageName(ItemLog item);
 
 }

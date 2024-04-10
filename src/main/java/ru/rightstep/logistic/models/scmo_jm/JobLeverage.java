@@ -346,6 +346,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         .isAfter(this.date_approval_start.plusMinutes(this.approvalTime.multiply(BigDecimal.valueOf(60)).longValue()));
   }
 
+  public static String getColoredStatus(Long leverageId) {
+    return StormEntity.byIDRO(JobLeverage.class, leverageId).map(JobLeverage::getColoredStatus).orElse(null);
+  }
+
 
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
@@ -411,14 +415,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
             .map(ServiceTypeEntity::getLeverageType).filter(Objects::nonNull)
             .map(Enum::name).orElse(null), null);
         }
-        if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
-          cols.forEach(col -> {
-            if (col.field_name.equals("description")) {
-              col.use_on_create = true;
-            }
-          });
-        }
         break;
+    }
+    if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
+      cols.forEach(col -> {
+        if (col.field_name.equals("description")) {
+          col.use_on_create = true;
+        }
+      });
     }
     return cols;
   }

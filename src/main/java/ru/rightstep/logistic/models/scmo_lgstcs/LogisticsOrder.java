@@ -27,7 +27,10 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
@@ -42,8 +45,8 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.FundingSourceEntity;
@@ -99,6 +102,7 @@ import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTE
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
+@StormFieldGroupDef(fieldGroupName = VENDOR, ru = "Поставщик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1000, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CONTRACTORS, ru = "Контрагенты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CUSTOMER, ru = "Заказчик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false)
@@ -122,6 +126,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     " ? true" +
     " : \"@{The minimum temperature must be less than the maximum temperature_@@_\"Минимальная температура должна быть меньше максимальной}@\";}";
 
+  public static final String VENDOR = "Vendor";
   public static final String CONTRACTORS = "Supplier";
   public static final String CUSTOMER = "Customer";
   public static final String PLANNER = "Planner";
@@ -267,7 +272,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   /* Поставщик */
   @StormColumn(orderNum = 200, refreshFormOnChange = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormFieldGroup(fieldGroupName = VENDOR)
   @StormEntityRef(lazyLinkTo = ContractorLog.class,
     lookupShowColumns = {"str_code", "name", "taxpayer_number"},
     backFilterJS = "bf().eqUnq('!active', true).endBf")
@@ -276,7 +281,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 210, refreshFormOnChange = true)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormFieldGroup(fieldGroupName = VENDOR)
   @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).endBf")
   @StormJPA("supplierContract_id")
   @StormValidator(screenRequired = true)
@@ -288,7 +293,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 220)
   @StormLang(ru = "Условия поставки", en = "Delivery terms")
-  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormFieldGroup(fieldGroupName = VENDOR)
   @StormEntityRef(lazyLinkTo = Incoterm.class)
   @StormValidator(screenRequired = true)
   public Long incoterm_id;
@@ -570,14 +575,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormValidator(screenRequired = true)
   public Long delivery_objective_id;
 
-  @StormColumn(orderNum = 900)
-  @StormLang(ru = "Компания", en = "Company")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = CompanyCodes.class)
-  @StormJPA("companyCode_id")
-//  @StormValidator(screenRequired = true)
-  public Long company_code_id;
-
   @StormColumn(orderNum = 920)
   @StormLang(ru = "МВЗ", en = "Cost center")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
@@ -613,18 +610,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("fundingSourceOther")
   public String funding_source_other;
 
-  @StormColumn(orderNum = 980, useOnEdit = false)
+  @StormColumn(orderNum = 980)
   @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = GovernmentContract.class)
-  @StormJPA(value = "supplier_governmentContract_id",
-    fieldExpression = @StormJPAFunction(
-      expression = "coalesce({0}, {1})",
-      fields = {"supplierContract_governmentContract_id", "supplierContract_topContract_governmentContract_id"}))
-  public StormInhV<Long, LogisticsOrder> supplier_governmentContract_id = StormInhV.useInhV(Long.class, LogisticsOrder.class, Arrays.asList(
-    (o) -> StormInhV.byLinkInhV(o.supplier_contract_id, Contract.class, sf -> sf.government_contract_id),
-    (o) -> StormInhV.byLink(o.supplier_topContract_id, Contract.class, sf -> sf.government_contract_id.getValLocal())
-  ));
+  public Long governmentContract_id;
 
   @StormColumn(orderNum = 985, useOnEdit = false, isPersisted = false)
   @StormCrudLookup(
@@ -718,8 +708,38 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
 
   public String getWorkflowStep_colorClass_code() {
+    IDataSource ds = getDataSource();
     if (ScmoTools.isNotEmptyId(this.id)) {
-      boolean expiredApproval = lstJobLeverage().stream().anyMatch(l -> TRUE.equals(l.isStopped) || l.isExpiredApproval());
+      boolean expiredApproval = ds.executeInCommonTransaction((em, l) -> {
+        LogisticsOrderEntity ord = em.find(LogisticsOrderEntity.class, this.id);
+        List<JobComponentLogisticViewEntity> lgjcViews = ord.getJcLogViews().stream()
+          .filter(jc -> jc.getJobcomponent().getBomLevel() > 1 &&
+            jc.getJobComponentLogistic().getExtensionType().equals(LEVERAGE))
+          .collect(Collectors.toList());
+        for(JobComponentLogisticViewEntity jc:lgjcViews) {
+          if (!jc.getJobcomponent().getJobSteps().isEmpty()) {
+            JobStepEntity js = jc.getJobcomponent().getJobSteps().get(0);
+            if (js != null && js.getStatus() != null) {
+              Status  status = StormEntity.findByIDRO(Status.class, js.getStatus().getId());
+              assert status != null;
+              if (status.is_stopped) {
+                return true;
+              }
+              if (status.is_approving) {
+                BigDecimal approvalTime = ord.getLogisticsOrderType() != null ? ord.getLogisticsOrderType().getApprovalTime() : null;
+                if(approvalTime != null && jc.getJobComponentLogistic().getDateApprovalStart() != null &&
+                  LocalDateTime.now()
+                    .isAfter(jc.getJobComponentLogistic().getDateApprovalStart()
+                      .plusMinutes(approvalTime.multiply(BigDecimal.valueOf(60)).longValue()))){
+                  return true;
+                }
+              }
+            }
+
+          }
+        }
+        return false;
+      }, null);
       if (expiredApproval) {
         return ColorClass.base_red.getCode();
       }
@@ -882,11 +902,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         this.supplier_contract_id = null;
         break;
       case "supplier_contract_id":
-        if (this.supplier_id == null && this.supplier_contract_id != null) {
-          this.supplier_id = ds.executeInCommonTransaction((em, l) -> Optional
-            .ofNullable(em.find(ContractEntity.class, this.supplier_contract_id))
-            .map(ContractEntity::getContractor).filter(Objects::nonNull)
-            .map(EntityBase::getId).orElse(null), null);
+        if (this.supplier_contract_id != null) {
+          Contract contract = StormEntity.findByIDRO(Contract.class, this.supplier_contract_id);
+          if (contract != null) {
+            if (this.supplier_id == null) {
+              this.supplier_id = contract.contractor_id;
+            }
+            this.governmentContract_id = contract.government_contract_id.getVal(contract).val;
+          }
         }
         break;
       case "shipper_id":
@@ -1034,11 +1057,57 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void entity2Model(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
-    this.hasCost = em //TODO если будет сильно тормозить, то возможно стоит сделать персистентным cost_of_goods
-      .createQuery("select e.id from LogisticsOrderInvoiceEntity e " +
-        "where e.logisticsOrder.id = :id and e.amount > 0", Long.class)
-      .setParameter("id", entity.getId())
-      .setMaxResults(1).getResultStream().findAny().isPresent();
+    LogisticsOrderEntity line = (LogisticsOrderEntity) entity;
+    this.hasCost = line.getLogOrderInvoiceList().stream()
+      .anyMatch(f -> f.getAmount() != null && f.getAmount().compareTo(BigDecimal.ZERO) > 0);
+  }
+
+  @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends PrimaryDemandEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
+    if (ids.size() == 0) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    int limit = 15000;
+    em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.view " +
+      " left join fetch e.supplier " +
+      " left join fetch e.supplierContract " +
+      " left join fetch e.shipper " +
+      " left join fetch e.logisticsOrderType " +
+      " left join fetch e.colList " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.shipperContact " +
+      " left join fetch e.receiverContact " +
+      " left join fetch e.programClassification " +
+      " left join fetch e.projectClassification " +
+      " left join fetch e.logOrderInvoiceList " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+
+    List<LogisticsOrderEntity> lgOreders = em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.jcLogViews jcLogViews " +
+      " left join fetch jcLogViews.jobcomponent " +
+      " left join fetch jcLogViews.jobComponentLogistic " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    List<Long> jcIds = lgOreders.stream()
+      .flatMap(ord -> ord.getJcLogViews().stream())
+      .map(v -> v.getJobcomponent().getId()).collect(Collectors.toList());
+    if (!jcIds.isEmpty()) {
+      JPAHelper.splitInSelect(JobComponentEntity.class,
+      "select e from JobComponentEntity e left join fetch e.jobSteps " +
+        " where e.id in (:ids)", "ids",
+        jcIds, limit, null, null, em);
+    }
+
   }
 
   @Override
