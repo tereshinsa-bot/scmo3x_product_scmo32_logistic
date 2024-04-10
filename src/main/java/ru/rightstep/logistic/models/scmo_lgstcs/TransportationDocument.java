@@ -52,6 +52,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -437,7 +438,7 @@ public class TransportationDocument extends LeverageDocument {
       m.logisticsorder_packages_paid_weight = BigDecimal.ZERO;
       if (mapPackages.containsKey(m.id)) {
         Pair<BigDecimal, BigDecimal> packageSum = mapPackages.get(m.id);
-        m.logisticsorder_packages_volum = packageSum.getFirst();
+        m.logisticsorder_packages_volum = packageSum.getFirst().setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = packageSum.getSecond();
       }
     }
