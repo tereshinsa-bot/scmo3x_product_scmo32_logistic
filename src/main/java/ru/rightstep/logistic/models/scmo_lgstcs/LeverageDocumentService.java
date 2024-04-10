@@ -54,6 +54,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
 
+import static java.lang.Boolean.TRUE;
+
 @StormLang(ru = "Услуги документа исполнения", en = "Document services")
 public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter, ITreeView {
 
@@ -113,33 +115,51 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormJPA("service2Contract_contract_currency_id")
   public Long currency_id;
 
-  @StormColumn(orderNum = 50, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Тариф", en = "Amount")
+  @StormColumn(orderNum = 50)
+  @StormLang(ru = "Тариф", en = "Cost")
+  public BigDecimal cost;
+
+  @StormColumn(orderNum = 60, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Сумма без НДС", en = "Amount")
   public BigDecimal amount;
 
-  @StormColumn(orderNum = 60, useOnEdit = false)
+  @StormColumn(orderNum = 70, useOnEdit = false)
   @StormEntityRef(lazyLinkTo = Tax.class)
   @StormLang(ru = "НДС, %", en = "Tax")
-  @StormJPA("service2Contract_contract_tax_id")
+  @StormJPA(value = "service2Contract_taxInh_id",
+    fieldExpression = @StormJPAFunction(expression = "coalesce({0}, {1})", fields = {"service2Contract_tax_id", "service2Contract_contract_tax_id"}))
   public Long tax_id;
 
-  @StormColumn(orderNum = 70, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
   public BigDecimal total_amount;
 
-  @StormColumn(orderNum = 80, useOnTable = false, showOnDetail = false, widgetType = StormColumn.widget.datepicker)
+  @StormColumn(orderNum = 90, useOnTable = false, showOnDetail = false, widgetType = StormColumn.widget.datepicker)
   @StormLang(ru = "ПД аванса", en = "Prepayment date due")
   @StormJPA("dateDuePrepayment")
   public LocalDateTime date_due_prepayment;
 
-  @StormColumn(orderNum = 90, useOnTable = false, showOnDetail = false, widgetType = StormColumn.widget.datepicker)
+  @StormColumn(orderNum = 100, useOnTable = false, showOnDetail = false, widgetType = StormColumn.widget.datepicker)
   @StormLang(ru = "ПД постоплаты", en = "Postpayment date due")
   @StormJPA("dateDuePostpayment")
   public LocalDateTime date_due_postpayment;
 
+  @StormColumn(orderNum = 110, useOnEdit = false)
+  @StormLang(ru = "НДС включен", en = "VAT included")
+  @StormJPA(value = "service2Contract_isVatIncludedInh",
+    fieldExpression = @StormJPAFunction(expression = "coalesce({0}, {1})", fields = {"service2Contract_isVatIncluded", "service2Contract_contract_isVatIncluded"}))
+  public Boolean is_vat_included;
+
+  @StormColumn(orderNum = 110)
+  @StormLang(ru = "Комментарий", en = "Comment")
+  public String comment;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("service2Contract_cost")
-  public BigDecimal cost;
+  @StormJPA("service2Contract_priceCorrectionAllowed")
+  public Boolean priceCorrectionAllowed;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public BigDecimal service2Contract_cost;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long rootContract_id;
@@ -162,6 +182,20 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
       }
     }
     return model;
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
+    cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isEmptyId(entId)) {
+      return cols;
+    }
+    cols.forEach(col -> {
+      if (col.field_name.equals("cost")) {
+        col.use_on_edit = TRUE.equals(this.priceCorrectionAllowed) && this.service2Contract_cost == null;
+      }
+    });
+    return cols;
   }
 
   @Override
@@ -212,17 +246,18 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @Override
   public void entity2Model(LeverageDocumentServiceEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
+    this.is_vat_included = (this.is_vat_included != null && this.is_vat_included);
     if (this.qty != null && this.cost != null) {
-      this.amount = this.qty.multiply(this.cost);
-      BigDecimal taxAmount = null;
+      BigDecimal taxAmount = BigDecimal.ZERO;
       if (this.tax_id != null && this.currency_id != null) {
         TaxEntity tax = em.find(TaxEntity.class, this.tax_id);
         CurrencyEntity currency = em.find(CurrencyEntity.class, this.currency_id);
         if (tax != null && currency != null) {
-          taxAmount = FinanceHelper.calcTax(this.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+          taxAmount = FinanceHelper.calcTax(this.cost, this.is_vat_included, tax.getTaxRate(), this.qty, currency.getPlacesStore());
         }
       }
-      this.total_amount = this.amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+      this.amount = this.is_vat_included ? this.qty.multiply(this.cost).subtract(taxAmount) : this.qty.multiply(this.cost);
+      this.total_amount = this.amount.add(taxAmount);
     }
   }
 
@@ -288,6 +323,14 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
 	@Override
 	public void validateBeforeSave(LeverageDocumentServiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    if (this.isJustCreated) {
+      if (this.cost == null && this.service2Contract_id != null) {
+        Service2ContractEntity s2c = em.find(Service2ContractEntity.class, this.service2Contract_id);
+        if (s2c != null) {
+          this.cost = s2c.getCost();
+        }
+      }
+    }
 		if (this.isJustCreated || NumbersHelper.ne(entity.getQty(), this.qty)) {
 			this.updatePaymentSchedule = true;
 			if (this.isJustCreated) {

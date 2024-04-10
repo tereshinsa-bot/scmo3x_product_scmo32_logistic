@@ -27,6 +27,7 @@ import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
@@ -317,10 +318,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(screenRequired = true)
   public Long status_id;
 
-  @StormColumn(orderNum = 185, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormColumn(orderNum = 185, useOnEdit = false, showOnTable = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
+    ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
   @StormEntityRef(lazyLinkTo = Status.class)
   public Long prevStatus_id;
+
+  public String getColoredStatusPrev() {
+    return AbstractLeverageLog.getColoredStatus(this.prevStatus_id);
+  }
 
   @StormColumn(orderNum = 190, showOnTable = false)
   @StormLang(ru = "Уведомление ТЭК", en = "Contractor notification")

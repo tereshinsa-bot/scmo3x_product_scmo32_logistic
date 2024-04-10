@@ -133,6 +133,9 @@ public class JobComponentLogisticEntity extends EntityBase {
   @Column(length = 4000)
   private String description; // Описание
 
+  @ManyToOne(fetch=FetchType.LAZY)
+  @JoinColumn(name="id", insertable=false, updatable=false)
+  private JobComponentLogisticViewEntity jcLogView;
 
   @Override
   protected void doPrePersist() {
@@ -344,4 +347,11 @@ public class JobComponentLogisticEntity extends EntityBase {
     this.description = description;
   }
 
+  public JobComponentLogisticViewEntity getJcLogView() {
+    return jcLogView;
+  }
+
+  public void setJcLogView(JobComponentLogisticViewEntity jcLogView) {
+    this.jcLogView = jcLogView;
+  }
 }

@@ -22,6 +22,7 @@ import ru.rightstep.core.annotations.ReferenceSearchIgnored;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.interfaces.IParent;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -31,6 +32,7 @@ import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 /** Логистическая заявка */
@@ -222,6 +224,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @JoinColumn(name = "government_contract_id")
   private GovernmentContractEntity governmentContract;  //Идентификатор контракта по гособоронзаказу (ИГК).
 
+  @OneToMany(mappedBy = "logisticsOrder")
+  private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
+
+  @OneToMany(mappedBy = "primarydemand")
+  private List<JobComponentLogisticViewEntity> jcLogViews;
 
   @Override
   protected void doPrePersist() {
@@ -618,4 +625,19 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.governmentContract = governmentContract;
   }
 
+  public List<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {
+    return logOrderInvoiceList;
+  }
+
+  public void setLogOrderInvoiceList(List<LogisticsOrderInvoiceEntity> logOrderInvoiceList) {
+    this.logOrderInvoiceList = logOrderInvoiceList;
+  }
+
+  public List<JobComponentLogisticViewEntity> getJcLogViews() {
+    return jcLogViews;
+  }
+
+  public void setJcLogViews(List<JobComponentLogisticViewEntity> jcLogViews) {
+    this.jcLogViews = jcLogViews;
+  }
 }

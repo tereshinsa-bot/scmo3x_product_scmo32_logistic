@@ -206,6 +206,8 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       documentType = LeverageDocument.DOCUMENT_TYPE.TR;
     } else if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(leverageType)) {
       documentType = LeverageDocument.DOCUMENT_TYPE.MH;
+    } else if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(leverageType)) {
+      documentType = LeverageDocument.DOCUMENT_TYPE.ST;
     } //TODO прочие типы плечей надо тоже добавить? когда будут для них экраны
 
     MetaEntityRef ref = self.getPublicator(documentType, leverage.getDocument().getId());
@@ -222,32 +224,33 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       return null;
     }
 
-    Class<? extends StormEntity> pubClass = null;
-    String pubName = null;
+    Class<? extends StormEntity> pubClass = getaDocumentClass(documentType);
 
+    MetaEntity me = MetaEntity.getForEntityClass(pubClass);
+    MetaEntityRef ref = new MetaEntityRef();
+    ref.name = me.descr;
+    ref.targetEntity_id = me.getId();
+    ref.url = Storm.getDetailURL(me, documentId);
+    ref.order_num = 10;
+    ref.useAsAction = false;
+    ref.in_new_tab = true;
+    ref.typeDevice = TypeDevice.PC.name();
+
+    return ref;
+  }
+
+  private static Class<? extends StormEntity> getaDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
+    Class<? extends StormEntity> pubClass;
     if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
       pubClass = TransportationDocument.class;
     } else if (LeverageDocument.DOCUMENT_TYPE.MH.equals(documentType)) {
       pubClass = MultipurposeHaulDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.ST.equals(documentType)) {
+      pubClass = StoringDocument.class;
     } else {
       pubClass = LeverageDocument.class;
     } //TODO прочие типы документов надо тоже добавить? когда будут для них экраны
-
-    if (pubClass != null) {
-      MetaEntity me = MetaEntity.getForEntityClass(pubClass);
-      MetaEntityRef ref = new MetaEntityRef();
-      ref.name = (pubName == null) ? me.descr : pubName;
-      ref.targetEntity_id = me.getId();
-      ref.url = Storm.getDetailURL(me, documentId);
-      ref.order_num = 10;
-      ref.useAsAction = false;
-      ref.in_new_tab = true;
-      ref.typeDevice = TypeDevice.PC.name();
-
-      return ref;
-    }
-
-    return null;
+    return pubClass;
   }
 
 }

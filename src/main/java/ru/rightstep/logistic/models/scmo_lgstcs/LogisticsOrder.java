@@ -27,7 +27,10 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
@@ -42,6 +45,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
@@ -704,8 +708,38 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
 
   public String getWorkflowStep_colorClass_code() {
+    IDataSource ds = getDataSource();
     if (ScmoTools.isNotEmptyId(this.id)) {
-      boolean expiredApproval = lstJobLeverage().stream().anyMatch(l -> TRUE.equals(l.isStopped) || l.isExpiredApproval());
+      boolean expiredApproval = ds.executeInCommonTransaction((em, l) -> {
+        LogisticsOrderEntity ord = em.find(LogisticsOrderEntity.class, this.id);
+        List<JobComponentLogisticViewEntity> lgjcViews = ord.getJcLogViews().stream()
+          .filter(jc -> jc.getJobcomponent().getBomLevel() > 1 &&
+            jc.getJobComponentLogistic().getExtensionType().equals(LEVERAGE))
+          .collect(Collectors.toList());
+        for(JobComponentLogisticViewEntity jc:lgjcViews) {
+          if (!jc.getJobcomponent().getJobSteps().isEmpty()) {
+            JobStepEntity js = jc.getJobcomponent().getJobSteps().get(0);
+            if (js != null && js.getStatus() != null) {
+              Status  status = StormEntity.findByIDRO(Status.class, js.getStatus().getId());
+              assert status != null;
+              if (status.is_stopped) {
+                return true;
+              }
+              if (status.is_approving) {
+                BigDecimal approvalTime = ord.getLogisticsOrderType() != null ? ord.getLogisticsOrderType().getApprovalTime() : null;
+                if(approvalTime != null && jc.getJobComponentLogistic().getDateApprovalStart() != null &&
+                  LocalDateTime.now()
+                    .isAfter(jc.getJobComponentLogistic().getDateApprovalStart()
+                      .plusMinutes(approvalTime.multiply(BigDecimal.valueOf(60)).longValue()))){
+                  return true;
+                }
+              }
+            }
+
+          }
+        }
+        return false;
+      }, null);
       if (expiredApproval) {
         return ColorClass.base_red.getCode();
       }
@@ -1023,11 +1057,57 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void entity2Model(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
-    this.hasCost = em //TODO если будет сильно тормозить, то возможно стоит сделать персистентным cost_of_goods
-      .createQuery("select e.id from LogisticsOrderInvoiceEntity e " +
-        "where e.logisticsOrder.id = :id and e.amount > 0", Long.class)
-      .setParameter("id", entity.getId())
-      .setMaxResults(1).getResultStream().findAny().isPresent();
+    LogisticsOrderEntity line = (LogisticsOrderEntity) entity;
+    this.hasCost = line.getLogOrderInvoiceList().stream()
+      .anyMatch(f -> f.getAmount() != null && f.getAmount().compareTo(BigDecimal.ZERO) > 0);
+  }
+
+  @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends PrimaryDemandEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
+    if (ids.size() == 0) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    int limit = 15000;
+    em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.view " +
+      " left join fetch e.supplier " +
+      " left join fetch e.supplierContract " +
+      " left join fetch e.shipper " +
+      " left join fetch e.logisticsOrderType " +
+      " left join fetch e.colList " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.shipperContact " +
+      " left join fetch e.receiverContact " +
+      " left join fetch e.programClassification " +
+      " left join fetch e.projectClassification " +
+      " left join fetch e.logOrderInvoiceList " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+
+    List<LogisticsOrderEntity> lgOreders = em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.jcLogViews jcLogViews " +
+      " left join fetch jcLogViews.jobcomponent " +
+      " left join fetch jcLogViews.jobComponentLogistic " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    List<Long> jcIds = lgOreders.stream()
+      .flatMap(ord -> ord.getJcLogViews().stream())
+      .map(v -> v.getJobcomponent().getId()).collect(Collectors.toList());
+    if (!jcIds.isEmpty()) {
+      JPAHelper.splitInSelect(JobComponentEntity.class,
+      "select e from JobComponentEntity e left join fetch e.jobSteps " +
+        " where e.id in (:ids)", "ids",
+        jcIds, limit, null, null, em);
+    }
+
   }
 
   @Override
