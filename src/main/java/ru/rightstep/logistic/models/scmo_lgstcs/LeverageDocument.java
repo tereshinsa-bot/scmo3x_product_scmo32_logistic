@@ -803,7 +803,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Если несколько заявок, то они перечисляются с новой строки, сортировка по возрастанию № заявки
         m.description = leverages
           .parallelStream()
-          .filter((e) -> StringUtils.isNotBlank(e.getJobComponentLogistic().getDescription()))
+          .filter((e) -> e.getJobComponentLogistic() != null && StringUtils.isNotBlank(e.getJobComponentLogistic().getDescription()))
           .sorted(Comparator.comparing((e) -> e.getLogisticsorder().getId()))
           .map((e) -> e.getLogisticsorder().getCode() + ": " + e.getJobComponentLogistic().getDescription())
           .collect(Collectors.joining(System.lineSeparator()))
