@@ -30,6 +30,7 @@ import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
@@ -48,10 +49,9 @@ import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+
+import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
 
 @StormLang(ru = "Отклонить плечи заявки", en = "Reject logistics order leverages")
 public class RejectJobLeverageModal extends StormEntityModal<Long> {
@@ -98,7 +98,28 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   }
 
   @Override
+  public StormEntity initModalRecord(List<? extends StormEntity> parentRecords, UserBase usr, Locale locale) {
+    RejectJobLeverageModal model = (RejectJobLeverageModal) super.initModalRecord(parentRecords, usr, locale);
+    parentRecords.parallelStream()
+      .map(l -> StormEntity.findByID(JobLeverage.class, l.id))
+      .filter(l -> {
+        if (l != null) {
+          Status status = StormEntity.findByIDRO(Status.class, l.status_id);
+          return status == null || !status.is_approving;
+        } else {
+          return true;
+        }
+      })
+      .findAny().ifPresent(l -> {
+        throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
+      });
+    return model;
+  }
+
+  @Override
   public List<StormAction<?>> getAvailableActions(UserBase usr) {
+  	IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+
     return Lists.newArrayList(
       new StormAction<RejectJobLeverageModal>(EXECUTE_ACTION, new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION))) {
         @Override
@@ -113,10 +134,12 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
               JobLeverage leverage = StormEntity.findByID(JobLeverage.class, leverageId);
               if (leverage != null) {
                 Status status = StormEntity.findByIDRO(Status.class, leverage.status_id);
-                if (status.is_approving) {
+                if (status != null && status.is_approving) {
                   leverage.status_id = statusId;
                   jobLeverageService.updateLeverage(leverage, usr);
                   loIds.add(leverage.primarydemand_id);
+                } else {
+                  throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
                 }
               }
             }
@@ -144,10 +167,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
               }
 
               if (lo.planner_contact_id != null) {
-                Long userId = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-                  .createQuery("select e.id from UserEntity e where e.employee.id = :id", Long.class)
-                  .setParameter("id", lo.planner_contact_id)
-                  .getResultStream().findAny().orElse(null), null);
+                Long userId = empService.getUserByEmployee(lo.planner_contact_id);
 
                 ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
                 rcpt.message_id = msg.getId();

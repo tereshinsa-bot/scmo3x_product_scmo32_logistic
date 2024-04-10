@@ -48,6 +48,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
@@ -66,6 +67,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -101,6 +103,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public final static String ERR_TRANSPORTATION_ATTRIBUTES = "Transportation details are not specified.";
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
   public final static String ERR_NOTIFICATION = "No transportation documents attached.";
+  public final static String ERR_LEVERAGE_STATUS = "Status of the selected leverages is not Approving.";
 
   public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
 
@@ -110,6 +113,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     LangRU.put(ERR_TRANSPORTATION_ATTRIBUTES, "Реквизиты транспортировки \"ТЭК\", \"Договор\", \"Ответственный\", \"Вид транспорта\" должны быть заполнены.");
     LangRU.put(ERR_FOREMAN, "Не указан ответственный Транспортник.");
     LangRU.put(ERR_NOTIFICATION, "Не приложены документы транспортировки.");
+    LangRU.put(ERR_LEVERAGE_STATUS, "Статус выбранных плеч не равен \"Согласование\".");
 
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION), "Отклонить", "Reject");
@@ -441,9 +445,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("volumeM3")
   public BigDecimal volume;
 
-  @StormColumn(orderNum = 240, useOnEdit = false)
+  @StormColumn(orderNum = 240, useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
+
+  @StormColumn(orderNum = 241, useOnEdit = false)
+  @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
+  @StormJPA(value = "paidWeightVisible", queryField = "paidWeight")
+  public BigDecimal paidWeightVisible;
 
   @StormColumn(orderNum = 250)
   @StormLang(ru = "№ ТН", en = "Waybill number")
@@ -657,6 +666,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .setParameter("jcId", entity.getId())
       .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
       .getResultStream().findAny().isPresent();
+    this.paidWeightVisible =  this.paidWeight != null ? this.paidWeight.setScale(2, RoundingMode.HALF_UP) : null;
+
   }
 
   @Override
@@ -665,29 +676,21 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     if (models == null || models.isEmpty()) {
       return;
     }
+
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+
     List<Long> foremanIds = models.stream()
       .map(m -> ((TransportationLog) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
     foremanIds.add(StormEntity.EMPTY_ID); //если foremanIds пустой
-    Map<Long, UserEntity> foremanUserMap = em // Для сотрудника берем первого попавшегося пользователя, связанного с ним
-      .createQuery("select e from UserEntity e " +
-        "join fetch e.employee empl " +
-        "where empl.id in (:ids)", UserEntity.class)
-      .setParameter("ids", foremanIds)
-      .getResultStream()
-      .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
+    Map<Long, UserEntity> foremanUserMap = empService.getUserByEmployeeMap(foremanIds, em);
 
     List<Long> customerUserIds = entities.stream()
       .map(m -> m.getLogisticsorder()).filter(Objects::nonNull)
       .map(EntityBase::getCreatedById).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
-    Map<Long, EmployeeEntity> customerEmployeeMap = em
-      .createQuery("select e from UserEntity e " +
-        "join fetch e.employee empl " +
-        "where e.id in (:ids)", UserEntity.class)
-      .setParameter("ids", customerUserIds)
-      .getResultStream()
-      .collect(Collectors.toMap(EntityBase::getId, UserEntity::getEmployee, (f, s) -> f.getId() > s.getId() ? f : s));
+    Map<Long, EmployeeEntity> customerEmployeeMap = empService.getEmployeeByUserMap(customerUserIds, em);
+
     Map<Long, Long> logisticsorderMap = entities.stream()
       .filter(e -> e.getLogisticsorder() != null && e.getLogisticsorder().getCreatedById() != null)
       .collect(Collectors.toMap(e -> e.getLogisticsorder().getId(), e -> e.getLogisticsorder().getCreatedById(), (f, s) -> f));

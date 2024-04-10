@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
@@ -17,6 +18,7 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.storm.Storm;
@@ -42,6 +44,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
   public static final String RPT_CODE = "InstructionsToForwarder";
   public static final String TAB = "  ";
+
+  @Autowired
+  protected IEmployeeService empService;
 
   @Override
   protected List<? extends InstructionsToForwarderModel> makeReportData(ScmoReport scmoReport, Map<String, Object> params, Long usrId) {
@@ -77,20 +82,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     PowerOfAttorneyEntity foremanMandate = doc.getForemanmandate();
     PowerOfAttorneyEntity contractorMandate = doc.getContractormandate();
 
-    UserEntity foremanUser = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
-            entityManager.createQuery("select e from UserEntity e " +
-                            "join fetch e.employee empl " +
-                            "where empl.id =:id", UserEntity.class)
-                    .setParameter("id", docStorm.foreman_id)
-                    .getResultStream()
-                    .findAny().orElse(null), null);
+    Long foremanUserId = empService.getUserByEmployee(docStorm.foreman_id);
 
-    EmployeeEntity foremanEmpl = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
-            entityManager.createQuery("select e from EmployeeEntity e " +
-                            "where e.id =:id", EmployeeEntity.class)
-                    .setParameter("id", docStorm.foreman_id)
-                    .getResultStream()
-                    .findAny().orElse(null), null);
+    UserEntity foremanUser = (foremanUserId==null)? null : entityManager.find(UserEntity.class, foremanUserId);
+
+    EmployeeEntity foremanEmpl = doc.getForeman();
     BigDecimal amountInsurance = getAmountInsurance(docStorm);
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
 

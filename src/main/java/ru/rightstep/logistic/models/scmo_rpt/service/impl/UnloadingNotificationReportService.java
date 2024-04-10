@@ -76,11 +76,13 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
   @Override
   public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
     Long docId = (Long) params.get("id");
-    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
-    if (doc == null) {
-      return super.getReportFileName(scmoReport, params);
+    if (docId != null) {
+      TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+      if (doc != null) {
+        return scmoReport.name + "_" + doc.getCode();
+      }
     }
-    return scmoReport.name + "_" + doc.getCode();
+    return super.getReportFileName(scmoReport, params);
   }
 
   protected void setLogo(Map<String, Object> params) {

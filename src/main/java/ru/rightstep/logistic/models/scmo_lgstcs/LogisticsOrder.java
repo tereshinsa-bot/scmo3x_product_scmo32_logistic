@@ -63,6 +63,7 @@ import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -863,16 +864,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
 
     IDataSource ds = Storm.getBean(IDataSource.class);
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+
     switch (fieldName) {
       case "planner_contact_id":
         if (this.planner_contact_id != null) {
-          UserEntity userEn = ds.executeInCommonTransaction((em, l) -> em
-            .createQuery("select e from UserEntity e " +
-              "join fetch e.employee empl " +
-              "where empl.id = :id " +
-              "order by e.id desc", UserEntity.class)
-            .setParameter("id", planner_contact_id)
-            .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+          UserEntity userEn =
+          		ds.executeInCommonTransaction((em, l) ->
+          		empService.getUserByEmployeeMap(Arrays.asList(planner_contact_id), em).get(planner_contact_id)
+          		, null);
+
           if (userEn != null) {
             this.planner_email = userEn.getEmail();
             this.planner_phone = userEn.getPhone();
@@ -1116,6 +1117,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     if (entities == null || entities.isEmpty()) {
       return;
     }
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     Long userMlmNodeId = null;
     if (usr != null && usr.findEmployee() != null) {
@@ -1123,26 +1126,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
 
     List<Long> customerUserIds = entities.stream().map(EntityBase::getCreatedById).distinct().collect(Collectors.toList());
-    Map<Long, EmployeeEntity> customerEmployeeMap = em
-      .createQuery("select e from UserEntity e " +
-        "join fetch e.employee empl " +
-        "where e.id in (:ids)", UserEntity.class)
-      .setParameter("ids", customerUserIds)
-      .getResultStream()
-      .collect(Collectors.toMap(EntityBase::getId, UserEntity::getEmployee, (f, s) -> f.getId() > s.getId() ? f : s));
+    Map<Long, EmployeeEntity> customerEmployeeMap = empService.getEmployeeByUserMap(customerUserIds, em);
+
     Map<Long, UserEntityBase> customerUserMap = entities.stream()
       .map(EntityBase::getCreatedBy).filter(Objects::nonNull)
       .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
 
     List<Long> plannerIds = models.stream().map(m -> ((LogisticsOrder) m).planner_contact_id).distinct().collect(Collectors.toList());
     // Для сотрудника берем первого попавшегося пользователя, связанного с ним
-    Map<Long, UserEntity> plannerUserMap = em
-      .createQuery("select e from UserEntity e " +
-        "join fetch e.employee empl " +
-        "where empl.id in (:ids)", UserEntity.class)
-      .setParameter("ids", plannerIds)
-      .getResultStream()
-      .collect(Collectors.toMap(u -> u.getEmployee().getId(), Function.identity(), (f, s) -> f));
+    Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
 
     SystemParams systemParams = SystemParams.obtainRO();
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
