@@ -25,6 +25,7 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.DateHelper;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
@@ -81,6 +82,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
+@StormSmartPack(depthPackShift = 1)
 public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView {
 
   public static final String SERVICES = "Services";
@@ -601,8 +603,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public String services;
 
 
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true)
+  @StormColumn(useOnTable = false, useOnEdit = false)  // вот зачем тут референс у поля что нет и не будет на экране?!!!
+//  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true, forceShortPack = true)
   public String logisticsOrders_ids;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
@@ -702,6 +704,41 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends LeverageDocumentEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
+    if (ids.size() == 0) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    int limit = 15000;
+    em.createQuery("select e from LeverageDocumentEntity e " +
+      " left join fetch e.shipperContact " +
+      " left join fetch e.receiverContact " +
+      " left join fetch e.contractorContact " +
+      " left join fetch e.shipperAddress " +
+      " left join fetch e.receiverAddress " +
+      " left join fetch e.workflowStep " +
+      " left join fetch e.foreman foreman " +
+      " left join fetch foreman.mlmNode mlmNode " +
+      " left join fetch mlmNode.view " +
+      " left join fetch e.lines lines " +
+      " left join fetch lines.jobComponentLogistic " +
+      " left join fetch lines.logisticsorder logisticsorder " +
+      " left join fetch lines.firstJobstep " +
+      " left join fetch logisticsorder.routerevision " +
+      "  where e.id in (:ids) ", LeverageDocumentEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+
+  }
+
+  @Override
+  public void entity2Model(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (models == null || models.isEmpty()) {
@@ -711,12 +748,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
-    Map<Long, List<TransportationLogViewEntity>> leverageMap = em
-      .createQuery("select e from TransportationLogViewEntity e where e.document.id in (:ids)", TransportationLogViewEntity.class)
-      .setParameter("ids", ids)
-      .getResultStream()
-      .collect(Collectors.groupingBy(l -> l.getDocument().getId()));
-
     List<Long> foremanIds = models.stream()
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
@@ -736,8 +767,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     for (StormEntity model : models) {
       LeverageDocument m = (LeverageDocument) model;
-      if (leverageMap.containsKey(m.id)) {
-        List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
+      LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
+      if (!entity.getLines().isEmpty()) {
+        List<TransportationLogViewEntity> leverages = entity.getLines().stream()
+          .map(tr -> (TransportationLogViewEntity) tr).collect(Collectors.toList());
         TransportationLogViewEntity earliestLeverage = findEarliestLeverage(leverages);
         if (earliestLeverage != null) {
           m.dateStart = earliestLeverage.getDateStart();
@@ -839,10 +872,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   /** Получить список плеч по документу исполнения */
   protected List<TransportationLogViewEntity> findLeverages() {
-    return getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
-            "select e from TransportationLogViewEntity e where e.document.id =:id", TransportationLogViewEntity.class)
-            .setParameter("id", this.id)
-            .getResultList(), null);
+    return getDataSource().executeInCommonTransaction((em, l) -> {
+      LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
+      return doc.getLines().stream()
+        .map(m -> m).collect(Collectors.toList());
+    }, null);
   }
 
   /** Получить самое раннее плечо */
