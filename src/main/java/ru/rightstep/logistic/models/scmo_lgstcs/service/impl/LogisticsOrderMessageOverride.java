@@ -138,7 +138,7 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements IObj
 				}
 
 				if (empIdList.size()>0) {
-					res.addAll(entityManager.createQuery("select e.id from UserEntity e where e.employee.id in (:empIds)", Long.class)
+					res.addAll(entityManager.createQuery("select e.id from UserEntity e where e.personRole.id in (:empIds)", Long.class)
 						.setParameter("empIds", empIdList)
 						.getResultList());
 				}
