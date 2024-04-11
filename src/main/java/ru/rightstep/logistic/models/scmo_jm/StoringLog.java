@@ -22,8 +22,10 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
@@ -39,6 +41,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.StoringLog.RECEIPT_ISSUE;
@@ -208,6 +211,7 @@ public class StoringLog extends AbstractLeverageLog {
         break;
       case "document_id":
         mef.order_num = 100;
+        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(StoringDocument.class)).map(i -> i.id).orElse(null);
         break;
       case "document_workflowStep_id":
         mef.order_num = 110;

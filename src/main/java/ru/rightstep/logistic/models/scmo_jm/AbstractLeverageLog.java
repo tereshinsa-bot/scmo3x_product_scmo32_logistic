@@ -777,7 +777,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       if (this.firstJobstep_id != null) {
         if (this.oldDocument_id != null && this.document_id == null) {
           StatusTransitionService stService = getStatusTransitionService();
-          this.status_id = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
+          this.status_id = stService.getApprovingStatusId(StatusAllowedJobStepLog.class, usr);
         }
       }
       // Изменение атрибутов плеча

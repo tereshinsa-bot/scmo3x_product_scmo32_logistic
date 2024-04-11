@@ -29,11 +29,14 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
-import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogicticService;
+import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.domain.entity.mdm.CashFlowBidgetItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CostCenterEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.PaymentTermsEntity;
 import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
@@ -49,10 +52,10 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 /** Сервис для работы с журналом платежей */
-@Service(PaymentScheduleLogicticServiceImpl.BEAN_NAME)
-public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements PaymentScheduleLogicticService {
+@Service(PaymentScheduleLogisticServiceImpl.BEAN_NAME)
+public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements PaymentScheduleLogisticService {
 
-	public static final String BEAN_NAME = "PaymentScheduleLogicticService";
+	public static final String BEAN_NAME = "PaymentScheduleLogisticService";
 
 	public static final Integer LIMIT = 10000;
 
@@ -289,16 +292,6 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 					)
 				.collect(Collectors.toList())
 				;
-//		List<PaymentScheduleLogisticEntity> listPaymentScheduleLogisticEntity = enLeverageDocument
-//				.getListPaymentScheduleLogistic()
-//				.stream()
-//				.filter((e) -> 
-//					finalCreatedPrepayment && Objects.equals(e.getPaymentschedule().getPaymentType(), PaymentSchedule.PAYMENT_TYPE.PREPAYMENT)
-//					||
-//					finalCreatedPostpayment && Objects.equals(e.getPaymentschedule().getPaymentType(), PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT)
-//					)
-//				.collect(Collectors.toList())
-//				;
 		for (PaymentScheduleLogisticEntity enPaymentScheduleLogistic : listPaymentScheduleLogisticEntity) {
 			PaymentSchedule mPaymentSchedule = PaymentSchedule.findByID(PaymentSchedule.class, enPaymentScheduleLogistic.getPaymentschedule().getId());
 			if (!mPaymentSchedule.tryLock()) {
@@ -705,7 +698,33 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 			UserBase usr
 			) 
 	{
-		LeverageDocumentEntity enLeverageDocument = entityManager.find(LeverageDocumentEntity.class, documentId);
+//		LeverageDocumentEntity enLeverageDocument = entityManager.find(LeverageDocumentEntity.class, documentId);
+
+//		Subgraph<Service2ContractEntity> sgService2Contract = egLeverageDocumentService.addSubgraph("service2Contract", Service2ContractEntity.class);
+//		sgService2Contract.addSubgraph("paymentTerms");
+//		Subgraph<ContractEntity> sgContract = sgService2Contract.addSubgraph("contract", ContractEntity.class);
+//		sgContract.addSubgraph("tax");
+//		sgContract.addSubgraph("currency");
+//		sgContract.addSubgraph("paymentTerms");
+//		EntityGraph<LeverageDocumentEntity> egLeverageDocument = entityManager.createEntityGraph(LeverageDocumentEntity.class);
+//		egLeverageDocument.addSubgraph("lines");
+		LeverageDocumentEntity enLeverageDocument = entityManager
+				.createQuery(""
+						+ "select "
+							+ "e "
+						+ "from LeverageDocumentEntity e"
+						+ " left join fetch e.lines lines"
+						+ " left join fetch lines.logisticsorder logisticsorder"
+						+ " left join fetch logisticsorder.costcenter"
+						+ " left join fetch logisticsorder.cashflowbidgetitem"
+						+ " where e.id = :pDocId"
+						, LeverageDocumentEntity.class)
+//				.setHint(QueryMeta.QUERY_HINT_FETCHGRAPH, egLeverageDocument)
+				.setParameter("pDocId", documentId)
+				.getResultStream()
+				.findAny()
+				.orElse(null)
+				;
 
 		PaymentScheduleEntity enPaymentSchedule = new PaymentScheduleEntity();
 		enPaymentSchedule.setCode(paymentScheduleService.getStrCode(null, usr));
@@ -720,6 +739,49 @@ public class PaymentScheduleLogicticServiceImpl extends ServiceCommon implements
 		}
 		enPaymentSchedule.setContract(enContract);
 		enPaymentSchedule.setTax(JPAHelper.getReference(TaxEntity.class, taxId, entityManager));
+		
+		// Определение МВЗ и статьи БДДС
+		Long costCenterId = null;
+		Long cashFlowBidgetItemId = null;
+		for (TransportationLogViewEntity enTransportationLogView : enLeverageDocument.getLines()) {
+			LogisticsOrderEntity enLogisticsOrder = enTransportationLogView.getLogisticsorder();
+			if (enLogisticsOrder == null) {
+				continue; // Какая-то фигня
+			}
+
+			if (!Objects.equals(costCenterId, -1L)) {
+				Long docCostCenterId = null;
+				CostCenterEntity enCostCenter = enLogisticsOrder.getCostcenter();
+				if (enCostCenter != null) {
+					docCostCenterId = enCostCenter.getId();
+				}
+				if (costCenterId == null) {
+					costCenterId = docCostCenterId;
+				} else if (!Objects.equals(docCostCenterId, costCenterId)) {
+					costCenterId = -1L; // Признак того, что значения МВЗ разные
+				}
+			}
+
+			if (!Objects.equals(cashFlowBidgetItemId, -1L)) {
+				Long docCashFlowBidgetItemId = null;
+				CashFlowBidgetItemEntity enCashFlowBidgetItem = enLogisticsOrder.getCashflowbidgetitem();
+				if (enCashFlowBidgetItem != null) {
+					docCashFlowBidgetItemId = enCashFlowBidgetItem.getId();
+				}
+				if (cashFlowBidgetItemId == null) {
+					cashFlowBidgetItemId = docCashFlowBidgetItemId;
+				} else if (!Objects.equals(docCashFlowBidgetItemId, cashFlowBidgetItemId)) {
+					cashFlowBidgetItemId = -1L; // Признак того, что значения Статья БДДС разные
+				}
+			}
+
+			if (Objects.equals(costCenterId, -1L) && Objects.equals(cashFlowBidgetItemId, -1L)) {
+				break; // Больше нечего искать
+			}
+		}
+		enPaymentSchedule.setCostcenter(JPAHelper.getReference(CostCenterEntity.class, costCenterId, entityManager));
+		enPaymentSchedule.setCashflowbidgetitem(JPAHelper.getReference(CashFlowBidgetItemEntity.class, cashFlowBidgetItemId, entityManager));
+
 		entityManager.persist(enPaymentSchedule);
 
 		PaymentScheduleLogisticEntity enPaymentScheduleLogistic = new PaymentScheduleLogisticEntity();

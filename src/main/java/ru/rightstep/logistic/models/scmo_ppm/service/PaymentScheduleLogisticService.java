@@ -6,7 +6,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
 
 /** Интерфейс для работы с журналом платежей */
-public interface PaymentScheduleLogicticService {
+public interface PaymentScheduleLogisticService {
 
 	/** 
 	 * Создание журнала платежей по документу исполнения

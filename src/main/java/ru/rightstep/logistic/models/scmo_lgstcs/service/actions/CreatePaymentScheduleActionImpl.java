@@ -16,7 +16,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.CreatePaymentScheduleActionConfig;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogicticService;
+import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.domain.entity.mdm.PaymentTermsEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -33,7 +33,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 	public static final String SERVICE_CODE = "CreatePaymentScheduleAction";
 
 	@Autowired
-	private PaymentScheduleLogicticService paymentScheduleLogicticService;
+	private PaymentScheduleLogisticService paymentScheduleLogicticService;
 
 	@Autowired
 	private PaymentTermsService paymentTermsService;

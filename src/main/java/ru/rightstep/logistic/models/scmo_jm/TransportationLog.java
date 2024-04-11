@@ -816,7 +816,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 	    if (this.firstJobstep_id != null) {
 	      if (this.oldDocument_id != null && this.document_id == null) { // Удаление плеча из документа
 	        StatusTransitionService stService = getStatusTransitionService();
-	        this.status_id = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
+	        this.status_id = stService.getApprovingStatusId(StatusAllowedJobStepLog.class, usr);
 	      }
 	      if (!Objects.equals(this.status_id, this.oldStatus_id)) {
 	        Status status = StormEntity.findByIDRO(Status.class, this.status_id);

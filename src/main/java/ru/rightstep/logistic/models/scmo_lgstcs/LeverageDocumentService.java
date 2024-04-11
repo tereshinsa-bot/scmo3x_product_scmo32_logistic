@@ -22,7 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
-import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogicticService;
+import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -334,7 +334,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 		if (this.isJustCreated || NumbersHelper.ne(entity.getQty(), this.qty)) {
 			this.updatePaymentSchedule = true;
 			if (this.isJustCreated) {
-				PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+				PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 				this.date_due_prepayment = paymentScheduleLogicticService.getPrepaymentDate(this.document_id,this.service2Contract_id,usr);
 				this.date_due_postpayment = paymentScheduleLogicticService.getPostpaymentDate(this.document_id,this.service2Contract_id,usr);
 			}
@@ -346,26 +346,26 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
 
 		if (this.updatePaymentSchedule) {
-			PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
 		}
 
 		super.afterSave(entity, httpRequest, context, em, appContext, usr);
 	}
 
-	private static PaymentScheduleLogicticService getPaymentScheduleLogicticService() {
-		return Storm.getBean(PaymentScheduleLogicticService.class);
-	}
-
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
 
-    PaymentScheduleLogicticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
+    PaymentScheduleLogisticService paymentScheduleLogisticService = getPaymentScheduleLogicticService();
     try {
-      paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
+      paymentScheduleLogisticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
     } catch (Exception ex) {
       throw new ApplicationException(StormResult.validationError(usr, false /*isSilent*/, ex));
     }
   }
+
+	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
+		return Storm.getBean(PaymentScheduleLogisticService.class);
+	}
 }

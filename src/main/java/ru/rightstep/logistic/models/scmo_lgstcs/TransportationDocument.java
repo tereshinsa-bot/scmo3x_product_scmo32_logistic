@@ -53,10 +53,7 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -283,6 +280,11 @@ public class TransportationDocument extends LeverageDocument {
   }
 
   @Override
+  public void entity2Model(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (models == null || models.isEmpty()) {
@@ -292,11 +294,6 @@ public class TransportationDocument extends LeverageDocument {
     ExchangeRatesService exchRatesService = getExchangeRatesService();
 
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
-    Map<Long, List<TransportationLogViewEntity>> leverageMap = em
-      .createQuery("select e from TransportationLogViewEntity e where e.document.id in (:ids)", TransportationLogViewEntity.class)
-      .setParameter("ids", ids)
-      .getResultStream()
-      .collect(Collectors.groupingBy(l -> l.getDocument().getId()));
 
     // Суммовые данные по тарным местам
     Map<Long, Pair<BigDecimal,BigDecimal>> mapPackages = em
@@ -341,8 +338,9 @@ public class TransportationDocument extends LeverageDocument {
 
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
-      if (leverageMap.containsKey(m.id)) {
-        List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
+      TransportationDocumentEntity entity = em.find(TransportationDocumentEntity.class, model.id);
+      if (!entity.getLines().isEmpty()) {
+        List<TransportationLogViewEntity> leverages = new ArrayList<>(entity.getLines());
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
                 .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
         m.shipmentNames = logisticsOrders.stream().map(LogisticsOrderEntity::getShipmentName)
