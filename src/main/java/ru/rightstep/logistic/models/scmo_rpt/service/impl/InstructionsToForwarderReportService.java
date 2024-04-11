@@ -69,7 +69,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     CurrencyEntity currency = docStorm.findFinalCurrency();
     ContractEntity contract = doc.getContract();
     ContractorEntity shipper = doc.getShipper();
-    ContractorEntity receiver = doc.getContractor();
+    ContractorEntity receiver = doc.getReceiver();
     ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
     ContractorContactEntity receiverContact = doc.getReceiverContact();
     ContractorContactEntity shipperContact = doc.getShipperContact();
