@@ -23,11 +23,13 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -109,47 +111,54 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
-    List<LogisticsOrderEntity> orders = entityManager
-      .createQuery("select lo from TransportationLogViewEntity e " +
+    List<TransportationLogViewEntity> leverages = entityManager
+      .createQuery("select e from TransportationLogViewEntity e " +
         "join e.logisticsorder lo " +
         "where e.document.id = :docId " +
-        "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
+        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("docId", objectId)
       .setParameter("type", LEVERAGE)
       .getResultList();
-    if (orders.isEmpty()) {
+    if (leverages.isEmpty()) {
       return;
     }
-    List<Long> loIds = orders.stream().map(EntityBase::getId).collect(Collectors.toList());
-    Map<LogisticsOrderEntity, List<TransportationLogViewEntity>> leverageMap = entityManager
-      .createQuery("select e from TransportationLogViewEntity e " +
-        "where e.logisticsorder.id in (:loIds) " +
-        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
+    List<Long> docLeverageIds = leverages.parallelStream().map(EntityBase::getId).collect(Collectors.toList());
+    List<Long> loIds = leverages.parallelStream()
+      .map(TransportationLogViewEntity::getLogisticsorder).map(EntityBase::getId).collect(Collectors.toList());
+    Map<Long, List<JobComponentLogisticEntity>> leverageMap = entityManager
+      .createQuery("select e from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.primarydemand.id in (:loIds) " +
+        "  and e.extensionType = :type", JobComponentLogisticEntity.class)
       .setParameter("loIds", loIds)
       .setParameter("type", LEVERAGE)
-      .getResultStream().collect(Collectors.groupingBy(TransportationLogViewEntity::getLogisticsorder));
+      .getResultStream().collect(Collectors.groupingBy(jcl -> jcl.getJobcomponent().getPrimarydemand().getId()));
     Locale locale = HttpRequestHelper.getCurrentLocale();
     Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING); //statusService.getApprovingStatusId();
     Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-    for (LogisticsOrderEntity logisticsOrder : orders) {
-      if (!leverageMap.containsKey(logisticsOrder)) {
+    for (Long logisticsOrderId : loIds) {
+      if (!leverageMap.containsKey(logisticsOrderId)) {
         continue;
       }
-      boolean hasStopped = leverageMap.get(logisticsOrder).stream()
-        .anyMatch(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getStatus() != null && l.getFirstJobstep().getStatus().getIsStopped());
+      List<JobStepEntity> jsList = leverageMap.get(logisticsOrderId).parallelStream()
+        .filter(jcl -> jcl.getJobcomponent().getJobSteps() != null && !jcl.getJobcomponent().getJobSteps().isEmpty())
+        .map(jcl -> jcl.getJobcomponent().getJobSteps().get(0))
+        .collect(Collectors.toList());
+      boolean hasStopped = jsList.parallelStream()
+        .filter(js -> !docLeverageIds.contains(js.getJobcomponent().getId())) //плечи этого ДИ не учитываем, их статус м.б. еще не изменен
+        .anyMatch(js -> js.getStatus() != null && js.getStatus().getIsStopped());
       if (hasStopped) {
+        // В заявке есть другие остановленные плечи. Статус заявки не меняем.
         continue;
       }
-      boolean hasApproving = leverageMap.get(logisticsOrder).stream()
-        .anyMatch(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getStatus() != null && l.getFirstJobstep().getStatus().getIsApproving());
+      boolean hasApproving = jsList.parallelStream().anyMatch(js -> js.getStatus() != null && js.getStatus().getIsApproving());
       Long toStatusId = hasApproving ? statusApprovingId : statusProcessingId;
-      Long toStepId = logisticsOrderService.getWorkflowStepId(logisticsOrder.getId(), toStatusId);
+      Long toStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId, toStatusId);
       if (toStepId == null) {
         StatusEntity status = entityManager.find(StatusEntity.class, toStatusId);
         String msg = String.format("Не удалось определить шаг заявки для отката на статус \"%s\".", status.getName());
         throw new ApplicationException(msg);
       }
-      workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrder.getId(), toStepId, null, null, false, locale);
+      workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, toStepId, null, null, false, locale);
     }
   }
 
