@@ -1225,10 +1225,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public String findEmployeeShortFullName() {
     EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
-    return foreman != null ? String.format("%s%s%s",
-            foreman.getLastName() != null ? foreman.getLastName() : StormEntity.STR_EMPTY,
-            foreman.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getFirstName().charAt(0) + Storm.STR_DOT,
-            foreman.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getMiddleName().charAt(0) + Storm.STR_DOT) : null;
+    return foreman != null ? foreman.getShortFullName() : null;
   }
 
   public String findShipperContactShortFullName() {
@@ -1251,10 +1248,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
 
   private String findContactShortFullName(ContractorContactEntity contact) {
-    return String.format("%s%s%s",
-            contact.getLastName() != null ? contact.getLastName() : StormEntity.STR_EMPTY,
-            contact.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getFirstName().charAt(0) + Storm.STR_DOT,
-            contact.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getMiddleName().charAt(0) + Storm.STR_DOT);
+    return contact.getShortFullName();
   }
 
   public String findRecieverNameAndTaxpayerNumberAndLegalAddress() {
