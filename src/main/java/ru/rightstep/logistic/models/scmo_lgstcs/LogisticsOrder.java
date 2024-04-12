@@ -245,6 +245,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Boolean customs = false;
 
   @StormColumn(orderNum = 104)
+  @StormLang(ru = "Хранение", en = "Storing")
+  public Boolean storing = false;
+
+  @StormColumn(orderNum = 105)
   @StormLang(ru = "Страхование", en = "Insurance")
   @StormEntityRef(lazyLinkTo = Insurance.class)
   public Long insurance_id;

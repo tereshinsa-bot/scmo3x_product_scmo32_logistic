@@ -25,6 +25,7 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.CheckLogisticsOrderRouteActionCfg;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -35,6 +36,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 
 import javax.persistence.EntityManager;
 
+import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION;
 
@@ -110,12 +112,27 @@ public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements
         .setParameter("type", LEVERAGE)
         .setParameter("serviceType", INTERNATIONAL_TRANSPORTATION)
         .getResultStream().findAny().isPresent();
-      if (Boolean.TRUE.equals(lo.getShipmentRF())) {
+      if (TRUE.equals(lo.getShipmentRF())) {
         if (hasTIR) {
           throw new ApplicationException("Переход не выполнен, так как присутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
         }
       } else if (!hasTIR) {
         throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
+      }
+
+      if (TRUE.equals(lo.getStoring())) {
+        boolean hasStoring = entityManager
+          .createQuery("select e.id from TransportationLogViewEntity e " +
+            "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+            "  and e.jobComponentLogistic.extensionType = :type " +
+            "  and e.itemLogistic.serviceType.leverageType = :leverageType", Long.class)
+          .setParameter("pdId", objectId)
+          .setParameter("type", LEVERAGE)
+          .setParameter("leverageType", ServiceType.LEVERAGE_TYPE.STORING)
+          .getResultStream().findAny().isPresent();
+        if (!hasStoring) {
+          throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги =\"Хранение\".");
+        }
       }
 
       loService.planningLogisticsOrder(objectId, usr);

@@ -202,6 +202,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private Boolean customs = false; //Таможенное оформление
 
+  @ColumnDefault("false")
+  private Boolean storing = false; //Хранение
+
   @ManyToOne(fetch = FetchType.LAZY)
   private InsuranceEntity insurance; //Страхование
 
@@ -575,6 +578,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setCustoms(Boolean customs) {
     this.customs = customs;
+  }
+
+  public Boolean getStoring() {
+    return storing;
+  }
+
+  public void setStoring(Boolean storing) {
+    this.storing = storing;
   }
 
   public InsuranceEntity getInsurance() {
