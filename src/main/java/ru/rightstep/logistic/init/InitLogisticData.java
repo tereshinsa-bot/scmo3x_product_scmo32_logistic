@@ -251,6 +251,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			lst.add(new CreateTransitionByNames(entityName, Status.COMPLETED, Status.PROCESSING, 1));
 
 			lst.add(new CreateTransitionByNames(entityName, Status.STOPPED, Status.PROCESSING, 1));
+
+			lst.add(new CreateTransitionByNames(entityName, Status.OBSOLETE, Status.APPROVING, 1));
 		}
 
 		// Документ исполнения транспортировки
