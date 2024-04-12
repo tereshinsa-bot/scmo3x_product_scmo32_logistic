@@ -29,7 +29,6 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -69,7 +68,6 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -1359,12 +1357,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           if (!res.wasSuccessful()) {
             return BaseController.internalServerError(res);
           }
-          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
-          StormCache.remove(PrimaryDemand.class, model.id);
-          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
-          if (pd != null) {
-            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-          }
+          loService.planningLogisticsOrder(model.id, usr);
           return BaseController.ok();
         }
       },

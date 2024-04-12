@@ -123,6 +123,42 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void planningLogisticsOrder(Long logisticsorderId, UserBase usr) {
+    if (ScmoTools.isEmptyId(logisticsorderId)) {
+      return;
+    }
+    LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (logisticsOrder == null) {
+      return;
+    }
+    List<JobComponentLogisticEntity> jclList = entityManager
+      .createQuery("select e from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.primarydemand.id = :loId " +
+        "  and e.extensionType = :type", JobComponentLogisticEntity.class)
+      .setParameter("loId", logisticsorderId)
+      .setParameter("type", LEVERAGE)
+      .getResultList();
+    for (JobComponentLogisticEntity jcl : jclList) {
+      if (jcl.getJcLogView() == null || jcl.getJcLogView().getItemLogistic() == null) {
+        continue;
+      }
+      ItemLogisticEntity itemLogistic = jcl.getJcLogView().getItemLogistic();
+      if (Objects.equals(logisticsOrder.getShipper(), itemLogistic.getShipper())) {
+        jcl.setShipperContact(logisticsOrder.getShipperContact());
+      }
+      if (Objects.equals(logisticsOrder.getReceiver(), itemLogistic.getReceiver())) {
+        jcl.setReceiverContact(logisticsOrder.getReceiverContact());
+      }
+    }
+    StormCache.remove(PrimaryDemand.class, logisticsorderId);
+    PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, logisticsorderId);
+    if (pd != null) {
+      jobBomBuilder.runPlanningASync(usr, false, pd, 1);
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void updateRouteRevision(Long logisticsorderId, Long routerevisionId, UserBase usr) {
     if (ScmoTools.isEmptyId(logisticsorderId)) {
       return;
@@ -139,11 +175,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
     if (routerevisionId != null) {
       self.createJobBOM(logisticsorderId, usr);
-      StormCache.remove(PrimaryDemand.class, logisticsorderId);
-      PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, logisticsorderId);
-      if (pd != null) {
-        jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-      }
+      self.planningLogisticsOrder(logisticsorderId, usr);
     }
   }
 

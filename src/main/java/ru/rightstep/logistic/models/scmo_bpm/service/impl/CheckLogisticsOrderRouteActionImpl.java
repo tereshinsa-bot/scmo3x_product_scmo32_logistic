@@ -30,9 +30,6 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
-import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
-import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
-import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
@@ -48,9 +45,6 @@ public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements
 
   @Autowired
   private LogisticsOrderService loService;
-
-  @Autowired
-  private IJobBomBuilder jobBomBuilder;
 
   @Override
   public void updateLang() {
@@ -124,11 +118,7 @@ public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements
         throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
       }
 
-      StormCache.remove(PrimaryDemand.class, objectId);
-      PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, objectId);
-      if (pd != null) {
-        jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-      }
+      loService.planningLogisticsOrder(objectId, usr);
     }
   }
 
