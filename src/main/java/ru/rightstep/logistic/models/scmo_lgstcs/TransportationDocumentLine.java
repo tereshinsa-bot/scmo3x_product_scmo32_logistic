@@ -201,6 +201,9 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "orderReceiverContact_id":
       case "orderReceiverEmail":
       case "orderReceiverPhone":
+      case "customerContact_id":
+      case "customerContactEmail":
+      case "customerContactPhone":
         break;
       case "shipmentName":
         mef.order_num = 10;

@@ -29,7 +29,6 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -69,7 +68,6 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
-import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -110,6 +108,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION_AND_ANALYTICS, ru = "Информация о грузе + Коды аналитического учета")
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Информация о грузе/Специальные требования", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = INVOICES, ru = "Товарные накладные/инвойсы")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = ADDITIONAL_ORDERS, ru = "Дополнительные заявки")
@@ -134,6 +133,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String SHIPMENT_INFORMATION_AND_ANALYTICS = "Shipment information + Analytics";
   public static final String SHIPMENT_INFORMATION = "Shipment information";
   public static final String ANALYTICS = "Analytics";
+  public static final String FINANCIAL_ANALYSTS = "Financial analysts";
   public static final String INVOICES = "Invoices";
   public static final String PACKAGES = "Packages";
   public static final String ADDITIONAL_ORDERS = "Additional orders";
@@ -245,6 +245,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public Boolean customs = false;
 
   @StormColumn(orderNum = 104)
+  @StormLang(ru = "Хранение", en = "Storing")
+  public Boolean storing = false;
+
+  @StormColumn(orderNum = 105)
   @StormLang(ru = "Страхование", en = "Insurance")
   @StormEntityRef(lazyLinkTo = Insurance.class)
   public Long insurance_id;
@@ -578,14 +582,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 920)
   @StormLang(ru = "МВЗ", en = "Cost center")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
   @StormEntityRef(lazyLinkTo = CostCenter.class, backFilterJS = COSTCENTER_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
   public Long costcenter_id;
 
   @StormColumn(orderNum = 940)
   @StormLang(ru = "ОАУ", en = "Analytical object")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
   @StormEntityRef(lazyLinkTo = AnalyticalObject.class)
   @StormJPA("analyticalObject_id")
   @StormValidator(screenRequired = true)
@@ -593,13 +597,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 950)
   @StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
   @StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class)
   public Long cashflowbidgetitem_id;
 
   @StormColumn(orderNum = 970, refreshFormOnChange = true)
   @StormLang(ru = "Источник финансирования", en = "Funding source")
-  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
   @StormEntityRef(lazyLinkTo = FundingSource.class)
   @StormJPA("fundingSource_id")
   @StormValidator(screenRequired = true)
@@ -1356,12 +1360,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           if (!res.wasSuccessful()) {
             return BaseController.internalServerError(res);
           }
-          IJobBomBuilder jobBomBuilder = appContext.getBean(IJobBomBuilder.class);
-          StormCache.remove(PrimaryDemand.class, model.id);
-          PrimaryDemand pd = StormEntity.findByIDInNewTrans(PrimaryDemand.class, model.id);
-          if (pd != null) {
-            jobBomBuilder.runPlanningASync(usr, false, pd, 1);
-          }
+          loService.planningLogisticsOrder(model.id, usr);
           return BaseController.ok();
         }
       },

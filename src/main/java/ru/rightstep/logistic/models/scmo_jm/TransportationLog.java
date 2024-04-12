@@ -70,7 +70,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -428,6 +427,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormEntityRef(lazyLinkTo = Employee.class)
   public Long customerContact_id;
 
+  @StormColumn(orderNum = 201, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "E-mail заказчика", en = "Customer e-mail")
+  public String customerContactEmail;
+
+  @StormColumn(orderNum = 202, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Телефон заказчика", en = "Customer phone")
+  public String customerContactPhone;
+
   @StormColumn(orderNum = 210, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Программа", en = "Program")
   @StormEntityRef(lazyLinkTo = Classifier.class)
@@ -645,7 +652,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
 
-    IDataSource ds = Storm.getBean(IDataSource.class);
     switch (fieldName) {
       case "contractor_id":
         this.contract_id = this.contractorContact_id = null;
@@ -686,14 +692,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
     Map<Long, UserEntity> foremanUserMap = empService.getUserByEmployeeMap(foremanIds, em);
 
     List<Long> customerUserIds = entities.stream()
-      .map(m -> m.getLogisticsorder()).filter(Objects::nonNull)
+      .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
       .map(EntityBase::getCreatedById).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
     Map<Long, EmployeeEntity> customerEmployeeMap = empService.getEmployeeByUserMap(customerUserIds, em);
 
-    Map<Long, Long> logisticsorderMap = entities.stream()
-      .filter(e -> e.getLogisticsorder() != null && e.getLogisticsorder().getCreatedById() != null)
-      .collect(Collectors.toMap(e -> e.getLogisticsorder().getId(), e -> e.getLogisticsorder().getCreatedById(), (f, s) -> f));
+    Map<Long, UserEntityBase> logisticsorderMap = entities.stream()
+      .filter(e -> e.getLogisticsorder() != null && e.getLogisticsorder().getCreatedBy() != null)
+      .collect(Collectors.toMap(e -> e.getLogisticsorder().getId(), e -> e.getLogisticsorder().getCreatedBy(), (f, s) -> f));
 
     List<Long> logisticsOrderIds = entities.stream()
       .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
@@ -735,10 +741,12 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         m.foremanPhone = user.getPhone();
       }
       if (m.logisticsorder_id != null && logisticsorderMap.containsKey(m.logisticsorder_id)) {
-        Long customerUserId = logisticsorderMap.get(m.logisticsorder_id);
-        if (customerEmployeeMap.containsKey(customerUserId)) {
-          EmployeeEntity empl = customerEmployeeMap.get(customerUserId);
+        UserEntityBase customerUser = logisticsorderMap.get(m.logisticsorder_id);
+        if (customerEmployeeMap.containsKey(customerUser.getId())) {
+          EmployeeEntity empl = customerEmployeeMap.get(customerUser.getId());
           m.customerContact_id = empl.getId();
+          m.customerContactEmail = customerUser.getEmail();
+          m.customerContactPhone = customerUser.getPhone();
         }
       }
       if (invoiceMap.containsKey(m.logisticsorder_id)) {
