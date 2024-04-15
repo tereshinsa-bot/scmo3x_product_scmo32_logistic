@@ -47,10 +47,7 @@ import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
-import ru.rightstep.scmo.models.scmo_mdm.Contract;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
-import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -113,6 +110,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "shipperAddressId", queryField="il_shipperAddress_id")
   public Long shipperAddress_id;
 
+  @StormColumn(orderNum = 41)
+  @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
+  @StormJPA(value = "shipperContactId", queryField="jcl_shipperContact_id")
+  public Long shipperContact_id;
+
   @StormColumn(orderNum = 50, useOnCreate = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
@@ -127,6 +130,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
   public Long receiverAddress_id;
+
+  @StormColumn(orderNum = 61)
+  @StormLang(ru = "Контакт грузополучателя", en = "Contact")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
+  @StormJPA(value = "receiverContactId", queryField="jcl_receiverContact_id")
+  public Long receiverContact_id;
 
   @StormColumn(orderNum = 65, useOnCreate = true)
   @StormLang(ru = "Вид транспорта", en = "Transportation type")
@@ -274,14 +283,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Boolean documentsReceived = false;
 
   @StormColumn(useOnTable = false)
-  @StormJPA(value = "shipperContactId", queryField="jcl_shipperContact_id")
-  public Long shipperContact_id;
-
-  @StormColumn(useOnTable = false)
-  @StormJPA(value = "receiverContactId", queryField="jcl_receiverContact_id")
-  public Long receiverContact_id;
-
-  @StormColumn(useOnTable = false)
   @StormJPA(value = "contractorContactId", queryField="jcl_contractorContact_id")
   public Long contractorContact_id;
 
@@ -393,9 +394,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     switch (fieldName) {
       case "shipper_id":
         this.shipperAddress_id = null;
+        this.shipperContact_id = null;
         break;
       case "receiver_id":
         this.receiverAddress_id = null;
+        this.receiverContact_id = null;
         break;
       case "contractor_id":
         this.contract_id = null;

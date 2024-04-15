@@ -11,6 +11,14 @@ public interface LogisticsOrderService {
   String NAME = "LogisticsOrderService";
 
   /**
+   * Планирование логистической заявки
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  void planningLogisticsOrder(Long logisticsorderId, UserBase usr);
+
+  /**
    * Обновление "маршрута" в логистической заявке
    *
    * @param logisticsorderId ID логистической заявки
