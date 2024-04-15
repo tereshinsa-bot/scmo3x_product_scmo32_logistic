@@ -69,6 +69,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые условия", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
@@ -82,6 +84,8 @@ public class TransportationDocument extends LeverageDocument {
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
   public static final String SHIPMENT_INFORMATION = "Special requirements";
+  public static final String ANALYTICS = "Analytics";
+  public static final String FINANCIAL_ANALYSTS = "Financial analysts";
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
   public static final String UPDATE_PACKAGES_ACTION = "updatePackages";
@@ -272,6 +276,21 @@ public class TransportationDocument extends LeverageDocument {
         break;
       case "amount":
         mef.group_name = SHIPMENT_INFORMATION;
+        break;
+      case "programClassification_ids":
+      case "projectClassification_ids":
+      case "customerorder_ids":
+      case "colList_ids":
+      case "deliveryObjective_ids":
+      case "goodsOwner_ids":
+      case "governmentContract_ids":
+        mef.group_name = ANALYTICS;
+        break;
+      case "costcenter_ids":
+      case "analyticalObject_ids":
+      case "cashflowbidgetitem_ids":
+      case "fundingSource_ids":
+        mef.group_name = FINANCIAL_ANALYSTS;
         break;
       default:
         mef.use_on_table = false;

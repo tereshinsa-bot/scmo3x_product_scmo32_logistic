@@ -47,6 +47,8 @@ import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
@@ -74,7 +76,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
-import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.PACKAGES;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
@@ -84,6 +85,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004)
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
+@StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006)
+@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007)
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
@@ -96,6 +99,8 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public static final String DATES = "Dates";
   public static final String EXECUTOR = "Executor";
   public static final String TRANSPORTATION = "Transportation";
+  public static final String ANALYTICS = "Analytics";
+  public static final String FINANCIAL_ANALYSTS = "Financial analysts";
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
 
@@ -435,38 +440,109 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Телефон заказчика", en = "Customer phone")
   public String customerContactPhone;
 
-  @StormColumn(orderNum = 210, useOnEdit = false, showOnDetail = false)
+  @StormColumn(orderNum = 210, useOnEdit = false)
   @StormLang(ru = "Программа", en = "Program")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class)
   @StormJPA("logisticsorder_programClassification_id")
   public Long programClassification_id;
 
-  @StormColumn(orderNum = 220, useOnEdit = false, showOnDetail = false)
+  @StormColumn(orderNum = 211, useOnEdit = false)
+  @StormLang(ru = "Проект", en = "Project")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = Classifier.class)
+  @StormJPA("logisticsorder_projectClassification_id")
+  public Long projectClassification_id;
+
+  @StormColumn(orderNum = 212, useOnEdit = false)
+  @StormLang(ru = "Номер заказа", en = "Customer order")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = CustomerOrder.class)
+  @StormJPA("logisticsorder_analytics_customerorder_id")
+  public Long customerorder_id;
+
+  @StormColumn(orderNum = 213, useOnEdit = false)
+  @StormLang(ru = "№ ВС", en = "Customer order line")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = CustomerOrderLine.class, isMultiple = true)
+  @StormJPA("logisticsorder_colList_ids")
+  public String colList_ids;
+
+  @StormColumn(orderNum = 214, useOnEdit = false)
+  @StormLang(ru = "Тип потребности", en = "Type of need")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = DeliveryObjective.class)
+  @StormJPA("logisticsorder_deliveryObjective_id")
+  public Long deliveryObjective_id;
+
+  @StormColumn(orderNum = 215, useOnEdit = false)
+  @StormLang(ru = "Собственник имущества", en = "Goods owner")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = GoodsOwner.class)
+  @StormJPA("logisticsorder_goodsOwner_id")
+  public Long goodsOwner_id;
+
+  @StormColumn(orderNum = 216)
+  @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
+  @StormEntityRef(lazyLinkTo = GovernmentContract.class)
+  @StormJPA("logisticsorder_governmentContract_id")
+  public Long governmentContract_id;
+
+  @StormColumn(orderNum = 220, useOnEdit = false)
+  @StormLang(ru = "МВЗ", en = "Cost center")
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
+  @StormEntityRef(lazyLinkTo = CostCenter.class)
+  @StormJPA("logisticsorder_costcenter_id")
+  public Long costcenter_id;
+
+  @StormColumn(orderNum = 221, useOnEdit = false)
+  @StormLang(ru = "ОАУ", en = "Analytical object")
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
+  @StormEntityRef(lazyLinkTo = AnalyticalObject.class)
+  @StormJPA("logisticsorder_analyticalObject_id")
+  public Long analyticalObject_id;
+
+  @StormColumn(orderNum = 222, useOnEdit = false)
+  @StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
+  @StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class)
+  @StormJPA("logisticsorder_cashflowbidgetitem_id")
+  public Long cashflowbidgetitem_id;
+
+  @StormColumn(orderNum = 223, useOnEdit = false)
+  @StormLang(ru = "Источник финансирования", en = "Funding source")
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
+  @StormEntityRef(lazyLinkTo = FundingSource.class)
+  @StormJPA("logisticsorder_fundingSource_id")
+  public Long fundingSource_id;
+
+  @StormColumn(orderNum = 230, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Маршрут", en = "Route revision")
   @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   @StormJPA("logisticsorder_routerevision_id")
   public Long routerevision_id;
 
-  @StormColumn(orderNum = 230, useOnEdit = false)
+  @StormColumn(orderNum = 240, useOnEdit = false)
   @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
   @StormJPA("volumeM3")
   public BigDecimal volume;
 
-  @StormColumn(orderNum = 240, useOnTable = false, useOnEdit = false)
+  @StormColumn(orderNum = 250, useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal paidWeight;
 
-  @StormColumn(orderNum = 241, useOnEdit = false)
+  @StormColumn(orderNum = 260, useOnEdit = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   @StormJPA(value = "paidWeightVisible", queryField = "paidWeight")
   public BigDecimal paidWeightVisible;
 
-  @StormColumn(orderNum = 250)
+  @StormColumn(orderNum = 270)
   @StormLang(ru = "№ ТН", en = "Waybill number")
   @StormJPA("document_waybill")
   public String waybill;
 
-  @StormColumn(orderNum = 260)
+  @StormColumn(orderNum = 280)
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   @StormJPA("document_dateWaybill")
   public LocalDateTime dateWaybill;
@@ -605,6 +681,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
     switch (mef.field_name) {
       case "auditlog":
         mef.order_num = 1040;

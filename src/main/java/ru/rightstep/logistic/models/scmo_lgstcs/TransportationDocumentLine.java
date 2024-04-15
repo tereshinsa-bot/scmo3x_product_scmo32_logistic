@@ -31,8 +31,7 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_mdm.Contract;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.ScmoDataType;
@@ -204,6 +203,17 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
       case "customerContact_id":
       case "customerContactEmail":
       case "customerContactPhone":
+      case "programClassification_id":
+      case "projectClassification_id":
+      case "customerorder_id":
+      case "colList_ids":
+      case "deliveryObjective_id":
+      case "goodsOwner_id":
+      case "governmentContract_id":
+      case "costcenter_id":
+      case "analyticalObject_id":
+      case "cashflowbidgetitem_id":
+      case "fundingSource_id":
         break;
       case "shipmentName":
         mef.order_num = 10;
