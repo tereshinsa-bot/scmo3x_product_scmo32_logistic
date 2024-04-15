@@ -76,17 +76,20 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormFieldGroupDef(fieldGroupName = SHIPPER, ru = "Грузоотправитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001)
 @StormFieldGroupDef(fieldGroupName = RECEIVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002)
 @StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004)
 @StormFieldGroupDef(fieldGroupName = TRANSPORTATION, ru = "Транспортировка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005)
-@StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006)
-@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007)
+@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Информация о грузе/Специальные требования", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006)
+@StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007)
+@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1008)
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
@@ -101,6 +104,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   public static final String TRANSPORTATION = "Transportation";
   public static final String ANALYTICS = "Analytics";
   public static final String FINANCIAL_ANALYSTS = "Financial analysts";
+  public static final String SHIPMENT_INFORMATION = "Shipment information";
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
 
@@ -413,15 +417,6 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class)
   public Long prevStatus_id;
 
-  @StormColumn(orderNum = 190, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Фактурная стоимость", en = "Amount")
-  public BigDecimal amount;
-
-  @StormColumn(orderNum = 195, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Валюта", en = "Currency")
-  @StormEntityRef(lazyLinkTo = Currency.class)
-  public Long currency_id;
-
   @StormColumn(orderNum = 196)
   @StormLang(ru = "Документы получены", en = "Documents received")
   @StormJPA("jobComponentLogistic_documentsReceived")
@@ -482,7 +477,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("logisticsorder_goodsOwner_id")
   public Long goodsOwner_id;
 
-  @StormColumn(orderNum = 216)
+  @StormColumn(orderNum = 216, useOnEdit = false)
   @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = GovernmentContract.class)
@@ -546,6 +541,80 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   @StormJPA("document_dateWaybill")
   public LocalDateTime dateWaybill;
+
+  /* Информация о грузе */
+  @StormColumn(orderNum = 300, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Фактурная стоимость", en = "Amount")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  public BigDecimal amount;
+
+  @StormColumn(orderNum = 310, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Валюта", en = "Currency")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormEntityRef(lazyLinkTo = Currency.class)
+  public Long currency_id;
+
+  @StormColumn(orderNum = 320, useOnEdit = false)
+  @StormLang(ru = "Наименование груза", en = "Shipment name")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_shipmentName")
+  public String shipment_name;
+
+  @StormColumn(orderNum = 330, useOnEdit = false)
+  @StormLang(ru = "Наименование груза (eng)", en = "Shipment name (eng)")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_shipmentNameEng")
+  public String shipment_name_eng;
+
+  @StormColumn(orderNum = 340, useOnEdit = false)
+  @StormLang(ru = "Хрупкий", en = "Fragile")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_fragile")
+  public Boolean fragile = false;
+
+  @StormColumn(orderNum = 350, useOnEdit = false)
+  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_proneToBroke")
+  public Boolean prone_to_broke = false;
+
+  @StormColumn(orderNum = 360, useOnEdit = false)
+  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_doNotTilt")
+  public Boolean do_not_tilt = false;
+
+  @StormColumn(orderNum = 370, useOnEdit = false)
+  @StormLang(ru = "Класс опасности", en = "Hazard class")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+  @StormJPA("logisticsorder_hazardClass_id")
+  public Long hazard_class_id;
+
+  @StormColumn(orderNum = 380, useOnEdit = false)
+  @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_numberStackingTiers")
+  @StormValidator(valGE = 0, valLE = 100)
+  public Integer number_stacking_tiers;
+
+  @StormColumn(orderNum = 390, useOnEdit = false)
+  @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_temperatureMin")
+  public BigDecimal temperature_min;
+
+  @StormColumn(orderNum = 400, useOnEdit = false)
+  @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_temperatureMax")
+  public BigDecimal temperature_max;
+
+  @StormColumn(orderNum = 410, useOnEdit = false, widgetType = textArea)
+  @StormLang(ru = "Особые отметки", en = "Special notes")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("logisticsorder_note")
+  public String note;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
