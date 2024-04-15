@@ -2083,7 +2083,7 @@
 				<textFieldExpression><![CDATA[$F{logisticOrdersAndProjects}]]></textFieldExpression>
 			</textField>
 			<textField textAdjust="ScaleFont" isBlankWhenNull="true">
-				<reportElement x="205" y="635" width="350" height="30" uuid="b7a14530-9569-4d98-a5ba-e91bd4fd5869">
+				<reportElement stretchType="ContainerBottom" x="205" y="635" width="350" height="30" uuid="b7a14530-9569-4d98-a5ba-e91bd4fd5869">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.rightIndent" value="px"/>
 				</reportElement>
