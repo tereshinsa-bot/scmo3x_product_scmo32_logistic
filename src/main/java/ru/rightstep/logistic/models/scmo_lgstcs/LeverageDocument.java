@@ -34,6 +34,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
+import ru.rightstep.scmo.domain.entity.dm.Analytics;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
@@ -41,6 +42,8 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.*;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
@@ -68,7 +71,6 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -584,6 +586,63 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = Contract.class, isMultiple = true)
   public String supplierContract_ids;
 
+
+  @StormColumn(orderNum = 520, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Программа", en = "Program")
+  @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true)
+  public String programClassification_ids;
+
+  @StormColumn(orderNum = 530, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Проект", en = "Project")
+  @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true)
+  public String projectClassification_ids;
+
+  @StormColumn(orderNum = 540, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Номер заказа", en = "Customer order")
+  @StormEntityRef(lazyLinkTo = CustomerOrder.class, isMultiple = true)
+  public String customerorder_ids;
+
+  @StormColumn(orderNum = 550, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "№ ВС", en = "Customer order line")
+  @StormEntityRef(lazyLinkTo = CustomerOrderLine.class, isMultiple = true)
+  public String colList_ids;
+
+  @StormColumn(orderNum = 560, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Тип потребности", en = "Type of need")
+  @StormEntityRef(lazyLinkTo = DeliveryObjective.class, isMultiple = true)
+  public String deliveryObjective_ids;
+
+  @StormColumn(orderNum = 570, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Собственник имущества", en = "Goods owner")
+  @StormEntityRef(lazyLinkTo = GoodsOwner.class, isMultiple = true)
+  public String goodsOwner_ids;
+
+  @StormColumn(orderNum = 580, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
+  @StormEntityRef(lazyLinkTo = GovernmentContract.class, isMultiple = true)
+  public String governmentContract_ids;
+
+  @StormColumn(orderNum = 590, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "МВЗ", en = "Cost center")
+  @StormEntityRef(lazyLinkTo = CostCenter.class, isMultiple = true)
+  public String costcenter_ids;
+
+  @StormColumn(orderNum = 600, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "ОАУ", en = "Analytical object")
+  @StormEntityRef(lazyLinkTo = AnalyticalObject.class, isMultiple = true)
+  public String analyticalObject_ids;
+
+  @StormColumn(orderNum = 610, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
+  @StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class, isMultiple = true)
+  public String cashflowbidgetitem_ids;
+
+  @StormColumn(orderNum = 620, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Источник финансирования", en = "Funding source")
+  @StormEntityRef(lazyLinkTo = FundingSource.class, isMultiple = true)
+  @StormJPA("logisticsorder_fundingSource_id")
+  public String fundingSource_ids;
+
   @StormColumn(orderNum = 900, useOnEdit = false, showOnTable = false, isPersisted = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
   public String description;
@@ -747,7 +806,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
-    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
     List<Long> foremanIds = models.stream()
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
@@ -769,8 +827,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       LeverageDocument m = (LeverageDocument) model;
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
       if (!entity.getLines().isEmpty()) {
-        List<TransportationLogViewEntity> leverages = entity.getLines().stream()
-          .map(tr -> (TransportationLogViewEntity) tr).collect(Collectors.toList());
+        List<TransportationLogViewEntity> leverages = new ArrayList<>(entity.getLines());
         TransportationLogViewEntity earliestLeverage = findEarliestLeverage(leverages);
         if (earliestLeverage != null) {
           m.dateStart = earliestLeverage.getDateStart();
@@ -834,18 +891,85 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .map((e) -> e.getLogisticsorder().getCode() + ": " + e.getJobComponentLogistic().getDescription())
           .collect(Collectors.joining(System.lineSeparator()))
         ;
-        m.supplier_ids = leverages
-          .parallelStream()
+        List<LogisticsOrderEntity> orders = leverages.parallelStream()
           .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+          .collect(Collectors.toList());
+        m.supplier_ids = orders.parallelStream()
           .map(LogisticsOrderEntity::getSupplier).filter(Objects::nonNull)
           .map(EntityBase::getId).map(Object::toString)
           .distinct().sorted()
           .collect(Collectors.joining(LINKED_DELIM))
         ;
-        m.supplierContract_ids = leverages
-          .parallelStream()
-          .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+        m.supplierContract_ids = orders.parallelStream()
           .map(LogisticsOrderEntity::getSupplierContract).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.programClassification_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getProgramClassification).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.projectClassification_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getProjectClassification).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.customerorder_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getAnalytics).filter(Objects::nonNull)
+          .map(Analytics::getCustomerorder).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.colList_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getColList).filter(Objects::nonNull)
+          .flatMap(Set::stream)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.deliveryObjective_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getDeliveryObjective).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.goodsOwner_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getGoodsOwner).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.governmentContract_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getGovernmentContract).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.costcenter_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getCostcenter).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.analyticalObject_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getAnalyticalObject).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.cashflowbidgetitem_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getCashflowbidgetitem).filter(Objects::nonNull)
+          .map(EntityBase::getId).map(Object::toString)
+          .distinct().sorted()
+          .collect(Collectors.joining(LINKED_DELIM))
+        ;
+        m.fundingSource_ids = orders.parallelStream()
+          .map(LogisticsOrderEntity::getFundingSource).filter(Objects::nonNull)
           .map(EntityBase::getId).map(Object::toString)
           .distinct().sorted()
           .collect(Collectors.joining(LINKED_DELIM))
@@ -872,6 +996,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   /** Получить список плеч по документу исполнения */
   protected List<TransportationLogViewEntity> findLeverages() {
+    if (ScmoTools.isEmptyId(this.id)) {
+      return new ArrayList<>();
+    }
     return getDataSource().executeInCommonTransaction((em, l) -> {
       LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
       return doc.getLines().stream()

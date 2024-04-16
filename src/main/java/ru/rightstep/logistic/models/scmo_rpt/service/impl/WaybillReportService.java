@@ -107,18 +107,18 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     ContractEntity contract = doc.getContract();
     ContractorEntity receiver = doc.getContractor();
     String code = "";
-    String contractType = "";
+    String contractClass = "";
     String date = "";
     String contractSiteContractor = "";
     String receiverName = receiver != null ? String.format("\"%s\"", receiver.getName()) : "";
     if (contract != null) {
       code = contract.getCode() != null ? contract.getCode() : "";
-      contractType = contract.getContractType() != null ? contract.getContractType() : "";
+      contractClass = contract.getContractClass() != null ? contract.getContractClass().getStormSingleString() : "";
       date = contract.getContractDate() != null ? "от " + contract.getContractDate().format(formatter) + " г." : "";
       contractSiteContractor = contract.getSite() != null && contract.getSite().getContractor() != null
               ? String.format("\"%s\"", contract.getSite().getContractor().getName()) : "";
     }
-    return String.format("%s %s %s между %s и %s", contractType, code, date, receiverName, contractSiteContractor);
+    return String.format("%s %s %s между %s и %s", contractClass, code, date, receiverName, contractSiteContractor);
   }
 
   private String getForemanRequisites(TransportationDocumentEntity doc) {
