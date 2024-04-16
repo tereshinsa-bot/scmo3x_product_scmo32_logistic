@@ -175,6 +175,12 @@ public class TransportationDocument extends LeverageDocument {
   public String packages;
 
 
+  /** Служебные поля */
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("status_isApproved")
+  public Boolean isApproved;
+
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
