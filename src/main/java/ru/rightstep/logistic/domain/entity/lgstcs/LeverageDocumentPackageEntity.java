@@ -29,7 +29,8 @@ import java.math.BigDecimal;
   uniqueConstraints = {
     @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_document_number_idx", columnNames = {"document_id", "number"}),
     @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_doc_lorderpack_idx", columnNames = {"document_id", "logisticsorder_package_id"}),
-    @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_doc_lorder_code_idx", columnNames = {"document_id", "logisticsorder_id", "str_code"})
+    @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_doc_lorder_code_idx", columnNames = {"document_id", "logisticsorder_id", "str_code"}),
+    @UniqueConstraint(name = "bk_lgstcs_leveragedocument_package_label_idx", columnNames = {"label"})
   }
 )
 public class LeverageDocumentPackageEntity extends EntityBase implements IParent{
@@ -73,6 +74,8 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   @Column(name="paid_weight", length=22, precision=20, scale=8)
   private BigDecimal paidWeight; //Платный вес (кг)
+
+  private String label; //Маркировка
 
 
   @Transient
@@ -199,6 +202,14 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   public void setPaidWeight(BigDecimal paidWeight) {
     this.paidWeight = paidWeight;
+  }
+
+  public String getLabel() {
+    return label;
+  }
+
+  public void setLabel(String label) {
+    this.label = label;
   }
 
 }

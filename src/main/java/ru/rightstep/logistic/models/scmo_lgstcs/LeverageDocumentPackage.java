@@ -54,6 +54,9 @@ import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "document_id"), @StormDefaultOrder(column = "number")})
 public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPackageEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
 
+  public static final String CONTEXT_MODE = "mode";
+  public static final String STORING = "storing";
+
   @StormColumn(useOnTable = false, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
@@ -65,6 +68,10 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormValidator(screenRequired = true)
   @StormJPA("logisticsOrder_id")
   public Long logisticsorder_id;
+
+  @StormColumn(orderNum = 15)
+  @StormLang(ru = "Маркировка", en = "Label")
+  public String label;
 
   @StormColumn(orderNum = 20, useOnEdit = false, useOnLookup = true, useInSingleString = true)
   @StormLang(ru = "№", en = "#")
@@ -141,6 +148,23 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormColumn(useOnTable = false, useOnEdit = false)
   public String logisticsOrders_ids;
 
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    boolean storing = contextWp != null && STORING.equals(contextWp.getString(CONTEXT_MODE));
+    mefs.forEach(mef -> {
+      if (mef.field_name.equals("label")) {
+        if (!storing) {
+          mef.use_on_table = false;
+        }
+      } else if (storing) {
+        mef.use_on_edit = false;
+      }
+    });
+    return mefs;
+  }
 
   @Override
   public Long getWorkflowStep_id(Search colSearch) {
