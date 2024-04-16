@@ -16,6 +16,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.SetActualDateLeverageDocumentActionConfig;
+import ru.rightstep.logistic.models.scmo_lgstcs.SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -72,7 +73,7 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 		}
 
 		LocalDateTime date = CURRENT.name().equals(actionConfig.date_actual_value) ?  LocalDateTime.now() : null;
-		SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+		DATE_ACTUAL dateActual = DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 		String fieldName = dateActual.getField_name();
 		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
 		if (pd == null) {
@@ -88,6 +89,20 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 		try {
 			Object oldDate = getter.invoke(enLeverageDocument);
 			if (oldDate == null && date != null || oldDate != null && date == null) {
+				if (date != null) {
+					if (DATE_ACTUAL.DATEACTUALSTART.equals(dateActual)) {
+						if (enLeverageDocument.getDateActualEnd() != null && date.isAfter(enLeverageDocument.getDateActualEnd())) {
+							throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
+						}
+					} else if (DATE_ACTUAL.DATEACTUALEND.equals(dateActual)) {
+						if (enLeverageDocument.getDateActualStart() == null) {
+							throw new ApplicationException("Не введена фактическая дата начала.");
+						}
+						if (date.isBefore(enLeverageDocument.getDateActualStart())) {
+							throw new ApplicationException("Фактическая дата завершения не может быть ранее фактической даты начала.");
+						}
+					}
+				}
 				setter.invoke(enLeverageDocument, date);
 			}
 		} catch (Exception ex) {
@@ -147,7 +162,7 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 			}
 
 			LocalDateTime date = null;
-			SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL dateActual = SetActualDateLeverageDocumentActionConfig.DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+			DATE_ACTUAL dateActual = DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 
 			String jobFieldName = dateActual.getJob_field_name();
 			List<JobStepEntity> listJobStepEntity = entityManager

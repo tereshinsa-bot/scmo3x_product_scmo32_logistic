@@ -389,6 +389,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 260)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
+  @StormValidator(js = "function (x,o,oo) { return " +
+    "isNaN(Date.parse(x.dateActualStart)) || isNaN(Date.parse(x.dateActualEnd)) || Date.parse(x.dateActualEnd) >= Date.parse(x.dateActualStart) ? true : " +
+    "\"@{The actual end date cannot be earlier than the actual start date_@@_Фактическая дата завершения не может быть ранее фактической даты начала}@\";}")
   public LocalDateTime dateActualEnd;
 
   @StormColumn(orderNum = 265, useOnEdit = false, isPersisted = false)
@@ -1542,6 +1545,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
 
+    if (this.dateActualStart == null && this.dateActualEnd != null) {
+      throw new ApplicationException("Не введена фактическая дата начала.");
+    }
+    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
+      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
+    }
     /**
      * При вводе ФД начала документа исполнения автоматически проставлять не только ФД начала его плеч, но и ФД начала их заходов (scmo_jm.JobStep).
      * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
