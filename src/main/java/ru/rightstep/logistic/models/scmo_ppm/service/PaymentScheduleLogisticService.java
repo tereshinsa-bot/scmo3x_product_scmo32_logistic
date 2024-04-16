@@ -2,6 +2,7 @@ package ru.rightstep.logistic.models.scmo_ppm.service;
 
 import java.time.LocalDateTime;
 
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
 
@@ -45,5 +46,11 @@ public interface PaymentScheduleLogisticService {
 	 * @param usr - пользователь
 	 */
 	LocalDateTime getPostpaymentDate(Long leverageDocumentId, Long service2ContractId, UserBase usr);
+
+	/**
+	 * Проверка возможность изменения, удаления услуги документа исполнения
+	 * @param mLeverageDocumentService - услуга документа исполнения для проверки
+	 */
+	void canChangeOrDeleteLeverageDocumentService(LeverageDocumentService mLeverageDocumentService);
 
 }
