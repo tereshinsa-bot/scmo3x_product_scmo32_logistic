@@ -5,14 +5,18 @@ import javax.persistence.FetchType;
 import javax.persistence.ManyToOne;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
+import javax.persistence.UniqueConstraint;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.scmo.domain.entity.ppm.PaymentScheduleEntity;
 
-/** Журнал платежей */
+/** Журнал платежей (расширение модуля "Логистика") */
 @Entity
-@Table(name="lgstcs_paymentschedulelogistic")
+@Table(
+		name="ppm_paymentschedule_logistic",
+		uniqueConstraints = @UniqueConstraint(columnNames = {"paymentschedule_id"})
+		)
 public class PaymentScheduleLogisticEntity extends EntityBase {
 
 	/** Референс на основную строку графика платежей (от кого идет расширение) */

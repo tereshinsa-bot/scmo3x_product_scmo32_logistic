@@ -205,7 +205,7 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean createdPostpayment = false;
 
-  /** График платежей */
+  /** Журнал платежей */
   @OneToMany(mappedBy = "document")
   private List<PaymentScheduleLogisticEntity> listPaymentScheduleLogistic;
 

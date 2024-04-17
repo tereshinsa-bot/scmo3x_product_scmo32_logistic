@@ -163,6 +163,18 @@
             "menu_name": "Журнал платежей",
             "page_url": "/vue/crud/scmo_ppm/PaymentSchedule",
             "order_num": 110
+          },
+          {
+            "code": "mLogisticsPaymentStatement",
+            "menu_name": "Журнал актов",
+            "page_url": "/vue/crud/scmo_ppm/PaymentStatement",
+            "order_num": 120
+          },
+          {
+            "code": "mLogisticsPaymentStatementWorkflow",
+            "menu_name": "Рабочий процесс для Акта",
+            "page_url": "/vue/crud/scmo_ppm/PaymentStatementWorkflow",
+            "order_num": 130
           }
         ]
       }

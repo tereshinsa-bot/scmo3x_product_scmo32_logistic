@@ -1,22 +1,36 @@
-package ru.rightstep.logistic.models.scmo_ppm;
+package ru.rightstep.logistic.extensions;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.models.scmo_ppm.service.PaymentStatementLogisticService;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
-import ru.rightstep.scmo.models.scmo_ppm.PaymentOrder;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormMultiLineAction;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.StormResult.Action;
 import ru.rightstep.scmo.storm.annotation.*;
 
-@StormLang(ru = "Журнал платежей", en = "Payment schedule")
-@StormEntityConfig(disableCreate = true, disableEdit = true, disableSave = true, disableDelete = true, disableCopy = true, disableBulkUpdate = true)
+/** Журнал платежей (расширение модуля "Логистика") */
 public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSchedule> {
+
+	private static final String ACTION_CREATED_PAYMENTSTATEMENT = "ACTION_CREATED_PAYMENTSTATEMENT";
 
 	@StormColumn(useOnEdit = false)
 	@StormLang(ru = "Документ исполнения", en = "Leverage document")
@@ -27,35 +41,34 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 	@StormColumn(useOnEdit = false)
 	@StormLang(ru = "Дата ДИ", en = "Date leverage document")
 	@StormValidator(required = true, screenRequired = true)
-	@StormJPA("document_createDate")
-	public LocalDateTime date_document;
+	public LocalDateTime document_createDate;
 
 	@StormColumn(useOnEdit = false)
 	@StormLang(ru = "Тип услуг", en = "Type leverage document")
 	@StormFixedSelect(enumClass = LeverageDocument.DOCUMENT_TYPE.class)
 	@StormValidator(required = true, screenRequired = true)
-	@StormJPA("document_documentType")
-	public String documentType;
+	public String document_documentType;
 
 	@StormColumn(useOnEdit = false)
 	@StormLang(ru = "Статус ДИ", en = "Status leverage document")
 	@StormEntityRef(lazyLinkTo = WorkflowStep.class)
 	@StormValidator(required = true, screenRequired = true)
-	@StormJPA("document_workflowStep_id")
-	public Long workflowStep_id;
+	public Long document_workflowStep_id;
 
 	@StormColumn(useOnEdit = false, widgetType = StormColumn.widget.datepicker)
 	@StormLang(ru = "ФД завершения ДИ", en = "Actual end date leverage document")
 	@StormValidator(required = true, screenRequired = true)
-	@StormJPA("document_dateActualEnd")
-	public LocalDateTime dateActualEnd;
+	public LocalDateTime document_dateActualEnd;
 
-	@StormColumn(useOnEdit = false)
+//	@StormColumn(useOnEdit = false, isPersisted = false)
+//	@StormLang(ru = "№ Платежного поручения", en = "Payment order")
+//	@StormEntityRef(lazyLinkTo = PaymentOrder.class, isMultiple = true)
+//	@StormValidator(required = true, screenRequired = true)
+////	@StormJPA("paymentschedule_paymentorderList_ids")
+//	public String paymentorderList_ids;
+	@StormColumn(useOnEdit = false, isPersisted = false)
 	@StormLang(ru = "№ Платежного поручения", en = "Payment order")
-	@StormEntityRef(lazyLinkTo = PaymentOrder.class, isMultiple = true)
-	@StormValidator(required = true, screenRequired = true)
-	@StormJPA("paymentschedule_paymentorderList_ids")
-	public String paymentorder_ids;
+	public String paymentorderList_ids;
 
 	@StormColumn(useOnEdit = false, isPersisted = false, widgetType = StormColumn.widget.datepicker)
 	@StormLang(ru = "Дата платежного поручения", en = "Date payment order")
@@ -72,8 +85,7 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 	@StormLang(ru = "Ответственный", en = "Contact leverage document")
 	@StormEntityRef(lazyLinkTo = ContractorContact.class)
 	@StormValidator(required = true, screenRequired = true)
-	@StormJPA("document_contractorContact_id")
-	public Long contractorContact_id;
+	public Long document_contractorContact_id;
 
 
 
@@ -94,6 +106,7 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 	@Override
 	public void overrideColEach(MetaEntityField mef) {
 		super.overrideColEach(mef);
+
 		switch (mef.field_name) {
 		case "str_code":
 			mef.order_num = 10;
@@ -103,10 +116,10 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 		case "document_id":
 			mef.order_num = 20;
 			break;
-		case "date_document":
+		case "document_createDate":
 			mef.order_num = 30;
 			break;
-		case "documentType":
+		case "document_documentType":
 			mef.order_num = 40;
 			break;
 		case "payment_type":
@@ -118,13 +131,13 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 		case "date_payment":
 			mef.order_num = 70;
 			break;
-		case "workflowStep_id":
+		case "document_workflowStep_id":
 			mef.order_num = 80;
 			break;
-		case "dateActualEnd":
+		case "document_dateActualEnd":
 			mef.order_num = 90;
 			break;
-		case "paymentorder_ids":
+		case "paymentorderList_ids":
 			mef.order_num = 100;
 			break;
 		case "date_payment_order":
@@ -154,7 +167,7 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 		case "document_contract_id":
 			mef.order_num = 190;
 			break;
-		case "contractorContact_id":
+		case "document_contractorContact_id":
 			mef.order_num = 200;
 			break;
 		case "costcenter_id":
@@ -174,4 +187,43 @@ public class PaymentScheduleLogistic extends AbstractStormExtension<PaymentSched
 		}
 	}
 
+
+	@Override
+	public List<StormAction<?>> getAvailableActions(UserBase usr) {
+		List<StormAction<?>> listAvailableActions = super.getAvailableActions(usr);
+		if (listAvailableActions == null) {
+			listAvailableActions = new ArrayList<StormAction<?>>();
+		}
+
+		// Сформировать Платежное заявление
+		StormAction<?> createdPaymentStatement = createdPaymentStatement();
+		listAvailableActions.add(createdPaymentStatement);
+
+		return listAvailableActions;
+	}
+
+	/** Сформировать Платежное заявление */
+	private StormAction<PaymentSchedule> createdPaymentStatement() {
+		StormMultiLineAction<PaymentSchedule> action = new StormMultiLineAction<PaymentSchedule>(
+				ACTION_CREATED_PAYMENTSTATEMENT,
+				"Сформировать Платежное заявление"
+				) 
+		{
+			@Override
+			protected ResponseEntity<?> execute(List<PaymentSchedule> listModels, UserBase usr) {
+				PaymentStatementLogisticService service = Storm.getBean(PaymentStatementLogisticService.class);
+				try {
+					service.createPaymentStatementByPaymentSchedule(listModels,usr);
+					return BaseController.ok();
+				} catch(Exception ex) {
+					log.error(ex.getLocalizedMessage(), ex);
+					StormResult stormResult = StormResult.validationError(Action.EXEC, usr, false, new ApplicationException(ex.getLocalizedMessage()));
+					stormResult.sendLastMessage(usr);
+					return BaseController.internalServerError(JsonHelper.objectToJsonNode(stormResult));
+				}
+			}
+		};
+		action.setNeedConfirm(true);
+		return action;
+	}
 }
