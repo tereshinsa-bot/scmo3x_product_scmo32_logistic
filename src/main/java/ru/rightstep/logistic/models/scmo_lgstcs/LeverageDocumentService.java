@@ -339,6 +339,13 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 				this.date_due_postpayment = paymentScheduleLogicticService.getPostpaymentDate(this.document_id,this.service2Contract_id,usr);
 			}
 		}
+
+		if (!this.isJustCreated) {
+			// Проверка на возможность изменения при налчиии графиков платежей
+			PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
+			paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);
+		}
+
 		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 	}
 
@@ -367,5 +374,15 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
 	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
 		return Storm.getBean(PaymentScheduleLogisticService.class);
+	}
+
+	@Override
+	public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+
+		// Проверка на возможность удаления при налчиии графиков платежей
+		PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
+		paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);
+
+		super.beforeDelete(request, context, entityManager, appContext, usr);
 	}
 }

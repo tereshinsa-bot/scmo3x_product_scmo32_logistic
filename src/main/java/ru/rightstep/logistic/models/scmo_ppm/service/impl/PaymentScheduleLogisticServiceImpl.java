@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
@@ -34,28 +35,35 @@ import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CashFlowBidgetItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CostCenterEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.PaymentTermsEntity;
 import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.domain.entity.ppm.PaymentScheduleEntity;
+import ru.rightstep.scmo.domain.entity.ppm.PaymentStatementEntity;
 import ru.rightstep.scmo.events.TransactionAfterCompleteEvent;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.PaymentTermsService;
 import ru.rightstep.scmo.models.scmo_ppm.PaymentSchedule;
 import ru.rightstep.scmo.models.scmo_ppm.service.PaymentScheduleService;
 import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.utils.FinanceHelper;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 /** Сервис для работы с журналом платежей */
 @Service(PaymentScheduleLogisticServiceImpl.BEAN_NAME)
-public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements PaymentScheduleLogisticService {
+public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements PaymentScheduleLogisticService, IUpdateLang {
 
 	public static final String BEAN_NAME = "PaymentScheduleLogisticService";
+	private static final String ERR_LEVERAGEDOCUMENT_NOT_FOUND = PaymentScheduleLogisticServiceImpl.BEAN_NAME + ".ERR_LEVERAGEDOCUMENT_NOT_FOUND";
+	private static final String ERR_CAN_CHANGE_LEVERAGEDOCUMENTSERVICE = PaymentScheduleLogisticServiceImpl.BEAN_NAME + ".ERR_CAN_CHANGE_LEVERAGEDOCUMENTSERVICE";
 
 	public static final Integer LIMIT = 10000;
 
@@ -84,6 +92,7 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 		private Long paymentschedule_id;
 
 
+		@SuppressWarnings("unused")
 		public LeverageDocumentServiceAggregator() {
 			super();
 		}
@@ -212,6 +221,12 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 
 
 
+
+	@Override
+	public void updateLang() {
+		LangRU.put(ERR_LEVERAGEDOCUMENT_NOT_FOUND, "Документ исполнения по ID %d не найден.", "Leverage document with ID %d not found.");
+		LangRU.put(ERR_CAN_CHANGE_LEVERAGEDOCUMENTSERVICE, "Нельзя изменить услугу, т.к. имеются платежные заявления.", "You cannot change the leverage document service, because there are payment statements.");
+	}
 
 	/** {@inheritDoc} */
 	@Override
@@ -698,16 +713,6 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 			UserBase usr
 			) 
 	{
-//		LeverageDocumentEntity enLeverageDocument = entityManager.find(LeverageDocumentEntity.class, documentId);
-
-//		Subgraph<Service2ContractEntity> sgService2Contract = egLeverageDocumentService.addSubgraph("service2Contract", Service2ContractEntity.class);
-//		sgService2Contract.addSubgraph("paymentTerms");
-//		Subgraph<ContractEntity> sgContract = sgService2Contract.addSubgraph("contract", ContractEntity.class);
-//		sgContract.addSubgraph("tax");
-//		sgContract.addSubgraph("currency");
-//		sgContract.addSubgraph("paymentTerms");
-//		EntityGraph<LeverageDocumentEntity> egLeverageDocument = entityManager.createEntityGraph(LeverageDocumentEntity.class);
-//		egLeverageDocument.addSubgraph("lines");
 		LeverageDocumentEntity enLeverageDocument = entityManager
 				.createQuery(""
 						+ "select "
@@ -719,7 +724,6 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 						+ " left join fetch logisticsorder.cashflowbidgetitem"
 						+ " where e.id = :pDocId"
 						, LeverageDocumentEntity.class)
-//				.setHint(QueryMeta.QUERY_HINT_FETCHGRAPH, egLeverageDocument)
 				.setParameter("pDocId", documentId)
 				.getResultStream()
 				.findAny()
@@ -730,7 +734,8 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 		enPaymentSchedule.setCode(paymentScheduleService.getStrCode(null, usr));
 		enPaymentSchedule.setPaymentType(paymentType);
 		enPaymentSchedule.setDateDue(dateDue);
-		enPaymentSchedule.setCurrency(JPAHelper.getReference(CurrencyEntity.class, currencyId, entityManager));
+		CurrencyEntity enCurrency = JPAHelper.getReference(CurrencyEntity.class, currencyId, entityManager);
+		enPaymentSchedule.setCurrency(enCurrency);
 		enPaymentSchedule.setPaymentAmount(paymentAmount);
 		enPaymentSchedule.setContractor(enLeverageDocument.getContractor());
 		ContractEntity enContract = enLeverageDocument.getContract(); // Контракт ДИ
@@ -738,8 +743,9 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 			enContract = enContract.getContract(); // Головной контракт
 		}
 		enPaymentSchedule.setContract(enContract);
-		enPaymentSchedule.setTax(JPAHelper.getReference(TaxEntity.class, taxId, entityManager));
-		
+		TaxEntity enTax = JPAHelper.getReference(TaxEntity.class, taxId, entityManager);
+		enPaymentSchedule.setTax(enTax);
+
 		// Определение МВЗ и статьи БДДС
 		Long costCenterId = null;
 		Long cashFlowBidgetItemId = null;
@@ -782,6 +788,20 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 		enPaymentSchedule.setCostcenter(JPAHelper.getReference(CostCenterEntity.class, costCenterId, entityManager));
 		enPaymentSchedule.setCashflowbidgetitem(JPAHelper.getReference(CashFlowBidgetItemEntity.class, cashFlowBidgetItemId, entityManager));
 
+		BigDecimal amount = BigDecimal.ZERO;
+		/*
+		 * #16081
+		 * Значение поля "Сумма без налога" рассчитывается как "Сумма, итого" деленная на (1+ (ставка налога из "НДС, %")/100).
+		 * Если ставка налога пустая, то считать ее 0.
+		 */
+		if (enTax != null) {
+			Integer placesStore = Currency.PLACES_STORE;
+			if (enCurrency != null) {
+				placesStore = enCurrency.getPlacesStore();
+			}
+			amount = FinanceHelper.getPriceWOTax(paymentAmount, true /*is_vat_included*/, enTax.getTaxRate(), placesStore);
+		}
+		enPaymentSchedule.setAmount(amount);
 		entityManager.persist(enPaymentSchedule);
 
 		PaymentScheduleLogisticEntity enPaymentScheduleLogistic = new PaymentScheduleLogisticEntity();
@@ -807,7 +827,7 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 		}
 
 		EntityGraph<PaymentScheduleLogisticEntity> eg = entityManager.createEntityGraph(PaymentScheduleLogisticEntity.class);
-		eg.addSubgraph("paymentschedule").addSubgraph("paymentorderList");
+		eg.addSubgraph("paymentschedule"); // .addSubgraph("paymentorderList")
 		List<PaymentScheduleLogisticEntity> listPaymentScheduleLogisticEntity = entityManager
 				.createQuery("select e from PaymentScheduleLogisticEntity e where e.document.id = :pDocId", PaymentScheduleLogisticEntity.class)
 				.setParameter("pDocId", leverageDocumentId)
@@ -827,7 +847,7 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 				;
 		PaymentScheduleLogisticEntity enPaymentScheduleLogisticEntity = listObjectsForDelete
 				.stream()
-				.filter((e) -> e.getPaymentschedule().getPaymentorderList() != null && e.getPaymentschedule().getPaymentorderList().size() > 0)
+				.filter((e) -> e.getPaymentschedule().getListPaymentStatement() != null && e.getPaymentschedule().getListPaymentStatement().size() > 0)
 				.findAny()
 				.orElse(null)
 				;
@@ -1023,6 +1043,81 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 		ret = paymentTermsService.getPostpaymentDate(enLeverageDocument.getDateActualEnd(),enPaymentTerms.getId());
 
 		return ret;
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public void canChangeOrDeleteLeverageDocumentService(LeverageDocumentService mLeverageDocumentService) {
+		if (mLeverageDocumentService == null || ScmoTools.isEmptyId(mLeverageDocumentService.document_id)) {
+			return;
+		}
+
+		Long documentId = mLeverageDocumentService.document_id;
+
+		LeverageDocumentEntity enLeverageDocument = entityManager
+				.createQuery(""
+						+ "select"
+							+ " e"
+						+ " from LeverageDocumentEntity e"
+						+ " left join fetch e.listPaymentScheduleLogistic list"
+						+ " left join list.paymentschedule"
+						+ " where e.id = :pId"
+						, LeverageDocumentEntity.class)
+				.setParameter("pId", documentId)
+				.getResultStream()
+				.findAny()
+				.orElse(null)
+				;
+		if (enLeverageDocument == null) {
+			String msg = String.format(LangRU.get(ERR_LEVERAGEDOCUMENT_NOT_FOUND), documentId);
+			throw new ApplicationException(msg);
+		}
+
+		List<Long> listPScIds = enLeverageDocument
+				.getListPaymentScheduleLogistic()
+				.parallelStream()
+				.map((e) -> e.getPaymentschedule().getId())
+				.collect(Collectors.toList())
+				;
+		if (listPScIds.isEmpty()) {
+			return;
+		}
+
+		List<PaymentScheduleEntity> listPaymentSchedule = JPAHelper.splitInSelect(
+				PaymentScheduleEntity.class,
+				"select"
+						+ " e"
+				+ " from PaymentScheduleEntity e"
+				+ " left join fetch e.listPaymentStatement list"
+				+ " left join fetch list.paymentstatement pst"
+				+ " left join fetch pst.status"
+				+ " where e.id in (:ids)",
+				"ids", listPScIds, LIMIT, null, null, entityManager
+				);
+
+		boolean notCanChange = listPaymentSchedule
+				.parallelStream()
+				.flatMap((e) -> e.getListPaymentStatement().parallelStream())
+				.filter((enPSt2PSc) -> {
+					// Статус Утвержден, Выполняется - запрещается изменение услуг в ДИ, если Платежное заявление не на авансовый платеж
+					PaymentStatementEntity enPaymentStatement = enPSt2PSc.getPaymentstatement();
+					if (Objects.equals(enPaymentStatement.getPaymentType(), PaymentSchedule.PAYMENT_TYPE.PREPAYMENT)) {
+						return false; // Авансовый платеж - исключаем
+					}
+					StatusEntity enStatus = enPaymentStatement.getStatus();
+					if (enStatus == null || enStatus.getIsApproved() || enStatus.getIsProcessing()) {
+						return true; // Статус Утвержден, Выполняется - попадает в список
+					}
+					return false; // Другие статусы исключаем
+				})
+				.findAny()
+				.isPresent()
+				;
+		if (notCanChange) {
+			String msg = LangRU.get(ERR_CAN_CHANGE_LEVERAGEDOCUMENTSERVICE);
+			throw new ApplicationException(msg);
+		}
 	}
 
 }

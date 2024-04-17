@@ -10,5 +10,14 @@
         "canView": true
       }
     ]
+  },
+  {
+    "name": "Журнал платежей. Редактирование",
+    "entities": [
+      {
+        "name": "scmo_ppm.PaymentSchedule",
+        "canExecute": true
+      }
+    ]
   }
 ]

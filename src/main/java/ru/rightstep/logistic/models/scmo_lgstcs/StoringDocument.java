@@ -120,10 +120,10 @@ public class StoringDocument extends LeverageDocument {
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(
         context = @StormContextItem(
-          key = LogisticsOrderPackages.CONTEXT_MODE, value = LogisticsOrderPackages.DISABLE_EDIT)),
+          key = LeverageDocumentPackage.CONTEXT_MODE, value = LeverageDocumentPackage.STORING)),
       links = @StormEntityRef(
-        lazyLinkTo = LogisticsOrderPackages.class,
-        backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids || 0).endBf"
+        lazyLinkTo = LeverageDocumentPackage.class,
+        backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
       )
     )
   )

@@ -1539,6 +1539,22 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           }
           logisticsOrderService.changeWorkflowStepByLeveragesStatus(leverage.logisticsorder_id); // Изменить шаг РП заявки
         }
+        // Заполнение тарных мест из заявок
+        List<Long> loIds = leverageList.stream()
+          .map(l -> l.logisticsorder_id).filter(Objects::nonNull)
+          .distinct().collect(Collectors.toList());
+        List<LogisticsOrderPackages> pckList = StormEntity.asList(LogisticsOrderPackages.class, null, "",
+          new Search().in("!logisticsorder_id", loIds));
+        for (LogisticsOrderPackages loPck : pckList) {
+          LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
+          docPck.document_id = doc.id;
+          docPck.logisticsorderPackage_id = loPck.id;
+          docPck.number = null;
+          res = docPck.save(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
       }
     }
   }
@@ -1725,8 +1741,20 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         existingServices.put(service.getService2Contract(), service);
       }
     }
+    // Удаление документов c переносом тары
+    int lastNumber = 1;
+    if (!baseDoc.getLeverageDocumentPackages().isEmpty()) {
+      lastNumber = baseDoc.getLeverageDocumentPackages().get(baseDoc.getLeverageDocumentPackages().size() - 1).getNumber() + 1;
+    }
     // Удаление документов
     for (Long docId : docIds) {
+      // перенос тары
+      LeverageDocumentEntity cDoc = entityManager.find(LeverageDocumentEntity.class, docId);
+      for (LeverageDocumentPackageEntity lpd : cDoc.getLeverageDocumentPackages()) {
+        lpd.setDocument(baseDoc);
+        lpd.setNumber(lastNumber);
+        lastNumber = lastNumber + 1;
+      }
       StormCache.remove(StoringDocument.class, docId);
       StoringDocument doc = StormEntity.findByID(StoringDocument.class, docId);
       res = doc.delete(usr, true, false, null);

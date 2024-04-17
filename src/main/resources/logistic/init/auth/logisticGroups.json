@@ -557,6 +557,10 @@
         "canView": true
       },
       {
+        "name": "scmo_lgstcs.LeverageDocumentPackage",
+        "canView": true
+      },
+      {
         "name": "scmo_sys.ObjectMessage",
         "canView": true
       },
