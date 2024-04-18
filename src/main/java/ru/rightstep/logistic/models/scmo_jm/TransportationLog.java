@@ -1044,6 +1044,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
           try {
             jobLeverageService.createTransportationDocuments(model, usr);
           } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), e);
             ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
             return BaseController.internalServerError(usr, false, aex);
           }

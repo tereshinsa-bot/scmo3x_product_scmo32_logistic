@@ -718,7 +718,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .findAny().ifPresent(l -> {
         throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
       });
-    Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.parallelStream()
+    Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.stream()
       .filter(l -> l.document_id == null)
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {
