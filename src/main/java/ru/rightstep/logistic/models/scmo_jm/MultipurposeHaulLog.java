@@ -32,7 +32,9 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormFieldGroupDef;
+import ru.rightstep.scmo.storm.annotation.StormJPA;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -47,6 +49,7 @@ import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.DATES_FOREMAN;
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.EXECUTOR;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormFieldGroupDef(fieldGroupName = DATES_FOREMAN, ru = "Даты, Ответственный", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
@@ -64,6 +67,18 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
   }
 
+
+  @StormColumn(orderNum = 370, useOnEdit = false)
+  @StormLang(ru = "Собственное исполнение", en = "In-house execution")
+  @StormJPA("document_inHouseExecution")
+  public Boolean inHouseExecution;
+
+  @StormColumn(orderNum = 910, useOnEdit = false, widgetType = textArea)
+  @StormLang(ru = "Отчет о проделанной работе", en = "Report on work done")
+  @StormJPA("document_reportWorkDone")
+  public String reportWorkDone;
+
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);
@@ -71,6 +86,8 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
       case "auditlog":
       case "packages":
       case "comments":
+      case "inHouseExecution":
+      case "reportWorkDone":
       case "description":
         break;
       case "services":

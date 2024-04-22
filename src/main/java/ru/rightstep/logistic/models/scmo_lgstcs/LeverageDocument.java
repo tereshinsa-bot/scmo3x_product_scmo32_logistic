@@ -650,6 +650,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Задание", en = "Description")
   public String description;
 
+  @StormColumn(orderNum = 910)
+  @StormLang(ru = "Собственное исполнение", en = "In-house execution")
+  public Boolean inHouseExecution = false;
+
+  @StormColumn(orderNum = 920, widgetType = textArea)
+  @StormLang(ru = "Отчет о проделанной работе", en = "Report on work done")
+  public String reportWorkDone;
+
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -708,6 +716,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (ScmoTools.isNotEmptyId(entId)) {
       mefs.forEach(col -> {
         switch (col.field_name) {
+          case "contractor_id":
+          case "contract_id":
+          case "contractorContact_id":
+            if (ScmoTools.isNotEmptyId(entId) && TRUE.equals(this.inHouseExecution)) {
+              col.use_on_edit = false;
+            }
+            break;
           case "contractorNotification":
             if (TRUE.equals(this.contractorNotification) && isSiteContractor()) {
               col.use_on_edit = false;
@@ -1506,6 +1521,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         subkey = prefix = STR_EMPTY;
       }
       this.str_code = LastFieldKey.createLastFieldKey(usr, this.getClass(), "str_code", subkey, prefix);
+    }
+    if (TRUE.equals(this.inHouseExecution)) {
+      this.contractor_id = null;
+      this.contract_id = null;
+      this.contractorContact_id = null;
     }
     if (!TRUE.equals(this.contractorNotification)) {
       this.contractorNotification = isSiteContractor();
