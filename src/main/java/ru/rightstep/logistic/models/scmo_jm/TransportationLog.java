@@ -319,7 +319,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("itemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 143, showOnTable = false)
+  @StormColumn(orderNum = 143, showOnTable = false, refreshFormOnChange = true)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Контакт", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
@@ -329,13 +329,13 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 144, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("itemLogistic_shipperContact_email")
+  @StormJPA("jobComponentLogistic_shipperContact_email")
   public String shipperEmail;
 
   @StormColumn(orderNum = 145, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = SHIPPER)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("itemLogistic_shipperContact_phone")
+  @StormJPA("jobComponentLogistic_shipperContact_phone")
   public String shipperPhone;
 
 
@@ -363,7 +363,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("itemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 153, showOnTable = false)
+  @StormColumn(orderNum = 153, showOnTable = false, refreshFormOnChange = true)
   @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormLang(ru = "Контакт", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
@@ -373,13 +373,13 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(orderNum = 154, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("itemLogistic_receiverContact_email")
+  @StormJPA("jobComponentLogistic_receiverContact_email")
   public String receiverEmail;
 
   @StormColumn(orderNum = 155, useOnEdit = false, showOnTable = false)
   @StormFieldGroup(fieldGroupName = RECEIVER)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("itemLogistic_receiverContact_phone")
+  @StormJPA("jobComponentLogistic_receiverContact_phone")
   public String receiverPhone;
 
 
@@ -803,6 +803,14 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         this.contract_id = this.contractorContact_id = null;
         this.contractorEmail = this.contractorPhone = null;
         this.contractorNotification = false;
+        break;
+      case "shipperContact_id":
+        this.shipperEmail = null;
+        this.shipperPhone = null;
+        break;
+      case "receiverContact_id":
+        this.receiverEmail = null;
+        this.receiverPhone = null;
         break;
     }
     return cols;

@@ -419,7 +419,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 300, showOnTable = false)
+  @StormColumn(orderNum = 300, showOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("shipperContact_id")
@@ -457,7 +457,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("receiverAddress_id")
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 360, showOnTable = false)
+  @StormColumn(orderNum = 360, showOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузополучателя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("receiverContact_id")
@@ -765,6 +765,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.driverPhone = null;
         this.vehicleMake = null;
         this.vehicleNo = null;
+        break;
+      case "shipperContact_id":
+        this.shipperEmail = null;
+        this.shipperPhone = null;
+        break;
+      case "receiverContact_id":
+        this.receiverEmail = null;
+        this.receiverPhone = null;
         break;
     }
     cols.forEach(col -> {
