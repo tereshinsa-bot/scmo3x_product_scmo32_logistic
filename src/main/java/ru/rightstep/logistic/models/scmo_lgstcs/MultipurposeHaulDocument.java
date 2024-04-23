@@ -110,6 +110,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
       case "supplier_ids":
       case "supplierContract_ids":
       case "description":
+      case "reportWorkDone":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;
@@ -301,6 +302,9 @@ public class MultipurposeHaulDocument extends LeverageDocument {
         mef.order_num = 260;
         mef.show_on_detail = false;
         break;
+      case "inHouseExecution":
+        mef.order_num = 370;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -316,12 +320,12 @@ public class MultipurposeHaulDocument extends LeverageDocument {
     return lstMultipurposeHaulDocumentLine(this.id);
   }
 
-	@Override
-	public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-		this.documentType = DOCUMENT_TYPE.MH.name();
+  @Override
+  public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    this.documentType = DOCUMENT_TYPE.MH.name();
 
-		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
-	}
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  }
 
   @Override
   public Stream<ITreeView> streamChildren() {
