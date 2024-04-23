@@ -43,7 +43,6 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
-import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -87,7 +86,6 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -400,16 +398,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
 
   /* Заказчик */
-  @StormColumn(orderNum = 510, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 510, useOnEdit = false)
   @StormLang(ru = "Подразделение", en = "Customer department")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("customerContact_mlmNode_id")
   public Long customer_mlmnode_id;
 
-  @StormColumn(orderNum = 520, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 520, refreshFormOnChange = true)
   @StormLang(ru = "Контакт", en = "Customer contact")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
   @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormJPA("customerContact_id")
   public Long customer_contact_id;
 
   @StormColumn(orderNum = 530, useOnEdit = false, isPersisted = false)
@@ -871,6 +871,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     switch (fieldName) {
+      case "customer_contact_id":
+        this.customer_email = null;
+        this.customer_phone = null;
+        this.customer_mlmnode_id = null;
       case "planner_contact_id":
         if (this.planner_contact_id != null) {
           UserEntity userEn =
@@ -1129,15 +1133,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       userMlmNodeId = usr.findEmployee().mlm_node_id;
     }
 
-    List<Long> customerUserIds = entities.stream().map(EntityBase::getCreatedById).distinct().collect(Collectors.toList());
-    Map<Long, EmployeeEntity> customerEmployeeMap = empService.getEmployeeByUserMap(customerUserIds, em);
+    List<Long> customerIds = models.parallelStream()
+      .map(m -> ((LogisticsOrder) m).customer_contact_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
+    Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
 
-    Map<Long, UserEntityBase> customerUserMap = entities.stream()
-      .map(EntityBase::getCreatedBy).filter(Objects::nonNull)
-      .collect(Collectors.toMap(EntityBase::getId, Function.identity(), (f, s) -> f));
-
-    List<Long> plannerIds = models.stream().map(m -> ((LogisticsOrder) m).planner_contact_id).distinct().collect(Collectors.toList());
-    // Для сотрудника берем первого попавшегося пользователя, связанного с ним
+    List<Long> plannerIds = models.parallelStream()
+      .map(m -> ((LogisticsOrder) m).planner_contact_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
 
     SystemParams systemParams = SystemParams.obtainRO();
@@ -1160,15 +1163,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     for (StormEntity model : models) {
       LogisticsOrder m = (LogisticsOrder) model;
-      if (m.created_by != null && customerUserMap.containsKey(m.created_by)) {
-        UserEntityBase user = customerUserMap.get(m.created_by);
+      if (m.customer_contact_id != null && customerUserMap.containsKey(m.customer_contact_id)) {
+        UserEntityBase user = customerUserMap.get(m.customer_contact_id);
         m.customer_email = user.getEmail();
         m.customer_phone = user.getPhone();
-      }
-      if (m.created_by != null && customerEmployeeMap.containsKey(m.created_by)) {
-        EmployeeEntity empl = customerEmployeeMap.get(m.created_by);
-        m.customer_contact_id = empl.getId();
-        m.customer_mlmnode_id = empl.getMlmNode() != null ? empl.getMlmNode().getId() : null;
       }
       if (m.planner_contact_id != null && plannerUserMap.containsKey(m.planner_contact_id)) {
         UserEntityBase user = plannerUserMap.get(m.planner_contact_id);
@@ -1307,8 +1305,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
-    if (this.isJustCreated && this.date_due == null) {
-      this.date_due = this.requested_date;
+    if (this.isJustCreated) {
+      if (this.date_due == null) {
+        this.date_due = this.requested_date;
+      }
+      if (this.customer_contact_id == null && usr != null) {
+        UserEntity user = em.find(UserEntity.class, usr.id);
+        if (user != null && user.getEmployee() != null) {
+          this.customer_contact_id = user.getEmployee().getId();
+        }
+      }
     }
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();
