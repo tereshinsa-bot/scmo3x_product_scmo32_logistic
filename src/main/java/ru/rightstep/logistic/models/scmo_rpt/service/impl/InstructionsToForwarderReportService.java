@@ -70,6 +70,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     ContractEntity contract = doc.getContract();
     ContractorEntity shipper = doc.getShipper();
     ContractorEntity receiver = doc.getReceiver();
+    ContractorEntity contractor = doc.getContractor();
     ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
     ContractorContactEntity receiverContact = doc.getReceiverContact();
     ContractorContactEntity shipperContact = doc.getShipperContact();
@@ -124,7 +125,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setShipperPosition(shipperContact != null ? shipperContact.getPosition() : TAB);
     model.setShipperEmail(shipperContact != null ? shipperContact.getEmail() : TAB);
     model.setShipperAddress(shipperAddress != null ? shipperAddress.getFullAddress() : TAB);
-    model.setReceiverName(receiver != null ? String.format("\"%s\"", receiver.getName()) : TAB);
+    model.setContractorName(contractor != null ? String.format("\"%s\"", contractor.getName()) : TAB);
     model.setReceiverLegalAddress(receiver != null ? getFullLegalAddress(receiver.getId()) : TAB);
     model.setReceiverNameAndTaxpayerNumber(docStorm.findRecieverNameAndTaxpayerNumber() != null ? docStorm.findRecieverNameAndTaxpayerNumber() : TAB);
     model.setReceiverFullName(docStorm.findReceiverContactShortFullName());
