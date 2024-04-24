@@ -131,6 +131,10 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "Сумма в рублях без НДС", en = "Amount in basic currency without tax")
   public BigDecimal amount_basic_currency;
 
+  @StormColumn(orderNum = 110, useOnTable = false, isPersisted = false)
+  @StormLang(ru = "Сумма в рублях без НДС", en = "Amount in basic currency without tax")
+  public BigDecimal totalamount_basic_currency;
+
 
   @Override
 	public Long getWorkflowStep_id(Search colSearch) {
@@ -264,26 +268,32 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     for (StormEntity model : models) {
       LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) model;
       invoice.amount_basic_currency = invoice.getAmountBasicCurrency(systemParams);
+      invoice.totalamount_basic_currency = calcAmountBasicCurrency(systemParams, invoice.currency_id, invoice.total_amount, invoice.date_document);
     }
   }
 
   private BigDecimal getAmountBasicCurrency(SystemParams systemParams) {
+    return calcAmountBasicCurrency(systemParams, this.currency_id, this.amount, this.date_document);
+  }
+
+  private static BigDecimal calcAmountBasicCurrency(SystemParams systemParams,
+                                                    Long currencyId, BigDecimal amount, LocalDateTime dateDocument) {
     BigDecimal amountBasicCurrency = null;
     if (systemParams == null) {
       systemParams = SystemParams.obtainRO();
     }
     ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
-    if (this.currency_id != null && this.currency_id.equals(systemParams.currency_id)) {
-      amountBasicCurrency = this.amount;
+    if (currencyId != null && currencyId.equals(systemParams.currency_id)) {
+      amountBasicCurrency = amount;
     } else {
-      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(this.currency_id, this.date_document);
+      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, dateDocument);
       if (exchangeRate != null) {
         BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
         BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
         int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
           ? exchangeRate.getCurrencybase().getPlacesStore() : 2;
         amountBasicCurrency = exchangeRateValue != null
-          ? this.amount.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
+          ? amount.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
       }
     }
     return amountBasicCurrency;
