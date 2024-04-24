@@ -367,7 +367,7 @@
 					<font size="7"/>
 					<paragraph spacingAfter="5"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{shipperAddress}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{shipperRequisites}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="290" y="200" width="260" height="27" uuid="0e0483d3-578b-46c8-8b7e-851cd2cb9a0b">
