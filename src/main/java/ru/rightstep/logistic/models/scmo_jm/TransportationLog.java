@@ -29,6 +29,7 @@ import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
@@ -71,6 +72,7 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -228,6 +230,13 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("jobComponentLogistic_contractorContact_phone")
   public String contractorPhone;
 
+  @StormColumn(orderNum = 55, useOnEdit = false)
+  @StormFieldGroup(fieldGroupName = TRANSPORTATION)
+  @StormLang(ru = "Подписант ТЭК", en = "Contractor signatory")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class)
+  @StormJPA("document_contractorsignatory_id")
+  public Long contractorsignatory_id;
+
 
   @StormColumn(orderNum = 60,
     widgetParms = @StormWidgetParams(
@@ -294,6 +303,11 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormLang(ru = "Дата начала согласования", en = "Approval start date")
   @StormJPA("jobComponentLogistic_dateApprovalStart")
   public LocalDateTime dateApprovalStart;
+
+  @StormColumn(orderNum = 96, useOnEdit = false, isPersisted = false)
+  @StormFieldGroup(fieldGroupName = DATES)
+  @StormLang(ru = "Срок исполнения, дней", en = "Execution time, days")
+  public Integer executionTime;
 
 
   /* Грузоотправитель */
@@ -407,6 +421,13 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormFieldGroup(fieldGroupName = EXECUTOR)
   @StormLang(ru = "Телефон", en = "Phone")
   public String foremanPhone;
+
+  @StormColumn(orderNum = 164, useOnEdit = false)
+  @StormFieldGroup(fieldGroupName = EXECUTOR)
+  @StormLang(ru = "Подписант ответственного", en = "Foreman signatory")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class)
+  @StormJPA("document_foremansignatory_id")
+  public Long foremansignatory_id;
 
 
   @StormColumn(orderNum = 180, useOnEdit = false, showOnDetail = false,
@@ -920,6 +941,24 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);
+      }
+      if (m.document_id != null) {
+        LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, m.document_id);
+        if (doc != null && doc.getLines() != null && !doc.getLines().isEmpty()) {
+          List<TransportationLogViewEntity> leverages = new ArrayList<>(doc.getLines());
+          TransportationLogViewEntity earliestLeverage = LeverageDocument.findEarliestLeverage(leverages);
+          if (earliestLeverage != null) {
+            LocalDateTime docDateStart = earliestLeverage.getDateStart();
+            LocalDateTime docDateCalcStart = earliestLeverage.getDateCalcStart();
+            LocalDateTime docDateDue = earliestLeverage.getDateDue();
+            LocalDateTime docDateCalcEnd = doc.getDatePromisedEnd();
+            if (docDateCalcStart != null && docDateCalcEnd != null) {
+              m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(docDateCalcStart, docDateCalcEnd) / 60.0 / 24.0);
+            } else if (docDateStart != null && docDateDue != null) {
+              m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(docDateStart, docDateDue) / 60.0 / 24.0);
+            }
+          }
+        }
       }
     }
   }

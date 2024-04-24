@@ -1033,7 +1033,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   /** Получить самое раннее плечо */
-  private TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
+  public static TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
     return leverages.stream().min(Comparator.comparing(TransportationLogViewEntity::getDateStart)).orElse(null);
   }
 
