@@ -25,10 +25,7 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.base.BaseController;
@@ -38,6 +35,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -99,6 +97,17 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
   }
 
+
+  @StormColumn(orderNum = 171, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг с НДС", en = "Total amount of services")
+  @StormFieldGroup(fieldGroupName = TRANSPORTATION)
+  public BigDecimal services_total_amount;
+
+  @StormColumn(orderNum = 172, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Валюта услуг", en = "Currency of services")
+  @StormEntityRef(lazyLinkTo = Currency.class)
+  @StormFieldGroup(fieldGroupName = TRANSPORTATION)
+  public Long services_currency_id;
 
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false, isPersisted = false)
@@ -216,6 +225,8 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_packages_paid_weight":
       case "waybill":
       case "dateWaybill":
+      case "services_total_amount":
+      case "services_currency_id":
         break;
       case "workflowStep_id":
         mef.show_on_detail = false;
@@ -359,6 +370,14 @@ public class TransportationDocument extends LeverageDocument {
             ))
         ;
 
+    // Услуги
+    Map<Long, List<LeverageDocumentService>> servicesMap = em
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
+      .setParameter("ids", ids)
+      .getResultStream().parallel()
+      .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
+      .collect(Collectors.groupingBy(s -> ((LeverageDocumentService) s).document_id));
+
     SystemParams systemParams = SystemParams.obtainRO();
 
     for (StormEntity model : models) {
@@ -462,6 +481,13 @@ public class TransportationDocument extends LeverageDocument {
         Pair<BigDecimal, BigDecimal> packageSum = mapPackages.get(m.id);
         m.logisticsorder_packages_volum = packageSum.getFirst().setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = packageSum.getSecond().setScale(2, RoundingMode.HALF_UP);
+      }
+
+      if (servicesMap.containsKey(m.id)) {
+        m.services_currency_id = servicesMap.get(m.id).stream()
+          .map(s -> s.currency_id).filter(Objects::nonNull).findAny().orElse(null);
+        m.services_total_amount = servicesMap.get(m.id).stream()
+          .map(s -> s.total_amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       }
     }
   }

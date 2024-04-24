@@ -227,11 +227,16 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @JoinColumn(name = "government_contract_id")
   private GovernmentContractEntity governmentContract;  //Идентификатор контракта по гособоронзаказу (ИГК).
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "customer_contact_id")
+  private EmployeeEntity customerContact; //Заказчик
+
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
 
   @OneToMany(mappedBy = "primarydemand")
   private List<JobComponentLogisticViewEntity> jcLogViews;
+
 
   @Override
   protected void doPrePersist() {
@@ -243,6 +248,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 	public EntityBase getParent() {
 		return parentPrimaryDemand;
 	}
+
 
   public String getCode() {
     return code;
@@ -636,6 +642,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.governmentContract = governmentContract;
   }
 
+  public EmployeeEntity getCustomerContact() {
+    return customerContact;
+  }
+
+  public void setCustomerContact(EmployeeEntity customerContact) {
+    this.customerContact = customerContact;
+  }
+
   public List<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {
     return logOrderInvoiceList;
   }
@@ -651,4 +665,5 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   public void setJcLogViews(List<JobComponentLogisticViewEntity> jcLogViews) {
     this.jcLogViews = jcLogViews;
   }
+
 }

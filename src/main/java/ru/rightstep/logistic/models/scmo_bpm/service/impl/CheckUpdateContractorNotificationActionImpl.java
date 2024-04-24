@@ -67,9 +67,7 @@ public class CheckUpdateContractorNotificationActionImpl extends ServiceCommon i
     if (document == null) {
       return;
     }
-    if (TRUE.equals(document.getOwnTransport())) {
-      document.setContractorNotification(true);
-    } else if (!TRUE.equals(document.getContractorNotification())) {
+    if (!TRUE.equals(document.getOwnTransport()) && !TRUE.equals(document.getContractorNotification())) {
       throw new ApplicationException("Необходимо отметить Уведомление ТЭК.");
     }
   }

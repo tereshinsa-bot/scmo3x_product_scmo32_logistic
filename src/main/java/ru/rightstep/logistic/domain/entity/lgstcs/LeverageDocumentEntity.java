@@ -209,6 +209,15 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @OneToMany(mappedBy = "document")
   private List<PaymentScheduleLogisticEntity> listPaymentScheduleLogistic;
 
+  /** Собственное исполнение */
+  @Column(name = "in_house_execution")
+  @ColumnDefault("false")
+  private Boolean inHouseExecution = false;
+
+  /** Отчет о проделанной работе */
+  @Column(name="report_work_done", length = 4000)
+  private String reportWorkDone;
+
 
 
 
@@ -613,6 +622,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   /** График платежей */
   public void setListPaymentScheduleLogistic(List<PaymentScheduleLogisticEntity> listPaymentScheduleLogistic) {
     this.listPaymentScheduleLogistic = listPaymentScheduleLogistic;
+  }
+
+  public Boolean getInHouseExecution() {
+    return inHouseExecution;
+  }
+
+  public void setInHouseExecution(Boolean inHouseExecution) {
+    this.inHouseExecution = inHouseExecution;
+  }
+
+  public String getReportWorkDone() {
+    return reportWorkDone;
+  }
+
+  public void setReportWorkDone(String reportWorkDone) {
+    this.reportWorkDone = reportWorkDone;
   }
 
 }

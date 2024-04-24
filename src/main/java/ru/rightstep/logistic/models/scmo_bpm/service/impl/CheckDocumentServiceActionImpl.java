@@ -31,6 +31,8 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.Objects;
 
+import static java.lang.Boolean.TRUE;
+
 @Service(CheckDocumentServiceActionImpl.NAME)
 public class CheckDocumentServiceActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
@@ -66,7 +68,7 @@ public class CheckDocumentServiceActionImpl extends ServiceCommon implements IWo
     if (document == null) {
       return;
     }
-    if (Objects.equals(document.contractor_id, document.foreman_mlmNode_site_contractor_id)) {
+    if (Objects.equals(document.contractor_id, document.foreman_mlmNode_site_contractor_id) || TRUE.equals(document.inHouseExecution)) {
       return;
     }
     boolean hasService = entityManager
