@@ -363,10 +363,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
   }
 
-  @StormColumn(orderNum = 225)
-  @StormLang(ru = "ОД отгрузки", en = "Manual start date")
-  public LocalDateTime dateCalcStartManual;
-
   @StormColumn(orderNum = 230)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
   public LocalDateTime dateActualStart;

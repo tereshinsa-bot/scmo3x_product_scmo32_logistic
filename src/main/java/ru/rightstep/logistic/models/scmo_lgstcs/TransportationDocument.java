@@ -264,14 +264,6 @@ public class TransportationDocument extends LeverageDocument {
       case "executionTime":
         mef.group_name = DATES;
         break;
-      case "dateCalcStartManual":
-        mef.order_num = 40;
-        mef.group_name = DATES;
-        mef.columnNameRU = "Ручная ожидаемая дата отгрузки";
-        mef.screen_validator_js = "function (x,o,oo) { return " +
-          "isNaN(Date.parse(x.dateCalcStartManual)) || isNaN(Date.parse(x.dateCalcEnd)) || Date.parse(x.dateCalcStartManual) < Date.parse(x.dateCalcEnd) ? true : " +
-          "\"@{Calc end date must be greater than the manual start date_@@_Расчетная дата доставки должна быть больше ручной ожидаемой даты отгрузки}@\";}";
-        break;
       case "shipper_id":
       case "shipperCountry_id":
       case "shipperAddress_id":

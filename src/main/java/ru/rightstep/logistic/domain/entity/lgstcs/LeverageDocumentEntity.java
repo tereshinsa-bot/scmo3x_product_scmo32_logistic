@@ -170,10 +170,6 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean isClosed = false; //Закрыто
 
-  /** Ручная ожидаемая дата начала */
-  @Column(name="date_calc_start_manual")
-  private LocalDateTime dateCalcStartManual;
-
   /** РД доставки/РД завершения */
   @Deprecated
   @Column(name="date_calc_end")
@@ -548,14 +544,6 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setIsClosed(Boolean closed) {
     isClosed = closed;
-  }
-
-  public LocalDateTime getDateCalcStartManual() {
-    return dateCalcStartManual;
-  }
-
-  public void setDateCalcStartManual(LocalDateTime dateCalcStartManual) {
-    this.dateCalcStartManual = dateCalcStartManual;
   }
 
   /** РД доставки/РД завершения */
