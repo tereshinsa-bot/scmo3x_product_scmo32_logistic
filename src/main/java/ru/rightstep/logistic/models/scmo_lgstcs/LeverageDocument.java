@@ -757,7 +757,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.contractorPhone = null;
         this.contractorsignatory_id = null;
         this.contractormandate_id = null;
-        this.ownTransport = null;
+        this.ownTransport = false;
         this.driverFullName = null;
         this.driverPassportSeries = null;
         this.driverPassportNumber = null;
