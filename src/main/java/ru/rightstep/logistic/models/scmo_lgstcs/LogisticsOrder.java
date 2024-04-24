@@ -528,7 +528,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public String shipment_name_eng;
 
   @StormColumn(orderNum = 820, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Стоимость груза без НДС", en = "Cost of goods without VAT")
+  @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods with VAT")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormValidator(valGE = 0)
   public BigDecimal cost_of_goods;
@@ -1181,12 +1181,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         if (currs.size() == 1) {
           m.currency_id = currs.get(0);
           m.cost_of_goods = invoiceMap.get(m.id).stream()
-            .map(LogisticsOrderInvoiceEntity::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
           m.currency_id = systemParams.currency_id;
           m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
             new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
-            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
       }
       m.hasLeverages = leverageMap.containsKey(m.id);

@@ -363,6 +363,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
   }
 
+  @StormColumn(orderNum = 225)
+  @StormLang(ru = "ОД отгрузки", en = "Manual start date")
+  public LocalDateTime dateCalcStartManual;
+
   @StormColumn(orderNum = 230)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
   public LocalDateTime dateActualStart;
@@ -757,7 +761,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.contractorPhone = null;
         this.contractorsignatory_id = null;
         this.contractormandate_id = null;
-        this.ownTransport = null;
+        this.ownTransport = false;
         this.driverFullName = null;
         this.driverPassportSeries = null;
         this.driverPassportNumber = null;
@@ -1033,7 +1037,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   /** Получить самое раннее плечо */
-  private TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
+  public static TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
     return leverages.stream().min(Comparator.comparing(TransportationLogViewEntity::getDateStart)).orElse(null);
   }
 
