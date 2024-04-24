@@ -6,6 +6,8 @@ public class InstructionsToForwarderModel {
 
   private String contractName;
   private String contractDate;
+  private String contractorName;
+
   private String shipperName;
   private String contractSiteName;
   private String docDate;
@@ -62,6 +64,14 @@ public class InstructionsToForwarderModel {
 
   public List<InstructionsToForwarderServiceModel> getServices() {
     return services;
+  }
+
+  public String getContractorName() {
+    return contractorName;
+  }
+
+  public void setContractorName(String contractorName) {
+    this.contractorName = contractorName;
   }
 
   public void setServices(List<InstructionsToForwarderServiceModel> services) {
