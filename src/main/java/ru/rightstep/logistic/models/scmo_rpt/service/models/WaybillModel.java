@@ -5,7 +5,7 @@ public class WaybillModel {
   private String docDate;
   private String nowDate;
   private String docNumber;
-  private String isExpeditor;
+  private Boolean isExpeditor;
   private String contractorRequisites;
   private String foremanRequisites;
   private String contractName;
@@ -97,11 +97,11 @@ public class WaybillModel {
     this.docNumber = docNumber;
   }
 
-  public String getIsExpeditor() {
+  public Boolean getIsExpeditor() {
     return isExpeditor;
   }
 
-  public void setIsExpeditor(String isExpeditor) {
+  public void setIsExpeditor(Boolean isExpeditor) {
     this.isExpeditor = isExpeditor;
   }
 

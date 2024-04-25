@@ -363,11 +363,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.dateCalcStart.isAfter(this.dateStart) ? ColorClass.base_red.getCode() : "";
   }
 
-  @StormColumn(orderNum = 225)
-  @StormLang(ru = "ОД отгрузки", en = "Manual start date")
-  public LocalDateTime dateCalcStartManual;
-
-  @StormColumn(orderNum = 230)
+  @StormColumn(orderNum = 230, widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
   public LocalDateTime dateActualStart;
 
@@ -391,7 +387,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.dateCalcEnd.isAfter(this.dateDue) ? ColorClass.base_red.getCode() : "";
   }
 
-  @StormColumn(orderNum = 260)
+  @StormColumn(orderNum = 260, widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
   @StormLang(ru = "ФД доставки", en = "Actual end date")
   @StormValidator(js = "function (x,o,oo) { return " +
     "isNaN(Date.parse(x.dateActualStart)) || isNaN(Date.parse(x.dateActualEnd)) || Date.parse(x.dateActualEnd) >= Date.parse(x.dateActualStart) ? true : " +

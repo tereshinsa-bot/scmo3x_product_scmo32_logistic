@@ -47,7 +47,7 @@
 	<field name="nowDate" class="java.lang.String"/>
 	<field name="docDate" class="java.lang.String"/>
 	<field name="docNumber" class="java.lang.String"/>
-	<field name="isExpeditor" class="java.lang.String"/>
+	<field name="isExpeditor" class="java.lang.Boolean"/>
 	<field name="contractorRequisites" class="java.lang.String"/>
 	<field name="foremanRequisites" class="java.lang.String"/>
 	<field name="contractName" class="java.lang.String"/>
@@ -348,9 +348,8 @@
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="PT Astra Sans" size="16" isBold="false" isUnderline="false" isStrikeThrough="false"/>
+					<font fontName="DejaVu Sans" size="12" isBold="false" isUnderline="false" isStrikeThrough="false"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{isExpeditor}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="0" y="200" width="290" height="27" uuid="7f175ef3-2a58-4c36-8c4c-082a5f639cc3">
@@ -367,7 +366,7 @@
 					<font size="7"/>
 					<paragraph spacingAfter="5"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{shipperAddress}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{shipperRequisites}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="290" y="200" width="260" height="27" uuid="0e0483d3-578b-46c8-8b7e-851cd2cb9a0b">
@@ -1091,7 +1090,7 @@
 					<font size="7"/>
 					<paragraph spacingAfter="5"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{isExpeditor}.equals( "" ) ? null : $F{contractorRequisites}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{isExpeditor} ? null : $F{contractorRequisites}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="290" y="737" width="260" height="15" uuid="c2950db3-9eb1-4571-9caa-b2779a1a0c9b">
@@ -2119,9 +2118,10 @@
 					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Bottom">
+				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7"/>
 				</textElement>
+				<textFieldExpression><![CDATA[$F{driverContact}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="440" width="290" height="15" uuid="3983cf6e-2999-444d-a4f4-76c9e4515cde">
