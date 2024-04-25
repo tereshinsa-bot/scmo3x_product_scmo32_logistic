@@ -81,7 +81,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
     model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
     model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));
-    model.setDateCalcStart(doc.getDateCalcStartManual() != null ? doc.getDateCalcStartManual().format(formatter) : null);
+    model.setDateCalcStart(getDateCalcStart(docStorm, formatter));
     model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
     model.setTotalGrossWeightWithContractorOrder(getTotalGrossWeightWithContractorOrderName(docStorm));
@@ -326,6 +326,11 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       return super.getReportFileName(scmoReport, params);
     }
     return scmoReport.name + "_" + doc.getCode();
+  }
+
+  protected String getDateCalcStart(TransportationDocument docStorm, DateTimeFormatter formatter) {
+    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
+    return dateCalcStart != null ? dateCalcStart.format(formatter) : null;
   }
 
 
