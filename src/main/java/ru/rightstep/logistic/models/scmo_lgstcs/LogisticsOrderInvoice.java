@@ -131,8 +131,8 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "Сумма в рублях без НДС", en = "Amount in basic currency without tax")
   public BigDecimal amount_basic_currency;
 
-  @StormColumn(orderNum = 110, useOnTable = false, isPersisted = false)
-  @StormLang(ru = "Сумма в рублях без НДС", en = "Amount in basic currency without tax")
+  @StormColumn(orderNum = 110, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Сумма в рублях с НДС", en = "Amount in basic currency with tax")
   public BigDecimal totalamount_basic_currency;
 
 
@@ -182,6 +182,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     Map<String, Object> res = new HashMap<>();
     BigDecimal sumAmount = BigDecimal.ZERO;
     BigDecimal sumTotalAmount = BigDecimal.ZERO;
+    BigDecimal sumAmountBasicCurrency = BigDecimal.ZERO;
     BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
     res.put("currency_id", "Фактурная стоимость");
     if (data != null) {
@@ -194,7 +195,10 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
           sumTotalAmount = sumTotalAmount.add(model.total_amount);
         }
         if (model.amount_basic_currency != null) {
-          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.amount_basic_currency);
+          sumAmountBasicCurrency = sumAmountBasicCurrency.add(model.amount_basic_currency);
+        }
+        if (model.totalamount_basic_currency != null) {
+          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.totalamount_basic_currency);
         }
       }
       long countCurrency = data.stream().map(rec -> ((LogisticsOrderInvoice) rec).currency_id).distinct().count();
@@ -204,7 +208,8 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     }
     res.put("amount", sumAmount);
     res.put("total_amount", sumTotalAmount);
-    res.put("amount_basic_currency", sumTotalAmountBasicCurrency);
+    res.put("amount_basic_currency", sumAmountBasicCurrency);
+    res.put("totalamount_basic_currency", sumTotalAmountBasicCurrency);
     return res;
   }
 
