@@ -445,9 +445,9 @@ public class TransportationDocument extends LeverageDocument {
           }
           /**
            * Если в ДИ указана валюта системных параметров,
-           * то суммируются значения Фактурная стоимость (итого) Сумма в рублях без НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
+           * то суммируются значения Фактурная стоимость (итого) Сумма в рублях с НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
            * Если указана другая валюта,
-           * то суммируются значения Фактурная стоимость (итого) Сумма без НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
+           * то суммируются значения Фактурная стоимость (итого) Сумма с НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
            */
           if (m.currency_id != null) {
           	BigDecimal sumAmount = BigDecimal.ZERO;
@@ -456,7 +456,7 @@ public class TransportationDocument extends LeverageDocument {
                 continue;
               }
               Long currencyId = enInvoice.getCurrency().getId();
-              BigDecimal sum = enInvoice.getAmount();
+              BigDecimal sum = enInvoice.getTotalAmount();
               if (!currencyId.equals(systemParams.currency_id)) {
                 ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
                 if (exchangeRate != null) {

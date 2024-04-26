@@ -93,7 +93,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   public Long transportationLog_id;
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Стоимость груза в рублях по курсу на дату отгрузки", en = "Amount in basic currency")
+  @StormLang(ru = "Стоимость груза в рублях с НДС", en = "Amount in basic currency with tax")
   public BigDecimal amount_basic_currency;
 
   @StormColumn(orderNum = 110, useOnEdit = false, isPersisted = false)
@@ -239,7 +239,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
         break;
       case "amount":
         mef.order_num = 80;
-        mef.columnNameRU = "Стоимость груза";
+        mef.columnNameRU = "Стоимость груза с НДС";
         break;
       case "currency_id":
         mef.order_num = 90;
