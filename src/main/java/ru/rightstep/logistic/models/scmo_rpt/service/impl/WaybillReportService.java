@@ -62,7 +62,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     model.setNowDate(LocalDateTime.now().format(formatter));
     model.setDocNumber(doc.getCode());
     model.setIsExpeditor(doc.getOwnTransport() != null ? doc.getOwnTransport() : false);
-    model.setContractorRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
+    model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
     model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
     model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));
     model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress());
