@@ -973,6 +973,21 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       case "colList_ids":
         setCustomerOrderId(ds);
         break;
+      case "hazardous":
+        if (!TRUE.equals(this.hazardous)) {
+          this.hazard_class_id = null;
+        }
+        break;
+      case "stacking_control":
+        if (!TRUE.equals(this.stacking_control)) {
+          this.number_stacking_tiers = null;
+        }
+        break;
+      case "temperature_control":
+        if (!TRUE.equals(this.temperature_control)) {
+          this.temperature_min = this.temperature_max = null;
+        }
+        break;
     }
 
     cols.forEach(col -> {
@@ -998,22 +1013,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           break;
         case "hazard_class_id":
           col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.hazardous != null && this.hazardous);
-          if (!col.use_on_edit) {
-            this.hazard_class_id = null;
-          }
           break;
         case "number_stacking_tiers":
           col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.stacking_control != null && this.stacking_control);
-          if (!col.use_on_edit) {
-            this.number_stacking_tiers = null;
-          }
           break;
         case "temperature_min":
         case "temperature_max":
           col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.temperature_control != null && this.temperature_control);
-          if (!col.use_on_edit) {
-            this.temperature_min = this.temperature_max = null;
-          }
           break;
 //        case "customerorder_id":
 //          col.use_on_edit = (col.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));
@@ -1321,6 +1327,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
     if (this.getQty() == null) {
       this.setQty(BigDecimal.ONE);
+    }
+    if (!TRUE.equals(this.hazardous)) {
+      this.hazard_class_id = null;
+    }
+    if (!TRUE.equals(this.stacking_control)) {
+      this.number_stacking_tiers = null;
+    }
+    if (!TRUE.equals(this.temperature_control)) {
+      this.temperature_min = this.temperature_max = null;
     }
   }
 
