@@ -72,7 +72,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
-@StormEntityConfig(disableCreate = true, disableCopy = true)
+@StormEntityConfig(disableCreate = true, disableCopy = true,
+  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 public class TransportationDocument extends LeverageDocument {
 
   public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
