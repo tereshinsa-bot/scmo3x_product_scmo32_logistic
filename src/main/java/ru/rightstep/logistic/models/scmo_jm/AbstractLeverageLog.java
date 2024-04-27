@@ -80,7 +80,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 /** Абстрактный класс с общими атрибутами для журнала логистических плеч */
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
-@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
+@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
+  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
 
   public static final String SERVICES = "Services";

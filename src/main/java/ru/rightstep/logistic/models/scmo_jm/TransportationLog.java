@@ -95,7 +95,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
-@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
+@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
+  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(depthPackShift = 1, shortPackRef=true)
 public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> { //TODO extends AbstractLeverageLog
 
