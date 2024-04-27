@@ -29,4 +29,9 @@ public class TransportationType extends StormEntityJPADict<TransportationTypeEnt
   @StormLang(ru = "Устаревшая", en = "Obsoleted")
   public Boolean obsoleted = false;
 
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Заполнять реквизиты авто", en = "Required auto data")
+  @StormJPA("requiredAutoData")
+  public Boolean required_auto_data = false;
+
 }

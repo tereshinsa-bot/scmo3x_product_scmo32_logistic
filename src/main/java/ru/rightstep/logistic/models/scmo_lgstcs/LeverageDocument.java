@@ -690,6 +690,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("createdPostpayment")
   public Boolean created_postpayment = false;
 
+  /** Заполнять реквизиты авто */
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("transportationType_requiredAutoData")
+  public Boolean requiredAutoData = false;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -733,6 +738,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             break;
           case "foremanmandate_id":
             col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
+            break;
+          case "driverFullName":
+          case "driverPhone":
+          case "vehicleNo":
+              col.pseudoScreenRequired = TRUE.equals(this.requiredAutoData);
             break;
         }
       });

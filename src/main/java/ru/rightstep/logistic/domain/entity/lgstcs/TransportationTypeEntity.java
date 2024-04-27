@@ -19,6 +19,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
+import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Table;
 import javax.persistence.UniqueConstraint;
@@ -31,14 +32,28 @@ import javax.persistence.UniqueConstraint;
 })
 public class TransportationTypeEntity extends DictEntityBase {
 
+  @Column(name = "required_auto_data")
+  @ColumnDefault("false")
+  private Boolean requiredAutoData = false;  //Заполнять реквизиты авто
+
   @ColumnDefault("false")
   private boolean obsoleted = false;  //Устаревшая
 
-  public boolean isObsoleted() {
+
+  public Boolean getRequiredAutoData() {
+    return requiredAutoData;
+  }
+
+  public void setRequiredAutoData(Boolean requiredAutoData) {
+    this.requiredAutoData = requiredAutoData;
+  }
+
+  public boolean getObsoleted() {
     return obsoleted;
   }
 
   public void setObsoleted(boolean obsoleted) {
     this.obsoleted = obsoleted;
   }
+
 }
