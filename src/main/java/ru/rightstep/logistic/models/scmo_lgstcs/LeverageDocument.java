@@ -32,6 +32,7 @@ import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.Analytics;
@@ -69,7 +70,6 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -830,6 +830,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       return;
     }
 
+    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     List<Long> foremanIds = models.stream()
@@ -852,7 +853,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     for (StormEntity model : models) {
       LeverageDocument m = (LeverageDocument) model;
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
-      if (!entity.getLines().isEmpty()) {
+      if (entity.getLines() != null && !entity.getLines().isEmpty()) {
+        m.executionTime = serviceLeverageDocument.calcExecutionTime(model.id);
+
         List<TransportationLogViewEntity> leverages = new ArrayList<>(entity.getLines());
         TransportationLogViewEntity earliestLeverage = findEarliestLeverage(leverages);
         if (earliestLeverage != null) {
@@ -1001,13 +1004,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           .collect(Collectors.joining(LINKED_DELIM))
         ;
       }
-
-      if (m.dateCalcStart != null && m.dateCalcEnd != null) {
-        m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(m.dateCalcStart, m.dateCalcEnd) / 60.0 / 24.0);
-      } else if (m.dateStart != null && m.dateDue != null) {
-        m.executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(m.dateStart, m.dateDue) / 60.0 / 24.0);
-      }
-
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
         m.foremanEmail = user.getEmail();
