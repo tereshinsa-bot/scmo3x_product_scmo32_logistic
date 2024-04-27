@@ -72,7 +72,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
-@StormEntityConfig(disableCreate = true, disableCopy = true)
+@StormEntityConfig(disableCreate = true, disableCopy = true,
+  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 public class TransportationDocument extends LeverageDocument {
 
   public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
@@ -444,9 +445,9 @@ public class TransportationDocument extends LeverageDocument {
           }
           /**
            * Если в ДИ указана валюта системных параметров,
-           * то суммируются значения Фактурная стоимость (итого) Сумма в рублях без НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
+           * то суммируются значения Фактурная стоимость (итого) Сумма в рублях с НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
            * Если указана другая валюта,
-           * то суммируются значения Фактурная стоимость (итого) Сумма без НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
+           * то суммируются значения Фактурная стоимость (итого) Сумма с НДС вкладок Товарные накладные/Инвойсы в Логистических заявках.
            */
           if (m.currency_id != null) {
           	BigDecimal sumAmount = BigDecimal.ZERO;
@@ -455,7 +456,7 @@ public class TransportationDocument extends LeverageDocument {
                 continue;
               }
               Long currencyId = enInvoice.getCurrency().getId();
-              BigDecimal sum = enInvoice.getAmount();
+              BigDecimal sum = enInvoice.getTotalAmount();
               if (!currencyId.equals(systemParams.currency_id)) {
                 ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
                 if (exchangeRate != null) {

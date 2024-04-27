@@ -95,7 +95,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
-@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
+@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
+  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(depthPackShift = 1, shortPackRef=true)
 public class TransportationLog extends StormEntityJPA<TransportationLogViewEntity> { //TODO extends AbstractLeverageLog
 
@@ -936,7 +937,7 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
           m.currency_id = systemParams.currency_id;
           m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
               new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()
-            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
