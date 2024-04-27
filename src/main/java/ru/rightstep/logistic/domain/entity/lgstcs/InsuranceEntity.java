@@ -22,6 +22,27 @@ public class InsuranceEntity extends DictEntityBase {
   @ColumnDefault("false")
   private boolean obsoleted = false;  //Устаревшая
 
+  @Column(name = "default_value", nullable = false)
+  @ColumnDefault("false")
+  private boolean defaultValue = false; //По умолчанию
+
+
+  @Override
+  protected void doPrePersist() {
+    super.doPrePersist();
+    if (this.obsoleted) {
+      this.setDefaultValue(false);
+    }
+  }
+
+  @Override
+  protected void doPreUpdate() {
+    super.doPreUpdate();
+    if (this.obsoleted) {
+      this.setDefaultValue(false);
+    }
+  }
+
 
   public String getDescription() {
     return description;
@@ -37,6 +58,14 @@ public class InsuranceEntity extends DictEntityBase {
 
   public void setObsoleted(boolean obsoleted) {
     this.obsoleted = obsoleted;
+  }
+
+  public boolean getDefaultValue() {
+    return defaultValue;
+  }
+
+  public void setDefaultValue(boolean defaultValue) {
+    this.defaultValue = defaultValue;
   }
 
 }
