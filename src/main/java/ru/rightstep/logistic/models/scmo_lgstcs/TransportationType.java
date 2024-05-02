@@ -25,4 +25,9 @@ import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "name")})
 public class TransportationType extends StormEntityJPADict<TransportationTypeEntity> {
 
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Заполнять реквизиты авто", en = "Required auto data")
+  @StormJPA("requiredAutoData")
+  public Boolean required_auto_data = false;
+
 }

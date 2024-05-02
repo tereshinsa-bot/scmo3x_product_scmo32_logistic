@@ -70,4 +70,12 @@ public interface ServiceLeverageDocument {
    */
   MetaEntityRef getPublicator(LeverageDocument.DOCUMENT_TYPE documentType, Long documentId);
 
+  /**
+   * Расчет срока исполнения Документа исполнения в днях
+   *
+   * @param documentId ID Документа исполнения
+   * @return срок исполнения ДИ в днях
+   */
+  Integer calcExecutionTime(Long documentId);
+
 }

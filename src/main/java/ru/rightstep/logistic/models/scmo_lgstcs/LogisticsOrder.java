@@ -1228,6 +1228,27 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           this.customer_contact_id = user.getEmployee().getId();
         }
       }
+      if (this.insurance_id == null) {
+        this.insurance_id = Insurance.getDefaultRecordId();
+      }
+      if (this.delivery_objective_id == null) {
+        this.delivery_objective_id = DeliveryObjective.getDefaultRecordId();
+      }
+      if (this.goods_owner_id == null) {
+        this.goods_owner_id = GoodsOwner.getDefaultRecordId();
+      }
+      if (this.costcenter_id == null) {
+        this.costcenter_id = CostCenter.getDefaultRecordId();
+      }
+      if (this.analytical_object_id == null) {
+        this.analytical_object_id = AnalyticalObject.getDefaultRecordId();
+      }
+      if (this.cashflowbidgetitem_id == null) {
+        this.cashflowbidgetitem_id = CashFlowBidgetItem.getDefaultRecordId();
+      }
+      if (this.funding_source_id == null) {
+        this.funding_source_id = FundingSource.getDefaultRecordId();
+      }      
     }
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();

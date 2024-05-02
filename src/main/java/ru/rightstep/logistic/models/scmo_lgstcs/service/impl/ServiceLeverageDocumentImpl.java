@@ -40,7 +40,10 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -237,6 +240,31 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     ref.typeDevice = TypeDevice.PC.name();
 
     return ref;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public Integer calcExecutionTime(Long documentId) {
+    Integer ret = null;
+    if (ScmoTools.isEmptyId(documentId)) {
+      return ret;
+    }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (document == null || document.getLines() == null || document.getLines().isEmpty()) {
+      return ret;
+    }
+    TransportationLogViewEntity earliestLeverage = LeverageDocument.findEarliestLeverage(new ArrayList<>(document.getLines()));
+    LocalDateTime dateStart = earliestLeverage.getDateStart();
+    LocalDateTime dateCalcStart = earliestLeverage.getDateCalcStart();
+    LocalDateTime dateEnd = earliestLeverage.getDateDue();
+    LocalDateTime dateCalcEnd = document.getDatePromisedEnd();
+    if (dateCalcStart != null && dateCalcEnd != null) {
+      ret = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);
+    } else if (dateStart != null && dateEnd != null) {
+      ret = (int) Math.ceil(ChronoUnit.MINUTES.between(dateStart, dateEnd) / 60.0 / 24.0);
+    }
+    return ret;
   }
 
   private static Class<? extends StormEntity> getaDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
