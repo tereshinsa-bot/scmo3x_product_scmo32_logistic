@@ -1216,8 +1216,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @Override
   public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
-
     IDataSource ds = appContext.getBean(IDataSource.class);
 
     if (this.isJustCreated) {
@@ -1321,6 +1319,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     if (status.compareToMaxInternalFlag(Status.InternalFlags.IS_APPROVED) < 0) {
       this.checkChangeItem = false; //Не проверять изменение ТМЦ в строке до утверждения заявки
     }
+
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
   private void setCustomerOrderId(IDataSource ds) {

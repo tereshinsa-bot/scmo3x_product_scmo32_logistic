@@ -308,6 +308,9 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
     Step step = routeRevision.findFirstStep();
     if (step == null) {
+      if (mlmNode == null) {
+        throw new ApplicationException("Отсутствует площадка с типом \"Логистическая площадка\".");
+      }
       step = new Step();
       step.routerevision_id = routeRevision.id;
       step.number = 10;
