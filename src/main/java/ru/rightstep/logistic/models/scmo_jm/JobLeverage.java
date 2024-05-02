@@ -63,6 +63,7 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -355,11 +356,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @Override
   public StormEntity initRecord(Long copyFromId, UserBase usr, Locale locale) {
     JobLeverage model = (JobLeverage) super.initRecord(copyFromId, usr, locale);
-    ItemLogisticEntity il = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+    IDataSource ds = Storm.getBean(IDataSource.class);
+    ItemLogisticEntity il = ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select il from JobComponentLogisticEntity e " +
           "join ItemLogisticEntity il on il.item = e.jobcomponent.item " +
           "where e.jobcomponent.bomLevel = 2 " +
-          "  and  e.extensionType = :type " +
+          "  and e.extensionType = :type " +
           "  and e.jobcomponent.primarydemand.id = :pdId", ItemLogisticEntity.class)
         .setParameter("type", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
         .setParameter("pdId", model.primarydemand_id)
@@ -368,6 +370,19 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     if (il != null) {
       model.shipper_id = il.getReceiver() != null ? il.getReceiver().getId() : null;
       model.shipperAddress_id = il.getReceiverAddress() != null ? il.getReceiverAddress().getId() : null;
+    } else {
+      LogisticsOrderEntity lo = ds.executeInCommonTransaction((em, l) -> em.find(LogisticsOrderEntity.class, model.primarydemand_id), null);
+      if (lo != null) {
+        model.shipper_id = lo.getShipper() != null ? lo.getShipper().getId() : null;
+        model.shipperAddress_id = lo.getShipperAddress() != null ? lo.getShipperAddress().getId() : null;
+        model.receiver_id = lo.getReceiver() != null ? lo.getReceiver().getId() : null;
+        model.receiverAddress_id = lo.getReceiverAddress() != null ? lo.getReceiverAddress().getId() : null;
+        if (lo.getRequestedDate() != null && lo.getDateReadyToShip() != null) {
+          model.production_time = BigDecimal.valueOf(
+            Math.ceil(ChronoUnit.MINUTES.between(lo.getDateReadyToShip(), lo.getRequestedDate()) / 60.0)
+          );
+        }
+      }
     }
     return model;
   }
