@@ -2,12 +2,9 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import javax.persistence.*;
 
-import ru.rightstep.core.domain.entity.DictEntityBase;
+import org.hibernate.annotations.ColumnDefault;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import ru.rightstep.core.domain.entity.DictEntityBase;
 
 /** Типы потребности */
 @Entity

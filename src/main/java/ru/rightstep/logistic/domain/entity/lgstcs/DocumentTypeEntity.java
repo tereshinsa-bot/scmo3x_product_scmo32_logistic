@@ -1,11 +1,11 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
+import javax.persistence.*;
+
 import org.hibernate.annotations.ColumnDefault;
+
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.logistic.models.scmo_lgstcs.DocumentType;
-import ru.rightstep.scmo.models.scmo_mlm.ResourceType;
-
-import javax.persistence.*;
 
 /** Типы документов */
 @Entity
