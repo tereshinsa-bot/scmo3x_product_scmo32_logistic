@@ -1313,9 +1313,43 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   public BigDecimal findTotalAmount() {
-    List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
-            new Search().eqUnquoted("document_id", this.id));
-    return lines.stream().map(line -> line.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
+
+    BigDecimal sumAmount = BigDecimal.ZERO;
+
+    List<Long> logisticsOrderIds = findLogisticsOrders().stream()
+            .map(EntityBase::getId).distinct().collect(Collectors.toList());
+    List<LogisticsOrderInvoiceEntity> listInvoice = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
+                    "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+            .setParameter("ids", logisticsOrderIds)
+            .getResultList(), null);
+    List<Long> currs = listInvoice.stream()
+            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+    SystemParams systemParams = SystemParams.obtainRO();
+    ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
+
+    for (LogisticsOrderInvoiceEntity enInvoice : listInvoice) {
+      if (enInvoice.getCurrency() == null) {
+        continue;
+      }
+      Long currencyId = enInvoice.getCurrency().getId();
+      BigDecimal sum = enInvoice.getTotalAmount();
+      if (currs.size() > 1 && !currencyId.equals(systemParams.currency_id)) {
+        ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
+        if (exchangeRate != null) {
+          BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
+          BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+          if (exchangeRateValue != null) {
+            int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+                    ? exchangeRate.getCurrencybase().getPlacesStore()
+                    : 2;
+            sum = sum.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP);
+          }
+        }
+      }
+      sumAmount = sumAmount.add(sum);
+    }
+    return sumAmount;
   }
 
   private BigDecimal findAmountByCurrency(TransportationDocumentLine line, Boolean isNotBaseCurrency) {
