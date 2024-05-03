@@ -114,13 +114,8 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements IObj
 		Set<Long> res = new HashSet<>();
 
 		if (se!=null) {
-			LogisticsOrderEntity o = entityManager.find(LogisticsOrderEntity.class, se.getId());
-			if (o!=null) {
-				if (o.getCreatedById()!=null) {
-					res.add(o.getCreatedById()); //заказчик
-				}
-				res.addAll(getOrderExecutors(se));
-			}
+			res.addAll(getOrderCustomer(se));
+			res.addAll(getOrderExecutors(se));
 		}
 		return new ArrayList<>(res);
 	}
