@@ -4,24 +4,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.Container;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderTableModel;
-import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
-import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.FinanceHelper;
@@ -66,7 +62,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
     String deliveryTime = String.format("%2d", TimeUnit.MILLISECONDS.toDays(duration));
-    CurrencyEntity currency = docStorm.findFinalCurrency();
+    CurrencyEntity currency = findCurrency(docStorm);
     ContractEntity contract = doc.getContract();
     ContractorEntity shipper = doc.getShipper();
     ContractorEntity receiver = doc.getReceiver();
@@ -153,6 +149,26 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     data.add(model);
 
     return data;
+  }
+
+  private CurrencyEntity findCurrency(TransportationDocument docStorm) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    Long currencyId;
+    List<Long> logisticsOrderIds = docStorm.findLogisticsOrders().stream()
+            .map(EntityBase::getId).distinct().collect(Collectors.toList());
+    List<LogisticsOrderInvoiceEntity> listInvoice = entityManager.createQuery(
+                    "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+            .setParameter("ids", logisticsOrderIds)
+            .getResultList();
+    List<Long> currs = listInvoice.stream()
+            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+    if (currs.size() == 1) {
+      currencyId = currs.get(0);
+    } else {
+      currencyId = systemParams.currency_id;
+    }
+    return entityManager.find(CurrencyEntity.class, currencyId);
   }
 
   private String getContractName(ContractEntity contract, DateTimeFormatter formatter) {
