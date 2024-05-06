@@ -173,7 +173,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("dateReceive")
   public LocalDateTime date_receive; //Дата перевода заявки в статус «Обработка»
 
-  @StormColumn(orderNum = 30)
+  @StormColumn(orderNum = 30,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
   @StormLang(ru = "Дата готовности груза", en = "Ready to ship date")
   @StormJPA("dateReadyToShip")
   @StormValidator(js = "function (x,o,oo) { " +
@@ -188,7 +190,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
 
-  @StormColumn(orderNum = 35, refreshFormOnChange = true)
+  @StormColumn(orderNum = 35, refreshFormOnChange = true,
+    widgetType = StormColumn.widget.datepicker,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
   @StormLang(ru = "Требуемая дата доставки", en = "Requested date")
   @StormJPA("requestedDate")
   @StormValidator(js = "function (x,o,oo) { " +
@@ -779,6 +783,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         mef.show_on_table = true;
         mef.use_on_table = true;
         mef.columnNameRU = "Утвержденная дата доставки";
+        mef.wdg_pars = new StormWidgetParamsMeta().assignCastTo(StormWidgetParams.CastToOption.StartOfDate).toJson();
         break;
       case "status_id":
         mef.order_num = 60;
