@@ -119,7 +119,7 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
 
   @StormColumn(orderNum = 730, useOnEdit = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
-  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
   @StormJPA("logisticsorder_hazardClass_id")
   public Long hazard_class_id;
 
