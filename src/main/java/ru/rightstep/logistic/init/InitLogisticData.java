@@ -446,6 +446,11 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		ItemTypeEntity itemType = em.createQuery("select e from ItemTypeEntity e where e.code = 'STANDARD_ROUTES'", ItemTypeEntity.class)
 						.getResultStream().findAny().orElse(null);
 		item.setItemtype(itemType);
+		ItemPlanningGroupEntity itemplanninggroup = em
+			.createQuery("select e from ItemPlanningGroupEntity e where e.code = :code", ItemPlanningGroupEntity.class)
+			.setParameter("code", ItemPlanningGroup.SYSTEM_LOGISTIC_CODE)
+			.getResultStream().findAny().orElse(null);
+		item.setItemplanninggroup(itemplanninggroup);
 		list.add(item);
 
 		syncICode(ItemEntity.class, "where e.itemtype.code = '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "'", list);
