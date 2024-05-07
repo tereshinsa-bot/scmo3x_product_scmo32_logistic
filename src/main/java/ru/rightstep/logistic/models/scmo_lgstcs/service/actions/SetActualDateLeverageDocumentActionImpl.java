@@ -2,6 +2,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Method;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -72,7 +73,7 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 			throw new ApplicationException(msg);
 		}
 
-		LocalDateTime date = CURRENT.name().equals(actionConfig.date_actual_value) ?  LocalDateTime.now() : null;
+		LocalDateTime date = CURRENT.name().equals(actionConfig.date_actual_value) ?  LocalDate.now().atStartOfDay() : null;
 		DATE_ACTUAL dateActual = DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 		String fieldName = dateActual.getField_name();
 		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
