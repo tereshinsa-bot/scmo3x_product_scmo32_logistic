@@ -7,12 +7,10 @@ public class InstructionsToForwarderModel {
   private String contractName;
   private String contractDate;
   private String contractorName;
-
-  private String shipperName;
+  private String shipperNameAndTaxpayerNumber;
   private String contractSiteName;
   private String docDate;
   private String docNumber;
-  private String shipperTaxpayerNumber;
   private String shipperLegalAddress;
   private String shipperFullName;
   private String shipperPosition;
@@ -22,6 +20,7 @@ public class InstructionsToForwarderModel {
   private String dateCalcStart;
   private String dateCalcEnd;
   private String shipmentName;
+  private String currencyNames;
   private String currencyName;
   private String qtyPackages;
   private String note;
@@ -328,12 +327,12 @@ public class InstructionsToForwarderModel {
     this.qtyPackages = qtyPackages;
   }
 
-  public String getCurrencyName() {
-    return currencyName;
+  public String getCurrencyNames() {
+    return currencyNames;
   }
 
-  public void setCurrencyName(String currencyName) {
-    this.currencyName = currencyName;
+  public void setCurrencyNames(String currencyNames) {
+    this.currencyNames = currencyNames;
   }
 
   public String getShipmentName() {
@@ -416,14 +415,6 @@ public class InstructionsToForwarderModel {
     this.docDate = docDate;
   }
 
-  public String getShipperTaxpayerNumber() {
-    return shipperTaxpayerNumber;
-  }
-
-  public void setShipperTaxpayerNumber(String shipperTaxpayerNumber) {
-    this.shipperTaxpayerNumber = shipperTaxpayerNumber;
-  }
-
   public String getShipperLegalAddress() {
     return shipperLegalAddress;
   }
@@ -448,12 +439,12 @@ public class InstructionsToForwarderModel {
     this.contractDate = contractDate;
   }
 
-  public String getShipperName() {
-    return shipperName;
+  public String getShipperNameAndTaxpayerNumber() {
+    return shipperNameAndTaxpayerNumber;
   }
 
-  public void setShipperName(String shipperName) {
-    this.shipperName = shipperName;
+  public void setShipperNameAndTaxpayerNumber(String shipperNameAndTaxpayerNumber) {
+    this.shipperNameAndTaxpayerNumber = shipperNameAndTaxpayerNumber;
   }
 
   public String getContractSiteName() {
@@ -510,5 +501,13 @@ public class InstructionsToForwarderModel {
 
   public void setForemanSignatoryPosition(String foremanSignatoryPosition) {
     this.foremanSignatoryPosition = foremanSignatoryPosition;
+  }
+
+  public String getCurrencyName() {
+    return currencyName;
+  }
+
+  public void setCurrencyName(String currencyName) {
+    this.currencyName = currencyName;
   }
 }
