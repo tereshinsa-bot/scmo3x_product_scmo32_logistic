@@ -65,7 +65,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
 
     //Грузоотправитель
-    Map<Integer, ContractorEntity> shippers = findShippers(doc, mapLines);
+    Map<Integer, ContractorEntity> shippers = docStorm.findShippers();
     Map<Integer, ContractorContactEntity> shippersContacts = findShippersContacts(doc, mapLines);
     Map<Integer, ContractorAddressEntity> shippersAddresses = findShippersAddresses(doc, mapLines);
 
@@ -153,23 +153,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     data.add(model);
 
     return data;
-  }
-
-  private Map<Integer, ContractorEntity> findShippers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
-    Map<Integer, ContractorEntity> shippers = new HashMap<>();
-    ContractorEntity shipper = doc.getShipper();
-
-    if (shipper == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().shipper_id != null) {
-          ContractorEntity shipperEnt = entityManager.find(ContractorEntity.class, pair.getValue().shipper_id);
-          shippers.put(pair.getKey(), shipperEnt);
-        }
-      }
-    } else {
-      shippers.put(0, shipper);
-    }
-    return shippers;
   }
 
   private Map<Integer, ContractorEntity> findReceivers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {

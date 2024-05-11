@@ -25,7 +25,7 @@
 	<field name="comment" class="java.lang.String"/>
 	<field name="fullContractorRequisites" class="java.lang.String"/>
 	<detail>
-		<band height="575">
+		<band height="200" splitType="Stretch">
 			<staticText>
 				<reportElement x="329" y="0" width="220" height="20" uuid="2bda4985-167e-4667-beb2-7fbda30a656c"/>
 				<textElement textAlignment="Right" verticalAlignment="Middle">
@@ -88,7 +88,7 @@
 				</textElement>
 				<text><![CDATA[3. Грузоотправитель]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
 				<reportElement x="180" y="170" width="369" height="30" uuid="5f970eb0-5c7d-46b7-b4a8-e1b43ad7d4fd">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
@@ -101,32 +101,10 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperRequisites}]]></textFieldExpression>
 			</textField>
+		</band>
+		<band height="200" splitType="Stretch">
 			<staticText>
-				<reportElement x="0" y="200" width="180" height="20" uuid="57e6aefd-e171-479e-ac04-a1713c03c6a2"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[4. Заказчик ]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="180" y="200" width="369" height="30" uuid="42b1c493-6227-479f-b7eb-36a220b6f4ac">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{foremanRequisites}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="0" y="230" width="180" height="20" uuid="606bbbfe-434d-4531-8b75-69b7e1c06551"/>
+				<reportElement x="0" y="30" width="180" height="20" uuid="606bbbfe-434d-4531-8b75-69b7e1c06551"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -135,22 +113,8 @@
 				</textElement>
 				<text><![CDATA[5. Экспедитор]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="180" y="230" width="369" height="30" uuid="212a90a6-5518-41bc-87d2-6b0d3e2a8fb3">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{contractorRequisites}]]></textFieldExpression>
-			</textField>
 			<staticText>
-				<reportElement x="0" y="260" width="180" height="20" uuid="a6659dd6-e939-42d5-a799-6dc9731c8343"/>
+				<reportElement x="0" y="60" width="180" height="20" uuid="a6659dd6-e939-42d5-a799-6dc9731c8343"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -159,80 +123,8 @@
 				</textElement>
 				<text><![CDATA[6. Страна происхождения груза]]></text>
 			</staticText>
-			<staticText>
-				<reportElement x="180" y="260" width="369" height="30" uuid="af7d6718-a6a0-4ae0-9684-f848cdd3881e">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="0" y="290" width="180" height="39" uuid="e0e9f78e-3756-4121-aac4-9ce03d7651dc"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[7. Товарный код]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="180" y="290" width="140" height="49" uuid="7b3de9ae-986e-4791-8b2f-1af394c128ba">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="420" y="290" width="128" height="49" uuid="eae08120-6ac3-4e69-bbea-fbda9afc104b">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="320" y="290" width="100" height="39" uuid="3a9a2ae0-d5a4-4049-81e6-8089415f4557">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<text><![CDATA[8. Маркировка]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="0" y="340" width="180" height="20" uuid="ae40e03a-015a-4edd-8197-024f5cafd32e"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[9. Количество мест, вид упаковки  ]]></text>
-			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="180" y="340" width="369" height="30" uuid="cc66f2ed-d582-4b20-a687-b582b8f54e14">
+				<reportElement x="180" y="140" width="369" height="30" uuid="cc66f2ed-d582-4b20-a687-b582b8f54e14">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -246,17 +138,117 @@
 				<textFieldExpression><![CDATA[$F{containerPlaceTypeQtyPackages}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="370" width="70" height="20" uuid="9ff29cd3-8c07-4e06-9ca2-e7af31014e04"/>
+				<reportElement x="320" y="90" width="100" height="39" uuid="3a9a2ae0-d5a4-4049-81e6-8089415f4557">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<text><![CDATA[8. Маркировка]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="140" width="180" height="20" uuid="ae40e03a-015a-4edd-8197-024f5cafd32e"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[10. Вес брутто]]></text>
+				<text><![CDATA[9. Количество мест, вид упаковки  ]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="70" y="370" width="110" height="30" uuid="cd91a21c-1915-4d5a-bbe2-088ec87a0529">
+				<reportElement x="180" y="30" width="369" height="30" uuid="212a90a6-5518-41bc-87d2-6b0d3e2a8fb3">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{contractorRequisites}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="90" width="180" height="39" uuid="e0e9f78e-3756-4121-aac4-9ce03d7651dc"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[7. Товарный код]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="0" width="180" height="20" uuid="57e6aefd-e171-479e-ac04-a1713c03c6a2"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[4. Заказчик ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="180" y="0" width="369" height="30" uuid="42b1c493-6227-479f-b7eb-36a220b6f4ac">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{foremanRequisites}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="180" y="90" width="140" height="49" uuid="7b3de9ae-986e-4791-8b2f-1af394c128ba">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="420" y="90" width="128" height="49" uuid="eae08120-6ac3-4e69-bbea-fbda9afc104b">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="180" y="60" width="369" height="30" uuid="af7d6718-a6a0-4ae0-9684-f848cdd3881e">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="70" y="170" width="110" height="30" uuid="cd91a21c-1915-4d5a-bbe2-088ec87a0529">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -270,34 +262,17 @@
 				<textFieldExpression><![CDATA[$F{totalGrossWeight} + " кг."]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="180" y="370" width="60" height="20" uuid="a7161fcb-0926-4b42-94d1-0420e3b24833">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
+				<reportElement x="0" y="170" width="70" height="20" uuid="9ff29cd3-8c07-4e06-9ca2-e7af31014e04"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
-					<paragraph leftIndent="10"/>
 				</textElement>
-				<text><![CDATA[11. Объем]]></text>
+				<text><![CDATA[10. Вес брутто]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="240" y="370" width="110" height="30" uuid="82cdacad-e893-4a64-bab2-9c381b879fd7">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{totalVolume} + " м³"]]></textFieldExpression>
-			</textField>
 			<staticText>
-				<reportElement x="350" y="370" width="80" height="20" uuid="d645d5b0-852a-4ec4-a24b-b1546a0ca5f7">
+				<reportElement x="350" y="170" width="80" height="20" uuid="d645d5b0-852a-4ec4-a24b-b1546a0ca5f7">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -309,8 +284,22 @@
 				</textElement>
 				<text><![CDATA[12.Стоимость]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="430" y="370" width="118" height="30" uuid="6a3e5fbb-67e4-46c8-a1ba-ad432dac359e">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement x="240" y="170" width="110" height="30" uuid="82cdacad-e893-4a64-bab2-9c381b879fd7">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{totalVolume}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement x="430" y="170" width="118" height="30" uuid="6a3e5fbb-67e4-46c8-a1ba-ad432dac359e">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -324,88 +313,22 @@
 				<textFieldExpression><![CDATA[$F{cargoAmountAndCurrency}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="400" width="180" height="20" uuid="4ebbd0dc-73fb-471a-82a4-0a23042d50d8"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[13. Размер упаковки  ]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="180" y="400" width="368" height="20" uuid="a194f6da-8fcf-477e-84f2-d25b8ba1d878">
+				<reportElement x="180" y="170" width="60" height="20" uuid="a7161fcb-0926-4b42-94d1-0420e3b24833">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
+					<font size="9" isBold="true"/>
 					<paragraph leftIndent="10"/>
 				</textElement>
-				<text><![CDATA[В соответствии с упаковочными листами.]]></text>
+				<text><![CDATA[11. Объем]]></text>
 			</staticText>
-			<staticText>
-				<reportElement x="0" y="430" width="180" height="40" uuid="a68698da-46c9-4ada-a0f1-fca0e19d0a96"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[14. Условия (организация перевозки груза по маршруту) ]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="180" y="430" width="369" height="40" uuid="18fc31c7-0e41-493a-81eb-5ff7db8e5ab3">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{route}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="0" y="470" width="180" height="20" uuid="61db510c-2af2-49e2-b4b6-2e3b657b1908"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[15. Особые отметки ]]></text>
-			</staticText>
+		</band>
+		<band height="170" splitType="Stretch">
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement stretchType="ElementGroupBottom" x="180" y="470" width="369" height="30" uuid="50616154-2633-4bfc-8d2d-2c19196e249f">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{comment}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="0" y="500" width="180" height="20" uuid="64fbcd6c-25bd-4493-930f-42f709de4aa4"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[16. Подпись экспедитора ]]></text>
-			</staticText>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement stretchType="ContainerHeight" x="180" y="500" width="369" height="70" uuid="ed88bc53-7dbc-43ef-be11-85559fb66db8">
+				<reportElement stretchType="ContainerHeight" x="180" y="100" width="369" height="70" uuid="ed88bc53-7dbc-43ef-be11-85559fb66db8">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
 				</reportElement>
@@ -419,6 +342,87 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$F{fullContractorRequisites}]]></textFieldExpression>
 			</textField>
+			<staticText>
+				<reportElement x="0" y="70" width="180" height="20" uuid="61db510c-2af2-49e2-b4b6-2e3b657b1908"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[15. Особые отметки ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="100" width="180" height="20" uuid="64fbcd6c-25bd-4493-930f-42f709de4aa4"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[16. Подпись экспедитора ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="0" width="180" height="20" uuid="4ebbd0dc-73fb-471a-82a4-0a23042d50d8"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[13. Размер упаковки  ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="180" y="30" width="369" height="40" uuid="18fc31c7-0e41-493a-81eb-5ff7db8e5ab3">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{route}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupBottom" x="180" y="70" width="369" height="30" uuid="50616154-2633-4bfc-8d2d-2c19196e249f">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{comment}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="30" width="180" height="40" uuid="a68698da-46c9-4ada-a0f1-fca0e19d0a96"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[14. Условия (организация перевозки груза по маршруту) ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="180" y="0" width="368" height="20" uuid="a194f6da-8fcf-477e-84f2-d25b8ba1d878">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<text><![CDATA[В соответствии с упаковочными листами.]]></text>
+			</staticText>
 		</band>
 	</detail>
 </jasperReport>
