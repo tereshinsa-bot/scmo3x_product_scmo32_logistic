@@ -443,9 +443,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
   @StormJPA("jobComponentLogistic_documentsReceived")
   public Boolean documentsReceived;
 
-  @StormColumn(orderNum = 200, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormColumn(orderNum = 200, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Заказчик", en = "Customer contact")
   @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormJPA("logisticsorder_customerContact_id")
   public Long customerContact_id;
 
   @StormColumn(orderNum = 201, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -877,9 +878,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
       .distinct().collect(Collectors.toList());
     Map<Long, EmployeeEntity> customerEmployeeMap = empService.getEmployeeByUserMap(customerUserIds, em);
 
-    Map<Long, UserEntityBase> logisticsorderMap = entities.stream()
-      .filter(e -> e.getLogisticsorder() != null && e.getLogisticsorder().getCreatedBy() != null)
-      .collect(Collectors.toMap(e -> e.getLogisticsorder().getId(), e -> e.getLogisticsorder().getCreatedBy(), (f, s) -> f));
+    List<Long> customerIds = models.parallelStream()
+      .map(m -> ((TransportationLog) m).customerContact_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
+    Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
 
     List<Long> logisticsOrderIds = entities.stream()
       .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
@@ -920,14 +922,10 @@ public class TransportationLog extends StormEntityJPA<TransportationLogViewEntit
         m.foremanEmail = user.getEmail();
         m.foremanPhone = user.getPhone();
       }
-      if (m.logisticsorder_id != null && logisticsorderMap.containsKey(m.logisticsorder_id)) {
-        UserEntityBase customerUser = logisticsorderMap.get(m.logisticsorder_id);
-        if (customerEmployeeMap.containsKey(customerUser.getId())) {
-          EmployeeEntity empl = customerEmployeeMap.get(customerUser.getId());
-          m.customerContact_id = empl.getId();
-          m.customerContactEmail = customerUser.getEmail();
-          m.customerContactPhone = customerUser.getPhone();
-        }
+      if (m.customerContact_id != null && customerUserMap.containsKey(m.customerContact_id)) {
+        UserEntityBase user = customerUserMap.get(m.customerContact_id);
+        m.customerContactEmail = user.getEmail();
+        m.customerContactPhone = user.getPhone();
       }
       if (invoiceMap.containsKey(m.logisticsorder_id)) {
         List<Long> currs = invoiceMap.get(m.logisticsorder_id).stream()
