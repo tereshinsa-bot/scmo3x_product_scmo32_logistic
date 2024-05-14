@@ -24,8 +24,8 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -84,18 +84,14 @@ public class JobLeverageStatus extends StormEntityJPA<TransportationLogViewEntit
     fieldExpression = @StormJPAFunction(expression = "coalesce({0}, {1})", fields = {"itemLogistic_receiverAddress_address_city", "itemLogistic_receiverAddress_address_region"}))
   public String receiverCity;
 
-  @StormColumn(orderNum = 50,
+  @StormColumn(orderNum = 50, useOnEdit = false,
     widgetParms = @StormWidgetParams(
-      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
-    ))
-  @StormLang(ru = "Статус плеча", en = "Status")
-  @StormEntityRef(lazyLinkTo = Status.class)
-  @StormJPA("firstJobstep_status_id")
-  public Long status_id;
-
-  public String getColoredStatus() {
-    return JobLeverage.getColoredStatus(this.id);
-  }
+      colorClassConfig = @StormColorClass(colorClassGetter = "document_workflowStep_colorClass_code")
+    )
+  )
+  @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 60)
   @StormLang(ru = "Документ исполнения", en = "Document")
@@ -127,6 +123,9 @@ public class JobLeverageStatus extends StormEntityJPA<TransportationLogViewEntit
   @StormColumn(useOnTable = false)
   @StormJPA("itemLogistic_serviceType_leverageType")
   public String leverageType;
+
+  @StormColumn(useOnTable = false)
+  public String document_workflowStep_colorClass_code;
 
 
   @Override
