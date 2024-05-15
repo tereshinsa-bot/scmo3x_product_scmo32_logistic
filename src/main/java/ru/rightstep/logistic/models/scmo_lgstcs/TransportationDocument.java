@@ -41,6 +41,7 @@ import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -49,6 +50,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -224,6 +226,7 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_shipments":
       case "logisticsorder_packages_volum":
       case "logisticsorder_packages_paid_weight":
+      case "logisticsorder_packages_total_gross_weight":
       case "waybill":
       case "dateWaybill":
       case "services_total_amount":
@@ -333,25 +336,18 @@ public class TransportationDocument extends LeverageDocument {
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 
     // Суммовые данные по тарным местам
-    Map<Long, Pair<BigDecimal,BigDecimal>> mapPackages = em
-        .createQuery(""
-            + "select"
-              + " e.document.id,"
-              + " sum((coalesce(lop.dimLength,0) * coalesce(lop.dimWidth,0) * coalesce(lop.dimHeight,0)) / 1000000000)," // Объем (из мм3 переводим в м3)
-              + " sum(coalesce(lop.paidWeight,0))" // Платный вес (кг)
-            + " from TransportationLogViewEntity e"
-            + " join e.logisticsorder lo"
-            + " join LogisticsOrderPackagesEntity lop on lop.logisticsOrder.id = lo.id"
-            + " where e.document.id in (:ids)"
-            + " group by e.document.id"
-            , Object[].class)
-        .setParameter("ids", ids)
-        .getResultStream()
-        .collect(Collectors.toMap(
-            (o) -> (Long) o[0],
-            (o) -> Pair.of((BigDecimal) o[1], (BigDecimal) o[2])
-            ))
-        ;
+    Map<Long, List<Object[]>> mapPackages = em
+      .createQuery("select " +
+        "  e.document.id, " +
+        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
+        "  sum(coalesce(e.paidWeight,0)), " /* Платный вес (кг) */ +
+        "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0))" /* Общий вес БРУТТО (кг) */ +
+        "from LeverageDocumentPackageEntity e " +
+        "where e.document.id in (:ids) " +
+        "group by e.document.id", Object[].class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy((o) -> (Long) o[0]));
 
     // Инвойсы
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
@@ -478,10 +474,12 @@ public class TransportationDocument extends LeverageDocument {
 
       m.logisticsorder_packages_volum = BigDecimal.ZERO;
       m.logisticsorder_packages_paid_weight = BigDecimal.ZERO;
+      m.logisticsorder_packages_total_gross_weight = BigDecimal.ZERO;
       if (mapPackages.containsKey(m.id)) {
-        Pair<BigDecimal, BigDecimal> packageSum = mapPackages.get(m.id);
-        m.logisticsorder_packages_volum = packageSum.getFirst().setScale(3, RoundingMode.HALF_UP);
-        m.logisticsorder_packages_paid_weight = packageSum.getSecond().setScale(2, RoundingMode.HALF_UP);
+        Object[] packageSum = mapPackages.get(m.id).get(0);
+        m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
+        m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
+        m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
       }
 
       if (servicesMap.containsKey(m.id)) {
@@ -515,6 +513,21 @@ public class TransportationDocument extends LeverageDocument {
   public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     this.documentType = DOCUMENT_TYPE.TR.name();
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  }
+
+  @Override
+  public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+    List<TransportationDocumentLine> doclines = lstTransportationDocumentLine();
+    for (TransportationDocumentLine line : doclines) {
+      line.contractor_id = this.contractor_id;
+      line.contract_id = this.contract_id;
+      line.contractorContact_id = this.contractorContact_id;
+      StormResult res = line.save(usr, false, false, context);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
   }
 
   @Override

@@ -205,8 +205,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal logisticsorder_packages_paid_weight;
 
+  @StormColumn(orderNum = 30, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
+  public BigDecimal logisticsorder_packages_total_gross_weight;
+
   /* Транспортировка */
-  @StormColumn(orderNum = 30, refreshFormOnChange = true)
+  @StormColumn(orderNum = 31, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
