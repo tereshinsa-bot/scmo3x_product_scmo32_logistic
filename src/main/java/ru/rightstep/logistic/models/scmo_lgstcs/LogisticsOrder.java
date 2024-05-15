@@ -57,6 +57,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_attachment.FileToEntitySummary;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
@@ -72,6 +73,7 @@ import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.RowInfo.PostSaveAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
@@ -224,6 +226,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Расчетная дата доставки", en = "Calc Delivery Date")
   @StormJPA("view_dateCalcEnd")
   public LocalDateTime date_calc_end;
+
+  @StormColumn(orderNum = 100, useOnEdit = false, showOnDetail = false, isPersisted = false, disableFilter = true, disableSort = true)
+  @StormLang(ru = "Вложения", en = "View attachments")
+  @StormCrudLookup(
+      hasRecordGetter = "hasRecordViewAttachments",
+      titleGetter = "titleViewAttachments",
+      links = @StormEntityRef(
+          lazyLinkTo = FileToEntitySummary.class,
+          backFilterJS = "bf().eqUnq('!entity_id', O.id).endBf",
+          tabLang = @StormLang(ru = "Вложения", en = "Attachments")
+          ),
+      onCloseAction = PostSaveAction.DoNothing
+      )
+  public String viewAttachments;
 
   @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Заявка скорректирована", en = "Is changed")
@@ -1497,5 +1513,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 		return map;
 	}
 
+	public Boolean getHasRecordViewAttachments() {
+		return true;
+	}
+	public String getTitleViewAttachments() {
+		String ret = String.format("Вложения \"%s\"", this.presentAsSingleStringShort());
+		return ret;
+	}
 
 }
