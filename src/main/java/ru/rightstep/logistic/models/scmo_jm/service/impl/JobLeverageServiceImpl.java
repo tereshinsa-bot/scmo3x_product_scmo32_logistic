@@ -36,6 +36,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
@@ -79,6 +80,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.storm.base.StormEntity.*;
 
 @Service(JobLeverageServiceImpl.BEAN_NAME)
@@ -404,40 +406,25 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       itemId = itemEn.getId();
     } else {
       // Аналогичного плеча нет. Создаем новую ТМЦ.
-      ServiceTypeEntity serviceType = entityManager.find(ServiceTypeEntity.class, leverage.serviceType_id);
-      ContractorEntity shipper = entityManager.find(ContractorEntity.class, leverage.shipper_id);
-      ContractorAddressEntity shipperAddress = entityManager.find(ContractorAddressEntity.class, leverage.shipperAddress_id);
-      ContractorEntity receiver = entityManager.find(ContractorEntity.class, leverage.receiver_id);
-      ContractorAddressEntity receiverAddress = entityManager.find(ContractorAddressEntity.class, leverage.receiverAddress_id);
-      Long itemtypeId = entityManager
-        .createQuery("select e.id from ItemTypeEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
-        .getResultStream().findAny().orElse(null);
-      Long itemplanninggroupId = entityManager
-        .createQuery("select e.id from ItemPlanningGroupEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemPlanningGroup.SYSTEM_LOGISTIC_CODE)
-        .getResultStream().findAny().orElse(null);
-      Long iteminventorygroupId = entityManager
-        .createQuery("select e.id from ItemInventoryGroupEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemInventoryGroup.SYSTEM_PROJECT_CODE)
-        .getResultStream().findAny().orElse(null);
-      Long umId = entityManager
-        .createQuery("select e.id from UnitMeasureEntity e where e.code = '796'", Long.class)
-        .getResultStream().findAny().orElse(null);
-      vertexItemClassificationId = entityManager
+      LogisticDefaults defaults = LogisticDefaults.obtainRO();
+      if (defaults == null || defaults.itemtype_id == null || defaults.unitmeasure_id == null ||
+        defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
+        throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
+      }
+      vertexItemClassificationId = entityManager //TODO удалить (obsoleted)
         .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
         .setParameter("code", ClassifierCodes.VERTEX_ITEM)
         .getResultStream().findAny().orElse(null);
 
       ItemLog item = new ItemLog();
-      item.itemtype_id = itemtypeId;
-      item.itemplanninggroup_id = itemplanninggroupId;
-      item.iteminventorygroup_id = iteminventorygroupId;
-      item.unitmeasure_id = umId;
+      item.itemtype_id = defaults.itemtype_id;
+      item.itemplanninggroup_id = defaults.itemplanninggroup_id;
+      item.iteminventorygroup_id = defaults.iteminventorygroup_id;
+      item.unitmeasure_id = defaults.unitmeasure_id;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов JobLeverage
       item.name = routeRevisionServiceLogistic.calcLeverageName(item);
       MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
-      mefItem.fld(item, vertexItemClassificationId);
+      mefItem.fld(item, vertexItemClassificationId); //TODO удалить (obsoleted)
       res = item.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
@@ -484,7 +471,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         throw new ApplicationException(res.getLastMessage());
       }
       // Заполним значения атрибутов классификаторов
-      setClassifierAttrValues(routeRevision, vertexItemClassificationId, itemId); //ТМЦ
+      setClassifierAttrValues(routeRevision, vertexItemClassificationId, itemId); //ТМЦ  TODO удалить (obsoleted)
 //TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
     }
     // Созданное плечо добавим в ПСИ логистической заявки
@@ -1152,7 +1139,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         entityManager.remove(service);
       } else {
         service.setDocument(baseDoc);
-        if (service.getService2Contract().getUnitmeasure() != null && "166".equals(service.getService2Contract().getUnitmeasure().getCode())) {
+        LogisticDefaults defaults = LogisticDefaults.obtainRO();
+        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
+          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
           service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
         }
         existingServices.put(service.getService2Contract(), service);
@@ -1497,7 +1486,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         entityManager.remove(service);
       } else {
         service.setDocument(baseDoc);
-        if (service.getService2Contract().getUnitmeasure() != null && "166".equals(service.getService2Contract().getUnitmeasure().getCode())) {
+        LogisticDefaults defaults = LogisticDefaults.obtainRO();
+        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
+          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
           service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
         }
         existingServices.put(service.getService2Contract(), service);
@@ -1838,7 +1829,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         entityManager.remove(service);
       } else {
         service.setDocument(baseDoc);
-        if (service.getService2Contract().getUnitmeasure() != null && "166".equals(service.getService2Contract().getUnitmeasure().getCode())) {
+        LogisticDefaults defaults = LogisticDefaults.obtainRO();
+        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
+          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
           service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
         }
         existingServices.put(service.getService2Contract(), service);
