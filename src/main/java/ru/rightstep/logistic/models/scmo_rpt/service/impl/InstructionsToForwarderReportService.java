@@ -67,7 +67,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     //Грузоотправитель
     Map<Integer, ContractorEntity> shippers = docStorm.findShippers();
     Map<Integer, ContractorContactEntity> shippersContacts = findShippersContacts(doc, mapLines);
-    Map<Integer, ContractorAddressEntity> shippersAddresses = findShippersAddresses(doc, mapLines);
 
     //Грузополучатель
     Map<Integer, ContractorEntity> receivers = findReceivers(doc, mapLines);
@@ -117,13 +116,13 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
             : TAB);
     model.setContractorName(contractor != null ? String.format("\"%s\"", contractor.getName()) : TAB);
 
-    model.setShipperNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(shippers));
+    model.setShipperNameAndTaxpayerNumber(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddressFromLines());
     model.setShipperLegalAddress(findFullLegalAddress(shippers));
     model.setShipperFullName(findContactShortFullName(shippersContacts));
     model.setShipperPhone(findContactPhone(shippersContacts));
     model.setShipperPosition(findContactPosition(shippersContacts));
     model.setShipperEmail(findContactEmail(shippersContacts));
-    model.setShipperAddress(findAddress(shippersAddresses));
+    model.setShipperAddress(docStorm.findShippersAddresses());
 
     model.setReceiverNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(receivers));
     model.setReceiverLegalAddress(findFullLegalAddress(receivers));
@@ -208,25 +207,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       }
     }
     return receiversContacts;
-  }
-
-  private Map<Integer, ContractorAddressEntity> findShippersAddresses(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
-    ContractorEntity shipper = doc.getShipper();
-
-    Map<Integer, ContractorAddressEntity> shippersAddresses = new HashMap<>();
-    if (shipper == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().shipperAddress_id != null) {
-          ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, pair.getValue().shipperAddress_id);
-          shippersAddresses.put(pair.getKey(), address);
-        }
-      }
-    } else {
-      if (doc.getShipperAddress() != null) {
-        shippersAddresses.put(0, doc.getShipperAddress());
-      }
-    }
-    return shippersAddresses;
   }
 
   private Map<Integer, ContractorAddressEntity> findReceiversAddresses(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {

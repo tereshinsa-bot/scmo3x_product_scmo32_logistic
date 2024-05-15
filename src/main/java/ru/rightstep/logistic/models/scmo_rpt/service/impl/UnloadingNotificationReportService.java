@@ -50,13 +50,13 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     NotificationModel model = new NotificationModel();
     model.setDateActualStart(dateCalcStart != null ? dateCalcStart.format(formatter) : null);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
-    model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes(", "));
+    model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes());
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
     model.setDocNumber(doc.getContractorOrderNumber());
-    model.setShipperAddress(doc.getShipperAddress() != null ? doc.getShipperAddress().getFullAddress() : null);
-    model.setShipperName(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
-    model.setReceiverName(docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress());
-    model.setReceiverAddress(doc.getReceiverAddress() != null ? doc.getReceiverAddress().getFullAddress() : null);
+    model.setShipperAddress(docStorm.findShippersAddresses());
+    model.setShipperName(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddressFromLines());
+    model.setReceiverName(docStorm.findReceiverNameAndTaxpayerNumberAndLegalAddressFromLines());
+    model.setReceiverAddress(docStorm.findReceiversAddresses());
     model.setDriverFullName(doc.getDriverFullName());
     model.setDriverPassportSeries(doc.getDriverPassportSeries());
     model.setDriverPassportNumber(doc.getDriverPassportNumber());
@@ -64,7 +64,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setDriverPhone(doc.getDriverPhone());
     model.setVehicleMake(doc.getVehicleMake());
     model.setVehicleNo(doc.getVehicleNo());
-    model.setShipmentName(docStorm.findShipmentNames("\n"));
+    model.setShipmentName(docStorm.findShipmentNames());
     model.setQtyPackages(String.valueOf(docStorm.findTotalQtyPackages()));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
 
