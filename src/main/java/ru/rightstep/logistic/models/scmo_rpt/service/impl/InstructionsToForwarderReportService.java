@@ -5,19 +5,19 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
-import ru.rightstep.logistic.models.scmo_lgstcs.Container;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderTableModel;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
+import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.FinanceHelper;
@@ -28,10 +28,7 @@ import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -50,85 +47,92 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Long docId = (Long) params.get("id");
     TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
     TransportationDocument docStorm = TransportationDocument.findByID(TransportationDocument.class, docId);
-
     if (doc == null || docStorm == null) {
       return null;
     }
 
-    List<InstructionsToForwarderModel> data = new ArrayList<>();
+    List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(docId);
+    Map<Integer, TransportationDocumentLine> mapLines = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
+
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
     long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
     String deliveryTime = String.format("%2d", TimeUnit.MILLISECONDS.toDays(duration));
-    CurrencyEntity currency = findCurrency(docStorm);
     ContractEntity contract = doc.getContract();
-    ContractorEntity shipper = doc.getShipper();
-    ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity contractor = doc.getContractor();
-    ContractorAddressEntity receiverAddress = doc.getReceiverAddress();
-    ContractorContactEntity receiverContact = doc.getReceiverContact();
-    ContractorContactEntity shipperContact = doc.getShipperContact();
-    ContractorContactEntity contractorContact = doc.getContractorContact();
-    ContractorContactEntity contractorSignatory = doc.getContractorsignatory();
-    ContractorContactEntity foremanSignatory = doc.getForemansignatory();
-    ContractorAddressEntity shipperAddress = doc.getShipperAddress();
-    String receiverCity = receiverAddress != null && receiverAddress.getAddress() != null ? receiverAddress.getAddress().getCity() : null;
-    String shipperCity = shipperAddress != null && shipperAddress.getAddress() != null ? shipperAddress.getAddress().getCity() : null;
-    PowerOfAttorneyEntity foremanMandate = doc.getForemanmandate();
-    PowerOfAttorneyEntity contractorMandate = doc.getContractormandate();
-
-    Long foremanUserId = empService.getUserByEmployee(docStorm.foreman_id);
-
-    UserEntity foremanUser = (foremanUserId==null)? null : entityManager.find(UserEntity.class, foremanUserId);
-
-    EmployeeEntity foremanEmpl = doc.getForeman();
     BigDecimal amountInsurance = getAmountInsurance(docStorm);
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
 
+    //Грузоотправитель
+    Map<Integer, ContractorEntity> shippers = docStorm.findShippers();
+    Map<Integer, ContractorContactEntity> shippersContacts = findShippersContacts(doc, mapLines);
+    Map<Integer, ContractorAddressEntity> shippersAddresses = findShippersAddresses(doc, mapLines);
+
+    //Грузополучатель
+    Map<Integer, ContractorEntity> receivers = findReceivers(doc, mapLines);
+    Map<Integer, ContractorContactEntity> receiversContacts = findReceiversContacts(doc, mapLines);
+    Map<Integer, ContractorAddressEntity> receiversAddresses = findReceiversAddresses(doc, mapLines);
+
+    //ТЭК
+    ContractorEntity contractor = doc.getContractor();
+    ContractorContactEntity contractorContact = doc.getContractorContact();
+    ContractorContactEntity contractorSignatory = doc.getContractorsignatory();
+    PowerOfAttorneyEntity contractorMandate = doc.getContractormandate();
+
+    //Исполнитель
+    ContractorContactEntity foremanSignatory = doc.getForemansignatory();
+    PowerOfAttorneyEntity foremanMandate = doc.getForemanmandate();
+    Long foremanUserId = empService.getUserByEmployee(docStorm.foreman_id);
+    UserEntity foremanUser = (foremanUserId == null) ? null : entityManager.find(UserEntity.class, foremanUserId);
+    EmployeeEntity foremanEmpl = doc.getForeman();
+
+    List<InstructionsToForwarderModel> data = new ArrayList<>();
     InstructionsToForwarderModel model = new InstructionsToForwarderModel();
     model.setDocDate(LocalDateTime.now().format(formatter));
     model.setDocNumber(doc.getContractorOrderNumber() != null ? doc.getContractorOrderNumber() : TAB);
     model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : TAB);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
-    model.setNote(docStorm.findNote());
+    model.setNote(findNotes(docStorm, mapLines));
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
     model.setDeliveryTime(deliveryTime + " д.");
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
-    model.setTable(getTable(docId));
+    model.setTable(getTable(docId, mapLines));
     model.setServices(getNotInsuarenceServices(docId, amountNotInsurance));
     model.setComment(docStorm.findShipmentInformation(", \n"));
     model.setInsuranceAmount(decimalFormatter.format(amountInsurance));
     model.setNotInsuranceAmount(decimalFormatter.format(amountNotInsurance));
-    model.setTotalGrossAmount(decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP)));
+    model.setTotalGrossAmount(findTotalGrossAmount(doc, docStorm, mapLines, decimalFormatter));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
     model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
-    model.setCurrencyName(currency.getCodeEn());
-    model.setShipmentName(docStorm.findShipmentNamesAndCOLs("\n"));
+    model.setCurrencyNames(findCurrency(doc, mapLines, false));
+    model.setCurrencyName(findCurrency(doc, mapLines, true));
+    model.setShipmentName(findShipmentName(mapLines));
     model.setHasInsurance(amountInsurance.compareTo(BigDecimal.ZERO) > 0);
     model.setContractName(contract != null ? getContractName(contract, formatter) : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
             ? String.format("\"%s\"", contract.getSite().getContractor().getName())
             : TAB);
-    model.setShipperName(shipper != null ? String.format("\"%s\"", shipper.getName()) : TAB);
-    model.setShipperTaxpayerNumber(shipper != null ? shipper.getTaxpayerNumber() : TAB);
-    model.setShipperLegalAddress(shipper != null ? getFullLegalAddress(shipper.getId()) : TAB);
-    model.setShipperFullName(docStorm.findShipperContactShortFullName());
-    model.setShipperPhone(shipperContact != null ? shipperContact.getPhone() : TAB);
-    model.setShipperPosition(shipperContact != null ? shipperContact.getPosition() : TAB);
-    model.setShipperEmail(shipperContact != null ? shipperContact.getEmail() : TAB);
-    model.setShipperAddress(shipperAddress != null ? shipperAddress.getFullAddress() : TAB);
     model.setContractorName(contractor != null ? String.format("\"%s\"", contractor.getName()) : TAB);
-    model.setReceiverLegalAddress(receiver != null ? getFullLegalAddress(receiver.getId()) : TAB);
-    model.setReceiverNameAndTaxpayerNumber(docStorm.findRecieverNameAndTaxpayerNumber() != null ? docStorm.findRecieverNameAndTaxpayerNumber() : TAB);
-    model.setReceiverFullName(docStorm.findReceiverContactShortFullName());
-    model.setReceiverPhone(receiverContact != null ? receiverContact.getPhone() : TAB);
-    model.setReceiverPosition(receiverContact != null ? receiverContact.getPosition() : TAB);
-    model.setReceiverEmail(receiverContact != null ? receiverContact.getEmail() : TAB);
-    model.setReceiverAddress(receiverAddress != null ? receiverAddress.getFullAddress() : TAB);
+
+    model.setShipperNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(shippers));
+    model.setShipperLegalAddress(findFullLegalAddress(shippers));
+    model.setShipperFullName(findContactShortFullName(shippersContacts));
+    model.setShipperPhone(findContactPhone(shippersContacts));
+    model.setShipperPosition(findContactPosition(shippersContacts));
+    model.setShipperEmail(findContactEmail(shippersContacts));
+    model.setShipperAddress(findAddress(shippersAddresses));
+
+    model.setReceiverNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(receivers));
+    model.setReceiverLegalAddress(findFullLegalAddress(receivers));
+    model.setReceiverFullName(findContactShortFullName(receiversContacts));
+    model.setReceiverPhone(findContactPhone(receiversContacts));
+    model.setReceiverPosition(findContactPosition(receiversContacts));
+    model.setReceiverEmail(findContactEmail(receiversContacts));
+    model.setReceiverAddress(findAddress(receiversAddresses));
+
     model.setContractorFullName(docStorm.findContractorContactShortFullName() != null ? docStorm.findContractorContactShortFullName() : TAB);
     model.setContractorPhone(contractorContact != null ? contractorContact.getPhone() : TAB);
     model.setContractorEmail(contractorContact != null ? contractorContact.getEmail() : TAB);
@@ -143,7 +147,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setForemanSignatory(doc.getForemansignatory() != null ? doc.getForemansignatory().getStormSingleString() : TAB);
     model.setForemanMandate(foremanMandate != null ? getMandate(foremanMandate, formatter) : TAB);
     model.setContractorMandate(contractorMandate != null ? getMandate(contractorMandate, formatter) : TAB);
-    model.setRouts(receiverCity != null && shipperCity != null ? String.format("%s - %s", shipperCity, receiverCity) : TAB);
+    model.setRouts(docStorm.findRoute());
     model.setLogisticOrdersAndProjects(getLogisticOrdersAndProjects(docStorm));
 
     data.add(model);
@@ -151,24 +155,298 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return data;
   }
 
-  private CurrencyEntity findCurrency(TransportationDocument docStorm) {
-    SystemParams systemParams = SystemParams.obtainRO();
-    Long currencyId;
-    List<Long> logisticsOrderIds = docStorm.findLogisticsOrders().stream()
-            .map(EntityBase::getId).distinct().collect(Collectors.toList());
-    List<LogisticsOrderInvoiceEntity> listInvoice = entityManager.createQuery(
-                    "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
-            .setParameter("ids", logisticsOrderIds)
-            .getResultList();
-    List<Long> currs = listInvoice.stream()
-            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
-    if (currs.size() == 1) {
-      currencyId = currs.get(0);
+  private Map<Integer, ContractorEntity> findReceivers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+    Map<Integer, ContractorEntity> receivers = new HashMap<>();
+    ContractorEntity receiver = doc.getReceiver();
+
+    if (receiver == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().receiver_id != null) {
+          ContractorEntity receiverEnt = entityManager.find(ContractorEntity.class, pair.getValue().receiver_id);
+          receivers.put(pair.getKey(), receiverEnt);
+        }
+      }
     } else {
-      currencyId = systemParams.currency_id;
+      receivers.put(0, receiver);
     }
-    return entityManager.find(CurrencyEntity.class, currencyId);
+    return receivers;
+  }
+
+  private Map<Integer, ContractorContactEntity> findShippersContacts(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+    ContractorEntity shipper = doc.getShipper();
+
+    Map<Integer, ContractorContactEntity> shippersContacts = new HashMap<>();
+    if (shipper == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().shipperContact_id != null) {
+          ContractorContactEntity contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
+          shippersContacts.put(pair.getKey(), contact);
+        }
+      }
+    } else {
+      if (doc.getShipperContact() != null) {
+        shippersContacts.put(0, doc.getShipperContact());
+      }
+    }
+    return shippersContacts;
+  }
+
+  private Map<Integer, ContractorContactEntity> findReceiversContacts(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+    ContractorEntity receiver = doc.getReceiver();
+
+    Map<Integer, ContractorContactEntity> receiversContacts = new HashMap<>();
+    if (receiver == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().receiverContact_id != null) {
+          ContractorContactEntity contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
+          receiversContacts.put(pair.getKey(), contact);
+        }
+      }
+    } else {
+      if (doc.getReceiverContact() != null) {
+        receiversContacts.put(0, doc.getReceiverContact());
+      }
+    }
+    return receiversContacts;
+  }
+
+  private Map<Integer, ContractorAddressEntity> findShippersAddresses(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+    ContractorEntity shipper = doc.getShipper();
+
+    Map<Integer, ContractorAddressEntity> shippersAddresses = new HashMap<>();
+    if (shipper == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().shipperAddress_id != null) {
+          ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, pair.getValue().shipperAddress_id);
+          shippersAddresses.put(pair.getKey(), address);
+        }
+      }
+    } else {
+      if (doc.getShipperAddress() != null) {
+        shippersAddresses.put(0, doc.getShipperAddress());
+      }
+    }
+    return shippersAddresses;
+  }
+
+  private Map<Integer, ContractorAddressEntity> findReceiversAddresses(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+    ContractorEntity receiver = doc.getReceiver();
+
+    Map<Integer, ContractorAddressEntity> receiversAddresses = new HashMap<>();
+    if (receiver == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().receiverAddress_id != null) {
+          ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, pair.getValue().receiverAddress_id);
+          receiversAddresses.put(pair.getKey(), address);
+        }
+      }
+    } else {
+      if (doc.getReceiverAddress() != null) {
+        receiversAddresses.put(0, doc.getReceiverAddress());
+      }
+    }
+    return receiversAddresses;
+  }
+
+  private String findNamesAndTaxpayerNumbers(Map<Integer, ContractorEntity> contractors) {
+    Map<Integer, String> namesAndTaxpayerNumbers = new HashMap<>();
+    for (Map.Entry<Integer, ContractorEntity> pair : contractors.entrySet()) {
+      String nameAndTaxpayerNumber = String.format("\"%s\", ИНН № %s", pair.getValue().getName(), pair.getValue().getTaxpayerNumber());
+      namesAndTaxpayerNumbers.put(pair.getKey(), nameAndTaxpayerNumber);
+    }
+    return listToStringWithCount(namesAndTaxpayerNumbers);
+  }
+
+  private String findFullLegalAddress(Map<Integer, ContractorEntity> contractors) {
+    Map<Integer, String> legalAddresses = new HashMap<>();
+    for (Map.Entry<Integer, ContractorEntity> pair : contractors.entrySet()) {
+      String legalAddress = getFullLegalAddress(pair.getValue().getId());
+      legalAddresses.put(pair.getKey(), legalAddress);
+    }
+    return listToStringWithCount(legalAddresses);
+  }
+
+  private String findContactShortFullName(Map<Integer, ContractorContactEntity> contacts) {
+    Map<Integer, String> contactShortFullNames = new HashMap<>();
+    for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
+      String contactShortFullName = String.format("%s%s%s",
+              pair.getValue().getLastName() != null ? pair.getValue().getLastName() : StormEntity.STR_EMPTY,
+              pair.getValue().getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getFirstName().charAt(0) + Storm.STR_DOT,
+              pair.getValue().getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getMiddleName().charAt(0) + Storm.STR_DOT);
+      contactShortFullNames.put(pair.getKey(), contactShortFullName);
+    }
+    return listToStringWithCount(contactShortFullNames);
+  }
+
+  private String findContactPhone(Map<Integer, ContractorContactEntity> contacts) {
+    Map<Integer, String> contactPhones = new HashMap<>();
+    for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
+      String contactPhone = pair.getValue().getPhone();
+      if (contactPhone != null) {
+        contactPhones.put(pair.getKey(), contactPhone);
+      }
+    }
+    return listToStringWithCount(contactPhones);
+  }
+
+  private String findContactPosition(Map<Integer, ContractorContactEntity> contacts) {
+    Map<Integer, String> contactPositions = new HashMap<>();
+    for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
+      String contactPosition = pair.getValue().getPosition();
+      if (contactPosition != null) {
+        contactPositions.put(pair.getKey(), contactPosition);
+      }
+    }
+    return listToStringWithCount(contactPositions);
+  }
+
+  private String findContactEmail(Map<Integer, ContractorContactEntity> contacts) {
+    Map<Integer, String> contactEmails = new HashMap<>();
+    for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
+      String contactEmail = pair.getValue().getEmail();
+      if (contactEmail != null) {
+        contactEmails.put(pair.getKey(), contactEmail);
+      }
+    }
+    return listToStringWithCount(contactEmails);
+  }
+
+  private String findAddress(Map<Integer, ContractorAddressEntity> addresses) {
+    Map<Integer, String> fullAddresses = new HashMap<>();
+    for (Map.Entry<Integer, ContractorAddressEntity> pair : addresses.entrySet()) {
+      String fullAddress = pair.getValue().getFullAddress();
+      fullAddresses.put(pair.getKey(), fullAddress);
+    }
+    return listToStringWithCount(fullAddresses);
+  }
+
+  private String listToStringWithCount(Map<Integer, String> map) {
+    if (map.isEmpty()) {
+      return null;
+    }
+    if (map.size() > 1) {
+      StringBuilder sb = new StringBuilder();
+      for (Map.Entry<Integer, String> pair : map.entrySet()) {
+        sb.append(pair.getKey()).append(". ").append(pair.getValue()).append("\n");
+      }
+      return sb.deleteCharAt(sb.length() - 1).toString();
+    } else {
+      return String.format("%s", map.values().stream().findAny().orElse(""));
+    }
+  }
+
+  private String findShipmentName(Map<Integer, TransportationDocumentLine> mapLines) {
+    Map<Integer, String> shipmentNames = new HashMap<>();
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().logisticsorder_id != null) {
+        LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id);
+        String shipmentName = findShipmentNameAndCOLs(logisticsOrder);
+        shipmentNames.put(pair.getKey(), shipmentName);
+      }
+    }
+    return listToStringWithCount(shipmentNames);
+  }
+
+  private String findShipmentNameAndCOLs(LogisticsOrderEntity logisticsOrderEntity) {
+    String result = "";
+    if (logisticsOrderEntity != null) {
+      Set<CustomerOrderLineEntity> cols = logisticsOrderEntity.getColList();
+      String shipmentName = logisticsOrderEntity.getShipmentName();
+      String colsNames = cols.stream()
+              .map(EntityBase::getStormSingleString)
+              .collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
+      if (shipmentName != null) {
+        result += shipmentName;
+      }
+      if (!colsNames.equals("")) {
+        result += (", № ВС " +  colsNames);
+      }
+    }
+    return result.equals("") ? null : result;
+  }
+
+  private String findTotalGrossAmount(TransportationDocumentEntity doc, TransportationDocument docStorm,
+                                      Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
+    ContractorEntity receiver = doc.getReceiver();
+    ContractorEntity shipper = doc.getShipper();
+    String totalAmount = decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP));
+
+    if (receiver == null && shipper == null) {
+      StringBuilder sb = new StringBuilder();
+      String amountsFromLines = findAmountFromLines(mapLines, decimalFormatter);
+      sb.append(amountsFromLines).append("\n").append("ИТОГО ").append(totalAmount);
+      return sb.toString();
+    } else {
+      return totalAmount;
+    }
+  }
+
+  private String findAmountFromLines(Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
+    Map<Integer, String> amounts = new HashMap<>();
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().logisticsorder_id != null) {
+        BigDecimal amount;
+        List<LogisticsOrderInvoiceEntity> invoices = entityManager.createQuery("select e from LogisticsOrderInvoiceEntity e " +
+                        "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
+                .setParameter("id", pair.getValue().logisticsorder_id)
+                .getResultList();
+        List<Long> currs = invoices.stream()
+                .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+                .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+        if (currs.size() == 1) {
+          amount = invoices.stream()
+                  .map(LogisticsOrderInvoiceEntity::getTotalAmount)
+                  .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        } else {
+          amount = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+                          new Search().eqUnquoted("logisticsorder_id", pair.getValue().logisticsorder_id)).stream()
+                  .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+        amounts.put(pair.getKey(), decimalFormatter.format(amount.setScale(2, RoundingMode.HALF_UP)));
+      }
+    }
+    return listToStringWithCount(amounts);
+  }
+
+  private String findCurrency(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines, Boolean isOnlyTotal) {
+    ContractorEntity receiver = doc.getReceiver();
+    ContractorEntity shipper = doc.getShipper();
+
+    StringBuilder sb = new StringBuilder();
+    SystemParams systemParams = SystemParams.obtainRO();
+    CurrencyEntity basicCurrency = entityManager.find(CurrencyEntity.class, systemParams.currency_id);
+    Map<Integer, String> currencies = new HashMap<>();
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      Long currency_id;
+      List<LogisticsOrderInvoiceEntity> invoices = entityManager.createQuery("select e from LogisticsOrderInvoiceEntity e " +
+                      "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
+              .setParameter("id", pair.getValue().logisticsorder_id)
+              .getResultList();
+      List<Long> currs = invoices.stream()
+              .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+              .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+      if (currs.size() == 1) {
+        currency_id = currs.get(0);
+      } else {
+        currency_id = systemParams.currency_id;
+      }
+      CurrencyEntity currency = entityManager.find(CurrencyEntity.class, currency_id);
+      currencies.put(pair.getKey(), currency.getCodeEn());
+    }
+    String totalCurr;
+    if (currencies.entrySet().size() == 1) {
+      totalCurr = currencies.get(1);
+    } else {
+      totalCurr = basicCurrency.getCodeEn();
+    }
+
+    if (receiver == null && shipper == null && !isOnlyTotal) {
+      String curStr = listToStringWithCount(currencies);
+      sb.append(curStr).append("\n").append("ИТОГО ").append(totalCurr);
+      return sb.toString();
+    } else {
+      return totalCurr;
+    }
   }
 
   private String getContractName(ContractEntity contract, DateTimeFormatter formatter) {
@@ -254,17 +532,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return address != null ? address.getFullAddress() : null;
   }
 
-  @Override
-  public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
-    Long docId = (Long) params.get("id");
-    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
-    if (doc == null) {
-      return super.getReportFileName(scmoReport, params);
-    }
-    return scmoReport.name + "_" + doc.getCode();
-  }
-
-  private List<InstructionsToForwarderTableModel> getTable(Long docId) {
+  private List<InstructionsToForwarderTableModel> getTable(Long docId, Map<Integer, TransportationDocumentLine> mapLines) {
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderTableModel> table = new ArrayList<>();
     List<LeverageDocumentPackageEntity> packs = entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
@@ -272,13 +540,17 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
             .setParameter("docId", docId)
             .getResultList();
 
+    Map<Integer, Long> map = mapLines.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, pair -> pair.getValue().logisticsorder_id));
+
     for (LeverageDocumentPackageEntity pack : packs) {
+      Long loId = pack.getLogisticsOrder() != null ? pack.getLogisticsOrder().getId() : null;
+      Integer number = map.entrySet().stream().filter(pair -> pair.getValue().equals(loId)).findAny().get().getKey();
       BigDecimal grossWeight = pack.getGrossWeight() != null ? pack.getGrossWeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
       Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
       Container container = Container.findByID(Container.class, containerId);
       row.setDimensions(getDimensions(pack));
-      row.setContainerSSS(container != null ? container.presentAsSingleString() : null);
+      row.setContainerSSS(container != null ? number + ". " + container.presentAsSingleString() : null);
       row.setGrossWeight(decimalFormatter.format(grossWeight));
       row.setQtyPackages(pack.getCode());
       table.add(row);
@@ -294,14 +566,14 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderServiceModel> table = new ArrayList<>();
     List<LeverageDocumentServiceEntity> services = entityManager.createQuery("select s from LeverageDocumentServiceEntity s " +
-            "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
+                    "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
             .setParameter("docId", docId)
             .getResultList();
     int count = 0;
     for (LeverageDocumentServiceEntity serviceDoc : services) {
       LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
       Service2ContractEntity s2c = serviceDoc.getService2Contract();
-      ServiceEntity serviceEnt = s2c !=null ? s2c.getService() : null;
+      ServiceEntity serviceEnt = s2c != null ? s2c.getService() : null;
       ru.rightstep.scmo.models.scmo_mdm.Service service = null;
       if (serviceEnt != null) {
         service = StormEntity.findByID(ru.rightstep.scmo.models.scmo_mdm.Service.class, serviceEnt.getId());
@@ -342,5 +614,35 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       table.add(serviceModel);
     }
     return table;
+  }
+
+  private String findNotes(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
+    Long shipperId = docStorm.shipper_id;
+    Map<Integer, String> notes = new HashMap<>();
+    if (shipperId == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().logisticsorder_id != null) {
+          LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id);
+          if (logisticsOrder != null && logisticsOrder.getNote() != null) {
+            notes.put(pair.getKey(), logisticsOrder.getNote());
+          }
+        }
+      }
+    } else {
+      if (docStorm.findNote() != null) {
+        notes.put(0, docStorm.findNote());
+      }
+    }
+    return listToStringWithCount(notes);
+  }
+
+  @Override
+  public String getReportFileName(ScmoReport scmoReport, Map<String, Object> params) {
+    Long docId = (Long) params.get("id");
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
+    if (doc == null) {
+      return super.getReportFileName(scmoReport, params);
+    }
+    return scmoReport.name + "_" + doc.getCode();
   }
 }
