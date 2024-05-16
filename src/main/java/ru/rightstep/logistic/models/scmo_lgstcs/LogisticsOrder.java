@@ -37,6 +37,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageStatus;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -97,6 +98,7 @@ import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -1338,6 +1340,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
     if (this.stacking_control == null || !this.stacking_control) {
       this.number_stacking_tiers = null;
+    }
+    if (this.mlm_node_id == null) {
+      LogisticDefaults defaults = LogisticDefaults.obtainRO();
+      if (defaults != null) {
+        this.mlm_node_id = defaults.site_id;
+      }
     }
     if (this.mlm_node_id == null) {
       Long mlmnodeId = this.customer_mlmnode_id; //TODO выяснить причину почему this.customer_mlmnode_id == null

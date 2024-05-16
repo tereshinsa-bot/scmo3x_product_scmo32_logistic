@@ -107,6 +107,12 @@
                 "menu_name": "Страхование",
                 "page_url": "/vue/crud/scmo_lgstcs/Insurance",
                 "order_num": 210
+              },
+              {
+                "code": "mLogisticDefaults",
+                "menu_name": "Параметры по умолчанию",
+                "page_url": "/vue/detailed/scmo_mdm/LogisticDefaults",
+                "order_num": 220
               }
             ]
           },

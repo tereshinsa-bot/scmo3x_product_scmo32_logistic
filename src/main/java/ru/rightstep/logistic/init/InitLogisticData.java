@@ -28,9 +28,11 @@ import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.domain.entity.mdm.LogisticDefaultsEntity;
 import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntityRef;
@@ -101,6 +103,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		StatusTransitionService statusTransitionService = applicationContext.getBean(StatusTransitionService.class);
 
+		initLogisticDefaults();
+
 		syncStatuses();
 		createDefaultStatusTransition(); // Добавим дополнительные статусы в матрицу переходов
 		statusTransitionService.refreshCache();
@@ -148,6 +152,23 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		/** #16211 Удаление меню "Коды ОАУ" (mAnalyticalObject) */
 		runOnce("delete_menu_mAnalyticalObject", (em) -> deleteMenu("mAnalyticalObject"));
 
+	}
+
+	/** Инициализация записи параметров по-умолчанию */
+	private void initLogisticDefaults() {
+		em.getTransaction().begin();
+
+		LogisticDefaultsEntity rec = em
+			.createQuery("select e from LogisticDefaultsEntity e", LogisticDefaultsEntity.class)
+			.getResultStream().findAny().orElse(null);
+		if (rec == null) {
+			rec = new LogisticDefaultsEntity();
+			em.persist(rec);
+		}
+
+		em.getTransaction().commit();
+
+		LogisticDefaults.DEFAULTS_ID = rec.getId();
 	}
 
 	//Вспомогательный класс для заполнения дефолтовой матрицы переходов.

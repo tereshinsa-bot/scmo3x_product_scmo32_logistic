@@ -1,5 +1,23 @@
 [
   {
+    "name": "Логистика. Администрирование",
+    "menus": [
+      "mLogistics",
+      "mMasterData",
+      "mLogisticDefaults"
+    ],
+    "entities": [
+      {
+        "name": "scmo_mdm.LogisticDefaults",
+        "canView": true,
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      }
+    ]
+  },
+  {
     "name": "Логистика. Мастер-данные. Просмотр",
     "menus": [
       "mLogistics",
