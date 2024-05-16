@@ -1,20 +1,9 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
-import java.util.Locale;
-
-import javax.persistence.EntityManager;
-
-import org.springframework.context.ApplicationContext;
-
 import ru.rightstep.logistic.domain.entity.lgstcs.DangerClassesEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
-import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormLang;
-import ru.rightstep.scmo.storm.annotation.StormValidator;
+import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
-import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
 @StormLang(ru = "Классы опасности", en = "Danger classes")
 public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
@@ -44,6 +33,7 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
       case "str_code":
         mef.use_on_lookup = true;
         mef.is_screen_required = false;
+        mef.isTBD = true;
         break;
       case "name":
         mef.use_on_lookup = false;
@@ -54,14 +44,6 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
         mef.use_on_edit = false;
         mef.use_on_copy = false;
         break;
-    }
-  }
-
-  @Override
-  public void validateBeforeSave(DangerClassesEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
-  	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
-    if (str_code == null) {
-      str_code = LastFieldKey.createLastFieldKey(usr, DangerClasses.class, "str_code", "", null);
     }
   }
 

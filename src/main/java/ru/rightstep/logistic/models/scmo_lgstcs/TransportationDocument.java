@@ -27,6 +27,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.DOCUMENT_TYPE;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -201,7 +202,6 @@ public class TransportationDocument extends LeverageDocument {
       case "services":
       case "lines":
       case "packages":
-      case "str_code":
       case "status_id":
       case "prevStatus_id":
       case "contractorNotification":
@@ -232,6 +232,10 @@ public class TransportationDocument extends LeverageDocument {
       case "services_total_amount":
       case "services_currency_id":
         break;
+      case "str_code":
+      	mef.TBDprefix = "'Т_'";
+      	mef.TBDsubkey = "'" + DOCUMENT_TYPE.TR.name() + "'";
+      	break;
       case "workflowStep_id":
         mef.show_on_detail = false;
         break;
@@ -426,7 +430,7 @@ public class TransportationDocument extends LeverageDocument {
 
       if (invoiceMap.containsKey(m.id)) {
         /**
-         * Если у заявок указана разная валюта, то указывается валюта системных параметров. 
+         * Если у заявок указана разная валюта, то указывается валюта системных параметров.
          * Иначе указывается общая валюта. Если валюты нет в одной заявке, то эту заявку не учитывать.
          * Если нет во всех заявках,то пусто.
          * Если во всех строках Консолидации в ДИ одинакое значение Валюты,

@@ -167,6 +167,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "№ Заявки", en = "#")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, screenRequired = true)
+  @StormTBD()
   @StormJPA("code")
   public String str_code;
 
@@ -1269,7 +1270,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
       if (this.funding_source_id == null) {
         this.funding_source_id = FundingSource.getDefaultRecordId();
-      }      
+      }
     }
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();
@@ -1294,9 +1295,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       if (this.demand_type == null) {
         this.demand_type = DEMAND_TYPE.LOG.name();
       }
-    }
-    if (this.str_code == null) {
-      this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
     }
     if (this.routerevision_id != null) {
       RouteRevisionLog revision = StormEntity.findByIDRO(RouteRevisionLog.class, this.routerevision_id);

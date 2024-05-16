@@ -102,7 +102,6 @@ public class MultipurposeHaulDocument extends LeverageDocument {
       case "services":
       case "lines":
       case "packages":
-      case "str_code":
       case "logisticsordertype_id":
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
@@ -112,6 +111,10 @@ public class MultipurposeHaulDocument extends LeverageDocument {
       case "description":
       case "reportWorkDone":
         break;
+      case "str_code":
+      	mef.TBDprefix = "'У_'";
+      	mef.TBDsubkey = "'" + DOCUMENT_TYPE.MH.name() + "'";
+      	break;
       case "workflowStep_id":
         mef.show_on_detail = false;
         break;
