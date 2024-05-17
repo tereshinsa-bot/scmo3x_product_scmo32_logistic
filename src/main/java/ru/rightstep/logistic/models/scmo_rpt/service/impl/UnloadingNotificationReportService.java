@@ -49,22 +49,24 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     String qtyPackages;
     String totalGrossWeight;
 
-    if (docStorm.shipper_id == null && docStorm.receiver_id == null && lines != null) {
-      for (TransportationDocumentLine line : lines) {
-        LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-        logisticsOrders = logisticsOrder != null ? logisticsOrder.getCode() : null;
-        shipperAddress = line.findShipperAddress();
-        shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
-        receiverAddress = line.findReceiverAddress();
-        receiverName = line.findReceiverNameAndTaxpayerNumberAndLegalAddress();
-        shipmentName = logisticsOrder != null ? logisticsOrder.getShipmentName() : null;
-        qtyPackages = line.qtyPackages != null ? line.qtyPackages.toString() : null;
-        totalGrossWeight = line.grossWeight != null ? decimalFormatter.format(line.grossWeight.setScale(2, RoundingMode.HALF_UP)) : null;
+    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+      if (lines != null) {
+        for (TransportationDocumentLine line : lines) {
+          LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
+          logisticsOrders = logisticsOrder != null ? logisticsOrder.getCode() : null;
+          shipperAddress = line.findShipperAddress();
+          shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
+          receiverAddress = line.findReceiverAddress();
+          receiverName = line.findReceiverNameAndTaxpayerNumberAndLegalAddress();
+          shipmentName = logisticsOrder != null ? logisticsOrder.getShipmentName() : null;
+          qtyPackages = line.qtyPackages != null ? line.qtyPackages.toString() : null;
+          totalGrossWeight = line.grossWeight != null ? decimalFormatter.format(line.grossWeight.setScale(2, RoundingMode.HALF_UP)) : null;
 
-        NotificationModel model = fillModel(docStorm, doc, logisticsOrders, shipperAddress, shipperName, receiverAddress, receiverName,
-                shipmentName, qtyPackages, totalGrossWeight);
+          NotificationModel model = fillModel(docStorm, doc, logisticsOrders, shipperAddress, shipperName, receiverAddress, receiverName,
+                  shipmentName, qtyPackages, totalGrossWeight);
 
-        data.add(model);
+          data.add(model);
+        }
       }
     } else {
       logisticsOrders = docStorm.findLogisticOrdersCodes(", ");

@@ -3,7 +3,6 @@ package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 import org.springframework.stereotype.Service;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
