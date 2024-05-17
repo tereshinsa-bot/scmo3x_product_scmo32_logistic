@@ -22,6 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -206,12 +207,13 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     switch (fieldName) {
       case "service2Contract_id":
         if (this.service2Contract_id != null && this.document_id != null) {
-          Boolean isKg = ds.executeInCommonTransaction((em, l) -> Optional
+          LogisticDefaults defaults = LogisticDefaults.obtainRO();
+          Boolean isUmService = ds.executeInCommonTransaction((em, l) -> Optional
             .ofNullable(em.find(Service2ContractEntity.class, this.service2Contract_id))
             .map(Service2ContractEntity::getUnitmeasure).filter(Objects::nonNull)
-            .map(UnitMeasureEntity::getCode).filter("166"::equals)
+            .filter(um -> defaults != null && um.getId().equals(defaults.unitmeasureService_id))
             .isPresent(), null);
-          if (isKg) {
+          if (isUmService) {
             this.qty = ds.executeInCommonTransaction((em, l) -> calcQty(this.document_id, em), null);
           }
         }

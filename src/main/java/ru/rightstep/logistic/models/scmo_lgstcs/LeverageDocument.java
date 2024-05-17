@@ -53,7 +53,6 @@ import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
-import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -145,6 +144,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "№ ДИ", en = "#")
+  @StormTBD  //см. уточнения в overrideColEach наследников
   @StormJPA("code")
   public String str_code;
 
@@ -1537,20 +1537,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @Override
   public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    if (this.str_code == null) {
-      String prefix;
-      String subkey = this.documentType;
-      if (DOCUMENT_TYPE.MH.name().equals(this.documentType)) {
-        prefix = "У_";
-      } else if (DOCUMENT_TYPE.TR.name().equals(this.documentType)) {
-        prefix = "Т_";
-      } else if (DOCUMENT_TYPE.ST.name().equals(this.documentType)) {
-        prefix = "Х_";
-      } else {
-        subkey = prefix = STR_EMPTY;
-      }
-      this.str_code = LastFieldKey.createLastFieldKey(usr, this.getClass(), "str_code", subkey, prefix);
-    }
     if (TRUE.equals(this.inHouseExecution)) {
       this.contractor_id = null;
       this.contract_id = null;

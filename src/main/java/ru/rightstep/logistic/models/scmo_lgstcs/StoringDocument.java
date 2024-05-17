@@ -22,6 +22,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.DOCUMENT_TYPE;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -141,7 +142,6 @@ public class StoringDocument extends LeverageDocument {
       case "services":
       case "lines":
       case "packages":
-      case "str_code":
       case "logisticsordertype_id":
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
@@ -152,6 +152,10 @@ public class StoringDocument extends LeverageDocument {
       case "prevStatus_id":
       case "description":
         break;
+      case "str_code":
+      	mef.TBDprefix = "'Х_'";
+      	mef.TBDsubkey = "'" + DOCUMENT_TYPE.ST.name() + "'";
+      	break;
       case "workflowStep_id":
         mef.show_on_detail = false;
         break;

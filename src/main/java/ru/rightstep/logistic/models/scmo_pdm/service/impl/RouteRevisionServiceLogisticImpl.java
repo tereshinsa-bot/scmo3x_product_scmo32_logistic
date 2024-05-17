@@ -30,6 +30,7 @@ import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -70,6 +71,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 
 @Service(RouteRevisionServiceLogisticImpl.BEAN_NAME)
@@ -147,43 +149,33 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       return routeId;
     }
     // Маршрут не найден. Создаем новую ТМЦ.
-    Long itemtypeId = entityManager
-      .createQuery("select e.id from ItemTypeEntity e where e.code = :code", Long.class)
-      .setParameter("code", ItemTypeEntity.Codes.STANDARD_ROUTES)
-      .getResultStream().findAny().orElse(null);
-    Long itemplanninggroupId = entityManager
-      .createQuery("select e.id from ItemPlanningGroupEntity e where e.code = :code", Long.class)
-      .setParameter("code", ItemPlanningGroup.SYSTEM_LOGISTIC_CODE)
-      .getResultStream().findAny().orElse(null);
-    Long iteminventorygroupId = entityManager
-      .createQuery("select e.id from ItemInventoryGroupEntity e where e.code = :code", Long.class)
-      .setParameter("code", ItemInventoryGroup.SYSTEM_PROJECT_CODE)
-      .getResultStream().findAny().orElse(null);
-    Long umId = entityManager
-      .createQuery("select e.id from UnitMeasureEntity e where e.code = '796'", Long.class)
-      .getResultStream().findAny().orElse(null);
-    Long logisticClassificationId = entityManager
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+    if (defaults == null || defaults.itemtype_id == null || defaults.unitmeasure_id == null ||
+      defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
+      throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
+    }
+    Long logisticClassificationId = entityManager //TODO удалить (obsoleted)
       .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
       .setParameter("code", ClassifierCodes.ROUTE_ITEM)
       .getResultStream().findAny().orElse(null);
 
     ItemLog item = new ItemLog();
     item.name = routeRevision.name;
-    item.itemtype_id = itemtypeId;
-    item.itemplanninggroup_id = itemplanninggroupId;
-    item.iteminventorygroup_id = iteminventorygroupId;
-    item.unitmeasure_id = umId;
+    item.itemtype_id = defaults.itemtype_id;
+    item.itemplanninggroup_id = defaults.itemplanninggroup_id;
+    item.iteminventorygroup_id = defaults.iteminventorygroup_id;
+    item.unitmeasure_id = defaults.unitmeasure_id;
     setItemExternalCols(routeRevision, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов RouteRevisionLog
     MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
     if (mefItem != null) {
-      mefItem.fld(item, logisticClassificationId);
+      mefItem.fld(item, logisticClassificationId); //TODO удалить (obsoleted)
     }
     res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
     // Заполняем значения атрибутов классификатора в ТМЦ
-    setClassifierAttrValues(routeRevision, logisticClassificationId, item.id);
+    setClassifierAttrValues(routeRevision, logisticClassificationId, item.id); //TODO удалить (obsoleted)
     // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
     SiteEntity siteEn = getLogisticSite();
     RouteEntity routeEn = new RouteEntity();
@@ -328,19 +320,9 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
 
     // Ограничение по модели
-    Long modelId = entityManager
-      .createQuery("select e.id from ItemModelEntity e where e.code = 'BR'", Long.class)
-      .getResultStream().findAny().orElse(null);
-    if (modelId == null) {
-      ItemModel model = new ItemModel();
-      model.str_code = "BR";
-      model.name = "BASIC_ROUTE";
-      model.obsoleted = false;
-      res = model.save(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
-      }
-      modelId = model.id;
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+    if (defaults == null || defaults.model_id == null) {
+      throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
     }
     Integer sn = (Integer) routeRevision.externalCols.get("sn");
     if (sn == null) {
@@ -364,13 +346,13 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         "  and e.model.id = :modelId " +
         "  and :sn between e.snFrom and e.snTo", Long.class)
       .setParameter("rrId", routeRevision.id)
-      .setParameter("modelId", modelId)
+      .setParameter("modelId", defaults.model_id)
       .setParameter("sn", sn)
       .getResultStream().findAny().isPresent();
     if (!rrrmExists) {
       RouteRevisionRestrictionModel routeRevisionRestrictionModel = new RouteRevisionRestrictionModel();
       routeRevisionRestrictionModel.routerevision_id = routeRevision.id;
-      routeRevisionRestrictionModel.model_id = modelId;
+      routeRevisionRestrictionModel.model_id = defaults.model_id;
       routeRevisionRestrictionModel.sn_from = sn;
       routeRevisionRestrictionModel.sn_to = sn;
       res = routeRevisionRestrictionModel.save(usr, true, false, null);
@@ -424,41 +406,26 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
     } else {
       // Аналогичного плеча нет. Создаем новую ТМЦ.
-      ServiceTypeEntity serviceType = entityManager.find(ServiceTypeEntity.class, leverage.serviceType_id);
-      ContractorEntity shipper = entityManager.find(ContractorEntity.class, leverage.shipper_id);
-      ContractorAddressEntity shipperAddress = entityManager.find(ContractorAddressEntity.class, leverage.shipperAddress_id);
-      ContractorEntity receiver = entityManager.find(ContractorEntity.class, leverage.receiver_id);
-      ContractorAddressEntity receiverAddress = entityManager.find(ContractorAddressEntity.class, leverage.receiverAddress_id);
-      Long itemtypeId = entityManager
-        .createQuery("select e.id from ItemTypeEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
-        .getResultStream().findAny().orElse(null);
-      Long itemplanninggroupId = entityManager
-        .createQuery("select e.id from ItemPlanningGroupEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemPlanningGroup.SYSTEM_LOGISTIC_CODE)
-        .getResultStream().findAny().orElse(null);
-      Long iteminventorygroupId = entityManager
-        .createQuery("select e.id from ItemInventoryGroupEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemInventoryGroup.SYSTEM_PROJECT_CODE)
-        .getResultStream().findAny().orElse(null);
-      Long umId = entityManager
-        .createQuery("select e.id from UnitMeasureEntity e where e.code = '796'", Long.class)
-        .getResultStream().findAny().orElse(null);
-      vertexItemClassificationId = entityManager
+      LogisticDefaults defaults = LogisticDefaults.obtainRO();
+      if (defaults == null || defaults.itemtype_id == null || defaults.unitmeasure_id == null ||
+        defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
+        throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
+      }
+      vertexItemClassificationId = entityManager  //TODO удалить (obsoleted)
         .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
         .setParameter("code", ClassifierCodes.VERTEX_ITEM)
         .getResultStream().findAny().orElse(null);
 
       ItemLog item = new ItemLog();
-      item.itemtype_id = itemtypeId;
-      item.itemplanninggroup_id = itemplanninggroupId;
-      item.iteminventorygroup_id = iteminventorygroupId;
-      item.unitmeasure_id = umId;
+      item.itemtype_id = defaults.itemtype_id;
+      item.itemplanninggroup_id = defaults.itemplanninggroup_id;
+      item.iteminventorygroup_id = defaults.iteminventorygroup_id;
+      item.unitmeasure_id = defaults.unitmeasure_id;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
       item.name = self.calcLeverageName(item);
       MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
       if (mefItem != null) {
-        mefItem.fld(item, vertexItemClassificationId);
+        mefItem.fld(item, vertexItemClassificationId); //TODO удалить (obsoleted)
       }
       res = item.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -512,7 +479,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
 
     // Заполним значения атрибутов классификаторов
-    setClassifierAttrValues(routeRevision, vertexItemClassificationId, itemId); //ТМЦ
+    setClassifierAttrValues(routeRevision, vertexItemClassificationId, itemId); //ТМЦ  TODO удалить (obsoleted)
 //TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
 
     // Созданное плечо добавим компонентом в ТСИ эталонного маршрута

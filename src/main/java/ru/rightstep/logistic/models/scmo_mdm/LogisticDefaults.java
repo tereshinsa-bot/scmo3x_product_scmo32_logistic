@@ -1,0 +1,186 @@
+package ru.rightstep.logistic.models.scmo_mdm;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.mdm.LogisticDefaultsEntity;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mlm.Site;
+import ru.rightstep.scmo.models.scmo_mlm.SiteType;
+import ru.rightstep.scmo.models.scmo_pdm.Route;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+
+import static java.lang.Boolean.TRUE;
+import static ru.rightstep.scmo.models.scmo_pdm.Route.ROUTE_TYPE.LOGISTIC_ROUTE;
+
+@StormLang(ru = "Параметры по умолчанию", en = "Logistic defaults")
+@StormEntityConfig(disableCreate = true, disableCopy = true, disableEdit = true, disableDelete = true, disableBulkUpdate = true)
+@StormCachedEntity
+public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
+
+  public static Long DEFAULTS_ID;
+
+  public static final String ERR_EMPTY_DEFAULTS = "Default settings are not set.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_EMPTY_DEFAULTS, "Для логистики не настроены параметры по умолчанию.");
+  }
+
+
+  @StormColumn(orderNum = 10)
+  @StormLang(ru = "Площадка", en = "Site")
+  @StormEntityRef(lazyLinkTo = Site.class)
+  public Long site_id;
+
+  @StormColumn(orderNum = 20)
+  @StormLang(ru = "Вид ТМЦ", en = "Item type")
+  @StormEntityRef(lazyLinkTo = ItemType.class)
+  public Long itemtype_id;
+
+  @StormColumn(orderNum = 30)
+  @StormLang(ru = "Группа планирования ТМЦ", en = "Item Planning Group")
+  @StormEntityRef(lazyLinkTo = ItemPlanningGroup.class)
+  public Long itemplanninggroup_id;
+
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Группа складского учета ТМЦ", en = "Item Inventory Group")
+  @StormEntityRef(lazyLinkTo = ItemInventoryGroup.class)
+  public Long iteminventorygroup_id;
+
+  @StormColumn(orderNum = 50)
+  @StormLang(ru = "Единица измерения", en = "Unit of Measure")
+  @StormEntityRef(lazyLinkTo = UnitMeasure.class)
+  public Long unitmeasure_id;
+
+  @StormColumn(orderNum = 60)
+  @StormLang(ru = "Модель изделия", en = "Model of Item")
+  @StormEntityRef(lazyLinkTo = ItemModel.class)
+  public Long model_id;
+
+  @StormColumn(orderNum = 70)
+  @StormLang(ru = "ТМЦ заявки", en = "Logistics order item")
+  @StormEntityRef(lazyLinkTo = Item.class)
+  public Long item_id;
+
+  @StormColumn(orderNum = 80)
+  @StormLang(ru = "Единица измерения для расчета услуг", en = "Unit of Measure of services")
+  @StormEntityRef(lazyLinkTo = UnitMeasure.class)
+  public Long unitmeasureService_id;
+
+
+  public static LogisticDefaults obtain() {
+    return LogisticDefaults.findByID(LogisticDefaults.class, DEFAULTS_ID);
+  }
+
+  public static LogisticDefaults obtainRO() {
+    return LogisticDefaults.findByIDRO(LogisticDefaults.class, DEFAULTS_ID);
+  }
+
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "site_id":
+        mef.back_filter_js = "bf().eq('siteType_siteType', '" + SiteType.SITE_TYPE.LOGISTIC_SITE.name() + "').endBf";
+        break;
+      case "itemtype_id":
+        mef.back_filter_js = "bf().eq('item_type', '" + ItemType.ITEM_TYPE.LOGISTICS_PSEUDOPRODUCTS.name() + "').endBf";
+        break;
+      case "itemplanninggroup_id":
+        mef.back_filter_js = "bf().eq('planning_type', '" + Item.PLANNING_TYPE.APS.name() + "').endBf";
+        break;
+      case "item_id":
+        mef.back_filter_js = "bf().eq('itemtype_itemType', '" + ItemType.ITEM_TYPE.LOGISTICS_PSEUDOPRODUCTS.name() + "').endBf";
+        break;
+    }
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isEmptyId(entId)) {
+      return mefs;
+    }
+    Boolean modelIsUsed = getDataSource().executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.id from RouteRevisionRestrictionModelEntity e where e.model.id = :modelId", Long.class)
+        .setParameter("modelId", this.model_id)
+        .setMaxResults(1).getResultStream().findAny().isPresent()
+      , null);
+    mefs.forEach(col -> {
+      if (col.field_name.equals("model_id")) {
+        col.use_on_edit = !modelIsUsed;
+      }
+    });
+    return mefs;
+  }
+
+  @Override
+  public Stream<? extends StormEntity> asStream(UserBase usr, String orderBy, Search colSearch) {
+    LogisticDefaults systemParams = obtain();
+    return Stream.of(systemParams);
+  }
+
+  @Override
+  public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    if (Objects.equals(this.id, DEFAULTS_ID)) {
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+        StormResult.ERR_DELETE_NOT_FOR_CHANGE, null).getLastMessage());
+    }
+    super.beforeDelete(request, context, entityManager, appContext, usr);
+  }
+
+  @Override
+  public void afterSave(LogisticDefaultsEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+
+    if (entity.getItem() != null) {
+      boolean hasRoutes = entity.getItem().getRoutes() != null && !entity.getItem().getRoutes().isEmpty();
+      boolean hasLogisticRoute = hasRoutes &&
+        entity.getItem().getRoutes().stream().anyMatch(r -> LOGISTIC_ROUTE.equals(r.getRouteType()));
+      if (!hasLogisticRoute) {
+        Route route = new Route();
+        route.item_id = this.item_id;
+        route.route_type = LOGISTIC_ROUTE.name();
+        route.name = LOGISTIC_ROUTE.getRuName();
+        route.mlm_nodes = this.site_id != null ? this.site_id.toString() : null; //для создания захода в ревизии
+        StormResult res = route.save(usr, false, false, context);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+  }
+
+}

@@ -37,6 +37,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageStatus;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -57,6 +58,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_attachment.FileToEntitySummary;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
@@ -72,6 +74,7 @@ import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.RowInfo.PostSaveAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
@@ -95,6 +98,7 @@ import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -165,6 +169,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "№ Заявки", en = "#")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvCode, screenRequired = true)
+  @StormTBD()
   @StormJPA("code")
   public String str_code;
 
@@ -224,6 +229,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Расчетная дата доставки", en = "Calc Delivery Date")
   @StormJPA("view_dateCalcEnd")
   public LocalDateTime date_calc_end;
+
+  @StormColumn(orderNum = 100, useOnEdit = false, showOnDetail = false, isPersisted = false, disableFilter = true, disableSort = true)
+  @StormLang(ru = "Вложения", en = "View attachments")
+  @StormCrudLookup(
+      hasRecordGetter = "hasRecordViewAttachments",
+      titleGetter = "titleViewAttachments",
+      links = @StormEntityRef(
+          lazyLinkTo = FileToEntitySummary.class,
+          backFilterJS = "bf().eqUnq('!entity_id', O.id).endBf",
+          tabLang = @StormLang(ru = "Вложения", en = "Attachments")
+          ),
+      onCloseAction = PostSaveAction.DoNothing
+      )
+  public String viewAttachments;
 
   @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Заявка скорректирована", en = "Is changed")
@@ -1253,7 +1272,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
       if (this.funding_source_id == null) {
         this.funding_source_id = FundingSource.getDefaultRecordId();
-      }      
+      }
     }
     if (!this.isJustCreated) {
       this.old_item_id = entity.getItem().getId();
@@ -1278,9 +1297,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       if (this.demand_type == null) {
         this.demand_type = DEMAND_TYPE.LOG.name();
       }
-    }
-    if (this.str_code == null) {
-      this.str_code = LastFieldKey.createLastFieldKey(usr, LogisticsOrder.class, "str_code", "", STR_EMPTY);
     }
     if (this.routerevision_id != null) {
       RouteRevisionLog revision = StormEntity.findByIDRO(RouteRevisionLog.class, this.routerevision_id);
@@ -1324,6 +1340,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
     if (this.stacking_control == null || !this.stacking_control) {
       this.number_stacking_tiers = null;
+    }
+    if (this.mlm_node_id == null) {
+      LogisticDefaults defaults = LogisticDefaults.obtainRO();
+      if (defaults != null) {
+        this.mlm_node_id = defaults.site_id;
+      }
     }
     if (this.mlm_node_id == null) {
       Long mlmnodeId = this.customer_mlmnode_id; //TODO выяснить причину почему this.customer_mlmnode_id == null
@@ -1497,5 +1519,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 		return map;
 	}
 
+	public Boolean getHasRecordViewAttachments() {
+		return true;
+	}
+	public String getTitleViewAttachments() {
+		String ret = String.format("Вложения \"%s\"", this.presentAsSingleStringShort());
+		return ret;
+	}
 
 }
