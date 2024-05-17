@@ -1302,6 +1302,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     List<Long> logisticsOrderIds = findLogisticsOrders().stream()
             .map(EntityBase::getId).distinct().collect(Collectors.toList());
+    if (logisticsOrderIds.isEmpty()) {
+      return sumAmount;
+    }
     List<LogisticsOrderInvoiceEntity> listInvoice = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
                     "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
             .setParameter("ids", logisticsOrderIds)
