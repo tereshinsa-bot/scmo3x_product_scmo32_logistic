@@ -1644,7 +1644,10 @@
 				<textFieldExpression><![CDATA[$F{transportationType}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="100" width="350" height="20" uuid="03fe1065-bdba-4027-8bd8-b1a7427068c2"/>
+				<reportElement x="205" y="100" width="350" height="20" uuid="03fe1065-bdba-4027-8bd8-b1a7427068c2">
+					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+				</reportElement>
 				<box>
 					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
@@ -1653,6 +1656,7 @@
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
+					<paragraph spacingBefore="4" spacingAfter="4"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{routs}]]></textFieldExpression>
 			</textField>
@@ -2178,7 +2182,7 @@
 					<box>
 						<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-						<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
 					<textElement textAlignment="Left" verticalAlignment="Middle">
