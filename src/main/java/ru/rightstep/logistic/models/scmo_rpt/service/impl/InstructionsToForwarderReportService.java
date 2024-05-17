@@ -311,7 +311,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       }
       return sb.deleteCharAt(sb.length() - 1).toString();
     } else {
-      return String.format("%s", map.values().stream().findAny().orElse(""));
+      return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
     }
   }
 
