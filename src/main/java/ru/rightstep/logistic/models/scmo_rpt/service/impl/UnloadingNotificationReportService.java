@@ -1,18 +1,13 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
-import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.NotificationModel;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.RoundingMode;
-import java.net.URL;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -55,8 +50,8 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setDocNumber(doc.getContractorOrderNumber());
     model.setShipperAddress(docStorm.findShippersAddresses());
     model.setShipperName(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddressFromLines());
-    model.setReceiverName(docStorm.findReceiverNameAndTaxpayerNumberAndLegalAddressFromLines());
-    model.setReceiverAddress(docStorm.findReceiversAddresses());
+//    model.setReceiverName(docStorm.findReceiverNameAndTaxpayerNumberAndLegalAddressFromLine());
+//    model.setReceiverAddress(docStorm.findReceiversAddresses());
     model.setDriverFullName(doc.getDriverFullName());
     model.setDriverPassportSeries(doc.getDriverPassportSeries());
     model.setDriverPassportNumber(doc.getDriverPassportNumber());

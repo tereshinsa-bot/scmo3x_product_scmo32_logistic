@@ -15,6 +15,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import java.math.BigDecimal;
@@ -48,48 +49,91 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
-    CurrencyEntity currency = getCurrency(lines);
-    BigDecimal cargoAmount = BigDecimal.ZERO;
-    List<String> shipmentNames = new ArrayList<>();
 
-    for (TransportationDocumentLine line : lines) {
-      shipmentNames.add(line.shipmentName);
-      cargoAmount = cargoAmount.add(getAmountByCurrency(currency, line));
+    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+      for (TransportationDocumentLine line : lines) {
+        SystemParams systemParams = SystemParams.obtainRO();
+        Long currency_id = line.currency_id != null ? line.currency_id : systemParams.currency_id;
+        CurrencyEntity currency = entityManager.find(CurrencyEntity.class, currency_id);
+
+        WaybillModel model = new WaybillModel();
+        model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
+        model.setNowDate(LocalDateTime.now().format(formatter));
+        model.setDocNumber(doc.getCode());
+        model.setIsExpeditor(doc.getOwnTransport() != null ? doc.getOwnTransport() : false);
+        model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
+        model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
+        model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));
+        model.setReceiverRequisites(line.findReceiverNameAndTaxpayerNumberAndLegalAddress());
+        model.setReceiverAddress(line.findReceiverAddress());
+        model.setShipmentNames(line.shipment_name);
+        model.setContainerPlaceTypeAndQtyPackages(line.findContainerPlaceTypeQtyPackages());
+        model.setCargoCharacteristics(line.findCargoCharacteristics(getContractorOrderNumberWithDate(docStorm)));
+        model.setCargoAmountAndCurrency(line.findAmount() + ", " + currency.getCodeEn());
+        model.setInvoicesName(docStorm.findInvoicesNames());
+        model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(line));
+        model.setForemanContact(docStorm.fillForemanContact());
+        model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
+        model.setDriverContact(getDriverContact(docStorm, doc));
+        model.setVehicleMake(docStorm.vehicleMake);
+        model.setVehicleNo(docStorm.vehicleNo);
+        model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
+        model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
+        model.setShipperAddress(docStorm.findFullAddress(line.shipperAddress_id));
+        model.setDateCalcStart(getDateCalcStart(docStorm, formatter));
+        model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
+        model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
+        model.setTotalGrossWeightWithContractorOrder(getTotalGrossWeightWithContractorOrderName(line, docStorm));
+        model.setTotalGrossWeight(getTotalGrossWeight(line));
+        model.setQtyPackages(line.qtyPackages != null ? line.qtyPackages.toString() : "0");
+        model.setDriverFullName(docStorm.driverFullName);
+
+        data.add(model);
+      }
+    } else {
+      CurrencyEntity currency = getCurrency(lines);
+      BigDecimal cargoAmount = BigDecimal.ZERO;
+      List<String> shipmentNames = new ArrayList<>();
+
+      for (TransportationDocumentLine line : lines) {
+        shipmentNames.add(line.shipmentName);
+        cargoAmount = cargoAmount.add(getAmountByCurrency(currency, line));
+      }
+
+      WaybillModel model = new WaybillModel();
+      model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
+      model.setNowDate(LocalDateTime.now().format(formatter));
+      model.setDocNumber(doc.getCode());
+      model.setIsExpeditor(doc.getOwnTransport() != null ? doc.getOwnTransport() : false);
+      model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
+      model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
+      model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));
+      model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress());
+      model.setReceiverAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
+      model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
+      model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
+      model.setCargoCharacteristics(getCargoCharacteristics(docStorm));
+      model.setCargoAmountAndCurrency(currency != null ? decimalFormatter.format(cargoAmount) + ", " + currency.getCodeEn() : null);
+      model.setInvoicesName(docStorm.findInvoicesNames());
+      model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm));
+      model.setForemanContact(docStorm.fillForemanContact());
+      model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
+      model.setDriverContact(getDriverContact(docStorm, doc));
+      model.setVehicleMake(docStorm.vehicleMake);
+      model.setVehicleNo(docStorm.vehicleNo);
+      model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
+      model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
+      model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));
+      model.setDateCalcStart(getDateCalcStart(docStorm, formatter));
+      model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
+      model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
+      model.setTotalGrossWeightWithContractorOrder(getTotalGrossWeightWithContractorOrderName(docStorm));
+      model.setTotalGrossWeight(getTotalGrossWeight(docStorm));
+      model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
+      model.setDriverFullName(docStorm.driverFullName);
+
+      data.add(model);
     }
-
-    WaybillModel model = new WaybillModel();
-    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
-    model.setNowDate(LocalDateTime.now().format(formatter));
-    model.setDocNumber(doc.getCode());
-    model.setIsExpeditor(doc.getOwnTransport() != null ? doc.getOwnTransport() : false);
-    model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
-    model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
-    model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));
-    model.setReceiverRequisites(docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress());
-    model.setReceiverAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
-    model.setShipmentNames(shipmentNames.stream().distinct().collect(Collectors.joining("\n")));
-    model.setContainerPlaceTypeAndQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
-    model.setCargoCharacteristics(getCargoCharacteristics(docStorm));
-    model.setCargoAmountAndCurrency(currency != null ? decimalFormatter.format(cargoAmount) + ", " + currency.getCodeEn() : null);
-    model.setInvoicesName(docStorm.findInvoicesNames());
-    model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(docStorm));
-    model.setForemanContact(docStorm.fillForemanContact());
-    model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
-    model.setDriverContact(getDriverContact(docStorm, doc));
-    model.setVehicleMake(docStorm.vehicleMake);
-    model.setVehicleNo(docStorm.vehicleNo);
-    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
-    model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
-    model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));
-    model.setDateCalcStart(getDateCalcStart(docStorm, formatter));
-    model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
-    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
-    model.setTotalGrossWeightWithContractorOrder(getTotalGrossWeightWithContractorOrderName(docStorm));
-    model.setTotalGrossWeight(getTotalGrossWeight(docStorm));
-    model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
-    model.setDriverFullName(docStorm.driverFullName);
-
-    data.add(model);
 
     return data;
   }
@@ -195,6 +239,24 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return String.valueOf(executionTime);
   }
 
+  private String getDeliveryDays(TransportationDocumentLine line) {
+    int executionTime = 0;
+    LocalDateTime dateCalcStart = line.dateCalcStart;
+    LocalDateTime dateCalcEnd = line.dateCalcEnd;
+    LocalDateTime dateStart = line.dateStart;
+    LocalDateTime dateDue = line.dateDue;
+    if (dateCalcStart != null && dateCalcEnd != null) {
+      executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);
+    } else if (dateStart != null && dateDue != null) {
+      executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(dateStart, dateDue) / 60.0 / 24.0);
+    }
+    return String.valueOf(executionTime);
+  }
+
+  private String getRouteAndDeliveryTime(TransportationDocumentLine line) {
+    return String.format("%s,\n срок доставки груза %s д.", line.findRoute(), getDeliveryDays(line));
+  }
+
   private String getRouteAndDeliveryTime(TransportationDocument docStorm) {
     return String.format("%s,\n срок доставки груза %s д.", docStorm.findRoute(), getDeliveryDays(docStorm));
   }
@@ -263,7 +325,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       String widthString = decimalFormatter.format(width);
       String heightString = decimalFormatter.format(height);
       String dimensions = String.format("%s мм х %s мм х %s мм x", lengthString, widthString, heightString);
-//      String codes = packsLike.stream().map(LeverageDocumentPackageEntity::getCode).collect(Collectors.joining(", "));
       String totalGrossWeight = decimalFormatter.format(packsLike.stream().map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
               .reduce(BigDecimal::add).orElse(BigDecimal.ZERO));
       String totalNetWeight = decimalFormatter.format(packsLike.stream().map(LeverageDocumentPackageEntity::getTotalNetWeight).filter(Objects::nonNull)
@@ -286,28 +347,14 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
             docStorm.contractorOrderNumber != null ? docStorm.contractorOrderNumber : "-", LocalDateTime.now().format(formatter));
   }
 
-  private BigDecimal getTotalVolumeInCubicMeter(List<TransportationDocumentLine> lines) {
-    BigDecimal totalVolume = BigDecimal.ZERO;
-    for (TransportationDocumentLine line : lines) {
-      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
-      List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
-                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
-              .setParameter("loId", lo.getId())
-              .getResultList();
-
-      for (LogisticsOrderPackagesEntity pack : packages) {
-        BigDecimal lengthMetre = pack.getDimLength() != null ? pack.getDimLength().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal widthMetre = pack.getDimWidth() != null ? pack.getDimWidth().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal heightMetre = pack.getDimHeight() != null ? pack.getDimHeight().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal volumeMetre = lengthMetre.multiply(widthMetre).multiply(heightMetre);
-        totalVolume = totalVolume.add(volumeMetre);
-      }
-    }
-    return totalVolume;
-  }
-
   private String getTotalGrossWeightWithContractorOrderName(TransportationDocument docStorm) {
     String totalGrossWeight = getTotalGrossWeight(docStorm);
+    String contractorOrderNumber = getContractorOrderNumberWithDate(docStorm);
+    return String.format("%s\n %s", totalGrossWeight, contractorOrderNumber);
+  }
+
+  private String getTotalGrossWeightWithContractorOrderName(TransportationDocumentLine line, TransportationDocument docStorm) {
+    String totalGrossWeight = getTotalGrossWeight(line);
     String contractorOrderNumber = getContractorOrderNumberWithDate(docStorm);
     return String.format("%s\n %s", totalGrossWeight, contractorOrderNumber);
   }
@@ -315,6 +362,12 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   private String getTotalGrossWeight(TransportationDocument docStorm) {
     DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
     String totalGrossWeight = decimalFormatterVolume.format(docStorm.findTotalGrossWeight());
+    return String.format("Общий вес брутто %s кг", totalGrossWeight);
+  }
+
+  private String getTotalGrossWeight(TransportationDocumentLine line) {
+    DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
+    String totalGrossWeight = decimalFormatterVolume.format(line.grossWeight != null ? line.grossWeight : BigDecimal.ZERO);
     return String.format("Общий вес брутто %s кг", totalGrossWeight);
   }
 
