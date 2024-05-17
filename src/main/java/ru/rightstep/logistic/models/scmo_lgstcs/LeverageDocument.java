@@ -1253,23 +1253,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return result.equals("") ? null : result;
   }
 
-  /** Получить строкой номера всех заявок документа с номером строки документа по порядку
+  /** Получить строкой номера всех заявок документа через переданный разделитель
    *
+   * @param delimiter  - разделитель
    * 	 */
-  public String findLogisticOrdersCodes() {
-    List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(this.id);
-    Map<Integer, TransportationDocumentLine> linesWithNumber = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-
-    Map<Integer, String> logisticsOrdersCodes = new HashMap<>();
-    for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-      if (pair.getValue().logisticsorder_id != null) {
-        LogisticsOrderEntity logisticsOrder = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id), null);
-        logisticsOrdersCodes.put(pair.getKey(), logisticsOrder.getCode());
-      }
-    }
-
-    return mapToStringWithCount(logisticsOrdersCodes, ", ");
+  public String findLogisticOrdersCodes(String delimiter) {
+    List<TransportationLogViewEntity> lines = findLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getCode)
+            .filter(Objects::nonNull)
+            .collect(Collectors.joining(delimiter));
   }
 
   public CurrencyEntity findFinalCurrency() {

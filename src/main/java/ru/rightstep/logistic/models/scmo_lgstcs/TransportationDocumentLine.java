@@ -490,6 +490,15 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     return findNameAndTaxpayerNumberAndLegalAddressByContractor(receiver);
   }
 
+  public String findShipperNameAndTaxpayerNumberAndLegalAddress() {
+    if (this.shipper_id == null) {
+      return null;
+    }
+    ContractorEntity shipper = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorEntity.class, this.shipper_id), null);
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(shipper);
+  }
+
   private String findNameAndTaxpayerNumberAndLegalAddressByContractor(ContractorEntity contractor) {
     StringBuilder builder = new StringBuilder();
     String nameAndTaxpayerNumber = findNameAndTaxpayerNumberByContractor(contractor);
@@ -534,6 +543,15 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     }
     ContractorAddressEntity address = Storm.getBean(IDataSource.class)
             .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, this.receiverAddress_id), null);
+    return address.getFullAddress();
+  }
+
+  public String findShipperAddress() {
+    if (this.shipperAddress_id == null) {
+      return null;
+    }
+    ContractorAddressEntity address = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, this.shipperAddress_id), null);
     return address.getFullAddress();
   }
 
