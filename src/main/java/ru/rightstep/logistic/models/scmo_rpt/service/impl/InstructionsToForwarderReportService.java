@@ -524,7 +524,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     for (LeverageDocumentPackageEntity pack : packs) {
       Long loId = pack.getLogisticsOrder() != null ? pack.getLogisticsOrder().getId() : null;
-      Integer number = map.entrySet().stream().filter(pair -> pair.getValue().equals(loId)).findAny().get().getKey();
+      String number = !map.isEmpty() ? map.entrySet().stream().filter(pair -> pair.getValue().equals(loId)).findAny().get().getKey().toString() : "";
       BigDecimal grossWeight = pack.getGrossWeight() != null ? pack.getGrossWeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
       Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
@@ -535,6 +535,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       row.setQtyPackages(pack.getCode());
       table.add(row);
     }
+
+    table.sort(Comparator.comparing(InstructionsToForwarderTableModel::getContainerSSS));
 
     if (table.isEmpty()) {
       table.add(new InstructionsToForwarderTableModel());

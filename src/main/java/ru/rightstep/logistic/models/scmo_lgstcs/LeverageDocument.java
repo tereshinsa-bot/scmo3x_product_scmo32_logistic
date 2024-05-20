@@ -41,7 +41,9 @@ import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
-import ru.rightstep.scmo.models.scmo_adm.*;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -1252,23 +1254,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return result.equals("") ? null : result;
   }
 
-  /** Получить строкой номера всех заявок документа с номером строки документа по порядку
+  /** Получить строкой номера всех заявок документа через переданный разделитель
    *
+   * @param delimiter  - разделитель
    * 	 */
-  public String findLogisticOrdersCodes() {
-    List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(this.id);
-    Map<Integer, TransportationDocumentLine> linesWithNumber = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-
-    Map<Integer, String> logisticsOrdersCodes = new HashMap<>();
-    for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-      if (pair.getValue().logisticsorder_id != null) {
-        LogisticsOrderEntity logisticsOrder = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id), null);
-        logisticsOrdersCodes.put(pair.getKey(), logisticsOrder.getCode());
-      }
-    }
-
-    return mapToStringWithCount(logisticsOrdersCodes, ", ");
+  public String findLogisticOrdersCodes(String delimiter) {
+    List<TransportationLogViewEntity> lines = findLeverages();
+    return lines.stream()
+            .map(TransportationLogViewEntity::getLogisticsorder)
+            .filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getCode)
+            .filter(Objects::nonNull)
+            .collect(Collectors.joining(delimiter));
   }
 
   public CurrencyEntity findFinalCurrency() {
@@ -1305,6 +1302,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     List<Long> logisticsOrderIds = findLogisticsOrders().stream()
             .map(EntityBase::getId).distinct().collect(Collectors.toList());
+    if (logisticsOrderIds.isEmpty()) {
+      return sumAmount;
+    }
     List<LogisticsOrderInvoiceEntity> listInvoice = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery(
                     "select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
             .setParameter("ids", logisticsOrderIds)
@@ -1410,15 +1410,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
     return findNameAndTaxpayerNumberAndLegalAddressByContractor(receiver);
-  }
-
-  public String findReceiverNameAndTaxpayerNumberAndLegalAddressFromLines() {
-    Map<Integer, ContractorEntity> recievers = findShippers();
-    Map<Integer, String> requisitesWithNumber = new HashMap<>();
-    for (Map.Entry<Integer, ContractorEntity> pair : recievers.entrySet()) {
-      requisitesWithNumber.put(pair.getKey(), findNameAndTaxpayerNumberAndLegalAddressByContractor(pair.getValue()));
-    }
-    return mapToStringWithCount(requisitesWithNumber, "\n");
   }
 
   public String findRecieverNameAndTaxpayerNumber() {
@@ -1758,11 +1749,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return findAddress(shippersAddresses);
   }
 
-  public String findReceiversAddresses() {
-    Map<Integer, ContractorAddressEntity> receiversAddresses = findReceiversAddressesFromLines();
-    return findAddress(receiversAddresses);
-  }
-
   private String findAddress(Map<Integer, ContractorAddressEntity> addresses) {
 
     Map<Integer, String> fullAddresses = new HashMap<>();
@@ -1794,28 +1780,5 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
     return shippersAddresses;
-  }
-
-  private Map<Integer, ContractorAddressEntity> findReceiversAddressesFromLines() {
-    Map<Integer, ContractorAddressEntity> receiversAddresses = new HashMap<>();
-    List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(this.id);
-    Map<Integer, TransportationDocumentLine> linesWithNumber = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-
-    if (receiver_id == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-        if (pair.getValue().receiverAddress_id != null) {
-          ContractorAddressEntity address = Storm.getBean(IDataSource.class)
-                  .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, pair.getValue().receiverAddress_id), null);
-          receiversAddresses.put(pair.getKey(), address);
-        }
-      }
-    } else {
-      if (this.receiverAddress_id != null) {
-        ContractorAddressEntity address = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, this.receiverAddress_id), null);
-        receiversAddresses.put(0, address);
-      }
-    }
-    return receiversAddresses;
   }
 }

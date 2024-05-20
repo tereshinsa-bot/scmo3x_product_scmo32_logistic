@@ -1,18 +1,15 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
-import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.NotificationModel;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.RoundingMode;
-import java.net.URL;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -40,23 +37,73 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
       return null;
     }
 
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    List<TransportationDocumentLine> lines = docStorm.lstTransportationDocumentLine();
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    List<NotificationModel> data = new ArrayList<>();
+    String logisticsOrders;
+    String shipperAddress;
+    String shipperName;
+    String receiverAddress;
+    String receiverName;
+    String shipmentName;
+    String qtyPackages;
+    String totalGrossWeight;
+
+    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+      if (lines != null) {
+        for (TransportationDocumentLine line : lines) {
+          LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
+          logisticsOrders = logisticsOrder != null ? logisticsOrder.getCode() : null;
+          shipperAddress = line.findShipperAddress();
+          shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
+          receiverAddress = line.findReceiverAddress();
+          receiverName = line.findReceiverNameAndTaxpayerNumberAndLegalAddress();
+          shipmentName = logisticsOrder != null ? logisticsOrder.getShipmentName() : null;
+          qtyPackages = line.qtyPackages != null ? line.qtyPackages.toString() : null;
+          totalGrossWeight = line.grossWeight != null ? decimalFormatter.format(line.grossWeight.setScale(2, RoundingMode.HALF_UP)) : null;
+
+          NotificationModel model = fillModel(docStorm, doc, logisticsOrders, shipperAddress, shipperName, receiverAddress, receiverName,
+                  shipmentName, qtyPackages, totalGrossWeight);
+
+          data.add(model);
+        }
+      }
+    } else {
+      logisticsOrders = docStorm.findLogisticOrdersCodes(", ");
+      shipperAddress = doc.getShipperAddress() != null ? doc.getShipperAddress().getFullAddress() : null;
+      shipperName = docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress();
+      receiverAddress = doc.getReceiverAddress() != null ? doc.getReceiverAddress().getFullAddress() : null;
+      receiverName = docStorm.findRecieverNameAndTaxpayerNumberAndLegalAddress();
+      shipmentName = docStorm.findShipmentNames();
+      qtyPackages = String.valueOf(docStorm.findTotalQtyPackages());
+      totalGrossWeight = decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP));
+
+      NotificationModel model = fillModel(docStorm, doc, logisticsOrders, shipperAddress, shipperName, receiverAddress, receiverName,
+              shipmentName, qtyPackages, totalGrossWeight);
+
+      data.add(model);
+    }
+
+    return data;
+  }
+
+  private NotificationModel fillModel(TransportationDocument docStorm, TransportationDocumentEntity doc, String logisticsOrders,
+                                      String shipperAddress, String shipperName, String receiverAddress, String receiverName,
+                                      String shipmentName, String qtyPackages, String totalGrossWeight) {
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
     LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
-
-    List<NotificationModel> data = new ArrayList<>();
 
     NotificationModel model = new NotificationModel();
     model.setDateActualStart(dateCalcStart != null ? dateCalcStart.format(formatter) : null);
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : null);
-    model.setLogisticOrdersCodes(docStorm.findLogisticOrdersCodes());
+    model.setLogisticOrdersCodes(logisticsOrders);
     model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
     model.setDocNumber(doc.getContractorOrderNumber());
-    model.setShipperAddress(docStorm.findShippersAddresses());
-    model.setShipperName(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddressFromLines());
-    model.setReceiverName(docStorm.findReceiverNameAndTaxpayerNumberAndLegalAddressFromLines());
-    model.setReceiverAddress(docStorm.findReceiversAddresses());
+    model.setShipperAddress(shipperAddress);
+    model.setShipperName(shipperName);
+    model.setReceiverName(receiverAddress);
+    model.setReceiverAddress(receiverName);
     model.setDriverFullName(doc.getDriverFullName());
     model.setDriverPassportSeries(doc.getDriverPassportSeries());
     model.setDriverPassportNumber(doc.getDriverPassportNumber());
@@ -64,13 +111,11 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setDriverPhone(doc.getDriverPhone());
     model.setVehicleMake(doc.getVehicleMake());
     model.setVehicleNo(doc.getVehicleNo());
-    model.setShipmentName(docStorm.findShipmentNames());
-    model.setQtyPackages(String.valueOf(docStorm.findTotalQtyPackages()));
-    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
+    model.setShipmentName(shipmentName);
+    model.setQtyPackages(qtyPackages);
+    model.setTotalGrossWeight(totalGrossWeight);
 
-    data.add(model);
-
-    return data;
+    return model;
   }
 
   @Override

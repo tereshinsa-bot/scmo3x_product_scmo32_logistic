@@ -326,7 +326,8 @@
 				<text><![CDATA[11. Объем]]></text>
 			</staticText>
 		</band>
-		<band height="170" splitType="Stretch">
+		<band height="400" splitType="Stretch">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
 				<reportElement stretchType="ContainerHeight" x="180" y="100" width="369" height="70" uuid="ed88bc53-7dbc-43ef-be11-85559fb66db8">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>

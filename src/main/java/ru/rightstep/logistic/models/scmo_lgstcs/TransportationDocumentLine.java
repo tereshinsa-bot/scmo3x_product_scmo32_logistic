@@ -16,14 +16,21 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -31,7 +38,8 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.ScmoDataType;
@@ -49,14 +57,11 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.apache.commons.lang3.StringUtils;
-
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -473,4 +478,198 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
 		res.put("amount_basic_currency", (totalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmountBasicCurrency));
 		return res;
 	}
+
+  public String findReceiverNameAndTaxpayerNumberAndLegalAddress() {
+    if (this.receiver_id == null) {
+      return null;
+    }
+    ContractorEntity receiver = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorEntity.class, this.receiver_id), null);
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(receiver);
+  }
+
+  public String findShipperNameAndTaxpayerNumberAndLegalAddress() {
+    if (this.shipper_id == null) {
+      return null;
+    }
+    ContractorEntity shipper = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorEntity.class, this.shipper_id), null);
+    return findNameAndTaxpayerNumberAndLegalAddressByContractor(shipper);
+  }
+
+  private String findNameAndTaxpayerNumberAndLegalAddressByContractor(ContractorEntity contractor) {
+    StringBuilder builder = new StringBuilder();
+    String nameAndTaxpayerNumber = findNameAndTaxpayerNumberByContractor(contractor);
+    String legalAddress = null;
+    if (contractor != null) {
+      ContractorAddressEntity address = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select e from ContractorAddressEntity e " +
+                      "where e.contractor.id =:cId and e.addressType =:type", ContractorAddressEntity.class)
+              .setParameter("cId", contractor.getId())
+              .setParameter("type", ContractorAddressEntity.ADDRESS_TYPE.LEGAL)
+              .getResultStream().findAny().orElse(null), null);
+      legalAddress = address != null ? address.getFullAddress() : null;
+    }
+    if (!nameAndTaxpayerNumber.equals("")) {
+      builder.append(nameAndTaxpayerNumber);
+    }
+    if (legalAddress != null) {
+      builder.append(", ").append(legalAddress);
+    }
+    return builder.toString();
+  }
+
+  private String findNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
+    StringBuilder builder = new StringBuilder();
+    String name = null;
+    String taxpayerNumber = null;
+    if (contractor != null) {
+      name = String.format("\"%s\"", contractor.getName());
+      taxpayerNumber = "ИНН № " + contractor.getTaxpayerNumber();
+    }
+    if (name != null) {
+      builder.append(name);
+    }
+    if (taxpayerNumber != null) {
+      builder.append(", ").append(taxpayerNumber);
+    }
+    return builder.toString();
+  }
+
+  public String findReceiverAddress() {
+    if (this.receiverAddress_id == null) {
+      return null;
+    }
+    ContractorAddressEntity address = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, this.receiverAddress_id), null);
+    return address.getFullAddress();
+  }
+
+  public String findShipperAddress() {
+    if (this.shipperAddress_id == null) {
+      return null;
+    }
+    ContractorAddressEntity address = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, this.shipperAddress_id), null);
+    return address.getFullAddress();
+  }
+
+  public String findContainerPlaceTypeQtyPackages() {
+    Map<String, Integer> containerPlaceTypeQtyPackages = new HashMap<>();
+
+    List<LeverageDocumentPackageEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
+            entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                            "where p.document.id =:docId and p.logisticsOrder.id =:loId", LeverageDocumentPackageEntity.class)
+                    .setParameter("docId", this.id)
+                    .setParameter("loId", this.logisticsorder_id)
+                    .getResultList(), null);
+    for (LeverageDocumentPackageEntity pack : packages) {
+
+      Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
+      Container container = Container.findByID(Container.class, containerId);
+      String key = null;
+      Integer qty = pack.getQty() != null ? pack.getQty() : 0;
+      if (container != null) {
+        key = container.сontainerPlaceType;
+      }
+      if (containerPlaceTypeQtyPackages.containsKey(key)) {
+        containerPlaceTypeQtyPackages.put(key, containerPlaceTypeQtyPackages.get(key) + qty);
+      } else {
+        containerPlaceTypeQtyPackages.put(key, qty);
+      }
+    }
+    return containerPlaceTypeQtyPackages.entrySet().stream()
+            .map(pair -> pair.getKey() + " - " + pair.getValue())
+            .sorted()
+            .collect(Collectors.joining(",\n "));
+  }
+
+  public String findAmount() {
+    BigDecimal amount = BigDecimal.ZERO;
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    if (this.logisticsorder_id != null) {
+
+      List<LogisticsOrderInvoiceEntity> invoices = Storm.getBean(IDataSource.class)
+              .executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select e from LogisticsOrderInvoiceEntity e " +
+                              "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
+                      .setParameter("id", this.logisticsorder_id)
+                      .getResultList(), null);
+      List<Long> currs = invoices.stream()
+              .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+              .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+      if (currs.size() == 1) {
+        amount = invoices.stream()
+                .map(LogisticsOrderInvoiceEntity::getTotalAmount)
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+      } else {
+        amount = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+                        new Search().eqUnquoted("logisticsorder_id", this.logisticsorder_id)).stream()
+                .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+      }
+    }
+    return decimalFormatter.format(amount.setScale(2, RoundingMode.HALF_UP));
+  }
+
+  public String findCargoCharacteristics(String contractorOrderNumberWithDate) {
+    StringBuilder totalCargoCharacteristics = new StringBuilder();
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
+    List<LeverageDocumentPackageEntity> packs = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                    "where p.logisticsOrder.id =:loId", LeverageDocumentPackageEntity.class)
+            .setParameter("loId", this.logisticsorder_id)
+            .getResultList(), null);
+    LinkedList<LeverageDocumentPackageEntity> lst = new LinkedList<>(packs);
+    while (!lst.isEmpty()) {
+      LeverageDocumentPackageEntity pack = lst.poll();
+      List<LeverageDocumentPackageEntity> packsLike = lst.stream()
+              .filter(packInternal -> Objects.equals(packInternal.getContainer(), pack.getContainer()))
+              .filter(packInternal -> Objects.equals(packInternal.getGrossWeight(), pack.getGrossWeight()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimHeight(), pack.getDimHeight()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimLength(), pack.getDimLength()))
+              .filter(packInternal -> Objects.equals(packInternal.getDimWidth(), pack.getDimWidth()))
+              .collect(Collectors.toList());
+      lst.removeIf(packsLike::contains);
+      packsLike.add(pack);
+
+      int qtyPackages = packsLike.stream().mapToInt(LeverageDocumentPackageEntity::getQty).sum();
+      BigDecimal length = pack.getDimLength() != null ? pack.getDimLength().setScale(2, RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal width = pack.getDimWidth() != null ? pack.getDimWidth().setScale(2, RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal height = pack.getDimHeight() != null ? pack.getDimHeight().setScale(2, RoundingMode.UP) : BigDecimal.ZERO;
+      String totalVolume = decimalFormatterVolume.format((length.divide(BigDecimal.valueOf(1000), RoundingMode.UP))
+              .multiply(width.divide(BigDecimal.valueOf(1000), RoundingMode.UP))
+              .multiply(height.divide(BigDecimal.valueOf(1000), RoundingMode.UP))
+              .multiply(BigDecimal.valueOf(qtyPackages)).setScale(3, RoundingMode.UP));
+      String lengthString = decimalFormatter.format(length);
+      String widthString = decimalFormatter.format(width);
+      String heightString = decimalFormatter.format(height);
+      String dimensions = String.format("%s мм х %s мм х %s мм x", lengthString, widthString, heightString);
+      String totalGrossWeight = decimalFormatter.format(packsLike.stream().map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
+              .reduce(BigDecimal::add).orElse(BigDecimal.ZERO));
+      String totalNetWeight = decimalFormatter.format(packsLike.stream().map(LeverageDocumentPackageEntity::getTotalNetWeight).filter(Objects::nonNull)
+              .reduce(BigDecimal::add).orElse(BigDecimal.ZERO));
+
+      String cargoCharacteristics = String.format("%s кг (нетто) / %s кг (брутто) ; %s %s мест; объем: %s м³\n",
+              totalNetWeight, totalGrossWeight, dimensions, qtyPackages, totalVolume);
+
+      totalCargoCharacteristics.append(cargoCharacteristics);
+    }
+
+    totalCargoCharacteristics.append("\n");
+    totalCargoCharacteristics.append(contractorOrderNumberWithDate);
+    return totalCargoCharacteristics.toString();
+  }
+
+  public String findRoute() {
+    String shipperAddress = findFullAddress(this.shipperAddress_id) != null ? findFullAddress(this.shipperAddress_id) : null;
+    String receiverAddress = findFullAddress(this.receiverAddress_id) != null ? findFullAddress(this.receiverAddress_id) : null;
+    return shipperAddress != null && receiverAddress != null ? shipperAddress + " - \n" + receiverAddress : "";
+  }
+
+  public String findFullAddress(Long address_id) {
+    if (address_id == null) {
+      return null;
+    }
+    ContractorAddressEntity address = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorAddressEntity.class, address_id), null);
+    return address != null ? address.getFullAddress() : null;
+  }
 }

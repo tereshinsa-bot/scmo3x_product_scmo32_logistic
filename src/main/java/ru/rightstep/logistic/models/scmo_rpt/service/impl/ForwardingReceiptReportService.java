@@ -2,29 +2,25 @@ package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.ForwardingReceiptModel;
-import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.base.StormEntity;
-import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @Service(ForwardingReceiptReportService.RPT_CODE)
 public class ForwardingReceiptReportService extends AbstractReportDataService<ForwardingReceiptModel> {
@@ -41,34 +37,40 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
       return null;
     }
 
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-
-    ContractEntity contract = doc.getContract();
-    LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
-
     List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(docId);
-    Map<Integer, TransportationDocumentLine> mapLines = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-
+    DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
     List<ForwardingReceiptModel> data = new ArrayList<>();
+    String shipperName;
+    String containerPlaceTypeQtyPackages;
+    String totalVolume;
+    String cargoAmountAndCurrency;
+    String route;
 
-    ForwardingReceiptModel model = new ForwardingReceiptModel();
-    model.setDocDate(dateCalcStart != null ? dateCalcStart.format(formatter) : "");
-    model.setDocNumber(doc.getContractorOrderNumber());
-    model.setContractCode(contract != null ? contract.getCode() : null);
-    model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
-    model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddressFromLines());
-    model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
-    model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
-    model.setContainerPlaceTypeQtyPackages(docStorm.findContainerPlaceTypeQtyPackages());
-    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight()));
-    model.setTotalVolume(getTotalVolumeInCubicMeter(mapLines, docStorm));
-    model.setCargoAmountAndCurrency(findAmounts(docStorm, mapLines));
-    model.setRoute(docStorm.findRoute());
-    model.setComment(docStorm.findShipmentInformation(", "));
-    model.setFullContractorRequisites(getFullContractorRequisites(doc));
+    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+      if (lines != null) {
+        for (TransportationDocumentLine line : lines) {
+          shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
+          containerPlaceTypeQtyPackages = line.findContainerPlaceTypeQtyPackages();
+          totalVolume = decimalFormatterVolume.format(getTotalVolumeInCubicMeter(line));
+          cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(line);
+          route = line.findRoute();
 
-    data.add(model);
+          ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route);
+
+          data.add(model);
+        }
+      }
+    } else {
+      shipperName = docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress();
+      containerPlaceTypeQtyPackages = docStorm.findContainerPlaceTypeQtyPackages();
+      totalVolume = decimalFormatterVolume.format(getTotalVolumeInCubicMeter(lines));
+      cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(docStorm);
+      route = docStorm.findRoute();
+
+      ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route);
+
+      data.add(model);
+    }
 
     return data;
   }
@@ -82,104 +84,47 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     return address != null ? address.getFullAddress() : null;
   }
 
-  private String getTotalVolumeInCubicMeter(Map<Integer, TransportationDocumentLine> mapLines, TransportationDocument docStorm) {
-
-    String volumesFromLines = findVolumes(mapLines);
-    volumesFromLines = volumesFromLines.replace("0.", "ИТОГО");
-    String lines = volumesFromLines.substring(volumesFromLines.lastIndexOf("1."));
-    String totalVolume = volumesFromLines.substring(volumesFromLines.lastIndexOf("ИТОГО "), volumesFromLines.indexOf("м³"));
-    if (docStorm.receiver_id == null && docStorm.shipper_id == null) {
-      return lines + "\n" + totalVolume;
-    } else {
-      return totalVolume.substring(totalVolume.indexOf(" "));
-    }
-  }
-
-  private String findVolumes(Map<Integer, TransportationDocumentLine> mapLines) {
-    DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
-    Map<Integer, String> volumes = new HashMap<>();
+  private BigDecimal getTotalVolumeInCubicMeter(List<TransportationDocumentLine> lines) {
     BigDecimal totalVolume = BigDecimal.ZERO;
-    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-      BigDecimal volume = BigDecimal.ZERO;
-      List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
-                      "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
-              .setParameter("loId", pair.getValue().logisticsorder_id)
-              .getResultList();
-
-      for (LogisticsOrderPackagesEntity pack : packages) {
-        BigDecimal lengthMetre = pack.getDimLength() != null ? pack.getDimLength().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal widthMetre = pack.getDimWidth() != null ? pack.getDimWidth().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal heightMetre = pack.getDimHeight() != null ? pack.getDimHeight().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
-        BigDecimal volumeMetre = lengthMetre.multiply(widthMetre).multiply(heightMetre);
-        volume = volume.add(volumeMetre);
-      }
-      totalVolume = totalVolume.add(volume);
-      volumes.put(pair.getKey(), decimalFormatterVolume.format(volume));
+    for (TransportationDocumentLine line : lines) {
+      totalVolume = totalVolume.add(getTotalVolumeInCubicMeter(line));
     }
-    volumes.put(0, decimalFormatterVolume.format(totalVolume));
-    return mapToStringWithCount(volumes, "м³");
+    return totalVolume;
   }
 
-  private String findAmounts(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
-    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-    String totalAmount = decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP));
+  private BigDecimal getTotalVolumeInCubicMeter(TransportationDocumentLine line) {
+    BigDecimal totalVolume = BigDecimal.ZERO;
+    LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
+    List<LogisticsOrderPackagesEntity> packages = entityManager.createQuery("select p from LogisticsOrderPackagesEntity p " +
+                    "where p.logisticsOrder.id =:loId", LogisticsOrderPackagesEntity.class)
+            .setParameter("loId", lo.getId())
+            .getResultList();
 
+    for (LogisticsOrderPackagesEntity pack : packages) {
+      BigDecimal lengthMetre = pack.getDimLength() != null ? pack.getDimLength().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal widthMetre = pack.getDimWidth() != null ? pack.getDimWidth().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal heightMetre = pack.getDimHeight() != null ? pack.getDimHeight().divide(BigDecimal.valueOf(1000), RoundingMode.UP) : BigDecimal.ZERO;
+      BigDecimal volumeMetre = lengthMetre.multiply(widthMetre).multiply(heightMetre);
+      totalVolume = totalVolume.add(volumeMetre);
+    }
+    return totalVolume;
+  }
+
+  private String getTotalCargoAmountAndCurrency(TransportationDocument docStorm) {
     CurrencyEntity finalCurrency = docStorm.findFinalCurrency();
-    String totalAmountWithCurrency = totalAmount + " " + finalCurrency.getCodeEn();
-
-
-    if (docStorm.receiver_id == null && docStorm.shipper_id == null) {
-      StringBuilder sb = new StringBuilder();
-      String amountsFromLines = findAmountFromLines(decimalFormatter, mapLines);
-      sb.append(amountsFromLines).append("\n").append("ИТОГО ").append(totalAmountWithCurrency);
-      return sb.toString();
-    } else {
-      return totalAmount;
-    }
+    BigDecimal cargoAmount = docStorm.findTotalAmount();
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    String totalAmount = decimalFormatter.format(cargoAmount != null ? cargoAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+    return totalAmount + " " + finalCurrency.getCodeEn();
   }
 
-  public String findAmountFromLines(DecimalFormat decimalFormatter, Map<Integer, TransportationDocumentLine> linesWithNumber) {
-    Map<Integer, String> amountsWithCurrency = new HashMap<>();
+  private String getTotalCargoAmountAndCurrency(TransportationDocumentLine line) {
     SystemParams systemParams = SystemParams.obtainRO();
-    for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-      if (pair.getValue().logisticsorder_id != null) {
-        BigDecimal amount;
-        Long currency_id;
-        List<LogisticsOrderInvoiceEntity> invoices = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select e from LogisticsOrderInvoiceEntity e " +
-                                "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
-                        .setParameter("id", pair.getValue().logisticsorder_id)
-                        .getResultList(), null);
-        List<Long> currs = invoices.stream()
-                .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-                .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
-        if (currs.size() == 1) {
-          currency_id = currs.get(0);
-          amount = invoices.stream()
-                  .map(LogisticsOrderInvoiceEntity::getTotalAmount)
-                  .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        } else {
-          currency_id = systemParams.currency_id;
-          amount = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-                          new Search().eqUnquoted("logisticsorder_id", pair.getValue().logisticsorder_id)).stream()
-                  .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
-        CurrencyEntity currency = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((entityManager, locale) -> entityManager.find(CurrencyEntity.class, currency_id), null);
-        amountsWithCurrency.put(pair.getKey(), decimalFormatter.format(amount.setScale(2, RoundingMode.HALF_UP)) + " " + currency.getCodeEn());
-      }
-    }
-    return mapToStringWithCount(amountsWithCurrency);
+    Long currency_id = line.currency_id != null ? line.currency_id : systemParams.currency_id;
+    CurrencyEntity currency = entityManager.find(CurrencyEntity.class, currency_id);
+    String cargoAmount = line.findAmount();
+    return cargoAmount + " " + currency.getCodeEn();
   }
-
-
-//  private String getTotalCargoAmountAndCurrency(TransportationDocument docStorm) {
-//    CurrencyEntity finalCurrency = docStorm.findFinalCurrency();
-//    BigDecimal cargoAmount = docStorm.findTotalAmount();
-//    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-//    String totalAmount = decimalFormatter.format(cargoAmount != null ? cargoAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-//    return totalAmount + " " + finalCurrency.getCodeEn();
-//  }
 
   private String getFullContractorRequisites(TransportationDocumentEntity doc) {
     ContractorEntity contractor = doc.getContractor();
@@ -221,23 +166,31 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     return builder.toString();
   }
 
-  private String mapToStringWithCount(Map<Integer, String> map) {
-    return mapToStringWithCount(map, "");
-  }
+  private ForwardingReceiptModel fillModel(TransportationDocument docStorm, TransportationDocumentEntity doc, String containerPlaceTypeQtyPackages,
+                                      String totalVolume, String shipperName, String cargoAmountAndCurrency, String route) {
 
-  private String mapToStringWithCount(Map<Integer, String> map, String postfix) {
-    if (map.isEmpty()) {
-      return null;
-    }
-    if (map.size() > 1) {
-      StringBuilder sb = new StringBuilder();
-      for (Map.Entry<Integer, String> pair : map.entrySet()) {
-        sb.append(pair.getKey()).append(". ").append(pair.getValue()).append(" ").append(postfix).append("\n");
-      }
-      return sb.deleteCharAt(sb.length() - 1).toString();
-    } else {
-      return String.format("%s %s", map.values().stream().findAny().orElse(""), postfix);
-    }
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    ContractEntity contract = doc.getContract();
+    LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
+
+    ForwardingReceiptModel model = new ForwardingReceiptModel();
+    model.setDocDate(dateCalcStart != null ? dateCalcStart.format(formatter) : "");
+    model.setDocNumber(doc.getContractorOrderNumber());
+    model.setContractCode(contract != null ? contract.getCode() : null);
+    model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);
+    model.setShipperRequisites(shipperName);
+    model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
+    model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
+    model.setContainerPlaceTypeQtyPackages(containerPlaceTypeQtyPackages);
+    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight()));
+    model.setTotalVolume(totalVolume);
+    model.setCargoAmountAndCurrency(cargoAmountAndCurrency);
+    model.setRoute(route);
+    model.setComment(docStorm.findShipmentInformation(", "));
+    model.setFullContractorRequisites(getFullContractorRequisites(doc));
+
+    return model;
   }
 
   @Override
