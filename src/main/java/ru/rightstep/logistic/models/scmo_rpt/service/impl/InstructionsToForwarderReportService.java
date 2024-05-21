@@ -116,7 +116,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
             : TAB);
     model.setContractorName(contractor != null ? String.format("\"%s\"", contractor.getName()) : TAB);
 
-    model.setShipperNameAndTaxpayerNumber(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddressFromLines());
+    model.setShipperNameAndTaxpayerNumber(docStorm.findShipperNameAndTaxpayerNumberFromLines());
     model.setShipperLegalAddress(findFullLegalAddress(shippers));
     model.setShipperFullName(findContactShortFullName(shippersContacts));
     model.setShipperPhone(findContactPhone(shippersContacts));

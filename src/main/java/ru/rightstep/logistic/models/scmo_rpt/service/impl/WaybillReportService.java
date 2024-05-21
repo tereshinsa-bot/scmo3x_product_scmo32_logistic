@@ -6,6 +6,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.WaybillModel;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -15,6 +16,7 @@ import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import java.math.BigDecimal;
@@ -70,7 +72,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setCargoCharacteristics(line.findCargoCharacteristics(getContractorOrderNumberWithDate(docStorm)));
         model.setCargoAmountAndCurrency(line.findAmount() + ", " + currency.getCodeEn());
         model.setInvoicesName(docStorm.findInvoicesNames());
-        model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(line));
+        model.setRouteAndDeliveryTime(getRouteAndDeliveryTime(line, docStorm));
         model.setForemanContact(docStorm.fillForemanContact());
         model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
         model.setDriverContact(getDriverContact(docStorm, doc));
@@ -225,35 +227,12 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getDeliveryDays(TransportationDocument docStorm) {
-    int executionTime = 0;
-    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
-    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
-    LocalDateTime dateStart = docStorm.getDateStartEarliestLeverage();
-    LocalDateTime dateDue = docStorm.getDateDueEarliestLeverage();
-    if (dateCalcStart != null && dateCalcEnd != null) {
-      executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);
-    } else if (dateStart != null && dateDue != null) {
-      executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(dateStart, dateDue) / 60.0 / 24.0);
-    }
-    return String.valueOf(executionTime);
+    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
+    return String.valueOf(serviceLeverageDocument.calcExecutionTime(docStorm.id));
   }
 
-  private String getDeliveryDays(TransportationDocumentLine line) {
-    int executionTime = 0;
-    LocalDateTime dateCalcStart = line.dateCalcStart;
-    LocalDateTime dateCalcEnd = line.dateCalcEnd;
-    LocalDateTime dateStart = line.dateStart;
-    LocalDateTime dateDue = line.dateDue;
-    if (dateCalcStart != null && dateCalcEnd != null) {
-      executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);
-    } else if (dateStart != null && dateDue != null) {
-      executionTime = (int) Math.ceil(ChronoUnit.MINUTES.between(dateStart, dateDue) / 60.0 / 24.0);
-    }
-    return String.valueOf(executionTime);
-  }
-
-  private String getRouteAndDeliveryTime(TransportationDocumentLine line) {
-    return String.format("%s,\n срок доставки груза %s д.", line.findRoute(), getDeliveryDays(line));
+  private String getRouteAndDeliveryTime(TransportationDocumentLine line, TransportationDocument docStorm) {
+    return String.format("%s,\n срок доставки груза %s д.", line.findRoute(), getDeliveryDays(docStorm));
   }
 
   private String getRouteAndDeliveryTime(TransportationDocument docStorm) {

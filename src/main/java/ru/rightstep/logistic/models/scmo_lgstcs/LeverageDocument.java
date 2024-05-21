@@ -1424,6 +1424,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return findNameAndTaxpayerNumberByContractor(shipper);
   }
 
+  public String findShipperNameAndTaxpayerNumberFromLines() {
+    Map<Integer, ContractorEntity> shippers = findShippers();
+    Map<Integer, String> requisitesWithNumber = new HashMap<>();
+    for (Map.Entry<Integer, ContractorEntity> pair : shippers.entrySet()) {
+      requisitesWithNumber.put(pair.getKey(), findNameAndTaxpayerNumberByContractor(pair.getValue()));
+    }
+    return mapToStringWithCount(requisitesWithNumber, "\n");
+  }
+
   public String findShipperNameAndTaxpayerNumberAndLegalAddress() {
     ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
@@ -1497,7 +1506,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     String taxpayerNumber = null;
     if (contractor != null) {
       name = String.format("\"%s\"", contractor.getName());
-      taxpayerNumber = "ИНН № " + contractor.getTaxpayerNumber();
+      taxpayerNumber = contractor.getTaxpayerNumber() != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
     }
     if (name != null) {
       builder.append(name);
