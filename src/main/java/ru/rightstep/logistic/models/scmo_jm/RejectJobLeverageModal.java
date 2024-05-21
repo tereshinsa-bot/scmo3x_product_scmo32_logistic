@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -118,18 +119,14 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
 
   @Override
   public List<StormAction<?>> getAvailableActions(UserBase usr) {
-  	IEmployeeService empService = Storm.getBean(IEmployeeService.class);
-
     return Lists.newArrayList(
       new StormAction<RejectJobLeverageModal>(EXECUTE_ACTION, new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION))) {
         @Override
         protected ResponseEntity<?> execute(RejectJobLeverageModal model, UserBase usr) {
           JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
-          IObjectMessageService objectMessageService = Storm.getBean(IObjectMessageService.class);
           Long statusId = StormCache.findIDByStr(Status.class, Status.REJECTED);
           try {
             List<Long> leverageIds = obtainParentData(model._parentData, Long.class, usr);
-            Set<Long> loIds = new HashSet<>();
             for (Long leverageId : leverageIds) {
               JobLeverage leverage = StormEntity.findByID(JobLeverage.class, leverageId);
               if (leverage != null) {
@@ -137,47 +134,14 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
                 if (status != null && status.is_approving) {
                   leverage.status_id = statusId;
                   jobLeverageService.updateLeverage(leverage, usr);
-                  loIds.add(leverage.primarydemand_id);
+
+                  createMessage(model, leverage, usr);
                 } else {
                   throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
                 }
               }
             }
 
-            MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
-            ObjectMessageTemplate tmpl = StormEntity.findByIDRO(ObjectMessageTemplate.class, model.template_id);
-            for (Long objectId : loIds) {
-              LogisticsOrder lo = StormEntity.findByIDRO(LogisticsOrder.class, objectId);
-              if (lo == null) {
-                continue;
-              }
-
-              ObjectMessage msg = new ObjectMessage();
-              msg.objectId = objectId;
-              msg.me_id = me.id;
-              msg.messageType =  tmpl != null ? tmpl.messageType : ObjectMessageType.NOTIFICATION.name();
-              msg.template_id = model.template_id;
-              objectMessageService.applyTemplate(model.template_id, msg);
-              if (model.body != null) {
-                msg.body = model.body;
-              }
-              StormResult res = msg.save(usr, false, false, null);
-              if (!res.wasSuccessful()) {
-                throw new ApplicationException(res.getLastMessage());
-              }
-
-              if (lo.planner_contact_id != null) {
-                Long userId = empService.getUserByEmployee(lo.planner_contact_id);
-
-                ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
-                rcpt.message_id = msg.getId();
-                rcpt.user_id = userId;
-                res = rcpt.save(usr, true, false, null);
-                if (!res.wasSuccessful()) {
-                  throw new ApplicationException(res.getLastMessage());
-                }
-              }
-            }
             return BaseController.ok();
           } catch (Exception ex) {
             log.error(ex.getLocalizedMessage(), ex);
@@ -187,6 +151,59 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
         }
       }
     );
+  }
+
+  private static void createMessage(RejectJobLeverageModal model, JobLeverage leverage, UserBase usr) {
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+    IObjectMessageService objectMessageService = Storm.getBean(IObjectMessageService.class);
+
+    Class<? extends StormEntity> pubClass = getLeverageClass(leverage);
+    if (pubClass == null) {
+      return;
+    }
+
+    MetaEntity me = MetaEntity.getForEntityClass(pubClass);
+    ObjectMessageTemplate tmpl = StormEntity.findByIDRO(ObjectMessageTemplate.class, model.template_id);
+
+    ObjectMessage msg = new ObjectMessage();
+    msg.objectId = leverage.id;
+    msg.me_id = me.id;
+    msg.messageType = tmpl != null ? tmpl.messageType : ObjectMessageType.NOTIFICATION.name();
+    msg.template_id = model.template_id;
+    objectMessageService.applyTemplate(model.template_id, msg);
+    if (model.body != null) {
+      msg.body = model.body;
+    }
+    StormResult res = msg.save(usr, false, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    LogisticsOrder lo = StormEntity.findByIDRO(LogisticsOrder.class, leverage.logisticsorder_id);
+    if (lo != null && lo.planner_contact_id != null) {
+      Long userId = empService.getUserByEmployee(lo.planner_contact_id);
+
+      ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
+      rcpt.message_id = msg.getId();
+      rcpt.user_id = userId;
+      res = rcpt.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+  }
+
+  //TODO прочие типы плечей надо тоже добавить, когда будут для них экраны
+  private static Class<? extends StormEntity> getLeverageClass(JobLeverage leverage) {
+    Class<? extends StormEntity> pubClass = null;
+    if (ServiceType.LEVERAGE_TYPE.TRANSPORT.name().equals(leverage.leverageType)) {
+      pubClass = TransportationLog.class;
+    } else if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(leverage.leverageType)) {
+      pubClass = MultipurposeHaulLog.class;
+    } else if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(leverage.leverageType)) {
+      pubClass = StoringLog.class;
+    }
+    return pubClass;
   }
 
 }
