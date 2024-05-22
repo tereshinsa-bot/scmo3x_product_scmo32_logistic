@@ -228,7 +228,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
   private String getDeliveryDays(TransportationDocument docStorm) {
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
-    return String.valueOf(serviceLeverageDocument.calcExecutionTime(docStorm.id));
+    Integer days = serviceLeverageDocument.calcExecutionTime(docStorm.id);
+    return days != null ? String.valueOf(days) : null;
   }
 
   private String getRouteAndDeliveryTime(TransportationDocumentLine line, TransportationDocument docStorm) {
