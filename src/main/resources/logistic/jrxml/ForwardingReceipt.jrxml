@@ -326,23 +326,8 @@
 				<text><![CDATA[11. Объем]]></text>
 			</staticText>
 		</band>
-		<band height="190" splitType="Stretch">
+		<band height="100" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
-			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement stretchType="ContainerHeight" x="180" y="100" width="369" height="70" uuid="ed88bc53-7dbc-43ef-be11-85559fb66db8">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Top">
-					<font size="9"/>
-					<paragraph leftIndent="10" spacingBefore="0"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{fullContractorRequisites}]]></textFieldExpression>
-			</textField>
 			<staticText>
 				<reportElement x="0" y="70" width="180" height="20" uuid="61db510c-2af2-49e2-b4b6-2e3b657b1908"/>
 				<box>
@@ -352,16 +337,6 @@
 					<font size="9" isBold="true"/>
 				</textElement>
 				<text><![CDATA[15. Особые отметки ]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="0" y="100" width="180" height="20" uuid="64fbcd6c-25bd-4493-930f-42f709de4aa4"/>
-				<box>
-					<topPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[16. Подпись экспедитора ]]></text>
 			</staticText>
 			<staticText>
 				<reportElement x="0" y="0" width="180" height="20" uuid="4ebbd0dc-73fb-471a-82a4-0a23042d50d8"/>
@@ -424,8 +399,35 @@
 				</textElement>
 				<text><![CDATA[В соответствии с упаковочными листами.]]></text>
 			</staticText>
+		</band>
+		<band height="71" splitType="Stretch">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ContainerHeight" x="180" y="0" width="369" height="70" uuid="76b316cf-3e36-4e79-9f12-9f57ace5c589">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Top">
+					<font size="9"/>
+					<paragraph leftIndent="10" spacingBefore="0"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{fullContractorRequisites}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="0" width="180" height="20" uuid="10d60906-863d-4f2d-9713-7178fe44bb50"/>
+				<box>
+					<topPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[16. Подпись экспедитора ]]></text>
+			</staticText>
 			<break>
-				<reportElement x="0" y="180" width="549" height="1" uuid="9b23b016-dd45-42b1-bf2b-7734a7cf89b7"/>
+				<reportElement x="0" y="70" width="548" height="1" uuid="9b23b016-dd45-42b1-bf2b-7734a7cf89b7"/>
 			</break>
 		</band>
 	</detail>

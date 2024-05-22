@@ -1208,7 +1208,7 @@
 ]]></text>
 			</staticText>
 		</band>
-		<band height="822">
+		<band height="816">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField isBlankWhenNull="true">
 				<reportElement x="0" y="190" width="290" height="20" uuid="c2b27b09-55e1-452a-be3a-c7aa9ba93255"/>
@@ -2651,7 +2651,7 @@
 ]]></text>
 			</staticText>
 			<break>
-				<reportElement x="0" y="815" width="550" height="1" uuid="c89561de-7dbb-4c38-b8da-869476eec927"/>
+				<reportElement x="0" y="815" width="547" height="1" uuid="c89561de-7dbb-4c38-b8da-869476eec927"/>
 			</break>
 		</band>
 	</detail>
