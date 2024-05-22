@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
@@ -1541,6 +1542,41 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return containerPlaceTypeQtyPackages.entrySet().stream()
             .map(pair -> pair.getKey() + " - " + pair.getValue())
             .collect(Collectors.joining(", "));
+  }
+
+  @Override
+  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    // У наследников могут быть расширения моделей. При удалении основного класса, расширения не будут найдены, и помешают удалению.
+    // Поэтому попытаемся определить класс наследника и удалим ДИ через него.
+    if (LeverageDocument.class.equals(this.getClass())) {
+      Class<? extends LeverageDocument> c = getDocumentClass();
+      if (c != null) {
+        LeverageDocument doc = StormEntity.findByID(c, this.id);
+        if (doc != null) {
+          UserBase usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+          StormResult res = doc.delete(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+          return true; //!!! Означает не вызывать стандартную операцию удаления
+        }
+      }
+    }
+    // Удаляем наследника либо не определили его класс, поэтому продолжим стандартное удаление
+    return super.insteadOfDelete(model, em, appContext);
+  }
+
+  private Class<? extends LeverageDocument> getDocumentClass() {
+    //TODO избавиться от хардкода классов наследников
+    Class<? extends LeverageDocument> c = null;
+    if (DOCUMENT_TYPE.MH.name().equals(this.documentType)) {
+      c = MultipurposeHaulDocument.class;
+    } else if (DOCUMENT_TYPE.TR.name().equals(this.documentType)) {
+      c = TransportationDocument.class;
+    } else if (DOCUMENT_TYPE.ST.name().equals(this.documentType)) {
+      c = StoringDocument.class;
+    } //TODO прочие типы ДИ надо тоже добавить, когда будут для них экраны
+    return c;
   }
 
   @Override
