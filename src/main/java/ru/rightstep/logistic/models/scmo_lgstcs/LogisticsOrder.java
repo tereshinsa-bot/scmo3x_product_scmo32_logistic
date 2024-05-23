@@ -149,7 +149,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null || Stream
       .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code",
-        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date")
+        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date", "planner_contact_id")
       .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
