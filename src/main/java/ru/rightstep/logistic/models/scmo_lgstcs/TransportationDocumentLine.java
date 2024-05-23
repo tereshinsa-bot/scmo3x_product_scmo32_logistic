@@ -518,13 +518,22 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     return builder.toString();
   }
 
+  public String findShipperNameAndTaxpayerNumber() {
+    if (this.shipper_id == null) {
+      return null;
+    }
+    ContractorEntity shipper = Storm.getBean(IDataSource.class)
+            .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorEntity.class, this.shipper_id), null);
+    return findNameAndTaxpayerNumberByContractor(shipper);
+  }
+
   private String findNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
     StringBuilder builder = new StringBuilder();
     String name = null;
     String taxpayerNumber = null;
     if (contractor != null) {
       name = String.format("\"%s\"", contractor.getName());
-      taxpayerNumber = "ИНН № " + contractor.getTaxpayerNumber();
+      taxpayerNumber = contractor.getTaxpayerNumber() != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
     }
     if (name != null) {
       builder.append(name);

@@ -6,6 +6,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderTableModel;
@@ -58,8 +59,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
-    long duration = dateCalcStart != null && dateCalcEnd != null ? Duration.between(dateCalcStart, dateCalcEnd).toMillis() : 0;
-    String deliveryTime = String.format("%2d", TimeUnit.MILLISECONDS.toDays(duration));
     ContractEntity contract = doc.getContract();
     BigDecimal amountInsurance = getAmountInsurance(docStorm);
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
@@ -94,7 +93,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
     model.setNote(findNotes(docStorm, mapLines));
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
-    model.setDeliveryTime(deliveryTime + " д.");
+    model.setDeliveryTime(findDeliveryTime(docStorm) + " д.");
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setTable(getTable(docId, mapLines));
@@ -616,6 +615,12 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       }
     }
     return listToStringWithCount(notes);
+  }
+
+  private String findDeliveryTime(TransportationDocument docStorm) {
+    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
+    Integer days = serviceLeverageDocument.calcExecutionTime(docStorm.id);
+    return days != null ? String.valueOf(days) : null;
   }
 
   @Override
