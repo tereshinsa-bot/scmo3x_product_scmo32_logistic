@@ -78,8 +78,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setDriverContact(getDriverContact(docStorm, doc));
         model.setVehicleMake(docStorm.vehicleMake);
         model.setVehicleNo(docStorm.vehicleNo);
-        model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
-        model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
+        model.setShipperRequisites(line.findShipperNameAndTaxpayerNumberAndLegalAddress());
+        model.setShipperRequisites2(line.findShipperNameAndTaxpayerNumber());
         model.setShipperAddress(docStorm.findFullAddress(line.shipperAddress_id));
         model.setDateCalcStart(getDateCalcStart(docStorm, formatter));
         model.setReceiverActualAddress(docStorm.findFullAddress(docStorm.receiverAddress_id));
