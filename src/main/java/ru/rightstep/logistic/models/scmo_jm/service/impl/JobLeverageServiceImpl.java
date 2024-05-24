@@ -869,11 +869,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // Определим требуемый статус плеча по существующим плечам базового документа
     // TODO использовать более надежный способ определения статуса плеч через шаг документа,
     //  либо менять статусы плеч через откат-накат шагов документа
-    List<JobStepEntity> jsOldList = entityManager
-      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
-        "where e.document.id = :id and e.firstJobstep is not null", JobStepEntity.class)
-      .setParameter("id", documentId)
-      .getResultList();
+    List<JobStepEntity> jsOldList = baseDoc.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+      .collect(Collectors.toList());
     StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
     LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
     for (TransportationDocumentEntity doc : docs) {
@@ -1140,11 +1138,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // Определим требуемый статус плеча по существующим плечам базового документа
     // TODO использовать более надежный способ определения статуса плеч через шаг документа,
     //  либо менять статусы плеч через откат-накат шагов документа
-    List<JobStepEntity> jsOldList = entityManager
-      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
-        "where e.document.id = :id and e.firstJobstep is not null", JobStepEntity.class)
-      .setParameter("id", documentId)
-      .getResultList();
+    List<JobStepEntity> jsOldList = baseDoc.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+      .collect(Collectors.toList());
     StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
     LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
     for (MultipurposeHaulDocumentEntity doc : docs) {
@@ -1484,11 +1480,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // Определим требуемый статус плеча по существующим плечам базового документа
     // TODO использовать более надежный способ определения статуса плеч через шаг документа,
     //  либо менять статусы плеч через откат-накат шагов документа
-    List<JobStepEntity> jsOldList = entityManager
-      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
-        "where e.document.id = :id and e.firstJobstep is not null", JobStepEntity.class)
-      .setParameter("id", documentId)
-      .getResultList();
+    List<JobStepEntity> jsOldList = baseDoc.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+      .collect(Collectors.toList());
     StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
     LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
     for (JobLeverage leverage : leverages) {
@@ -1516,7 +1510,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     // Вдруг не все строки из документов были перенесены
     List<LeverageDocumentEntity> wrongDocs = entityManager
-      .createQuery("select distinct e.document from JobComponentLogisticEntity e where e.document.id in (:ids)", LeverageDocumentEntity.class)
+      .createQuery("select distinct e.document from JobComponentLogisticEntity e where e.document.id in (:ids)", LeverageDocumentEntity.class) //
       .setParameter("ids", docIds)
       .getResultList();
     if (!wrongDocs.isEmpty()) {
