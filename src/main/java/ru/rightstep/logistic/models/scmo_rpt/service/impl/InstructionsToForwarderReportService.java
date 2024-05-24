@@ -26,11 +26,9 @@ import ru.rightstep.scmo.utils.FinanceHelper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service(InstructionsToForwarderReportService.RPT_CODE)
@@ -105,7 +103,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
     model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
     model.setCurrencyNames(findCurrency(doc, mapLines, false));
-    model.setCurrencyName(findCurrency(doc, mapLines, true));
+    model.setCurrencyName(findCurrencyCodeService(docId).getCodeEn());
     model.setShipmentName(findShipmentName(mapLines));
     model.setHasInsurance(amountInsurance.compareTo(BigDecimal.ZERO) > 0);
     model.setContractName(contract != null ? getContractName(contract, formatter) : TAB);
@@ -543,6 +541,22 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return table;
   }
 
+  private CurrencyEntity findCurrencyCodeService(Long docId) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    List<LeverageDocumentServiceEntity> services = entityManager.createQuery("select s from LeverageDocumentServiceEntity s " +
+                    "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
+            .setParameter("docId", docId)
+            .getResultList();
+    LeverageDocumentServiceEntity serviceDoc = services.get(0);
+    Service2ContractEntity s2c = serviceDoc.getService2Contract();
+    CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
+    if (currency == null) {
+      return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
+    } else {
+      return currency;
+    }
+  }
+
   private List<InstructionsToForwarderServiceModel> getNotInsuarenceServices(Long docId, BigDecimal amountNotInsurance) {
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderServiceModel> table = new ArrayList<>();
@@ -566,7 +580,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       if (!isIns) {
         InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
         UnitMeasureEntity um = s2c != null ? s2c.getUnitmeasure() : null;
-        CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
+        CurrencyEntity currency = findCurrencyCodeService(docId);
         TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
         BigDecimal taxAmount = null;
         BigDecimal total_amount = null;
