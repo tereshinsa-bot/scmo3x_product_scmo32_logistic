@@ -70,7 +70,7 @@ public class JobLeverageCompletedMessageActionImpl extends ServiceCommon impleme
 
   @Override
   public Long getActionClassId() {
-    return new Integer(JobLeverageCompletedMessageActionImpl.class.getSimpleName().hashCode()).longValue();
+    return Integer.valueOf(JobLeverageCompletedMessageActionImpl.class.getSimpleName().hashCode()).longValue();
   }
 
   @Override
@@ -85,7 +85,8 @@ public class JobLeverageCompletedMessageActionImpl extends ServiceCommon impleme
 
     List<TransportationLogViewEntity> leverages = entityManager
       .createQuery("select e from TransportationLogViewEntity e " +
-        "where e.document.id = :docId " +
+        "join e.jobComponentLogistic.documentLines lines " +
+        "where lines.document.id = :docId " +
         "  and e.bomLevel > 1 and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("docId", objectId)
       .setParameter("type", LEVERAGE)

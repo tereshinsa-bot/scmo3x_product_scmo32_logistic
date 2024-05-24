@@ -17,6 +17,9 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import org.apache.commons.lang3.StringUtils;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -78,9 +81,6 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
 
 
   @StormColumn(useOnTable = false)
-  public Long document_id;
-
-  @StormColumn(useOnTable = false)
   public Integer bomLevel;
 
   @StormColumn(useOnTable = false)
@@ -113,4 +113,21 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
     }
     return cols;
   }
+
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    if (Search.isNotEmpty(colSearch)) {
+      Long docId = colSearch.getSearchElementLongValue("!document_id");
+      if (docId != null) {
+        FilterExpression filter = FilterExpression.free(new FieldExpression(
+          "exists (select 1 from LeverageDocumentLineEntity line where line.document.id = :docId and line.jobComponentLogistic.id = {0})",
+          "jobComponentLogistic_id"));
+        meta.attachFilterAnd(filter);
+        meta.putBindingParms("docId", docId);
+      }
+    }
+    return meta;
+  }
+
 }

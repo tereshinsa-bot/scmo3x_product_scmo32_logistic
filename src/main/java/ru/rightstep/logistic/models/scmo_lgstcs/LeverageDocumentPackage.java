@@ -348,8 +348,9 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
         if (status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0) {
           canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-            .createQuery("select e.id from TransportationLogViewEntity e " +
-              "where e.document.id = :docId and e.itemLogistic.serviceType.leverageType in (:leverageTypes)", Long.class)
+            .createQuery("select e.id from LeverageDocumentLineEntity e " +
+              "join e.jobComponentLogistic.jcLogView v " +
+              "where e.document.id = :docId and v.itemLogistic.serviceType.leverageType in (:leverageTypes)", Long.class)
             .setParameter("docId", docId)
             .setParameter("leverageTypes", Arrays.asList(ServiceType.LEVERAGE_TYPE.TRANSPORT, ServiceType.LEVERAGE_TYPE.STORING))
             .setMaxResults(1).getResultStream().findAny().isPresent(), null);

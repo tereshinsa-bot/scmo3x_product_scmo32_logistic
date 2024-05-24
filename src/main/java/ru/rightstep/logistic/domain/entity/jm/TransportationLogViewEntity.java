@@ -20,6 +20,7 @@ import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -29,6 +30,8 @@ import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Entity
 @Subselect("select * from transportation_log_view")
@@ -95,8 +98,23 @@ public class TransportationLogViewEntity extends EntityBase {
   @Column(name="bom_level")
   private Integer bomLevel; //Уровень вложенности
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  private LeverageDocumentEntity document; //Документ исполнения
+//  @ManyToOne(fetch = FetchType.LAZY)
+//  private LeverageDocumentEntity document; //Документ исполнения
+
+  @Transient
+  public Set<LeverageDocumentLineEntity> getDocumentLines() {
+    if (this.getJobComponentLogistic() == null || this.getJobComponentLogistic().getDocumentLines() == null) {
+      return new HashSet<>();
+    }
+    return this.getJobComponentLogistic().getDocumentLines();
+  }
+
+  @Transient
+  public Set<LeverageDocumentEntity> getDocuments() {
+    return this.getDocumentLines().parallelStream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .collect(Collectors.toSet());
+  }
 
 
   public LogisticsOrderEntity getLogisticsorder() {
@@ -239,12 +257,12 @@ public class TransportationLogViewEntity extends EntityBase {
     this.bomLevel = bomLevel;
   }
 
-  public LeverageDocumentEntity getDocument() {
-    return document;
-  }
-
-  public void setDocument(LeverageDocumentEntity document) {
-    this.document = document;
-  }
+//  public LeverageDocumentEntity getDocument() {
+//    return document;
+//  }
+//
+//  public void setDocument(LeverageDocumentEntity document) {
+//    this.document = document;
+//  }
 
 }

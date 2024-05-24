@@ -65,7 +65,8 @@ public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IW
     }
     boolean notCompleted = entityManager
       .createQuery("select e from TransportationLogViewEntity e " +
-        "where e.document.id = :docId " +
+        "join e.jobComponentLogistic.documentLines lines " +
+        "where lines.document.id = :docId " +
         "  and e.prevStatus.isCompleted = false and e.prevStatus.isClosed = false " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("docId", objectId)

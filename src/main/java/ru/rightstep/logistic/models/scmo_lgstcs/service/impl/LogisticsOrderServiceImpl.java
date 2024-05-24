@@ -1009,7 +1009,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 			return ret;
 		}
 		ret = entityManager
-				.createQuery("select distinct e.logisticsorder.id from TransportationLogViewEntity e where e.document.id = :docId", Long.class)
+				.createQuery("select distinct jc.primarydemand.id from LeverageDocumentLineEntity e " +
+          "join e.jobComponentLogistic jcl " +
+          "join jcl.jobcomponent jc " +
+          "where e.document.id = :docId", Long.class)
 				.setParameter("docId", leverageDocumentId)
 				.getResultList()
 				;

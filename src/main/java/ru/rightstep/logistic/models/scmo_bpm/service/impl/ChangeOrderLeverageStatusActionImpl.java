@@ -24,6 +24,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.models.scmo_jm.ChangeOrderLeverageStatusActionCfg;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
@@ -171,37 +172,39 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
           jcl.setDateApprovalStart(null);
         }
       }
-      if (cfg.removeDocLinesOnRevert && leverage.getDocument() != null) {
+      if (cfg.removeDocLinesOnRevert && leverage.getDocumentLines() != null && !leverage.getDocumentLines().isEmpty()) {
         ArrayList<Long> docIds = new ArrayList<>();
-        if (leverage.getDocument().getStatus() != null && leverage.getDocument().getStatus().getIsApproved()) {
-          JobComponentLogisticEntity jcl = leverage.getJobComponentLogistic();
-          if (jcl != null) {
-            docIds.add(jcl.getDocument().getId());
-            jcl.setDocument(null);
-            if (leverage.getFirstJobstep() != null) {
-              leverage.getFirstJobstep().setDatePromisedEnd(null);
-            }
-            // Почистить тарные места в документе
-            Search search = new Search()
-              .eqUnquoted("document_id", leverage.getDocument().getId())
-              .eqUnquoted("logisticsorder_id", leverage.getLogisticsorder().getId());
-            List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
-            if (!listDocPck.isEmpty()) {
-              for (LeverageDocumentPackage docPck : listDocPck) {
-                res = docPck.delete(usr, true, false, null);
-                if (!res.wasSuccessful()) {
-                  throw new ApplicationException(res.getLastMessage());
+        for (LeverageDocumentLineEntity line : leverage.getDocumentLines()) {
+          if (line.getDocument().getStatus() != null && line.getDocument().getStatus().getIsApproved()) {
+            docIds.add(line.getDocument().getId());
+            JobComponentLogisticEntity jcl = leverage.getJobComponentLogistic();
+            if (jcl != null) {
+              if (leverage.getFirstJobstep() != null) {
+                leverage.getFirstJobstep().setDatePromisedEnd(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+              }
+              // Почистить тарные места в документе
+              Search search = new Search()
+                .eqUnquoted("document_id", line.getDocument().getId())
+                .eqUnquoted("logisticsorder_id", leverage.getLogisticsorder().getId());
+              List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
+              if (!listDocPck.isEmpty()) {
+                for (LeverageDocumentPackage docPck : listDocPck) {
+                  res = docPck.delete(usr, true, false, null);
+                  if (!res.wasSuccessful()) {
+                    throw new ApplicationException(res.getLastMessage());
+                  }
                 }
               }
             }
+            entityManager.remove(line);
           }
         }
         for (Long docId : docIds) {
-          boolean docNotEmpty = entityManager
-            .createQuery("select e.id from JobComponentLogisticEntity e where e.document.id = :id", Long.class)
+          boolean docHasLines = entityManager
+            .createQuery("select e.id from LeverageDocumentLineEntity e where e.document.id = :id", Long.class)
             .setParameter("id", docId)
             .getResultStream().findAny().isPresent();
-          if (!docNotEmpty) {
+          if (!docHasLines) {
             LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, docId);
             res = doc.delete(usr, true, false, null);
             if (!res.wasSuccessful()) {

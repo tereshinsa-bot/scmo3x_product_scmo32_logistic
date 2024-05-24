@@ -749,12 +749,7 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 		// Определение МВЗ и статьи БДДС
 		Long costCenterId = null;
 		Long cashFlowBidgetItemId = null;
-		for (TransportationLogViewEntity enTransportationLogView : enLeverageDocument.getLines()) {
-			LogisticsOrderEntity enLogisticsOrder = enTransportationLogView.getLogisticsorder();
-			if (enLogisticsOrder == null) {
-				continue; // Какая-то фигня
-			}
-
+		for (LogisticsOrderEntity enLogisticsOrder : enLeverageDocument.getLogisticsOrders()) {
 			if (!Objects.equals(costCenterId, -1L)) {
 				Long docCostCenterId = null;
 				CostCenterEntity enCostCenter = enLogisticsOrder.getCostcenter();

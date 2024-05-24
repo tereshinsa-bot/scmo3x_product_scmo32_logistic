@@ -18,12 +18,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -36,7 +35,6 @@ import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
@@ -56,6 +54,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -68,7 +67,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class TransportationDocumentLine extends TransportationLog implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
+public class TransportationDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -95,7 +94,8 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   @StormLang(ru = "№ плеча", en = "#")
   @StormEntityRef(lazyLinkTo = TransportationLog.class)
   @StormValidator(screenRequired = true)
-  public Long transportationLog_id;
+  @StormJPA("leverage_jobcomponent_id")
+  public Long jobcomponent_id;
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза в рублях с НДС", en = "Amount in basic currency with tax")
@@ -109,75 +109,75 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false)
   @StormLang(ru = "Хрупкий", en = "Fragile")
-  @StormJPA("logisticsorder_fragile")
+  @StormJPA("logisticsorder_leverage_fragile")
   public Boolean fragile;
 
   @StormColumn(orderNum = 710, useOnEdit = false)
   @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
-  @StormJPA("logisticsorder_proneToBroke")
+  @StormJPA("logisticsorder_leverage_proneToBroke")
   public Boolean prone_to_broke;
 
   @StormColumn(orderNum = 720, useOnEdit = false)
   @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
-  @StormJPA("logisticsorder_doNotTilt")
+  @StormJPA("logisticsorder_leverage_doNotTilt")
   public Boolean do_not_tilt;
 
   @StormColumn(orderNum = 730, useOnEdit = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormEntityRef(lazyLinkTo = DangerClasses.class, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
-  @StormJPA("logisticsorder_hazardClass_id")
+  @StormJPA("logisticsorder_leverage_hazardClass_id")
   public Long hazard_class_id;
 
   @StormColumn(orderNum = 740, useOnEdit = false)
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
-  @StormJPA("logisticsorder_numberStackingTiers")
+  @StormJPA("logisticsorder_leverage_numberStackingTiers")
   public Integer number_stacking_tiers;
 
   @StormColumn(orderNum = 750, useOnEdit = false)
   @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
-  @StormJPA("logisticsorder_temperatureMin")
+  @StormJPA("logisticsorder_leverage_temperatureMin")
   public BigDecimal temperature_min;
 
   @StormColumn(orderNum = 760, useOnEdit = false)
   @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
-  @StormJPA("logisticsorder_temperatureMax")
+  @StormJPA("logisticsorder_leverage_temperatureMax")
   public BigDecimal temperature_max;
 
   @StormColumn(orderNum = 770, useOnEdit = false, showOnTable = false, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
-  @StormJPA("logisticsorder_note")
+  @StormJPA("logisticsorder_leverage_note")
   public String note;
 
   @StormColumn(orderNum = 800, useOnEdit = false)
   @StormLang(ru = "Контакт грузоотправителя из заявки", en = "Shipper contact from order")
   @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("logisticsorder_shipperContact_id")
+  @StormJPA("logisticsorder_leverage_shipperContact_id")
   public Long orderShipperContact_id;
 
   @StormColumn(orderNum = 810, useOnEdit = false)
   @StormLang(ru = "E-mail грузоотправителя из заявки", en = "Shipper e-mail from order")
-  @StormJPA("logisticsorder_shipperContact_email")
+  @StormJPA("logisticsorder_leverage_shipperContact_email")
   public String orderShipperEmail;
 
   @StormColumn(orderNum = 820, useOnEdit = false)
   @StormLang(ru = "Телефон грузоотправителя из заявки", en = "Shipper phone from order")
-  @StormJPA("logisticsorder_shipperContact_phone")
+  @StormJPA("logisticsorder_leverage_shipperContact_phone")
   public String orderShipperPhone;
 
   @StormColumn(orderNum = 830, useOnEdit = false)
   @StormLang(ru = "Контакт грузополучателя из заявки", en = "Receiver contact from order")
   @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("logisticsorder_receiverContact_id")
+  @StormJPA("logisticsorder_leverage_receiverContact_id")
   public Long orderReceiverContact_id;
 
   @StormColumn(orderNum = 840, useOnEdit = false)
   @StormLang(ru = "E-mail грузополучателя из заявки", en = "Receiver e-mail from order")
-  @StormJPA("logisticsorder_receiverContact_email")
+  @StormJPA("logisticsorder_leverage_receiverContact_email")
   public String orderReceiverEmail;
 
   @StormColumn(orderNum = 850, useOnEdit = false)
   @StormLang(ru = "Телефон грузополучателя из заявки", en = "Receiver phone from order")
-  @StormJPA("logisticsorder_receiverContact_phone")
+  @StormJPA("logisticsorder_leverage_receiverContact_phone")
   public String orderReceiverPhone;
 
 
@@ -256,21 +256,11 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   }
 
   @Override
-  public Search prepareSearch(UserBase usr, Search colSearch) {
-    if (colSearch != null && colSearch.hasElements()) {
-      colSearch.deleteSearchElement("showInTransportationLog");
-      colSearch.deleteSearchElement("bomLevel");
-      colSearch.deleteSearchElement("isNew");
-      colSearch.deleteSearchElement("serviceType_id");
-    }
-    return colSearch;
-  }
-
-  @Override
-  public void validateBeforeSave(UserBase usr, StormWidgetParamsMeta.Contexts contextWp) {
+  public void validateBeforeSave(LeverageDocumentLineEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (this.isJustCreated) {
       TransportationDocument document = StormEntity.findByID(TransportationDocument.class, this.document_id);
-      JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.transportationLog_id);
+      JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
       if (document == null || jobLeverage == null) {
         throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
@@ -315,30 +305,25 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
   }
 
   @Override
-  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+  public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
+
+    // Удалить из ДИ тарные места относящиеся к строке
     Search colSearchForDeletePackage = new Search()
-        .eqUnquoted("document_id", this.document_id)
-        .eqUnquoted("logisticsorder_id", this.logisticsorder_id)
-        ;
-    User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
-    this.document_id = null;
-    this.datePromisedEnd = null;
-    StormResult res = super.save(usr, false, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res.getLastMessage());
-    }
+      .eqUnquoted("document_id", this.document_id)
+      .eqUnquoted("logisticsorder_id", this.logisticsorder_id);
     if (!this.getParentContext()) {
-      List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null /*orderBy*/, colSearchForDeletePackage);
+      List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null, colSearchForDeletePackage);
       if (!listDocPck.isEmpty()) {
         for (LeverageDocumentPackage docPck : listDocPck) {
-          res = docPck.delete(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
+          StormResult res = docPck.delete(usr, true, false, context);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
           }
         }
       }
     }
-    return true; //!!! Означает не вызывать стандартную операцию удаления
+
   }
 
   @Override
@@ -383,8 +368,8 @@ public class TransportationDocumentLine extends TransportationLog implements IWo
     this.parentContext = parentContext;
   }
 
-	@Override
-	protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentLineEntity> entities, List<? extends StormEntity> models, Search search) {
 		super.afterFillModelList(em, entities, models, search);
 
 		SystemParams systemParams = SystemParams.obtainRO();

@@ -24,7 +24,6 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -67,7 +66,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));
         model.setReceiverRequisites(line.findReceiverNameAndTaxpayerNumberAndLegalAddress());
         model.setReceiverAddress(line.findReceiverAddress());
-        model.setShipmentNames(line.shipment_name);
+        model.setShipmentNames(line.shipmentName);
         model.setContainerPlaceTypeAndQtyPackages(line.findContainerPlaceTypeQtyPackages());
         model.setCargoCharacteristics(line.findCargoCharacteristics(getContractorOrderNumberWithDate(docStorm)));
         model.setCargoAmountAndCurrency(line.findAmount() + ", " + currency.getCodeEn());

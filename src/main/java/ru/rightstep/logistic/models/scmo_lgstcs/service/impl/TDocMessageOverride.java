@@ -1,13 +1,11 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.components.services.impl.ServiceCommon;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
@@ -16,7 +14,6 @@ import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
-import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageOverride;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
@@ -37,16 +34,14 @@ public class TDocMessageOverride extends ServiceCommon implements IObjectMessage
   		ObjectMessageEntity msg = entityManager.getReference(ObjectMessageEntity.class, objectMessage.getId());
   		Long meId = MetaEntity.getForEntityClass(LogisticsOrder.class).getId();
   		StormMetaEntity me = entityManager.getReference(StormMetaEntity.class, meId);
-  		for (TransportationLogViewEntity line:doc.getLines()) {
-  			if (line.getLogisticsorder()!=null) {
-		  		ObjectMessageLinkEntity link = new ObjectMessageLinkEntity();
-		  		link.setMessage(msg);
-		  		link.setMe(me);
-		  		link.setObjectId(line.getLogisticsorder().getId());
+		  for (LogisticsOrderEntity lo : doc.getLogisticsOrders()) {
+			  ObjectMessageLinkEntity link = new ObjectMessageLinkEntity();
+			  link.setMessage(msg);
+			  link.setMe(me);
+			  link.setObjectId(lo.getId());
 
-		  		entityManager.persist(link);
-  			}
-  		}
+			  entityManager.persist(link);
+		  }
   	}
 
 	}

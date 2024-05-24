@@ -4,7 +4,7 @@ select
   jc.*
   , il.id as itemlogistic_id
   , jcl.id as jobcomponentlogistic_id
-  , jcl.document_id
+--  , doc.id as document_id
   , js.id as first_jobstep_id
   , child.status_id as prev_status_id
   , cast(child.rank as int) as prev_status_rank
@@ -55,4 +55,21 @@ left join lateral (
   from lgstcs_logisticsorder_packages pck
   where pck.logisticsorder_id = jc.primarydemand_id
 ) pck on true
+--left join lateral (
+--  select
+--    doc.id,
+--    case
+--      when dst.is_completed = true then 1
+--      when dst.is_closed = true then 2
+--      when dst.is_stopped = true then 3
+--      when dst.is_obsolete = true then 4
+--      else 0
+--    end as rank
+--  from lgstcs_leverage_document doc
+--  join lgstcs_leverage_documentline line on line.document_id = doc.id
+--  left join mdm_status dst on dst.id = doc.status_id
+--  where line.leverage_id = jc.id
+--  order by rank
+--  limit 1
+--) doc on true
 ;

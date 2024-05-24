@@ -20,14 +20,12 @@ import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.data.util.Pair;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.DOCUMENT_TYPE;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -324,11 +322,6 @@ public class TransportationDocument extends LeverageDocument {
   }
 
   @Override
-  public void entity2Model(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
-  }
-
-  @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (models == null || models.isEmpty()) {
@@ -354,30 +347,51 @@ public class TransportationDocument extends LeverageDocument {
       .collect(Collectors.groupingBy((o) -> (Long) o[0]));
 
     // Инвойсы
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
+      .filter(doc -> !doc.getLogisticsOrders().isEmpty())
+      .filter(doc -> doc.getLogisticsOrders().stream()
+        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(List::parallelStream)
+        .count() > 0)
+      .collect(Collectors.toMap(
+        EntityBase::getId,
+        doc -> doc.getLogisticsOrders().stream()
+          .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(List::parallelStream)
+          .collect(Collectors.toList())
+      ));
+/*
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
-        .createQuery(""
-            + "select"
-              + " e.document.id, loi"
-            + " from TransportationLogViewEntity e"
-            + " join e.logisticsorder lo"
-            + " join LogisticsOrderInvoiceEntity loi on loi.logisticsOrder.id = lo.id"
-            + " where e.document.id in (:ids)"
-            , Object[].class)
-        .setParameter("ids", ids)
-        .getResultStream()
-        .collect(Collectors.groupingBy(
-            (o) -> (Long) o[0],
-            Collectors.mapping((o) -> (LogisticsOrderInvoiceEntity) o[1], Collectors.toList())
-            ))
-        ;
+      .createQuery(""
+          + "select"
+          + " e.document.id, loi"
+          + " from LeverageDocumentLineEntity e"
+          + " join e.jobComponentLogistic jcl"
+          + " join jcl.jcLogView v"
+          + " join v.logisticsorder lo"
+          + " join LogisticsOrderInvoiceEntity loi on loi.logisticsOrder.id = lo.id"
+          + " where e.document.id in (:ids)"
+        , Object[].class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy(
+        (o) -> (Long) o[0],
+        Collectors.mapping((o) -> (LogisticsOrderInvoiceEntity) o[1], Collectors.toList())
+      ))
+    ;
+*/
 
     // Услуги
+    Map<Long, List<LeverageDocumentService>> servicesMap = entities.stream()
+      .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull).flatMap(List::parallelStream)
+      .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
+      .collect(Collectors.groupingBy(s -> s.document_id));
+/*
     Map<Long, List<LeverageDocumentService>> servicesMap = em
       .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
       .setParameter("ids", ids)
       .getResultStream().parallel()
       .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
-      .collect(Collectors.groupingBy(s -> ((LeverageDocumentService) s).document_id));
+      .collect(Collectors.groupingBy(s -> s.document_id));
+*/
 
     SystemParams systemParams = SystemParams.obtainRO();
 
@@ -385,9 +399,9 @@ public class TransportationDocument extends LeverageDocument {
       TransportationDocument m = (TransportationDocument) model;
       TransportationDocumentEntity entity = em.find(TransportationDocumentEntity.class, model.id);
       if (!entity.getLines().isEmpty()) {
-        List<TransportationLogViewEntity> leverages = new ArrayList<>(entity.getLines());
+        List<JobComponentLogisticEntity> leverages = entity.getLeverages();
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
-                .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toList());
+                .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
         m.shipmentNames = logisticsOrders.stream().map(LogisticsOrderEntity::getShipmentName)
           .filter(StringUtils::isNotBlank).distinct().sorted().collect(Collectors.joining(STR_COMMA_SPACE));
         m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
@@ -412,7 +426,7 @@ public class TransportationDocument extends LeverageDocument {
         // Если у одной из заявок Транспортировка м/н = Да, то ДА, иначе Нет.
         m.logisticsorder_shipmentabroad = leverages
             .parallelStream()
-            .map((e) -> e.getLogisticsorder().getShipmentAbroad())
+            .map((e) -> e.getLogisticsOrder().getShipmentAbroad())
             .distinct()
             .max(Boolean::compareTo)
             .orElse(false)
@@ -420,7 +434,7 @@ public class TransportationDocument extends LeverageDocument {
         // Если несколько заявок, то они перечисляются через ";" (уникальные значения)
         m.logisticsorder_routerevisions = leverages
             .parallelStream()
-            .map((e) -> e.getLogisticsorder().getRouterevision())
+            .map((e) -> e.getLogisticsOrder().getRouterevision())
             .filter(Objects::nonNull)
             .map((rv) -> rv.getStormSingleString())
             .distinct()
