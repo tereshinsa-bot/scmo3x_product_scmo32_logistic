@@ -17,6 +17,7 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import org.hibernate.annotations.ColumnDefault;
+import ru.rightstep.core.annotations.SetNullOnTargetDelete;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
@@ -88,11 +89,10 @@ public class JobComponentLogisticEntity extends EntityBase {
   @JoinColumn(name = "transportation_type_id")
   private TransportationTypeEntity transportationType;
 
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+  @Deprecated //Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим" TODO найти в убрать все использования
   @ManyToOne(fetch = FetchType.LAZY)
   @SetNullOnTargetDelete
   private LeverageDocumentEntity document; //Документ исполнения
-*/
 
   @Column(name = "calculation_rule")
   @Enumerated(EnumType.STRING)
@@ -266,7 +266,6 @@ public class JobComponentLogisticEntity extends EntityBase {
     this.transportationType = transportationType;
   }
 
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
   public LeverageDocumentEntity getDocument() {
     return document;
   }
@@ -274,7 +273,6 @@ public class JobComponentLogisticEntity extends EntityBase {
   public void setDocument(LeverageDocumentEntity document) {
     this.document = document;
   }
-*/
 
   public ServiceItem.CALCULATION_RULE getCalculationRule() {
     return calculationRule;
