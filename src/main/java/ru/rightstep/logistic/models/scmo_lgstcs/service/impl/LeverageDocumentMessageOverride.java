@@ -1,4 +1,4 @@
-package ru.rightstep.logistic.models.scmo_lgstcs.service;
+package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -9,23 +9,23 @@ import java.util.Set;
 import javax.annotation.PostConstruct;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.interfaces.IUpdateLang;
-import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
+import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageOverride;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
-@Service
-public class SDocMessageOverride extends ServiceCommon implements IObjectMessageOverride, IUpdateLang {
+public abstract class LeverageDocumentMessageOverride extends ServiceCommon implements IObjectMessageOverride, IUpdateLang {
 
 	@Autowired
 	private LogisticsOrderService logisticsOrderService;
@@ -43,11 +43,6 @@ public class SDocMessageOverride extends ServiceCommon implements IObjectMessage
 		LangRU.put(GRP_LOGISTICSORDERALLMEMBERS, "Участники заявки", "Order participants");
 	}
 
-	@Override
-	public boolean isSuitableFor(Class<? extends StormEntity> c) {
-		return StoringDocument.class.equals(c);
-	}
-
 	@PostConstruct
 	private void postConstruct() {
 		beanGroupsDefinitions = Arrays.asList(
@@ -55,19 +50,21 @@ public class SDocMessageOverride extends ServiceCommon implements IObjectMessage
 		);
 	}
 
+	/** {@inheritDoc} */
+	@Transactional(transactionManager="transactionManager", propagation=Propagation.REQUIRED)
 	@Override
 	public void saveLinks(ObjectMessage objectMessage) {
-		StoringDocumentEntity doc = entityManager.find(StoringDocumentEntity.class, objectMessage.objectId);
+		LeverageDocumentEntity doc = JPAHelper.getReference(LeverageDocumentEntity.class, objectMessage.objectId, entityManager);
 		if (doc!=null && doc.getLines()!=null) {
 			logisticsOrderService.saveObjectMessageLink(objectMessage,doc.getLogisticsOrders());
 		}
 	}
 
 	/** Список id всех участников по логистических заявок, привязанных к документу исполнения */
-	private List<Long> getOrderMembers(StormEntity se) {
+	protected List<Long> getOrderMembers(StormEntity se) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && se instanceof StoringDocument) {
+		if (se != null && se instanceof LeverageDocument) {
 			List<Long> listIds = logisticsOrderService.getOrderMembersByLeverageDocument(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);

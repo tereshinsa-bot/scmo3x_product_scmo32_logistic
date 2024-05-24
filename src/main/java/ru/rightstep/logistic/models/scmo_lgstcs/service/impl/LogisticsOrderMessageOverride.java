@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
@@ -124,7 +125,7 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements IObj
 		Set<Long> res = new HashSet<>();
 
 		if (se!=null) {
-			LogisticsOrderEntity o = entityManager.find(LogisticsOrderEntity.class, se.getId());
+			LogisticsOrderEntity o = JPAHelper.getReference(LogisticsOrderEntity.class, se.getId(), entityManager);
 			if (o!=null) {
 				if (o.getPlannerContact()!=null) {
 					Long usrId = employeeService.getUserByEmployee(o.getPlannerContact().getId());
