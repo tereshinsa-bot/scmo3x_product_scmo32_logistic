@@ -1047,7 +1047,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   private List<JobComponentLogisticEntity> findLeverages(EntityManager em) {
     LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
-    return doc.getLeverages();
+    return doc != null ? doc.getLeverages() : new ArrayList<>();
   }
 
   /** Получить самое раннее плечо */
