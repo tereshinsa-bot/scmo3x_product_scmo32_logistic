@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.CreatePaymentScheduleActionConfig;
@@ -47,7 +48,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 
 	@Override
 	public Long getActionClassId() {
-		return new Integer(CreatePaymentScheduleActionImpl.class.getSimpleName().hashCode()).longValue();
+		return Integer.valueOf(CreatePaymentScheduleActionImpl.class.getSimpleName().hashCode()).longValue();
 	}
 
 	@Override
@@ -92,15 +93,10 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 
 		PaymentSchedule.PAYMENT_TYPE paymentType = paymentScheduleService.getPaymentType(actionConfig.payment_type);
 
-		TransportationLogViewEntity earliestLeverage = null;
+		JobComponentLogisticEntity earliestLeverage = null;
 		if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.PREPAYMENT.name(), actionConfig.payment_type)) {
-			earliestLeverage = entityManager
-					.createQuery("select e from TransportationLogViewEntity e where e.document.id = :pDocId order by e.dateStart", TransportationLogViewEntity.class)
-					.setParameter("pDocId", objectId)
-					.getResultStream()
-					.findAny()
-					.orElse(null)
-					;
+			earliestLeverage = enLeverageDocument.getLeverages().stream()
+				.min(Comparator.comparing(jcl -> jcl.getJobcomponent().getDateStart())).orElse(null);
 			}
 
 		/** Расчет плановых дат оплат (при необходимости) */
@@ -128,7 +124,8 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 						}
 						continue;
 					}
-					LocalDateTime date = paymentTermsService.getPrepaymentDate(earliestLeverage.getDateStart(),enPaymentTerms.getId());
+					LocalDateTime dateStart = earliestLeverage.getJobcomponent().getDateStart();
+					LocalDateTime date = paymentTermsService.getPrepaymentDate(dateStart,enPaymentTerms.getId());
 					enLeverageDocumentService.setDateDuePrepayment(date);
 				}
 			} else if (Objects.equals(PaymentSchedule.PAYMENT_TYPE.POSTPAYMENT, paymentType)) {

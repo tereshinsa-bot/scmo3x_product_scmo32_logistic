@@ -24,7 +24,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -40,9 +40,7 @@ import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
@@ -85,16 +83,13 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null) {
+      return;
+    }
     Locale locale = HttpRequestHelper.getCurrentLocale();
     Long statusStoppedId = StormCache.findIDByStr(Status.class, Status.STOPPED); //statusService.getStoppedStatusId();
-    List<LogisticsOrderEntity> orders = entityManager
-      .createQuery("select lo from TransportationLogViewEntity e " +
-        "join e.logisticsorder lo " +
-        "where e.document.id = :docId " +
-        "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
-      .setParameter("docId", objectId)
-      .setParameter("type", LEVERAGE)
-      .getResultList();
+    Set<LogisticsOrderEntity> orders = document.getLogisticsOrders();
     for (LogisticsOrderEntity logisticsOrder : orders) {
       Long toStepId = logisticsOrderService.getWorkflowStepId(logisticsOrder.getId(), statusStoppedId);
       if (toStepId == null) {
@@ -111,20 +106,21 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
-    List<TransportationLogViewEntity> leverages = entityManager
-      .createQuery("select e from TransportationLogViewEntity e " +
-        "join e.logisticsorder lo " +
-        "where e.document.id = :docId " +
-        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
-      .setParameter("docId", objectId)
-      .setParameter("type", LEVERAGE)
-      .getResultList();
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null) {
+      return;
+    }
+    List<JobComponentLogisticEntity> leverages = document.getLeverages();
     if (leverages.isEmpty()) {
       return;
     }
-    List<Long> docLeverageIds = leverages.parallelStream().map(EntityBase::getId).collect(Collectors.toList());
-    List<Long> loIds = leverages.parallelStream()
-      .map(TransportationLogViewEntity::getLogisticsorder).map(EntityBase::getId).collect(Collectors.toList());
+    List<Long> loIds = document.getLogisticsOrders().parallelStream().map(EntityBase::getId).collect(Collectors.toList());
+    if (loIds.isEmpty()) {
+      return;
+    }
+    List<Long> docJcIds = leverages.parallelStream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(EntityBase::getId).collect(Collectors.toList());
     Map<Long, List<JobComponentLogisticEntity>> leverageMap = entityManager
       .createQuery("select e from JobComponentLogisticEntity e " +
         "where e.jobcomponent.primarydemand.id in (:loIds) " +
@@ -144,7 +140,7 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
         .map(jcl -> jcl.getJobcomponent().getJobSteps().get(0))
         .collect(Collectors.toList());
       boolean hasStopped = jsList.parallelStream()
-        .filter(js -> !docLeverageIds.contains(js.getJobcomponent().getId())) //плечи этого ДИ не учитываем, их статус м.б. еще не изменен
+        .filter(js -> !docJcIds.contains(js.getJobcomponent().getId())) //плечи этого ДИ не учитываем, их статус м.б. еще не изменен
         .anyMatch(js -> js.getStatus() != null && js.getStatus().getIsStopped());
       if (hasStopped) {
         // В заявке есть другие остановленные плечи. Статус заявки не меняем.

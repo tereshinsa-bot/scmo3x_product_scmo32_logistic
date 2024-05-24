@@ -19,7 +19,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -74,12 +76,13 @@ public class UpdatePackageFromOrderModal extends StormEntityModal<Long> {
     UpdatePackageFromOrderModal model = (UpdatePackageFromOrderModal) super.initModalRecord(parentRecords, usr, locale);
     if (parentRecords != null && !parentRecords.isEmpty()) {
       model.document_id = parentRecords.get(0).id;
-      model.logisticsorder_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select distinct e.jobcomponent.primarydemand.id from JobComponentLogisticEntity e " +
-          "where e.document.id = :docId " +
-          "  and e.jobcomponent.primarydemand is not null", Long.class)
-        .setParameter("docId", model.document_id)
-        .getResultStream().map(Objects::toString).collect(Collectors.joining(LINKED_DELIM)), null);
+      if (model.document_id != null) {
+        model.logisticsorder_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> {
+          LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, model.document_id);
+          return doc == null ? null
+            : doc.getLogisticsOrders().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
+        }, null);
+      }
     }
     return model;
   }

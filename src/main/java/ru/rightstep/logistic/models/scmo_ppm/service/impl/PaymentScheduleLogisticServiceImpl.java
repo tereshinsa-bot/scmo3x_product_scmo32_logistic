@@ -2,12 +2,7 @@ package ru.rightstep.logistic.models.scmo_ppm.service.impl;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -27,7 +22,7 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -960,13 +955,8 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 			throw new ApplicationException(msg);
 		}
 
-		TransportationLogViewEntity earliestLeverage = entityManager
-				.createQuery("select e from TransportationLogViewEntity e where e.document.id = :pDocId order by e.dateStart", TransportationLogViewEntity.class)
-				.setParameter("pDocId", leverageDocumentId)
-				.getResultStream()
-				.findAny()
-				.orElse(null)
-				;
+		JobComponentLogisticEntity earliestLeverage = enLeverageDocument.getLeverages().stream()
+			.min(Comparator.comparing(jcl -> jcl.getJobcomponent().getDateStart())).orElse(null);
 		if (earliestLeverage == null) {
 			String msg = String.format(
 					"В документе исполнения \"%s\" отсутствуют строки.",
@@ -975,7 +965,8 @@ public class PaymentScheduleLogisticServiceImpl extends ServiceCommon implements
 			throw new ApplicationException(msg);
 		}
 
-		ret = paymentTermsService.getPrepaymentDate(earliestLeverage.getDateStart(),enPaymentTerms.getId());
+		LocalDateTime dateStart = earliestLeverage.getJobcomponent().getDateStart();
+		ret = paymentTermsService.getPrepaymentDate(dateStart,enPaymentTerms.getId());
 
 		return ret;
 	}

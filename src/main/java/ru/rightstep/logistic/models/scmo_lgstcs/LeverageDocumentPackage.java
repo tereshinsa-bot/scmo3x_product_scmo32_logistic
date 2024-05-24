@@ -19,8 +19,10 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
@@ -187,12 +189,11 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     LeverageDocumentPackage model = (LeverageDocumentPackage) super.initRecord(copyFromId, usr, locale);
     model.str_code = model.getNextNumber().toString();
     if (model.document_id != null) {
-      model.logisticsOrders_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select distinct e.jobcomponent.primarydemand.id from JobComponentLogisticEntity e " +
-          "where e.document.id = :docId " +
-          "  and e.jobcomponent.primarydemand is not null", Long.class)
-        .setParameter("docId", model.document_id)
-        .getResultStream().map(Objects::toString).collect(Collectors.joining(LINKED_DELIM)), null);
+      model.logisticsOrders_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> {
+        LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, model.document_id);
+        return doc == null ? null
+          : doc.getLogisticsOrders().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
+      }, null);
     }
     return model;
   }
