@@ -62,8 +62,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
 
     //Грузоотправитель
-    Map<Integer, ContractorEntity> shippers = docStorm.findShippers();
+    Map<Integer, ContractorEntity> shippers = findShippers(doc, mapLines);
     Map<Integer, ContractorContactEntity> shippersContacts = findShippersContacts(doc, mapLines);
+    Map<Integer, ContractorAddressEntity> shippersAddresses = docStorm.findShippersAddressesFromLines();
 
     //Грузополучатель
     Map<Integer, ContractorEntity> receivers = findReceivers(doc, mapLines);
@@ -99,10 +100,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setComment(docStorm.findShipmentInformation(", \n"));
     model.setInsuranceAmount(decimalFormatter.format(amountInsurance));
     model.setNotInsuranceAmount(decimalFormatter.format(amountNotInsurance));
-    model.setTotalGrossAmount(findTotalGrossAmount(doc, docStorm, mapLines, decimalFormatter));
+    model.setTotalGrossAmount(findTotalGrossAmount(docStorm, mapLines, decimalFormatter));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
     model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
-    model.setCurrencyNames(findCurrency(doc, mapLines, false));
+    model.setCurrencyNames(findCurrency(docStorm, mapLines));
     model.setCurrencyName(findCurrencyCodeService(docId).getCodeEn());
     model.setShipmentName(findShipmentName(mapLines));
     model.setHasInsurance(amountInsurance.compareTo(BigDecimal.ZERO) > 0);
@@ -113,13 +114,13 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
             : TAB);
     model.setContractorName(contractor != null ? String.format("\"%s\"", contractor.getName()) : TAB);
 
-    model.setShipperNameAndTaxpayerNumber(docStorm.findShipperNameAndTaxpayerNumberFromLines());
+    model.setShipperNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(shippers));
     model.setShipperLegalAddress(findFullLegalAddress(shippers));
     model.setShipperFullName(findContactShortFullName(shippersContacts));
     model.setShipperPhone(findContactPhone(shippersContacts));
     model.setShipperPosition(findContactPosition(shippersContacts));
     model.setShipperEmail(findContactEmail(shippersContacts));
-    model.setShipperAddress(docStorm.findShippersAddresses());
+    model.setShipperAddress(findAddress(shippersAddresses));
 
     model.setReceiverNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(receivers));
     model.setReceiverLegalAddress(findFullLegalAddress(receivers));
@@ -154,8 +155,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private Map<Integer, ContractorEntity> findReceivers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> receivers = new HashMap<>();
     ContractorEntity receiver = doc.getReceiver();
+    ContractorEntity shipper = doc.getReceiver();
 
-    if (receiver == null) {
+    if (receiver == null || shipper == null) {
       for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
         if (pair.getValue().receiver_id != null) {
           ContractorEntity receiverEnt = entityManager.find(ContractorEntity.class, pair.getValue().receiver_id);
@@ -166,6 +168,24 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       receivers.put(0, receiver);
     }
     return receivers;
+  }
+
+  private Map<Integer, ContractorEntity> findShippers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+    Map<Integer, ContractorEntity> shippers = new HashMap<>();
+    ContractorEntity receiver = doc.getReceiver();
+    ContractorEntity shipper = doc.getReceiver();
+
+    if (receiver == null || shipper == null) {
+      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+        if (pair.getValue().shipper_id != null) {
+          ContractorEntity shipperEnt = entityManager.find(ContractorEntity.class, pair.getValue().shipper_id);
+          shippers.put(pair.getKey(), shipperEnt);
+        }
+      }
+    } else {
+      shippers.put(0, receiver);
+    }
+    return shippers;
   }
 
   private Map<Integer, ContractorContactEntity> findShippersContacts(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
@@ -303,13 +323,60 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
     if (map.size() > 1) {
       StringBuilder sb = new StringBuilder();
+      Map<String, List<Integer>> map2 = new HashMap<>();
       for (Map.Entry<Integer, String> pair : map.entrySet()) {
-        sb.append(pair.getKey()).append(". ").append(pair.getValue()).append("\n");
+        List<Integer> numbers;
+        if (!map2.containsKey(pair.getValue())) {
+          numbers = new ArrayList<>();
+        } else {
+          numbers = map2.get(pair.getValue());
+        }
+        numbers.add(pair.getKey());
+        map2.put(pair.getValue(), numbers);
       }
+
+      Map<Integer, Map.Entry<String, List<Integer>>> map3 = new TreeMap<>();
+      for (Map.Entry<String, List<Integer>> pair : map2.entrySet()) {
+        map3.put(Collections.min(pair.getValue()), pair);
+      }
+
+      for (Map.Entry<Integer, Map.Entry<String, List<Integer>>> pair : map3.entrySet()) {
+        String numbers = createStringFromIntegerList(pair.getValue().getValue());
+        sb.append(numbers).append(". ").append(pair.getValue().getKey()).append("\n");
+      }
+
       return sb.deleteCharAt(sb.length() - 1).toString();
     } else {
       return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
     }
+  }
+
+  public static String createStringFromIntegerList(List<Integer> list) {
+    StringBuilder result = new StringBuilder();
+
+    int start = list.get(0);
+    int end = list.get(0);
+    for (int i = 1; i<list.size() ; i++){
+      if (list.get(i) == end + 1) {
+        end = list.get(i);
+      } else {
+        if (start == end) {
+          result.append(start).append(",");
+        } else {
+          result.append(start).append("-").append(end).append(", ");
+        }
+        start = list.get(i);
+        end = list.get(i);
+      }
+    }
+
+    if (start == end) {
+      result.append(start);
+    } else {
+      result.append(start).append("-").append(end);
+    }
+
+    return result.toString();
   }
 
   private String findShipmentName(Map<Integer, TransportationDocumentLine> mapLines) {
@@ -342,13 +409,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return result.equals("") ? null : result;
   }
 
-  private String findTotalGrossAmount(TransportationDocumentEntity doc, TransportationDocument docStorm,
-                                      Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
-    ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity shipper = doc.getShipper();
+  private String findTotalGrossAmount(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
     String totalAmount = decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP));
 
-    if (receiver == null && shipper == null) {
+    if (docStorm.receiver_id == null || docStorm.shipper_id == null) {
       StringBuilder sb = new StringBuilder();
       String amountsFromLines = findAmountFromLines(mapLines, decimalFormatter);
       sb.append(amountsFromLines).append("\n").append("ИТОГО ").append(totalAmount);
@@ -385,9 +449,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(amounts);
   }
 
-  private String findCurrency(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines, Boolean isOnlyTotal) {
-    ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity shipper = doc.getShipper();
+  private String findCurrency(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
 
     StringBuilder sb = new StringBuilder();
     SystemParams systemParams = SystemParams.obtainRO();
@@ -417,7 +479,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       totalCurr = basicCurrency.getCodeEn();
     }
 
-    if (receiver == null && shipper == null && !isOnlyTotal) {
+    if (docStorm.receiver_id == null || docStorm.shipper_id == null) {
       String curStr = listToStringWithCount(currencies);
       sb.append(curStr).append("\n").append("ИТОГО ").append(totalCurr);
       return sb.toString();
@@ -521,7 +583,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     for (LeverageDocumentPackageEntity pack : packs) {
       Long loId = pack.getLogisticsOrder() != null ? pack.getLogisticsOrder().getId() : null;
-      String number = !map.isEmpty() ? map.entrySet().stream().filter(pair -> pair.getValue().equals(loId)).findAny().get().getKey().toString() : "";
+      Integer numberOfLine = !map.isEmpty() ? map.entrySet().stream().filter(pair -> pair.getValue().equals(loId)).findAny().get().getKey() : 0;
+      String number = numberOfLine.equals(0) ? "" : numberOfLine.toString();
       BigDecimal grossWeight = pack.getGrossWeight() != null ? pack.getGrossWeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
       Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
@@ -530,10 +593,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       row.setContainerSSS(container != null ? number + ". " + container.presentAsSingleString() : null);
       row.setGrossWeight(decimalFormatter.format(grossWeight));
       row.setQtyPackages(pack.getCode());
+      row.setNumberOfLine(numberOfLine);
       table.add(row);
     }
 
-    table.sort(Comparator.comparing(InstructionsToForwarderTableModel::getContainerSSS));
+    table.sort(Comparator.comparing(InstructionsToForwarderTableModel::getNumberOfLine));
 
     if (table.isEmpty()) {
       table.add(new InstructionsToForwarderTableModel());
