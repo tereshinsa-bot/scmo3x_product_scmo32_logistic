@@ -45,9 +45,9 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
-import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 import static ru.rightstep.scmo.storm.base.StormEntity.copyEntity;
 
@@ -118,14 +118,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (document == null) {
       return;
     }
-    List<LogisticsOrderEntity> orders = entityManager
-      .createQuery("select distinct lo from TransportationLogViewEntity e " +
-        "join e.logisticsorder lo " +
-        "where e.document.id = :docId " +
-        "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
-      .setParameter("docId", documentId)
-      .setParameter("type", LEVERAGE)
-      .getResultList();
+    Set<LogisticsOrderEntity> orders = document.getLogisticsOrders();
     MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
     for (LogisticsOrderEntity lo : orders) {
       ObjectMessage msg = new ObjectMessage();
