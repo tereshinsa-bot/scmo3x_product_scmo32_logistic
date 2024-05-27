@@ -20,7 +20,7 @@ cte as (
   from mdm_item i
   join mdm_itemtype it on it.id = i.itemtype_id
   join pdm_route r on r.item_id = i.id and r.is_primary and r.route_type = 'LOGISTIC_ROUTE'
-  join lateral (select m.id from mdm_itemmodel m where m.str_code = 'BR' limit 1) model on true
+  join lateral (select d.model_id from mdm_logistic_defaults d where d.model_id is not null limit 1) defaults on true
   join lateral (
     select
       rr.id
@@ -28,7 +28,7 @@ cte as (
     where rr.route_id = r.id
       and exists (select 1 from pdm_routerevision_restriction_model rm
                   where rm.routerevision_id = rr.id
-                    and rm.model_id = model.id
+                    and rm.model_id = defaults.model_id
                     and cast(i.str_code as int) between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
     limit 1
   ) rr on true
@@ -42,7 +42,7 @@ cte as (
     where crr.route_id = cr.id
       and exists (select 1 from pdm_routerevision_restriction_model rm
                   where rm.routerevision_id = crr.id
-                    and rm.model_id = model.id
+                    and rm.model_id = defaults.model_id
                     and cast(i.str_code as int) between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
     limit 1
   ) crr on true
@@ -68,7 +68,7 @@ cte as (
   join pdm_step s on s.routerevision_id = cte.component_routerevision_id
   join pdm_component c on c.step_id = s.id
   join pdm_route cr on cr.item_id = c.component_item_id and cr.is_primary and cr.route_type = 'LOGISTIC_ROUTE'
-  join lateral (select m.id from mdm_itemmodel m where m.str_code = 'BR' limit 1) model on true
+  join lateral (select d.model_id from mdm_logistic_defaults d where d.model_id is not null limit 1) defaults on true
   join lateral (
     select
       crr.id
@@ -77,7 +77,7 @@ cte as (
       and crr.id != cte.component_routerevision_id -- в случае возникновения цикла
       and exists (select 1 from pdm_routerevision_restriction_model rm
                   where rm.routerevision_id = crr.id
-                    and rm.model_id = model.id
+                    and rm.model_id = defaults.model_id
                     and cte.sn between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
     limit 1
   ) crr on true
