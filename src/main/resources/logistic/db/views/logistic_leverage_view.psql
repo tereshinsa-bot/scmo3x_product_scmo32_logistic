@@ -47,7 +47,6 @@ cte as (
     limit 1
   ) crr on true
   where it.id = defaults.itemtype_id
-    and it.str_code = 'STANDARD_ROUTES' --убрать хардкод
     and i.str_code ~ '^\d+$'
   union all
   select
