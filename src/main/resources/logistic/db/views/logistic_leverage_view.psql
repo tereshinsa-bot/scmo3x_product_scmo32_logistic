@@ -20,7 +20,7 @@ cte as (
   from mdm_item i
   join mdm_itemtype it on it.id = i.itemtype_id
   join pdm_route r on r.item_id = i.id and r.is_primary and r.route_type = 'LOGISTIC_ROUTE'
-  join lateral (select d.model_id from mdm_logistic_defaults d where d.model_id is not null limit 1) defaults on true
+  join lateral (select d.* from mdm_logistic_defaults d where d.model_id is not null limit 1) defaults on true
   join lateral (
     select
       rr.id
@@ -46,7 +46,8 @@ cte as (
                     and cast(i.str_code as int) between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
     limit 1
   ) crr on true
-  where it.str_code = 'STANDARD_ROUTES'
+  where it.id = defaults.itemtype_id
+    and it.str_code = 'STANDARD_ROUTES' --убрать хардкод
     and i.str_code ~ '^\d+$'
   union all
   select
