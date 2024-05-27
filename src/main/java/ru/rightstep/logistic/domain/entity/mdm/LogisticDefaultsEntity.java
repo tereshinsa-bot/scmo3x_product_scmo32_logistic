@@ -30,7 +30,11 @@ public class LogisticDefaultsEntity extends EntityBase {
   private SiteEntity site; //Площадка
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private ItemTypeEntity itemtype; //Вид ТМЦ
+  private ItemTypeEntity itemtype; //Вид ТМЦ для эталонных маршрутов
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "itemtype_leverage_id")
+  private ItemTypeEntity itemtypeLeverage; //Вид ТМЦ для плеч
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ItemPlanningGroupEntity itemplanninggroup;  //Группа планирования ТМЦ
@@ -48,7 +52,7 @@ public class LogisticDefaultsEntity extends EntityBase {
   private ItemEntity item; //ТМЦ заявки
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "unitmeasure_service")
+  @JoinColumn(name = "unitmeasure_service_id")
   private UnitMeasureEntity unitmeasureService; //Единица измерения для расчета услуг
 
 
@@ -66,6 +70,14 @@ public class LogisticDefaultsEntity extends EntityBase {
 
   public void setItemtype(ItemTypeEntity itemtype) {
     this.itemtype = itemtype;
+  }
+
+  public ItemTypeEntity getItemtypeLeverage() {
+    return itemtypeLeverage;
+  }
+
+  public void setItemtypeLeverage(ItemTypeEntity itemtypeLeverage) {
+    this.itemtypeLeverage = itemtypeLeverage;
   }
 
   public ItemPlanningGroupEntity getItemplanninggroup() {

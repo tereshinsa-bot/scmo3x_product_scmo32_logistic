@@ -65,36 +65,41 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   public Long site_id;
 
   @StormColumn(orderNum = 20)
-  @StormLang(ru = "Вид ТМЦ", en = "Item type")
+  @StormLang(ru = "Вид ТМЦ для эталонных маршрутов", en = "Item type for Standard routes")
   @StormEntityRef(lazyLinkTo = ItemType.class)
   public Long itemtype_id;
 
   @StormColumn(orderNum = 30)
+  @StormLang(ru = "Вид ТМЦ для плеч", en = "Item type for Leverages")
+  @StormEntityRef(lazyLinkTo = ItemType.class)
+  public Long itemtypeLeverage_id;
+
+  @StormColumn(orderNum = 40)
   @StormLang(ru = "Группа планирования ТМЦ", en = "Item Planning Group")
   @StormEntityRef(lazyLinkTo = ItemPlanningGroup.class)
   public Long itemplanninggroup_id;
 
-  @StormColumn(orderNum = 40)
+  @StormColumn(orderNum = 50)
   @StormLang(ru = "Группа складского учета ТМЦ", en = "Item Inventory Group")
   @StormEntityRef(lazyLinkTo = ItemInventoryGroup.class)
   public Long iteminventorygroup_id;
 
-  @StormColumn(orderNum = 50)
+  @StormColumn(orderNum = 60)
   @StormLang(ru = "Единица измерения", en = "Unit of Measure")
   @StormEntityRef(lazyLinkTo = UnitMeasure.class)
   public Long unitmeasure_id;
 
-  @StormColumn(orderNum = 60)
+  @StormColumn(orderNum = 70)
   @StormLang(ru = "Модель изделия", en = "Model of Item")
   @StormEntityRef(lazyLinkTo = ItemModel.class)
   public Long model_id;
 
-  @StormColumn(orderNum = 70)
+  @StormColumn(orderNum = 80)
   @StormLang(ru = "ТМЦ заявки", en = "Logistics order item")
   @StormEntityRef(lazyLinkTo = Item.class)
   public Long item_id;
 
-  @StormColumn(orderNum = 80)
+  @StormColumn(orderNum = 90)
   @StormLang(ru = "Единица измерения для расчета услуг", en = "Unit of Measure of services")
   @StormEntityRef(lazyLinkTo = UnitMeasure.class)
   public Long unitmeasureService_id;
@@ -116,6 +121,7 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
         mef.back_filter_js = "bf().eq('siteType_siteType', '" + SiteType.SITE_TYPE.LOGISTIC_SITE.name() + "').endBf";
         break;
       case "itemtype_id":
+      case "itemtypeLeverage_id":
         mef.back_filter_js = "bf().eq('item_type', '" + ItemType.ITEM_TYPE.LOGISTICS_PSEUDOPRODUCTS.name() + "').endBf";
         break;
       case "itemplanninggroup_id":

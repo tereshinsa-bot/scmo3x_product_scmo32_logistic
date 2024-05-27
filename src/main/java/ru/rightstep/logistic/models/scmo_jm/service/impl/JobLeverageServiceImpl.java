@@ -404,7 +404,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     } else {
       // Аналогичного плеча нет. Создаем новую ТМЦ.
       LogisticDefaults defaults = LogisticDefaults.obtainRO();
-      if (defaults == null || defaults.itemtype_id == null || defaults.unitmeasure_id == null ||
+      if (defaults == null || defaults.itemtypeLeverage_id == null || defaults.unitmeasure_id == null ||
         defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
         throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
       }
@@ -414,7 +414,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .getResultStream().findAny().orElse(null);
 
       ItemLog item = new ItemLog();
-      item.itemtype_id = defaults.itemtype_id;
+      item.itemtype_id = defaults.itemtypeLeverage_id;
       item.itemplanninggroup_id = defaults.itemplanninggroup_id;
       item.iteminventorygroup_id = defaults.iteminventorygroup_id;
       item.unitmeasure_id = defaults.unitmeasure_id;
