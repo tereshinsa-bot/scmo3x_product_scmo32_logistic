@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -43,12 +43,11 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
-import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 import static ru.rightstep.scmo.storm.base.StormEntity.copyEntity;
 
@@ -119,14 +118,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (document == null) {
       return;
     }
-    List<LogisticsOrderEntity> orders = entityManager
-      .createQuery("select distinct lo from TransportationLogViewEntity e " +
-        "join e.logisticsorder lo " +
-        "where e.document.id = :docId " +
-        "  and e.jobComponentLogistic.extensionType = :type", LogisticsOrderEntity.class)
-      .setParameter("docId", documentId)
-      .setParameter("type", LEVERAGE)
-      .getResultList();
+    Set<LogisticsOrderEntity> orders = document.getLogisticsOrders();
     MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
     for (LogisticsOrderEntity lo : orders) {
       ObjectMessage msg = new ObjectMessage();
@@ -187,6 +179,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
   public void findAndAddMetaEntityRefByLeverage(Long leverageId, String leverageType, List<MetaEntityRef> refs) {
+/*TODO переделать с учетом, что у плеча м.б. несколько ДИ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     refs.clear();
     if (leverageId == null) {
       return;
@@ -217,6 +210,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (ref != null) {
       refs.add(ref);
     }
+*/
   }
 
   /** {@inheritDoc} */
@@ -254,10 +248,10 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (document == null || document.getLines() == null || document.getLines().isEmpty()) {
       return ret;
     }
-    TransportationLogViewEntity earliestLeverage = LeverageDocument.findEarliestLeverage(new ArrayList<>(document.getLines()));
-    LocalDateTime dateStart = earliestLeverage.getDateStart();
-    LocalDateTime dateCalcStart = earliestLeverage.getDateCalcStart();
-    LocalDateTime dateEnd = earliestLeverage.getDateDue();
+    JobComponentLogisticEntity earliestLeverage = LeverageDocument.findEarliestLeverage(document.getLeverages());
+    LocalDateTime dateStart = earliestLeverage.getJobcomponent().getDateStart();
+    LocalDateTime dateCalcStart = earliestLeverage.getJobcomponent().getDateCalcStart();
+    LocalDateTime dateEnd = earliestLeverage.getJobcomponent().getDateDue();
     LocalDateTime dateCalcEnd = document.getDatePromisedEnd();
     if (dateCalcStart != null && dateCalcEnd != null) {
       ret = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);

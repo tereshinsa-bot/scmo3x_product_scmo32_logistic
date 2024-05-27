@@ -17,63 +17,174 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
-import ru.rightstep.scmo.models.scmo_adm.User;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
+import ru.rightstep.scmo.storm.annotation.StormJPA;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.persistence.EntityManager;
-
-import java.util.Collections;
-import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
+
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Multipurpose haul document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements IWorkflowObjectLine, ITreeView {
+public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView {
+
+  @StormColumn(orderNum = 370, useOnEdit = false)
+  @StormLang(ru = "Собственное исполнение", en = "In-house execution")
+  @StormJPA("document_inHouseExecution")
+  public Boolean inHouseExecution;
+
+  @StormColumn(orderNum = 910, useOnEdit = false, widgetType = textArea)
+  @StormLang(ru = "Отчет о проделанной работе", en = "Report on work done")
+  @StormJPA("document_reportWorkDone")
+  public String reportWorkDone;
+
 
   @Override
-  public Search prepareSearch(UserBase usr, Search colSearch) {
-    if (Search.isNotEmpty(colSearch)) {
-      colSearch.deleteSearchElement("showInTransportationLog");
-      colSearch.deleteSearchElement("bomLevel");
-      colSearch.deleteSearchElement("isNew");
-      colSearch.deleteSearchElement("serviceType_id");
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "auditlog":
+      case "packages":
+      case "comments":
+      case "inHouseExecution":
+      case "reportWorkDone":
+      case "description":
+        break;
+      case "services":
+        mef.use_on_table = false;
+        break;
+      case "logisticsorder_id":
+        mef.order_num = 10;
+        break;
+      case "dateReceive":
+        mef.order_num = 20;
+        mef.show_on_detail = true;
+        break;
+      case "logisticsOrderType_id":
+        mef.order_num = 30;
+        mef.show_on_table = true;
+        break;
+      case "status_id":
+        mef.order_num = 40;
+        break;
+      case "documentsReceived":
+        mef.order_num = 50;
+        break;
+      case "leverage_num":
+        mef.order_num = 60;
+        mef.show_on_table = true;
+        break;
+      case "created_at":
+        mef.order_num = 70;
+        mef.show_on_table = true;
+        break;
+      case "receiver_id":
+        mef.order_num = 80;
+        mef.columnNameRU = "Контрагент";
+        break;
+      case "receiverAddress_id":
+        mef.order_num = 90;
+        mef.columnNameRU = "Адрес";
+        break;
+      case "document_id":
+        mef.order_num = 100;
+        break;
+      case "document_workflowStep_id":
+        mef.order_num = 110;
+        break;
+      case "dateStart":
+        mef.order_num = 120;
+        mef.columnNameRU = "ПД начала";
+        break;
+      case "dateActualStart":
+        mef.order_num = 130;
+        mef.columnNameRU = "ФД начала";
+        break;
+      case "dateDue":
+        mef.order_num = 140;
+        mef.columnNameRU = "ПД завершения";
+        break;
+      case "dateActualEnd":
+        mef.order_num = 150;
+        mef.columnNameRU = "ФД завершения";
+        break;
+      case "dateCalcEnd":
+        mef.order_num = 160;
+        mef.columnNameRU = "РД завершения";
+        break;
+      case "dateApprovalStart":
+        mef.order_num = 165;
+        break;
+      case "foreman_id":
+        mef.order_num = 170;
+        break;
+      case "foreman_mlmNode_id":
+        mef.order_num = 180;
+        break;
+      case "foremanEmail":
+        mef.order_num = 190;
+        mef.columnNameRU = "E-mail ответственного";
+        break;
+      case "foremanPhone":
+        mef.order_num = 200;
+        mef.columnNameRU = "Телефон ответственного";
+        break;
+      case "contractor_id":
+        mef.order_num = 210;
+        mef.columnNameRU = "Исполнитель";
+        break;
+      case "contract_id":
+        mef.order_num = 220;
+        mef.show_on_table = true;
+        break;
+      case "contractorContact_id":
+        mef.order_num = 230;
+        mef.columnNameRU = "Контакт";
+        break;
+      case "contractorEmail":
+        mef.order_num = 240;
+        mef.columnNameRU = "E-mail исполнителя";
+        break;
+      case "contractorPhone":
+        mef.order_num = 250;
+        mef.columnNameRU = "Телефон исполнителя";
+        break;
+      case "supplier_id":
+        mef.order_num = 260;
+        break;
+      case "supplierContract_id":
+        mef.order_num = 270;
+        break;
+      default:
+        mef.show_on_table = false;
+        mef.show_on_detail = false;
+        break;
     }
-    return colSearch;
   }
 
   @Override
-  public void validateBeforeSave(UserBase usr, StormWidgetParamsMeta.Contexts contextWp) {
+  public void validateBeforeSave(LeverageDocumentLineEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (this.isJustCreated) {
       MultipurposeHaulDocument document = StormEntity.findByID(MultipurposeHaulDocument.class, this.document_id);
       if (document == null) {
         throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
     }
-  }
-
-  @Override
-  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
-    User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
-    this.document_id = null;
-    this.datePromisedEnd = null;
-    StormResult res = super.save(usr, false, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res.getLastMessage());
-    }
-    return true; //!!! Означает не вызывать стандартную операцию удаления
   }
 
   @Override
@@ -106,9 +217,4 @@ public class MultipurposeHaulDocumentLine extends MultipurposeHaulLog implements
     return false;
   }
 
-
-	@Override
-	public List<StormAction<?>> getAvailableActions(UserBase usr) {
-		return Collections.emptyList(); // Глушим наследованные действия
-	}
 }

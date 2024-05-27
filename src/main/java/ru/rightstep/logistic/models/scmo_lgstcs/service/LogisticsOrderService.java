@@ -1,10 +1,16 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service;
 
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.storm.StormResult;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public interface LogisticsOrderService {
 
@@ -104,4 +110,21 @@ public interface LogisticsOrderService {
    * @param logisticsorderId ID логистической заявки
    */
   void changeWorkflowStepByLeveragesStatus(Long logisticsorderId);
+
+	/** Список id всех участников по логистическим заявкам, привязанных к документу исполнения*/
+	List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId);
+
+	/** Список id всех участников по логистической заявки */
+	List<Long> getOrderMembers(Long logisticsorderId);
+
+	/** id заказчика заявки */
+	List<Long> getOrderCustomer(Long logisticsorderId);
+
+	/** Список id всех исполнителей по заявке */
+	List<Long> getOrderExecutors(Long logisticsorderId);
+
+	/** Получение списка именованных групп адресатов */
+	List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions);
+
+	void saveObjectMessageLink(ObjectMessage objectMessage, Set<LogisticsOrderEntity> setLogisticsOrderEntity);
 }

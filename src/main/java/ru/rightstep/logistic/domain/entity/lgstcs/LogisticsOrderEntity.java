@@ -234,7 +234,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
 
-  @OneToMany(mappedBy = "primarydemand")
+  @OneToMany(mappedBy = "logisticsorder")
   private List<JobComponentLogisticViewEntity> jcLogViews;
 
 

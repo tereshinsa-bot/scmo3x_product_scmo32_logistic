@@ -17,15 +17,12 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.models.scmo_jm.StoringLog;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -41,6 +38,7 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -48,7 +46,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Storing document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
-public class StoringDocumentLine extends StoringLog implements IWorkflowObjectLine, ITreeView {
+public class StoringDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView {
 
   @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза в рублях по курсу на дату отгрузки", en = "Amount in basic currency")
@@ -127,7 +125,7 @@ public class StoringDocumentLine extends StoringLog implements IWorkflowObjectLi
   }
 
   @Override
-  protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentLineEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
 
     SystemParams systemParams = SystemParams.obtainRO();
@@ -161,25 +159,14 @@ public class StoringDocumentLine extends StoringLog implements IWorkflowObjectLi
   }
 
   @Override
-  public void validateBeforeSave(UserBase usr, StormWidgetParamsMeta.Contexts contextWp) {
+  public void validateBeforeSave(LeverageDocumentLineEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (this.isJustCreated) {
       StoringDocument document = StormEntity.findByID(StoringDocument.class, this.document_id);
       if (document == null) {
         throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
     }
-  }
-
-  @Override
-  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
-    User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
-    this.document_id = null;
-    this.datePromisedEnd = null;
-    StormResult res = super.save(usr, false, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res.getLastMessage());
-    }
-    return true; //!!! Означает не вызывать стандартную операцию удаления
   }
 
   @Override

@@ -72,7 +72,8 @@ public class CheckNextLeverageActionImpl extends ServiceCommon implements IWorkf
         "join e.parentJobComponent pjc " +
         "join pjc.jobSteps jss " +
         "join jss.status s " +
-        "where e.document.id = :docId " +
+        "join LeverageDocumentLineEntity line on line.jobComponentLogistic = e.jobComponentLogistic " +
+        "where line.document.id = :docId " +
         "  and e.jobComponentLogistic.extensionType = :type " +
         "  and true in (s.isProcessing, s.isCompleted, s.isClosed)", TransportationLogViewEntity.class)
       .setParameter("docId", objectId)

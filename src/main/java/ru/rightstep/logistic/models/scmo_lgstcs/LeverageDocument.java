@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
@@ -26,7 +27,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.core.utils.NumbersHelper;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -832,19 +833,20 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       " left join fetch foreman.mlmNode mlmNode " +
       " left join fetch mlmNode.view " +
       " left join fetch e.lines lines " +
-      " left join fetch lines.jobComponentLogistic " +
-      " left join fetch lines.logisticsorder logisticsorder " +
-      " left join fetch lines.firstJobstep " +
+      " left join fetch lines.jobComponentLogistic leverage " +
+      " left join fetch leverage.jobcomponent " +
+      " left join fetch leverage.jcLogView jcLogView " +
+      " left join fetch jcLogView.logisticsorder logisticsorder " +
+      " left join fetch jcLogView.firstJobstep " +
       " left join fetch logisticsorder.routerevision " +
+      " left join fetch logisticsorder.logOrderInvoiceList " +
       "  where e.id in (:ids) ", LeverageDocumentEntity.class)
       .setParameter("ids", ids)
       .getResultList();
-
-  }
-
-  @Override
-  public void entity2Model(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
+    em.createQuery("select e from LeverageDocumentServiceEntity e " +
+        "where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
   }
 
   @Override
@@ -880,24 +882,19 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       if (entity.getLines() != null && !entity.getLines().isEmpty()) {
         m.executionTime = serviceLeverageDocument.calcExecutionTime(model.id);
 
-        List<TransportationLogViewEntity> leverages = new ArrayList<>(entity.getLines());
-        TransportationLogViewEntity earliestLeverage = findEarliestLeverage(leverages);
+        List<JobComponentLogisticEntity> leverages = entity.getLeverages();
+        JobComponentLogisticEntity earliestLeverage = findEarliestLeverage(leverages);
         if (earliestLeverage != null) {
-          m.dateStart = earliestLeverage.getDateStart();
-          m.dateCalcStart = earliestLeverage.getDateCalcStart();
-          m.dateDue = earliestLeverage.getDateDue();
+          m.dateStart = earliestLeverage.getJobcomponent().getDateStart();
+          m.dateCalcStart = earliestLeverage.getJobcomponent().getDateCalcStart();
+          m.dateDue = earliestLeverage.getJobcomponent().getDateDue();
         }
         // Если у заявок разные виды, то указывается наименьшее значение по приоритету
         LogisticsOrderTypeEntity enLogisticsOrderTypePriority = leverages
           .parallelStream()
-          .map((e) -> e.getLogisticsorder().getLogisticsOrderType())
+          .map((e) -> e.getLogisticsOrder().getLogisticsOrderType())
           .distinct()
-          .min(new Comparator<LogisticsOrderTypeEntity>() {
-            @Override
-            public int compare(LogisticsOrderTypeEntity l, LogisticsOrderTypeEntity r) {
-              return l.getPriority().compareTo(r.getPriority());
-            }
-          })
+          .min(Comparator.comparing(LogisticsOrderTypeEntity::getPriority))
           .orElse(null)
           ;
         if (enLogisticsOrderTypePriority != null) {
@@ -906,7 +903,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
         m.logisticsorder_numbers = leverages
           .parallelStream()
-          .map((e) -> e.getLogisticsorder().getCode())
+          .map((e) -> e.getLogisticsOrder().getCode())
           .distinct()
           .sorted()
           .collect(Collectors.joining(";"))
@@ -914,7 +911,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Если несколько заявок, то указывается самая поздняя из дат заявок.
         m.logisticsorder_datereceive = leverages
           .parallelStream()
-          .map((e) -> e.getLogisticsorder().getDateReceive())
+          .map((e) -> e.getLogisticsOrder().getDateReceive())
           .distinct()
           .max(LocalDateTime::compareTo)
           .orElse(null)
@@ -922,7 +919,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
         m.logisticsorder_shipments = leverages
           .parallelStream()
-          .map((e) -> e.getLogisticsorder().getShipmentName())
+          .map((e) -> e.getLogisticsOrder().getShipmentName())
           .distinct()
           .sorted()
           .collect(Collectors.joining(";"))
@@ -930,22 +927,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Самый худщий статус предыдущего плеча для всех плеч в ДИ
         m.prevStatus_id = leverages
           .parallelStream()
-          .filter((e) -> e.getPrevStatusRank() != null)
-          .sorted(Comparator.comparing(TransportationLogViewEntity::getPrevStatusRank).reversed())
-          .map(TransportationLogViewEntity::getPrevStatus).filter(Objects::nonNull)
+          .filter((e) -> e.getJcLogView().getPrevStatusRank() != null)
+          .sorted(Comparator.comparing((e) -> ((JobComponentLogisticEntity) e).getJcLogView().getPrevStatusRank()).reversed())
+          .map((e) -> e.getJcLogView().getPrevStatus()).filter(Objects::nonNull)
           .map(EntityBase::getId)
           .findFirst().orElse(null)
         ;
         // Если несколько заявок, то они перечисляются с новой строки, сортировка по возрастанию № заявки
         m.description = leverages
           .parallelStream()
-          .filter((e) -> e.getJobComponentLogistic() != null && StringUtils.isNotBlank(e.getJobComponentLogistic().getDescription()))
-          .sorted(Comparator.comparing((e) -> e.getLogisticsorder().getId()))
-          .map((e) -> e.getLogisticsorder().getCode() + ": " + e.getJobComponentLogistic().getDescription())
+          .filter((e) -> StringUtils.isNotBlank(e.getDescription()))
+          .sorted(Comparator.comparing((e) -> e.getLogisticsOrder().getId()))
+          .map((e) -> e.getLogisticsOrder().getCode() + ": " + e.getDescription())
           .collect(Collectors.joining(System.lineSeparator()))
         ;
         List<LogisticsOrderEntity> orders = leverages.parallelStream()
-          .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+          .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull)
           .collect(Collectors.toList());
         m.supplier_ids = orders.parallelStream()
           .map(LogisticsOrderEntity::getSupplier).filter(Objects::nonNull)
@@ -1041,50 +1038,57 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   /** Получить список плеч по документу исполнения */
-  protected List<TransportationLogViewEntity> findLeverages() {
+  protected List<JobComponentLogisticEntity> findLeverages() {
     if (ScmoTools.isEmptyId(this.id)) {
       return new ArrayList<>();
     }
-    return getDataSource().executeInCommonTransaction((em, l) -> {
-      LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
-      return doc.getLines().stream()
-        .map(m -> m).collect(Collectors.toList());
-    }, null);
+    return getDataSource().executeInCommonTransaction((em, l) -> findLeverages(em), null);
+  }
+
+  private List<JobComponentLogisticEntity> findLeverages(EntityManager em) {
+    LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
+    return doc != null ? doc.getLeverages() : new ArrayList<>();
   }
 
   /** Получить самое раннее плечо */
-  public static TransportationLogViewEntity findEarliestLeverage(List<TransportationLogViewEntity> leverages) {
-    return leverages.stream().min(Comparator.comparing(TransportationLogViewEntity::getDateStart)).orElse(null);
+  public static JobComponentLogisticEntity findEarliestLeverage(List<JobComponentLogisticEntity> leverages) {
+    return leverages.stream().min(Comparator.comparing(jcl -> jcl.getJobcomponent().getDateStart())).orElse(null);
   }
 
   public List<LogisticsOrderEntity> findLogisticsOrders() {
     return findLeverages().stream()
-            .map(TransportationLogViewEntity::getLogisticsorder)
+            .map(jcl -> jcl.getJcLogView().getLogisticsorder())
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
   }
 
   /** РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ */
+  @JsonIgnore
   public LocalDateTime getDateCalcEndEarliestLeverage() {
-    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
-    if (earliestLeverage != null) {
-      return earliestLeverage.getDateCalcEnd();
-    }
-    return null;
+    LocalDateTime dateCalcEndEarliestLeverage = getDataSource().executeInCommonTransaction((em, l) -> {
+      JobComponentLogisticEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages(em));
+      if (earliestLeverage != null) {
+        return earliestLeverage.getJobcomponent().getDateCalcEnd();
+      }
+      return null;
+    }, null);
+    return dateCalcEndEarliestLeverage;
   }
 
+  @JsonIgnore
   public LocalDateTime getDateStartEarliestLeverage() {
-    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    JobComponentLogisticEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
     if (earliestLeverage != null) {
-      return earliestLeverage.getDateStart();
+      return earliestLeverage.getJobcomponent().getDateStart();
     }
     return null;
   }
 
+  @JsonIgnore
   public LocalDateTime getDateDueEarliestLeverage() {
-    TransportationLogViewEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
+    JobComponentLogisticEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
     if (earliestLeverage != null) {
-      return earliestLeverage.getDateDue();
+      return earliestLeverage.getJobcomponent().getDateDue();
     }
     return null;
   }
@@ -1138,13 +1142,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   public LocalDateTime findDateCalcStart() {
-    TransportationLogViewEntity earliestLeverage = findEarliestLeverage(findLeverages());
-    return earliestLeverage != null ? earliestLeverage.getDateCalcStart() : null;
+    JobComponentLogisticEntity earliestLeverage = findEarliestLeverage(findLeverages());
+    return earliestLeverage != null ? earliestLeverage.getJobcomponent().getDateCalcStart() : null;
   }
 
   public LocalDateTime findDateCalcEnd() {
-    TransportationLogViewEntity earliestLeverage = findEarliestLeverage(findLeverages());
-    return earliestLeverage != null ? earliestLeverage.getDateCalcEnd() : null;
+    JobComponentLogisticEntity earliestLeverage = findEarliestLeverage(findLeverages());
+    return earliestLeverage != null ? earliestLeverage.getJobcomponent().getDateCalcEnd() : null;
   }
 
   public String findNote() {
@@ -1201,9 +1205,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   /** Получить суммарный вес БРУТТО (кг) по всем заявкам документа */
 
   public BigDecimal findTotalGrossWeight() {
-    List<TransportationLogViewEntity> lines = findLeverages();
-    return lines.stream()
-            .map(TransportationLogViewEntity::getGrossWeight)
+    List<JobComponentLogisticEntity> jcls = findLeverages();
+    return jcls.stream()
+            .map(jcl -> jcl.getJcLogView().getGrossWeight())
             .filter(Objects::nonNull)
             .reduce(BigDecimal::add)
             .orElse(BigDecimal.ZERO);
@@ -1212,9 +1216,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   /** Получить суммарное кол-во грузовых мест по всем тарным местам всех заявок документа */
 
   public Integer findTotalQtyPackages() {
-    List<TransportationLogViewEntity> lines = findLeverages();
-    return lines.stream()
-            .map(TransportationLogViewEntity::getQtyPackages)
+    List<JobComponentLogisticEntity> jcls = findLeverages();
+    return jcls.stream()
+            .map(jcl -> jcl.getJcLogView().getQtyPackages())
             .filter(Objects::nonNull)
             .reduce(Integer::sum)
             .orElse(0);
@@ -1259,12 +1263,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
    * @param delimiter  - разделитель
    * 	 */
   public String findLogisticOrdersCodes(String delimiter) {
-    List<TransportationLogViewEntity> lines = findLeverages();
+    List<JobComponentLogisticEntity> lines = findLeverages();
     return lines.stream()
-            .map(TransportationLogViewEntity::getLogisticsorder)
-            .filter(Objects::nonNull)
-            .map(LogisticsOrderEntity::getCode)
-            .filter(Objects::nonNull)
+            .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull)
+            .map(LogisticsOrderEntity::getCode).filter(Objects::nonNull)
             .collect(Collectors.joining(delimiter));
   }
 
@@ -1526,6 +1528,41 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   @Override
+  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    // У наследников могут быть расширения моделей. При удалении основного класса, расширения не будут найдены, и помешают удалению.
+    // Поэтому попытаемся определить класс наследника и удалим ДИ через него.
+    if (LeverageDocument.class.equals(this.getClass())) {
+      Class<? extends LeverageDocument> c = getDocumentClass();
+      if (c != null) {
+        LeverageDocument doc = StormEntity.findByID(c, this.id);
+        if (doc != null) {
+          UserBase usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+          StormResult res = doc.delete(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+          return true; //!!! Означает не вызывать стандартную операцию удаления
+        }
+      }
+    }
+    // Удаляем наследника либо не определили его класс, поэтому продолжим стандартное удаление
+    return super.insteadOfDelete(model, em, appContext);
+  }
+
+  private Class<? extends LeverageDocument> getDocumentClass() {
+    //TODO избавиться от хардкода классов наследников
+    Class<? extends LeverageDocument> c = null;
+    if (DOCUMENT_TYPE.MH.name().equals(this.documentType)) {
+      c = MultipurposeHaulDocument.class;
+    } else if (DOCUMENT_TYPE.TR.name().equals(this.documentType)) {
+      c = TransportationDocument.class;
+    } else if (DOCUMENT_TYPE.ST.name().equals(this.documentType)) {
+      c = StoringDocument.class;
+    } //TODO прочие типы ДИ надо тоже добавить, когда будут для них экраны
+    return c;
+  }
+
+  @Override
   public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     if (TRUE.equals(this.inHouseExecution)) {
       this.contractor_id = null;
@@ -1581,16 +1618,19 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
      * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
      */
     if (!Objects.equals(this.dateActualStart, entity.getDateActualStart()) || !Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
-      List<JobStepEntity> listJobStepEntity = em
-          .createQuery(""
-              + "select"
-                + " e.firstJobstep"
-              + " from TransportationLogViewEntity e"
-              + " where e.document.id = :pDocId"
-              , JobStepEntity.class)
-          .setParameter("pDocId", this.getId())
-          .getResultList()
-          ;
+      List<JobStepEntity> listJobStepEntity = entity.getLeverages().stream()
+        .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+        .collect(Collectors.toList());
+//      List<JobStepEntity> listJobStepEntity = em
+//          .createQuery(""
+//              + "select"
+//                + " e.firstJobstep"
+//              + " from TransportationLogViewEntity e"
+//              + " where e.document.id = :pDocId"
+//              , JobStepEntity.class)
+//          .setParameter("pDocId", this.getId())
+//          .getResultList()
+//          ;
       if (!listJobStepEntity.isEmpty()) {
         for (JobStepEntity enJobStep : listJobStepEntity) {
           JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
@@ -1645,13 +1685,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (!this.getIsJustCreated()) {
       // Изменили РД завершения
       if (!Objects.equals(this.dateCalcEnd, entity.getDatePromisedEnd())) {
-        Set<TransportationLogViewEntity> list = entity.getLines();
-        if (list != null && !list.isEmpty()) {
-          for (TransportationLogViewEntity enLeverage : list) {
-            JobStepEntity enJs = enLeverage.getFirstJobstep();
-            if (enJs != null) {
-              enJs.setDatePromisedEnd(this.dateCalcEnd);
-            }
+        for (JobComponentLogisticEntity enLeverage : entity.getLeverages()) {
+          JobStepEntity enJs = enLeverage.getFirstJobstep();
+          if (enJs != null) {
+            enJs.setDatePromisedEnd(this.dateCalcEnd);
           }
         }
       }

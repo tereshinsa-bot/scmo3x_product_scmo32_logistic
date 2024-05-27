@@ -31,9 +31,7 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageStatus;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -70,7 +68,6 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
-import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -98,7 +95,6 @@ import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
-import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.models.scmo_mdm.CostCenter.COSTCENTER_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -149,7 +145,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null || Stream
       .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code",
-        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date")
+        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date", "planner_contact_id")
       .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
@@ -1501,10 +1497,17 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 		map.put(LogisticsOrderPackages.class, pckList);
 
     //3. ДИ
-    Map<String, List<StormEntity>> docMap = StormEntity.asStream(JobLeverage.class, null, "", search.clone())
-      .map(leverage -> leverage.document_id).filter(Objects::nonNull).distinct()
-      .map(docId -> StormEntity.findByID(LeverageDocument.class, docId))
-      .collect(Collectors.groupingBy(doc -> ((LeverageDocument) doc).documentType));
+    IDataSource ds = getDataSource();
+    Map<String, List<StormEntity>> docMap = ds.executeInCommonTransaction((em, l) -> em
+        .createQuery("select distinct e.document from LeverageDocumentLineEntity e " +
+          "join e.jobComponentLogistic jcl " +
+          "join jcl.jobcomponent jc " +
+          "where e.document is not null and jc.primarydemand.id = :id", LeverageDocumentEntity.class)
+        .setParameter("id", this.getId())
+        .getResultStream()
+        .map(doc -> ds.entity2Model(doc, LeverageDocument.class, null, null, em))
+        .collect(Collectors.groupingBy(doc -> ((LeverageDocument) doc).documentType))
+      , null);
     docMap.keySet().forEach(dt -> {
       switch (dt) {
         case LeverageDocument.DOCUMENT_TYPE.CONST.TR:
@@ -1512,6 +1515,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           break;
         case LeverageDocument.DOCUMENT_TYPE.CONST.MH:
           map.put(MultipurposeHaulDocument.class, docMap.get(dt));
+          break;
+        case LeverageDocument.DOCUMENT_TYPE.CONST.ST: //TODO перевод на "Поступление на СВХ" и "Выдача с СВХ"
+          map.put(StoringDocument.class, docMap.get(dt));
           break;
       }
     });

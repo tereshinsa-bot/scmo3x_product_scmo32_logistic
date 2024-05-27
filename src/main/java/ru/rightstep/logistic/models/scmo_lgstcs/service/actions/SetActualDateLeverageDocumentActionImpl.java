@@ -5,6 +5,8 @@ import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
@@ -40,7 +43,7 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 
 	@Override
 	public Long getActionClassId() {
-		return new Integer(SetActualDateLeverageDocumentActionImpl.class.getSimpleName().hashCode()).longValue();
+		return Integer.valueOf(SetActualDateLeverageDocumentActionImpl.class.getSimpleName().hashCode()).longValue();
 	}
 
 	@Override
@@ -111,16 +114,9 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 		}
 
 		String jobFieldName = dateActual.getJob_field_name();
-		List<JobStepEntity> listJobStepEntity = entityManager
-				.createQuery(""
-						+ "select"
-							+ " e.firstJobstep"
-						+ " from TransportationLogViewEntity e"
-						+ " where e.document.id = :pDocId"
-						, JobStepEntity.class)
-				.setParameter("pDocId", objectId)
-				.getResultList()
-				;
+		List<JobStepEntity> listJobStepEntity = enLeverageDocument.getLeverages().stream()
+			.map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+			.collect(Collectors.toList());
 		if (!listJobStepEntity.isEmpty()) {
 			for (JobStepEntity enJobStep : listJobStepEntity) {
 				JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
@@ -166,15 +162,9 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 			DATE_ACTUAL dateActual = DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
 
 			String jobFieldName = dateActual.getJob_field_name();
-			List<JobStepEntity> listJobStepEntity = entityManager
-				.createQuery(""
-						+ "select"
-						+ " e.firstJobstep"
-						+ " from TransportationLogViewEntity e"
-						+ " where e.document.id = :pDocId"
-					, JobStepEntity.class)
-				.setParameter("pDocId", objectId)
-				.getResultList();
+			List<JobStepEntity> listJobStepEntity = enLeverageDocument.getLeverages().stream()
+				.map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+				.collect(Collectors.toList());
 			if (!listJobStepEntity.isEmpty()) {
 				for (JobStepEntity enJobStep : listJobStepEntity) {
 					JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());

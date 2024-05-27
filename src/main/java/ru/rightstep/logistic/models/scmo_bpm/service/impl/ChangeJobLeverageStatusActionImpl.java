@@ -24,6 +24,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.ChangeJobLeverageStatusActionCfg;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
@@ -85,7 +86,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
   @Override
   public Long getActionClassId() {
-    return new Integer(ChangeJobLeverageStatusActionImpl.class.getSimpleName().hashCode()).longValue();
+    return Integer.valueOf(ChangeJobLeverageStatusActionImpl.class.getSimpleName().hashCode()).longValue();
   }
 
   @Override
@@ -104,11 +105,13 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     EntityManager em = entityManager;
     ChangeJobLeverageStatusActionCfg cfg = (ChangeJobLeverageStatusActionCfg) action;
 
-    List<JobStepEntity> lineSteps = em
-      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
-        "where e.document.id = :docId", JobStepEntity.class)
-      .setParameter("docId", objectId)
-      .getResultList();
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null) {
+      return;
+    }
+    List<JobStepEntity> lineSteps = document.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+      .collect(Collectors.toList());
     if (lineSteps.isEmpty()) {
       return;
     }
@@ -158,7 +161,9 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
                  * Если есть плечи без документов
                  * Или если есть плечи не в статусе "Выполнен", которые относятся к другим документам исполнения
                  * */
-                .anyMatch((e) -> (e.getDocument() == null || (!Objects.equals(e.getDocument().getId(), objectId) && !e.getDocument().getStatus().getIsCompleted())))
+                .anyMatch((e)
+                  -> e.getDocuments() == null || e.getDocuments().isEmpty()
+                  || e.getDocuments().stream().anyMatch(doc -> !Objects.equals(doc.getId(), objectId) && !doc.getStatus().getIsCompleted()))
                 ;
             if (!notComplete) {
               // Все плечи закрыты - закрываем заявку
@@ -201,11 +206,13 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     EntityManager em = entityManager;
     ChangeJobLeverageStatusActionCfg cfg = (ChangeJobLeverageStatusActionCfg) action;
 
-    List<JobStepEntity> lineSteps = em
-      .createQuery("select e.firstJobstep from TransportationLogViewEntity e " +
-        "where e.document.id = :docId", JobStepEntity.class)
-      .setParameter("docId", objectId)
-      .getResultList();
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null) {
+      return;
+    }
+    List<JobStepEntity> lineSteps = document.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+      .collect(Collectors.toList());
     if (lineSteps.isEmpty()) {
       return;
     }

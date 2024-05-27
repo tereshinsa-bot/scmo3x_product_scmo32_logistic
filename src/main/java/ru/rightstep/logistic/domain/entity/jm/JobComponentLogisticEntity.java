@@ -20,16 +20,23 @@ import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.annotations.SetNullOnTargetDelete;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "jm_jobcomponentlogistic",
@@ -82,6 +89,7 @@ public class JobComponentLogisticEntity extends EntityBase {
   @JoinColumn(name = "transportation_type_id")
   private TransportationTypeEntity transportationType;
 
+  @Deprecated //Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим" TODO найти в убрать все использования
   @ManyToOne(fetch = FetchType.LAZY)
   @SetNullOnTargetDelete
   private LeverageDocumentEntity document; //Документ исполнения
@@ -136,6 +144,37 @@ public class JobComponentLogisticEntity extends EntityBase {
   @ManyToOne(fetch=FetchType.LAZY)
   @JoinColumn(name="id", insertable=false, updatable=false)
   private JobComponentLogisticViewEntity jcLogView;
+
+  @OneToMany(mappedBy= "jobComponentLogistic")
+  private Set<LeverageDocumentLineEntity> documentLines; //список строк ДИ, в которые входи плечо
+
+
+  @Transient
+  public Set<LeverageDocumentEntity> getDocuments() {
+    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
+      return new HashSet<>();
+    }
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .collect(Collectors.toSet());
+  }
+
+  @Transient
+  public LogisticsOrderEntity getLogisticsOrder() {
+    if (this.getJcLogView() == null) {
+      return null;
+    }
+    return this.getJcLogView().getLogisticsorder();
+  }
+
+  @Transient
+  public JobStepEntity getFirstJobstep() {
+    if (this.getJcLogView() == null) {
+      return null;
+    }
+    return this.getJcLogView().getFirstJobstep();
+  }
+
 
   @Override
   protected void doPrePersist() {
@@ -354,4 +393,13 @@ public class JobComponentLogisticEntity extends EntityBase {
   public void setJcLogView(JobComponentLogisticViewEntity jcLogView) {
     this.jcLogView = jcLogView;
   }
+
+  public Set<LeverageDocumentLineEntity> getDocumentLines() {
+    return documentLines;
+  }
+
+  public void setDocumentLines(Set<LeverageDocumentLineEntity> documentLines) {
+    this.documentLines = documentLines;
+  }
+
 }

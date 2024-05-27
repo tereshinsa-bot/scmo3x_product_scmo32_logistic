@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.google.common.collect.Lists;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
@@ -29,24 +30,22 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
@@ -59,19 +58,13 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
-import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
-import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -82,7 +75,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
-public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
+public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> /*implements IOverrideMetaEntityRefs*/ {
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
@@ -119,25 +112,37 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("logisticsorder_logisticsOrderType_id")
   public Long logisticsOrderType_id;
 
+  @StormColumn(orderNum = 50, useOnEdit = false)
+  @StormCrudLookup(
+    hasRecordGetter = "hasDocument",
+    links = @StormEntityRef(
+      lazyLinkTo = DocumentsOfLeverage.class,
+      backFilterJS = "bf().eqUnq('!jobComponentLogistic_id', O.jobComponentLogistic_id).endBf",
+      tabLang = @StormLang(ru = "Документы исполнения логистического плеча", en = "Documents of leverage")
+    )
+  )
+  @StormLang(ru = "Документы исполнения", en = "Transportation documents")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, isMultiple = true)
+  @StormJPA(value = "documents_ids", queryField = "jobComponentLogistic_documentLines_document_ids") //через jobComponentLogistic_documentLines_document_ids не хочет доставать данные, но фильтр работает
+  public String document_ids;
+
+  public Boolean getHasDocument() {
+    return StringUtils.isNotBlank(this.document_ids);
+  }
+
+/*
   @StormColumn(orderNum = 50)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class,
-    backFilterJS = "bf()" +
-      ".in('!status_id', O.docStatusIds)" +
-      ".eqUnq('!shipper_id', O.shipper_id)" +
-      ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
-      ".eqUnq('!receiver_id', O.receiver_id)" +
-      ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
-      ".eqUnq('!transportationType_id', O.transportationType_id)" +
-      ".eqUnq('!contractor_id', O.contractor_id)" +
-      ".eqUnq('!mainContractId', O.contract_id)" +
-      ".endBf")
-  public Long document_id;
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  public Long document_id; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
+/*
   @StormColumn(orderNum = 60, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  public Long document_workflowStep_id;
+  public Long document_workflowStep_id; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
   @StormColumn(orderNum = 70, useOnEdit = false)
   @StormLang(ru = "Поставщик", en = "Supplier")
@@ -179,7 +184,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 120)
   @StormLang(ru = "Ответственный", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eq('!obsoleted', 'false').endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!obsoleted', false).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractorContact_id")
   public Long contractorContact_id;
@@ -229,10 +234,12 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
 
+/*
   @StormColumn(orderNum = 200)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
   @StormJPA("document_dateActualStart")
-  public LocalDateTime dateActualStart;
+  public LocalDateTime dateActualStart; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
   @StormColumn(orderNum = 210, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ПД доставки", en = "Due date")
@@ -246,10 +253,12 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
 
+/*
   @StormColumn(orderNum = 230, useOnEdit = false)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
   @StormJPA("document_dateActualEnd")
-  public LocalDateTime dateActualEnd;
+  public LocalDateTime dateActualEnd; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
   @StormColumn(orderNum = 235, useOnEdit = false)
   @StormLang(ru = "Дата начала согласования", en = "Approval start date")
@@ -277,20 +286,20 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("itemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 270, showOnTable = false)
+  @StormColumn(orderNum = 270, showOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!obsoleted', 'false').endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_shipperContact_id")
   public Long shipperContact_id;
 
   @StormColumn(orderNum = 280, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("itemLogistic_shipperContact_email")
+  @StormJPA("jobComponentLogistic_shipperContact_email")
   public String shipperEmail;
 
   @StormColumn(orderNum = 290, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("itemLogistic_shipperContact_phone")
+  @StormJPA("jobComponentLogistic_shipperContact_phone")
   public String shipperPhone;
 
 
@@ -315,20 +324,20 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("itemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 330, showOnTable = false)
+  @StormColumn(orderNum = 330, showOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт", en = "Contact")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!obsoleted', 'false').endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_receiverContact_id")
   public Long receiverContact_id;
 
   @StormColumn(orderNum = 350, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("itemLogistic_receiverContact_email")
+  @StormJPA("jobComponentLogistic_receiverContact_email")
   public String receiverEmail;
 
   @StormColumn(orderNum = 360, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("itemLogistic_receiverContact_phone")
+  @StormJPA("jobComponentLogistic_receiverContact_phone")
   public String receiverPhone;
 
 
@@ -376,10 +385,19 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("jobComponentLogistic_documentsReceived")
   public Boolean documentsReceived;
 
-  @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Заказчик", en = "Customer contact")
   @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormJPA("logisticsorder_customerContact_id")
   public Long customerContact_id;
+
+  @StormColumn(orderNum = 461, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "E-mail заказчика", en = "Customer e-mail")
+  public String customerContactEmail;
+
+  @StormColumn(orderNum = 462, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Телефон заказчика", en = "Customer phone")
+  public String customerContactPhone;
 
   @StormColumn(orderNum = 470, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Программа", en = "Program")
@@ -387,11 +405,22 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("logisticsorder_programClassification_id")
   public Long programClassification_id;
 
+  @StormColumn(orderNum = 475, useOnEdit = false)
+  @StormLang(ru = "Проект", en = "Project")
+  @StormEntityRef(lazyLinkTo = Classifier.class)
+  @StormJPA("logisticsorder_projectClassification_id")
+  public Long projectClassification_id;
+
   @StormColumn(orderNum = 480, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Маршрут", en = "Route revision")
   @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   @StormJPA("logisticsorder_routerevision_id")
   public Long routerevision_id;
+
+  @StormColumn(orderNum = 485, useOnEdit = false)
+  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  @StormJPA("volumeM3")
+  public BigDecimal volume;
 
   @StormColumn(orderNum = 490, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
@@ -500,10 +529,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public LocalDateTime datePromisedEnd;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("document_id")
-  public Long oldDocument_id;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
   public BigDecimal grossWeight;
 
@@ -596,6 +621,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     }
   }
 
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
@@ -619,6 +645,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     });
     return mefs;
   }
+*/
 
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
@@ -629,6 +656,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         this.contract_id = this.contractorContact_id = null;
         this.contractorEmail = this.contractorPhone = null;
         this.contractorNotification = false;
+        break;
+      case "shipperContact_id":
+        this.shipperEmail = null;
+        this.shipperPhone = null;
+        break;
+      case "receiverContact_id":
+        this.receiverEmail = null;
+        this.receiverPhone = null;
         break;
     }
     return cols;
@@ -654,6 +689,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     }
 
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+    SystemParams systemParams = SystemParams.obtainRO();
 
     List<Long> foremanIds = models.stream()
       .map(m -> ((AbstractLeverageLog) m).foreman_id).filter(Objects::nonNull)
@@ -662,16 +698,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
     Map<Long, UserEntity> foremanUserMap = empService.getUserByEmployeeMap(foremanIds, em);
 
-    List<Long> customerUserIds = entities.stream()
-      .map(m -> m.getLogisticsorder()).filter(Objects::nonNull)
-      .map(EntityBase::getCreatedById).filter(Objects::nonNull)
+    List<Long> customerIds = models.parallelStream()
+      .map(m -> ((AbstractLeverageLog) m).customerContact_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
-
-    Map<Long, EmployeeEntity> customerEmployeeMap = empService.getEmployeeByUserMap(customerUserIds, em);
-
-    Map<Long, Long> logisticsorderMap = entities.stream()
-      .filter(e -> e.getLogisticsorder() != null && e.getLogisticsorder().getCreatedById() != null)
-      .collect(Collectors.toMap(e -> e.getLogisticsorder().getId(), e -> e.getLogisticsorder().getCreatedById(), (f, s) -> f));
+    Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
 
     List<Long> logisticsOrderIds = entities.stream()
       .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
@@ -710,12 +740,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         m.foremanEmail = user.getEmail();
         m.foremanPhone = user.getPhone();
       }
-      if (m.logisticsorder_id != null && logisticsorderMap.containsKey(m.logisticsorder_id)) {
-        Long customerUserId = logisticsorderMap.get(m.logisticsorder_id);
-        if (customerEmployeeMap.containsKey(customerUserId)) {
-          EmployeeEntity empl = customerEmployeeMap.get(customerUserId);
-          m.customerContact_id = empl.getId();
-        }
+      if (m.customerContact_id != null && customerUserMap.containsKey(m.customerContact_id)) {
+        UserEntityBase user = customerUserMap.get(m.customerContact_id);
+        m.customerContactEmail = user.getEmail();
+        m.customerContactPhone = user.getPhone();
       }
       if (invoiceMap.containsKey(m.logisticsorder_id)) {
         List<Long> currs = invoiceMap.get(m.logisticsorder_id).stream()
@@ -726,11 +754,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
           m.amount = invoiceMap.get(m.logisticsorder_id).stream()
             .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
-          SystemParams systemParams = SystemParams.obtainRO();
           m.currency_id = systemParams.currency_id;
           m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
               new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()
-            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
@@ -775,12 +802,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   			return StormResult.validationError(usr, isSilent, ex);
   		}
 
-      if (this.firstJobstep_id != null) {
-        if (this.oldDocument_id != null && this.document_id == null) {
-          StatusTransitionService stService = getStatusTransitionService();
-          this.status_id = stService.getApprovingStatusId(StatusAllowedJobStepLog.class, usr);
-        }
-      }
       // Изменение атрибутов плеча
       JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.id);
       jobLeverage.contractor_id = this.contractor_id;
@@ -792,7 +813,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.receiverContact_id = this.receiverContact_id;
       jobLeverage.contractorContact_id = this.contractorContact_id;
       jobLeverage.transportationType_id = this.transportationType_id;
-      jobLeverage.document_id = this.document_id;
       jobLeverage.status_id = this.status_id;
       jobLeverage.date_promised_end = this.datePromisedEnd;
       jobLeverage.stockNode_id = this.stockNode_id;
@@ -812,6 +832,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     return true; //!!! Означает не вызывать стандартную операцию удаления
   }
 
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
     ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
@@ -824,6 +845,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     }
     return false;
   }
+*/
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {

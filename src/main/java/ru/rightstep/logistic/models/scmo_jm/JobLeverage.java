@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -28,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.DocumentsOfLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
@@ -43,7 +45,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
@@ -198,10 +199,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA("dateCalcStart")
   public LocalDateTime date_calc_start;
 
+/*
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "ФД начала", en = "Actual start date")
   @StormJPA(value = "dateActualStart", queryField="jcl_document_dateActualStart")
-  public LocalDateTime date_actual_start;
+  public LocalDateTime date_actual_start; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
   @StormColumn(orderNum = 140, useOnEdit = false)
   @StormLang(ru = "Дата завершения", en = "Due date")
@@ -214,10 +217,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA("dateCalcEnd")
   public LocalDateTime date_calc_end;
 
+/*
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "ФД завершения", en = "Actual end date")
   @StormJPA(value = "dateActualEnd", queryField="jcl_document_dateActualEnd")
-  public LocalDateTime date_actual_end;
+  public LocalDateTime date_actual_end; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
   @StormColumn(orderNum = 161, useOnEdit = false)
   @StormLang(ru = "Дата начала согласования", en = "Approval start date")
@@ -236,11 +241,32 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Long next_jobcomponent_id;
 
   @StormColumn(orderNum = 180, useOnEdit = false)
-  @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class, forceShortPack = true)
-  @StormJPA(value = "documentId", queryField="jcl_document_id")
-  public Long document_id;
+  @StormCrudLookup(
+    hasRecordGetter = "hasDocument",
+    links = @StormEntityRef(
+      lazyLinkTo = DocumentsOfLeverage.class,
+      backFilterJS = "bf().eqUnq('!jobComponentLogistic_id', O.jobComponentLogistic_id).endBf",
+      tabLang = @StormLang(ru = "Документы исполнения логистического плеча", en = "Documents of leverage")
+    )
+  )
+  @StormLang(ru = "Документы исполнения", en = "Transportation documents")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, isMultiple = true)
+  @StormJPA(value = "documentIds", queryField = "jcl_documentLines_document_ids") //через jobComponentLogistic_documentLines_document_ids не хочет доставать данные, но фильтр работает
+  public String document_ids;
 
+  public Boolean getHasDocument() {
+    return StringUtils.isNotBlank(this.document_ids);
+  }
+
+/*
+  @StormColumn(orderNum = 180, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormJPA(value = "documentId", queryField="jcl_document_id")
+  public Long document_id; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
+
+/*
   @StormColumn(orderNum = 190, useOnEdit = false,
     widgetParms = @StormWidgetParams(
       colorClassConfig = @StormColorClass(colorClassGetter = "doc_workflowStep_colorClass_code")
@@ -249,7 +275,8 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   @StormJPA(value = "documentWorkflowStepId", queryField="jcl_document_workflowStep_id")
-  public Long document_workflowStep_id;
+  public Long document_workflowStep_id; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
 
   @StormColumn(orderNum = 200, showOnTable = false)
   @StormLang(ru = "Задание", en = "Description")
@@ -257,8 +284,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public String description;
 
 
+/*
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public String doc_workflowStep_colorClass_code;
+  public String doc_workflowStep_colorClass_code; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+*/
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA(value = "jobComponentLogisticId", queryField="jcl_id")
+  public Long jobComponentLogistic_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long primarydemand_id;
@@ -497,10 +530,20 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       .setParameter("id", entity.getId())
       .getResultStream().findAny().orElse(null);
     if (jcLogistic != null) {
+      this.jobComponentLogistic_id = jcLogistic.getId();
       this.date_approval_start = jcLogistic.getDateApprovalStart();
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
       this.date_actual_start = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualStart() : null;
       this.date_actual_end = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualEnd() : null;
+      this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
+        ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
+      this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
+        ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
+*/
+      this.document_ids = jcLogistic.getDocuments().parallelStream()
+        .map(EntityBase::getId).map(Object::toString)
+        .sorted().collect(Collectors.joining(LINKED_DELIM));
       this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
       this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
@@ -517,10 +560,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       this.dateDocumentReceipt = jcLogistic.getDateDocumentReceipt();
       this.documentIssue = jcLogistic.getDocumentIssue();
       this.dateDocumentIssue = jcLogistic.getDateDocumentIssue();
-      this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
-        ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
-      this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
-        ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
       this.description = jcLogistic.getDescription();
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
@@ -643,10 +682,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       jobLeverageService.findAndAddMetaEntityRef(this.id, this.leverageType, refs, this.getClass().getSimpleName());
       return true;
     }
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     if (mef.field_name.equals("document_id")) {
       documentService.findAndAddMetaEntityRefByLeverage(this.id, this.leverageType, refs);
       return true;
     }
+*/
     return false;
   }
 

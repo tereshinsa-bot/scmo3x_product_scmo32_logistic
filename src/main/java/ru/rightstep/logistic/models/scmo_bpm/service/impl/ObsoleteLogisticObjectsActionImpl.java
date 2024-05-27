@@ -22,15 +22,16 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -47,6 +48,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.scmo.storm.base.StormEntity.EMPTY_ID;
 
 @Service(ObsoleteLogisticObjectsActionImpl.NAME)
 public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
@@ -110,12 +112,12 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
       obsoleteLeverages.add(leverage);
     }
     Set<LeverageDocumentEntity> docs = obsoleteLeverages.parallelStream()
-      .map(TransportationLogViewEntity::getDocument).filter(Objects::nonNull).collect(Collectors.toSet());
+      .map(TransportationLogViewEntity::getDocuments).flatMap(Set::stream).collect(Collectors.toSet());
     for (LeverageDocumentEntity doc : docs) {
       if (doc.getLines() == null) {
         continue;
       }
-      boolean obsoleteDoc = doc.getLines().stream()
+      boolean obsoleteDoc = doc.getLeverages().stream()
         .filter(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getStatus() != null)
         .allMatch(l -> l.getFirstJobstep().getStatus().getIsObsolete());
       StormResult res;
@@ -128,28 +130,23 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
           }
         }
       } else {
-        for (TransportationLogViewEntity leverage : doc.getLines()) {
-          if (leverage.getFirstJobstep() != null && leverage.getFirstJobstep().getStatus() != null &&
-            leverage.getFirstJobstep().getStatus().getIsObsolete()) {
-            JobComponentLogisticEntity jcl = leverage.getJobComponentLogistic();
-            if (jcl != null) {
-              jcl.setDocument(null);
-              if (leverage.getFirstJobstep() != null) {
-                leverage.getFirstJobstep().setDatePromisedEnd(null);
-              }
-              // Почистить тарные места в документе
-              Search search = new Search()
-                .eqUnquoted("document_id", doc.getId())
-                .eqUnquoted("logisticsorder_id", leverage.getLogisticsorder().getId());
-              List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
-              for (LeverageDocumentPackage docPck : listDocPck) {
-                res = docPck.delete(usr, true, false, null);
-                if (!res.wasSuccessful()) {
-                  throw new ApplicationException(res.getLastMessage());
-                }
-              }
+        for (LeverageDocumentLineEntity line : doc.getLines()) {
+          JobStepEntity js = line.getFirstJobstep();
+          if (js != null && js.getStatus() != null && js.getStatus().getIsObsolete()) {
+            js.setDatePromisedEnd(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+          }
+          // Почистить тарные места в документе
+          Search search = new Search()
+            .eqUnquoted("document_id", doc.getId())
+            .eqUnquoted("logisticsorder_id", line.getLogisticsOrder() != null ? line.getLogisticsOrder().getId() : EMPTY_ID);
+          List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
+          for (LeverageDocumentPackage docPck : listDocPck) {
+            res = docPck.delete(usr, true, false, null);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res.getLastMessage());
             }
           }
+          entityManager.remove(line);
         }
       }
     }

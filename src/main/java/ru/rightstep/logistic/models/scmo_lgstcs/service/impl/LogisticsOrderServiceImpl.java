@@ -35,12 +35,14 @@ import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.bpm.AbstractWorkflowEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
@@ -53,12 +55,16 @@ import ru.rightstep.scmo.domain.entity.mlm.ResourceGroupEntity;
 import ru.rightstep.scmo.domain.entity.pdm.ComponentEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
 import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
@@ -73,7 +79,9 @@ import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.models.scmo_pdm.Step;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SCMOLog;
+import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -115,10 +123,16 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
   private JobComponentService jobComponentService;
 
   @Autowired
-  PrimaryDemandService primaryDemandService;
+  private PrimaryDemandService primaryDemandService;
 
   @Autowired
   private IWorkflowService wfService;
+
+	@Autowired
+	private IEmployeeService employeeService;
+
+
+
 
 
   @Override
@@ -1009,7 +1023,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 			return ret;
 		}
 		ret = entityManager
-				.createQuery("select distinct e.logisticsorder.id from TransportationLogViewEntity e where e.document.id = :docId", Long.class)
+				.createQuery("select distinct jc.primarydemand.id from LeverageDocumentLineEntity e " +
+          "join e.jobComponentLogistic jcl " +
+          "join jcl.jobcomponent jc " +
+          "where e.document.id = :docId", Long.class)
 				.setParameter("docId", leverageDocumentId)
 				.getResultList()
 				;
@@ -1063,4 +1080,135 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
   }
 
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId) {
+		Set<Long> res = new HashSet<>();
+		if (ScmoTools.isNotEmptyId(leverageDocumentId)) {
+			List<Long> listLogisticsOrderIds = entityManager
+					.createQuery("select distinct e.logisticsorder.id from TransportationLogViewEntity e where e.document.id = :pDocId", Long.class)
+					.setParameter("pDocId", leverageDocumentId)
+					.getResultList()
+					;
+			if (!listLogisticsOrderIds.isEmpty()) {
+				for (Long logisticsOrderId : listLogisticsOrderIds) {
+					List<Long> listIds = getOrderMembers(logisticsOrderId);
+					if (listIds != null && !listIds.isEmpty()) {
+						res.addAll(listIds);
+					}
+				}
+			}
+		}
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderMembers(Long logisticsorderId) {
+		Set<Long> res = new HashSet<>();
+
+		if (logisticsorderId != null) {
+			res.addAll(getOrderCustomer(logisticsorderId));
+			res.addAll(getOrderExecutors(logisticsorderId));
+		}
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderCustomer(Long logisticsorderId) {
+		Set<Long> res = new HashSet<>();
+
+		if (logisticsorderId != null) {
+			LogisticsOrderEntity o = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+			if (o!=null) {
+				if (o.getCustomerContact()!=null) {
+					Long usrId = employeeService.getUserByEmployee(o.getCustomerContact().getId());
+					if (usrId!=null) {
+						res.add(usrId);
+					}
+				}
+			}
+		}
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderExecutors(Long logisticsorderId) {
+		Set<Long> res = new HashSet<>();
+		if (logisticsorderId != null) {
+
+			LogisticsOrderEntity o = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+			if (o!=null) {
+
+				List<Long> empIdList = new ArrayList<>(); //список id сотрудников
+
+				if (o.getPlannerContact()!=null) {
+					empIdList.add(o.getPlannerContact().getId());  //плановик
+				}
+
+				//Ответственные по плечам
+				List<Long> leverageEmpIds = entityManager.createQuery("select distinct jlc.foreman.id from JobComponentLogisticEntity jlc join jlc.jobcomponent jc"
+						+ " where jc.primarydemand.id = :id and jlc.foreman is not null", Long.class)
+						.setParameter("id", o.getId())
+						.getResultList();
+				if (leverageEmpIds.size()>0) {
+					empIdList.addAll(leverageEmpIds);
+				}
+
+				if (empIdList.size()>0) {
+					res.addAll(entityManager.createQuery("select distinct e.id from UserEntity e where e.employee.id in (:empIds)", Long.class)
+						.setParameter("empIds", empIdList)
+						.getResultList());
+				}
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions) {
+		List<UserGroupComplex> lst = new ArrayList<>();
+		if (beanGroupsDefinitions != null && !beanGroupsDefinitions.isEmpty()) {
+			for (ObjectUserGroup grp:beanGroupsDefinitions) {
+				UserGroupComplex rec = new UserGroupComplex();
+				String code = grp.getCode();
+				rec.id = new Integer(code.hashCode()).longValue();
+				rec.isGroup = true;
+				rec.isBean = true;
+				rec.code = code;
+				rec.name = LangRU.get(code);
+				rec.setUsersFunction(grp.getUsersFunction());
+				lst.add(rec);
+			}
+		}
+		return lst;
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+	public void saveObjectMessageLink(ObjectMessage objectMessage, Set<LogisticsOrderEntity> setLogisticsOrderEntity) {
+		if (setLogisticsOrderEntity == null || setLogisticsOrderEntity.isEmpty()) {
+			return;
+		}
+		ObjectMessageEntity msg = entityManager.getReference(ObjectMessageEntity.class, objectMessage.getId());
+		Long meId = MetaEntity.getForEntityClass(LogisticsOrder.class).getId();
+		StormMetaEntity me = entityManager.getReference(StormMetaEntity.class, meId);
+		for (LogisticsOrderEntity enLogisticsOrder : setLogisticsOrderEntity) {
+			ObjectMessageLinkEntity link = new ObjectMessageLinkEntity();
+			link.setMessage(msg);
+			link.setMe(me);
+			link.setObjectId(enLogisticsOrder.getId());
+			entityManager.persist(link);
+		}
+	}
 }

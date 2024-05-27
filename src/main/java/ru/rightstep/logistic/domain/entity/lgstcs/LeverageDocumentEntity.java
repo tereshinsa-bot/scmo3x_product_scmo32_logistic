@@ -18,7 +18,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
@@ -29,10 +29,7 @@ import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /** Документ исполнения */
@@ -105,7 +102,7 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   private Boolean documentsReceived = false;
 
   @OneToMany(mappedBy = "document")
-  private Set<TransportationLogViewEntity> lines; //Строки
+  private Set<LeverageDocumentLineEntity> lines; //Строки
 
   @Column(name = "own_transport")
   @ColumnDefault("false")
@@ -227,18 +224,29 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     if (this.getLines() == null || this.getLines().isEmpty()) {
       return null;
     }
-    return this.getLines().stream()
-      .min(Comparator.comparing(TransportationLogViewEntity::getDateStart))
+    return this.getLeverages().stream()
+      .min(Comparator.comparing(jcl -> jcl.getJobcomponent().getDateStart()))
       .map(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getDatePromisedEnd() != null
-        ? l.getFirstJobstep().getDatePromisedEnd() : l.getDateCalcEnd()).orElse(null);
+        ? l.getFirstJobstep().getDatePromisedEnd() : l.getJobcomponent().getDateCalcEnd()).orElse(null);
   }
 
   @Transient
   public Set<LogisticsOrderEntity> getLogisticsOrders() {
     if (this.getLines() == null || this.getLines().isEmpty()) {
-      return null;
+      return new HashSet<>();
     }
-    return this.getLines().stream().map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull).collect(Collectors.toSet());
+    return this.getLines().stream()
+      .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toSet());
+  }
+
+  @Transient
+  public List<JobComponentLogisticEntity> getLeverages() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getLines().stream()
+      .map(LeverageDocumentLineEntity::getJobComponentLogistic).filter(Objects::nonNull)
+      .collect(Collectors.toList());
   }
 
 
@@ -382,11 +390,11 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.documentsReceived = documentsReceived;
   }
 
-  public Set<TransportationLogViewEntity> getLines() {
+  public Set<LeverageDocumentLineEntity> getLines() {
     return lines;
   }
 
-  public void setLines(Set<TransportationLogViewEntity> lines) {
+  public void setLines(Set<LeverageDocumentLineEntity> lines) {
     this.lines = lines;
   }
 
