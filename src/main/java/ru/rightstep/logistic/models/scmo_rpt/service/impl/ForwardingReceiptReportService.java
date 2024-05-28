@@ -46,7 +46,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     String cargoAmountAndCurrency;
     String route;
 
-    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
       if (lines != null) {
         for (TransportationDocumentLine line : lines) {
           shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
@@ -172,10 +172,9 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     ContractEntity contract = doc.getContract();
-    LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
 
     ForwardingReceiptModel model = new ForwardingReceiptModel();
-    model.setDocDate(dateCalcStart != null ? dateCalcStart.format(formatter) : "");
+    model.setDocDate(LocalDateTime.now().format(formatter));
     model.setDocNumber(doc.getContractorOrderNumber());
     model.setContractCode(contract != null ? contract.getCode() : null);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : null);

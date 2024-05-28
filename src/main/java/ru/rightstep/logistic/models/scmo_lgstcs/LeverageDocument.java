@@ -1426,28 +1426,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return findNameAndTaxpayerNumberByContractor(shipper);
   }
 
-  public String findShipperNameAndTaxpayerNumberFromLines() {
-    Map<Integer, ContractorEntity> shippers = findShippers();
-    Map<Integer, String> requisitesWithNumber = new HashMap<>();
-    for (Map.Entry<Integer, ContractorEntity> pair : shippers.entrySet()) {
-      requisitesWithNumber.put(pair.getKey(), findNameAndTaxpayerNumberByContractor(pair.getValue()));
-    }
-    return mapToStringWithCount(requisitesWithNumber, "\n");
-  }
-
   public String findShipperNameAndTaxpayerNumberAndLegalAddress() {
     ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
     return findNameAndTaxpayerNumberAndLegalAddressByContractor(shipper);
-  }
-
-  public String findShipperNameAndTaxpayerNumberAndLegalAddressFromLines() {
-    Map<Integer, ContractorEntity> shippers = findShippers();
-    Map<Integer, String> requisitesWithNumber = new HashMap<>();
-    for (Map.Entry<Integer, ContractorEntity> pair : shippers.entrySet()) {
-      requisitesWithNumber.put(pair.getKey(), findNameAndTaxpayerNumberAndLegalAddressByContractor(pair.getValue()));
-    }
-    return mapToStringWithCount(requisitesWithNumber, "\n");
   }
 
   private String mapToStringWithCount(Map<Integer, String> map, String delimiter) {
@@ -1755,57 +1737,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return address != null ? address.getFullAddress() : null;
   }
 
-  public Map<Integer, ContractorEntity> findShippers() {
-    List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(this.id);
-    Map<Integer, TransportationDocumentLine> linesWithNumber = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-    Map<Integer, ContractorEntity> shippers = new HashMap<>();
-
-    if (this.shipper_id == null) {
-      shippers = findShippersFromLines(linesWithNumber);
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-        if (pair.getValue().shipper_id != null) {
-          ContractorEntity shipperEnt = Storm.getBean(IDataSource.class)
-                  .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorEntity.class, pair.getValue().shipper_id), null);
-          shippers.put(pair.getKey(), shipperEnt);
-        }
-      }
-    } else {
-      ContractorEntity shipper = Storm.getBean(IDataSource.class)
-              .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorEntity.class, this.shipper_id), null);
-      shippers.put(0, shipper);
-    }
-    return shippers;
-  }
-
-  private Map<Integer, ContractorEntity> findShippersFromLines(Map<Integer, TransportationDocumentLine> linesWithNumber) {
-    Map<Integer, ContractorEntity> shippersWithLineNumber = new HashMap<>();
-
-    for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-      if (pair.getValue().shipper_id != null) {
-        ContractorEntity shipperEnt = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((em, locale) -> em.find(ContractorEntity.class, pair.getValue().shipper_id), null) ;
-        shippersWithLineNumber.put(pair.getKey(), shipperEnt);
-      }
-    }
-    return shippersWithLineNumber;
-  }
-
-  public String findShippersAddresses() {
-    Map<Integer, ContractorAddressEntity> shippersAddresses = findShippersAddressesFromLines();
-    return findAddress(shippersAddresses);
-  }
-
-  private String findAddress(Map<Integer, ContractorAddressEntity> addresses) {
-
-    Map<Integer, String> fullAddresses = new HashMap<>();
-    for (Map.Entry<Integer, ContractorAddressEntity> pair : addresses.entrySet()) {
-      String fullAddress = pair.getValue().getFullAddress();
-      fullAddresses.put(pair.getKey(), fullAddress);
-    }
-    return mapToStringWithCount(fullAddresses, "\n");
-  }
-
-  private Map<Integer, ContractorAddressEntity> findShippersAddressesFromLines() {
+  public Map<Integer, ContractorAddressEntity> findShippersAddressesFromLines() {
     Map<Integer, ContractorAddressEntity> shippersAddresses = new HashMap<>();
     List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(this.id);
     Map<Integer, TransportationDocumentLine> linesWithNumber = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));

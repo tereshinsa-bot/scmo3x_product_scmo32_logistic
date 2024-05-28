@@ -1192,32 +1192,17 @@
 					</textElement>
 					<text><![CDATA[11]]></text>
 				</staticText>
-				<staticText>
-					<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="20" y="0" width="180" height="20" uuid="3324acbc-58bc-42be-a9e4-17b6c2284f18"/>
+				<textField textAdjust="StretchHeight">
+					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="20" y="0" width="180" height="50" uuid="36f2786c-bb2e-4a0d-b9fc-b9b691bfe2e2"/>
 					<box>
-						<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-						<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-						<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+						<bottomPen lineWidth="1.0"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font size="9" isBold="true"/>
+					<textElement textAlignment="Center" verticalAlignment="Middle" markup="styled">
+						<font size="9"/>
 					</textElement>
-					<text><![CDATA[Грузополучатель ]]></text>
-				</staticText>
-				<staticText>
-					<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="20" y="20" width="180" height="30" uuid="c6b5d323-bf6c-4d52-be6e-d31d13079845"/>
-					<box>
-						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-						<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-						<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-						<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					</box>
-					<textElement textAlignment="Center" verticalAlignment="Top">
-						<font size="9" isBold="false"/>
-					</textElement>
-					<text><![CDATA[(Наименование юридического лица, для указания в транспортных документах)]]></text>
-				</staticText>
+					<textFieldExpression><![CDATA["<b>Грузополучатель</b> \n" +
+"(Наименование юридического лица, для указания в транспортных документах)"]]></textFieldExpression>
+				</textField>
 			</frame>
 		</band>
 		<band height="60" splitType="Stretch">
@@ -1256,41 +1241,25 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$F{receiverLegalAddress}]]></textFieldExpression>
 			</textField>
-			<staticText>
-				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="20" width="180" height="40" uuid="01723579-b39d-45c5-be83-722b04235822">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				</reportElement>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="25" y="0" width="180" height="60" uuid="0a76c1ad-bf44-439f-81bc-5ce471e3058b"/>
 				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="1.0"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font size="9" isBold="false"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle" markup="styled">
+					<font size="9"/>
 				</textElement>
-				<text><![CDATA[(Место нахождения юридического лица, для указания в транспортных документах)]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="0" width="180" height="20" uuid="a68d97ca-a376-4c7b-9d3b-8348931bdb1f"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Адрес Грузополучателя]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA["<b>Адрес Грузополучателя</b> \n" +
+"(Место нахождения юридического лица, для указания в транспортных документах)"]]></textFieldExpression>
+			</textField>
 		</band>
 		<band height="20">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<staticText>
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="0" width="180" height="20" uuid="b1749037-03d4-44e8-85e1-85bdc1b6f892"/>
 				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
