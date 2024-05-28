@@ -350,6 +350,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="DejaVu Sans" size="12" isBold="false" isUnderline="false" isStrikeThrough="false"/>
 				</textElement>
+				<textFieldExpression><![CDATA[$F{isExpeditor} ? "V" : null]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement x="0" y="200" width="290" height="27" uuid="7f175ef3-2a58-4c36-8c4c-082a5f639cc3">

@@ -46,7 +46,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     String cargoAmountAndCurrency;
     String route;
 
-    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
       if (lines != null) {
         for (TransportationDocumentLine line : lines) {
           shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();

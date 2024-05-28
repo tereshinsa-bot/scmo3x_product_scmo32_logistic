@@ -50,7 +50,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
 
-    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
       for (TransportationDocumentLine line : lines) {
         SystemParams systemParams = SystemParams.obtainRO();
         Long currency_id = line.currency_id != null ? line.currency_id : systemParams.currency_id;
@@ -60,7 +60,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
         model.setNowDate(LocalDateTime.now().format(formatter));
         model.setDocNumber(doc.getCode());
-        model.setIsExpeditor(doc.getOwnTransport() != null ? doc.getOwnTransport() : false);
+        model.setIsExpeditor(doc.getOwnTransport() != null && doc.getContractorNotification() != null && !doc.getOwnTransport() && doc.getContractorNotification());
         model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
         model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
         model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));

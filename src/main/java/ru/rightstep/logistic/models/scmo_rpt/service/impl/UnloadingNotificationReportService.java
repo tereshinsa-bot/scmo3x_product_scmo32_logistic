@@ -49,7 +49,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     String qtyPackages;
     String totalGrossWeight;
 
-    if (docStorm.shipper_id == null && docStorm.receiver_id == null) {
+    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
       if (lines != null) {
         for (TransportationDocumentLine line : lines) {
           LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, line.logisticsorder_id);
