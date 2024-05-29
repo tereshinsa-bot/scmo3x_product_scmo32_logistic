@@ -55,7 +55,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
     ContractEntity contract = doc.getContract();
     BigDecimal amountInsurance = getAmountInsurance(docStorm);
@@ -88,7 +87,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     InstructionsToForwarderModel model = new InstructionsToForwarderModel();
     model.setDocDate(LocalDateTime.now().format(formatter));
     model.setDocNumber(doc.getContractorOrderNumber() != null ? doc.getContractorOrderNumber() : TAB);
-    model.setDateCalcStart(dateCalcStart != null ? dateCalcStart.format(formatter) : TAB);
+    model.setDateCalcStart(findDateCalcStart(docStorm, formatter));
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
     model.setNote(findNotes(docStorm, mapLines));
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
@@ -699,6 +698,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     Integer days = serviceLeverageDocument.calcExecutionTime(docStorm.id);
     return days != null ? String.valueOf(days) : null;
+  }
+
+  protected String findDateCalcStart(TransportationDocument docStorm, DateTimeFormatter formatter) {
+    LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
+    return dateCalcStart != null ? dateCalcStart.format(formatter) : null;
   }
 
   @Override
