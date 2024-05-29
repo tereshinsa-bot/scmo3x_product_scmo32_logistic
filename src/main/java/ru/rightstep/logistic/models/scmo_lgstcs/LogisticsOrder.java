@@ -214,7 +214,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("parentPrimaryDemand_id")
   public Long parent_primarydemand_id;
 
-  @StormColumn(orderNum = 80, useOnCreate = true)
+  @StormColumn(orderNum = 80, useOnCreate = true, widgetParms = @StormWidgetParams(
+    colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusLogisticsorderType")
+  ))
   @StormLang(ru = "Вид заявки", en = "Order type")
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   @StormJPA("logisticsOrderType_id")
@@ -714,6 +716,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormValidator(screenRequired = true)
   public Long copyFrom_id;
 
+  @StormColumn(useOnTable = false)
+  public String coloredStatusLogisticsorderType;
+
   @Override
   public Long getCopyFrom_id() {
     return copyFrom_id;
@@ -1187,6 +1192,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsorder().getId()));
 
+    Map<Long, String> loTypeMap = entities.parallelStream()
+      .map(e -> ((LogisticsOrderEntity) e).getLogisticsOrderType()).filter(Objects::nonNull)
+      .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
+
     for (StormEntity model : models) {
       LogisticsOrder m = (LogisticsOrder) model;
       if (m.customer_contact_id != null && customerUserMap.containsKey(m.customer_contact_id)) {
@@ -1230,6 +1239,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             .reduce(BigDecimal.ZERO, BigDecimal::add);
           m.completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, BigDecimal.ROUND_DOWN).multiply(NumbersHelper.ONE_HUNDRED);
         }
+      }
+      if (m.logisticsorder_type_id != null && loTypeMap.containsKey(m.logisticsorder_type_id)) {
+        m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.URGENT.equals(loTypeMap.get(m.logisticsorder_type_id))
+          ? ColorClass.base_red.getCode() : "";
       }
     }
   }
