@@ -33,6 +33,7 @@ import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -1685,11 +1686,19 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (!this.getIsJustCreated()) {
       // Изменили РД завершения
       if (!Objects.equals(this.dateCalcEnd, entity.getDatePromisedEnd())) {
+        Set<Long> loIds = new HashSet<>();
         for (JobComponentLogisticEntity enLeverage : entity.getLeverages()) {
           JobStepEntity enJs = enLeverage.getFirstJobstep();
           if (enJs != null) {
             enJs.setDatePromisedEnd(this.dateCalcEnd);
+            if (enLeverage.getJobcomponent() != null && enLeverage.getJobcomponent().getPrimarydemand() != null) {
+              loIds.add(enLeverage.getJobcomponent().getPrimarydemand().getId());
+            }
           }
+        }
+        LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
+        for (Long loId : loIds) {
+          loService.planningLogisticsOrder(loId, usr);
         }
       }
     }
