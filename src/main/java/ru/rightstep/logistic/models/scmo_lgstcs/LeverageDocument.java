@@ -920,7 +920,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
         m.logisticsorder_shipments = leverages
           .parallelStream()
-          .map((e) -> e.getLogisticsOrder().getShipmentName())
+          .map((e) -> e.getLogisticsOrder().getShipmentName()).filter(StringUtils::isNotBlank)
           .distinct()
           .sorted()
           .collect(Collectors.joining(";"))
