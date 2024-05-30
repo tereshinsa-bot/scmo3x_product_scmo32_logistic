@@ -268,8 +268,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       String contactShortFullName = String.format("%s%s%s",
               pair.getValue().getLastName() != null ? pair.getValue().getLastName() : StormEntity.STR_EMPTY,
-              pair.getValue().getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getFirstName().charAt(0) + Storm.STR_DOT,
-              pair.getValue().getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getMiddleName().charAt(0) + Storm.STR_DOT);
+              pair.getValue().getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getFirstName(),
+              pair.getValue().getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getMiddleName());
+//              pair.getValue().getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getFirstName().charAt(0) + Storm.STR_DOT,
+//              pair.getValue().getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + pair.getValue().getMiddleName().charAt(0) + Storm.STR_DOT);
       contactShortFullNames.put(pair.getKey(), contactShortFullName);
     }
     return listToStringWithCount(contactShortFullNames);
