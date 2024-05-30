@@ -1241,7 +1241,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         }
       }
       if (m.logisticsorder_type_id != null && loTypeMap.containsKey(m.logisticsorder_type_id)) {
-        m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.URGENT.equals(loTypeMap.get(m.logisticsorder_type_id))
+        m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsorder_type_id))
           ? ColorClass.base_red.getCode() : "";
       }
     }

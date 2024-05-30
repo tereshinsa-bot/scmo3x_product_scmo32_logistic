@@ -165,10 +165,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private Boolean temperatureControl = false; //Температурный контроль
 
-  @Column(name = "temperature_min")
+  @Column(name = "temperature_min", length=22, precision=20, scale=8)
   private BigDecimal temperatureMin; //Минимальная температура
 
-  @Column(name = "temperature_max")
+  @Column(name = "temperature_max", length=22, precision=20, scale=8)
   private BigDecimal temperatureMax; //Максимальная температура
 
   @Column

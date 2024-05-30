@@ -37,6 +37,7 @@ import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -96,6 +97,7 @@ import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
 
 @Service(LogisticsOrderService.NAME)
@@ -255,6 +257,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       throw new ApplicationException(res.getMessage());
     }
 
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+    if (defaults == null || defaults.model_id == null) {
+      throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
+    }
+
     // Если уже есть ПСИ, удалим его, чтобы создать заново
     boolean bomExists = entityManager
       .createQuery("select e.id from JobStepEntity e where e.jobcomponent.primarydemand.id = :pdId", Long.class)
@@ -278,11 +285,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       res = StormResult.processError(usr, true, JobOrderVisible.ERR_CANT_CREATE_BOM, "Не найден JobComponent первого уровня.", lo.getStormSingleString());
       throw new ApplicationException(res.getMessage());
     }
-    createJobComponentBOM(jc, lo.getRouterevision(), sn, 2, usr);
+    createJobComponentBOM(jc, lo.getRouterevision(), defaults.model_id, sn, 2, usr);
   }
 
   private void createJobComponentBOM(JobComponentEntity jobComponent, RouteRevisionEntity routeRevision,
-                                     int sn, int bomLevel, UserBase usr) {
+                                     Long modelId, int sn, int bomLevel, UserBase usr) {
 
     String msg;
     int nextBomLevel = bomLevel + 1;
@@ -461,9 +468,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         RouteRevisionEntity childRevision = entityManager
           .createQuery("select rr from RouteRevisionRestrictionModelEntity e " +
             "join e.routerevision rr " +
-            "where e.model.code = 'BR' " +
+            "where e.model.id = :modelId " +
             "  and rr.route.item.id = :itemId " +
             "  and :sn between e.snFrom and e.snTo", RouteRevisionEntity.class)
+          .setParameter("modelId", modelId)
           .setParameter("itemId", childJobComponent.getItem().getId())
           .setParameter("sn", sn)
           .getResultStream().findAny().orElse(null);
@@ -484,7 +492,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
             entityManager.persist(childJobComponentExt);
           }
           //Уходим в рекурсию
-          createJobComponentBOM(childJobComponent, childRevision, sn, nextBomLevel, usr);
+          createJobComponentBOM(childJobComponent, childRevision, modelId, sn, nextBomLevel, usr);
         }
       }
 

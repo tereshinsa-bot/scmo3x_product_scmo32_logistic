@@ -39,8 +39,6 @@ import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogist
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
@@ -177,7 +175,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     // Заполняем значения атрибутов классификатора в ТМЦ
     setClassifierAttrValues(routeRevision, logisticClassificationId, item.id); //TODO удалить (obsoleted)
     // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
-    SiteEntity siteEn = getLogisticSite();
+    SiteEntity siteEn = self.getLogisticSite();
     RouteEntity routeEn = new RouteEntity();
     routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
     routeEn.setName(Route.ROUTE_TYPE.LOGISTIC_ROUTE.getRuName());
@@ -217,12 +215,21 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
   }
 
-  private SiteEntity getLogisticSite() {
-    SiteEntity siteEn = entityManager
-      .createQuery("select e from SiteEntity e " +
-        "where e.siteType.siteType = :siteType", SiteEntity.class)
-      .setParameter("siteType", SiteType.SITE_TYPE.LOGISTIC_SITE)
-      .getResultStream().findAny().orElse(null);
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public SiteEntity getLogisticSite() {
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+    SiteEntity siteEn = null;
+    if (defaults != null && defaults.site_id != null) {
+      siteEn = entityManager.find(SiteEntity.class, defaults.site_id);
+    }
+    if (siteEn == null) {
+      siteEn = entityManager
+        .createQuery("select e from SiteEntity e where e.siteType.siteType = :siteType", SiteEntity.class)
+        .setParameter("siteType", SiteType.SITE_TYPE.LOGISTIC_SITE)
+        .getResultStream().findAny().orElse(null);
+    }
     return siteEn;
   }
 
@@ -296,7 +303,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       }
     }
     if (mlmNode == null) {
-      mlmNode = getLogisticSite();
+      mlmNode = self.getLogisticSite();
     }
     Step step = routeRevision.findFirstStep();
     if (step == null) {
@@ -442,7 +449,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         }
       }
       if (siteEn == null) {
-        siteEn = getLogisticSite();
+        siteEn = self.getLogisticSite();
       }
       routeEn = new RouteEntity();
       routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
