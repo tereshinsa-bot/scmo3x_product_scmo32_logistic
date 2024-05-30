@@ -154,7 +154,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private Map<Integer, ContractorEntity> findReceivers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> receivers = new HashMap<>();
     ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity shipper = doc.getReceiver();
+    ContractorEntity shipper = doc.getShipper();
 
     if (receiver == null || shipper == null) {
       for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
@@ -172,7 +172,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private Map<Integer, ContractorEntity> findShippers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> shippers = new HashMap<>();
     ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity shipper = doc.getReceiver();
+    ContractorEntity shipper = doc.getShipper();
 
     if (receiver == null || shipper == null) {
       for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
@@ -182,7 +182,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         }
       }
     } else {
-      shippers.put(0, receiver);
+      shippers.put(0, shipper);
     }
     return shippers;
   }
@@ -247,7 +247,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private String findNamesAndTaxpayerNumbers(Map<Integer, ContractorEntity> contractors) {
     Map<Integer, String> namesAndTaxpayerNumbers = new HashMap<>();
     for (Map.Entry<Integer, ContractorEntity> pair : contractors.entrySet()) {
-      String nameAndTaxpayerNumber = String.format("\"%s\", ИНН № %s", pair.getValue().getName(), pair.getValue().getTaxpayerNumber());
+      String taxpayerNumber = pair.getValue().getTaxpayerNumber() != null ? ", ИНН № " + pair.getValue().getTaxpayerNumber() : "";
+      String nameAndTaxpayerNumber = String.format("\"%s\"%s", pair.getValue().getName(), taxpayerNumber);
       namesAndTaxpayerNumbers.put(pair.getKey(), nameAndTaxpayerNumber);
     }
     return listToStringWithCount(namesAndTaxpayerNumbers);
@@ -610,14 +611,15 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
                     "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
             .setParameter("docId", docId)
             .getResultList();
-    LeverageDocumentServiceEntity serviceDoc = services.get(0);
-    Service2ContractEntity s2c = serviceDoc.getService2Contract();
-    CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
-    if (currency == null) {
-      return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
-    } else {
-      return currency;
+    if (!services.isEmpty()) {
+      LeverageDocumentServiceEntity serviceDoc = services.get(0);
+      Service2ContractEntity s2c = serviceDoc.getService2Contract();
+      CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
+      if (currency != null) {
+        return currency;
+      }
     }
+    return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
   }
 
   private List<InstructionsToForwarderServiceModel> getNotInsuarenceServices(Long docId, BigDecimal amountNotInsurance) {
@@ -659,7 +661,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
         serviceModel.setQty(decimalFormatter.format(serviceDoc.getQty() != null ? serviceDoc.getQty() : BigDecimal.ZERO));
         serviceModel.setCurrencyCode(currency != null ? currency.getCodeEn() : null);
-        serviceModel.setAmount(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO));
+        serviceModel.setCost(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost : BigDecimal.ZERO));
         serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
         serviceModel.setTotalAmount(decimalFormatter.format(total_amount));
         serviceModel.setNumber(String.valueOf(++count));
