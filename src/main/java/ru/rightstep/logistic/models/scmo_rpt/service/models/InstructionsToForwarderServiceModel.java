@@ -7,7 +7,7 @@ public class InstructionsToForwarderServiceModel {
   private String unitmeasure;
   private String qty;
   private String currencyCode;
-  private String amount;
+  private String cost;
   private String tax;
   private String totalAmount;
   private String amountNotInsurance;
@@ -60,12 +60,12 @@ public class InstructionsToForwarderServiceModel {
     this.currencyCode = currencyCode;
   }
 
-  public String getAmount() {
-    return amount;
+  public String getCost() {
+    return cost;
   }
 
-  public void setAmount(String amount) {
-    this.amount = amount;
+  public void setCost(String cost) {
+    this.cost = cost;
   }
 
   public String getTax() {
