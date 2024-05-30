@@ -60,7 +60,6 @@ import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
-import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
@@ -437,7 +436,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         }
       }
       if (siteEn == null) {
-        siteEn = getLogisticSite();
+        siteEn = routeRevisionServiceLogistic.getLogisticSite();
       }
       RouteEntity routeEn = new RouteEntity();
       routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
@@ -1609,7 +1608,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         jobStep.setQtyProduction(parentJc.getQtyProduction());
         jobStep.setNumber(10);
         jobStep.setStatus(entityManager.getReference(StatusEntity.class, jsNewStatusId));
-        jobStep.setMlmNode(lo.getMlmNode() != null ? lo.getMlmNode() : getLogisticSite());
+        jobStep.setMlmNode(lo.getMlmNode() != null ? lo.getMlmNode() : routeRevisionServiceLogistic.getLogisticSite());
         jobStep.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
         jobStep.setControlIssue(Site.CONTROL_ISSUE.NOT);
         jobStep.setProductionTime(BigDecimal.ZERO);
@@ -1697,7 +1696,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
     }
     if (mlmNode == null) {
-      mlmNode = getLogisticSite();
+      mlmNode = routeRevisionServiceLogistic.getLogisticSite();
     }
     return mlmNode;
   }
@@ -1853,15 +1852,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         throw new ApplicationException(ex.getLocalizedMessage());
       }
     }
-  }
-
-  private SiteEntity getLogisticSite() {
-    SiteEntity siteEn = entityManager
-      .createQuery("select e from SiteEntity e " +
-        "where e.siteType.siteType = :siteType", SiteEntity.class)
-      .setParameter("siteType", SiteType.SITE_TYPE.LOGISTIC_SITE)
-      .getResultStream().findAny().orElse(null);
-    return siteEn;
   }
 
   /** {@inheritDoc} */

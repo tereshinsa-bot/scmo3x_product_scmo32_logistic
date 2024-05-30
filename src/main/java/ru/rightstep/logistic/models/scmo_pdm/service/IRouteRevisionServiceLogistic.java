@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_pdm.service;
 
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
+import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 
@@ -33,6 +34,13 @@ public interface IRouteRevisionServiceLogistic {
    * @return ID найденного/созданного маршрута ТМЦ
    */
   Long findOrCreateRoute(RouteRevisionLog routeRevision, UserBase usr);
+
+  /**
+   * Получение логистической площадки по умолчанию
+   *
+   * @return сущность Площадки
+   */
+  SiteEntity getLogisticSite();
 
   /**
    * Создание захода и ограничения ревизии "эталонного маршрута"/"плеча маршрута"
