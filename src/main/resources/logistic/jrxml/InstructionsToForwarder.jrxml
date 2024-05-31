@@ -219,13 +219,14 @@
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9"/>
-					<paragraph spacingBefore="4" spacingAfter="4"/>
+					<paragraph leftIndent="20" spacingBefore="4" spacingAfter="4"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperNameAndTaxpayerNumber}]]></textFieldExpression>
 			</textField>
@@ -248,13 +249,14 @@
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9"/>
-					<paragraph spacingBefore="4" spacingAfter="4"/>
+					<paragraph leftIndent="20" spacingBefore="4" spacingAfter="4"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperLegalAddress}]]></textFieldExpression>
 			</textField>
@@ -497,13 +499,14 @@
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9"/>
-					<paragraph spacingBefore="4" spacingAfter="4"/>
+					<paragraph leftIndent="20" spacingBefore="4" spacingAfter="4"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipperAddress}]]></textFieldExpression>
 			</textField>
@@ -587,13 +590,14 @@
 				<reportElement stretchType="ElementGroupHeight" x="205" y="0" width="350" height="40" uuid="3d7dabb4-fd0a-4df3-8667-90b35f8e6df7">
 					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
 					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9"/>
-					<paragraph spacingBefore="4" spacingAfter="4"/>
+					<paragraph leftIndent="20" spacingBefore="4" spacingAfter="4"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{shipmentName}]]></textFieldExpression>
 			</textField>
@@ -1334,43 +1338,25 @@
 				</staticText>
 			</frame>
 		</band>
-		<band height="190">
-			<property name="com.jaspersoft.studio.unit.height" value="px"/>
-			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="0" width="20" height="50" uuid="8f169126-88ba-46f9-9f77-b4cac53ae1ac"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[15]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="50" width="180" height="20" uuid="c443111b-23a6-4e8c-8e58-bec1d6efd756"/>
-				<box>
-					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Страхование груза]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="140" width="350" height="20" uuid="b7245579-14ee-4e65-b97e-e76e2c0f5303"/>
+		<band height="125">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupBottom" x="205" y="100" width="350" height="25" uuid="bd7f206a-c818-4d7e-94a5-2f6c989560ff">
+					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
+					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.firstLineIndent" value="pixel"/>
+				</reportElement>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9"/>
+					<paragraph leftIndent="20" spacingBefore="10" spacingAfter="10"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{deliveryTime}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{routs}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="100" width="20" height="20" uuid="75c5ddaa-5083-42c8-823d-4423cb791dd0"/>
+				<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="5" y="100" width="20" height="25" uuid="1b6e9e74-5b70-4c84-b240-6fccd4708d5d"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1379,128 +1365,8 @@
 				</textElement>
 				<text><![CDATA[17]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="120" width="350" height="20" uuid="0dd0c6af-ebc9-4766-aa4a-ea839fd7b0a1"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{transportationType}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="100" width="350" height="20" uuid="03fe1065-bdba-4027-8bd8-b1a7427068c2">
-					<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
-					<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
-				</reportElement>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph spacingBefore="4" spacingAfter="4"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{routs}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="50" width="110" height="50" uuid="3e05c1f8-81b8-4083-a26e-bfdc1ca7431f"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{hasInsurance} ? "ТРЕБУЕТСЯ" : "НЕ ТРЕБУЕТСЯ"]]></textFieldExpression>
-			</textField>
 			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="140" width="20" height="20" uuid="8ec26c6e-ec06-4e24-ab5e-d8431e31e571"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[19]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" x="125" y="140" width="80" height="20" uuid="9a650560-79da-4bbf-aeaa-dca3976c95ff"/>
-				<box>
-					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9" isBold="false"/>
-				</textElement>
-				<text><![CDATA[(срок доставки)]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="20" width="180" height="30" uuid="cbdbea27-51fc-46e0-aa52-b03aaf19c3ea"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font size="9" isBold="false"/>
-				</textElement>
-				<text><![CDATA[(инвойсы, упаковочные листы)]]></text>
-			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="455" y="50" width="100" height="50" uuid="5a7cb0d6-ae28-4021-850d-3db0634c5801"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{insuranceAmount}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="120" width="20" height="20" uuid="c5d994bf-a1e7-4ae6-9d40-18b6d297c59b"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[18]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="120" width="180" height="20" uuid="3e1e2663-a0cf-44cb-861d-f87940475a95"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Вид перевозки]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="50" width="20" height="50" uuid="bcc8149c-cfa7-4248-a4c3-fca9ac88a5a6"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[16]]></text>
-			</staticText>
-			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="100" width="180" height="20" uuid="7d5365ab-b332-4235-9980-73421c4d47a3"/>
-				<box>
-					<pen lineWidth="0.5"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
-				</textElement>
-				<text><![CDATA[Маршрут перевозки]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="315" y="50" width="140" height="50" uuid="e82f00cb-abea-4b68-9ef9-bedbb18d0037"/>
+				<reportElement x="315" y="50" width="140" height="50" uuid="936956bc-a5d8-4016-ba5d-048c6ad1359e"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1510,20 +1376,47 @@
 				<text><![CDATA[Страховая премия (включая НДС)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="140" width="100" height="20" uuid="c7263da4-2600-43d3-93c8-84d724891a4e"/>
+				<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="25" y="100" width="180" height="25" uuid="9ea58c92-41fc-4506-b159-071eace7a555"/>
 				<box>
-					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<pen lineWidth="0.5"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Транзитное время]]></text>
+				<text><![CDATA[Маршрут перевозки]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="0" width="180" height="20" uuid="1b1969fd-efd1-4312-b8f5-79d7e6397f84"/>
+				<reportElement x="205" y="0" width="350" height="50" uuid="15151cc0-d05f-4604-a327-ff3dbbb571c7"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="false"/>
+				</textElement>
+				<text><![CDATA[Будут предоставлены в день отгрузки.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="5" y="50" width="20" height="50" uuid="30a5e2be-6d2d-46b5-bc5d-d37c9579304f"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[16]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="5" y="0" width="20" height="50" uuid="69807c8b-7943-497e-a732-c9db1d38e464"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[15]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="25" y="0" width="180" height="20" uuid="c2db83a1-923a-4f2d-a00c-7f12527dd7ed"/>
 				<box>
 					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
@@ -1535,8 +1428,28 @@
 				</textElement>
 				<text><![CDATA[Товаросопроводительные документы]]></text>
 			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="205" y="50" width="110" height="50" uuid="1d0e74cd-e5e8-4579-a9c8-cf06eee65092"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{hasInsurance} ? "ТРЕБУЕТСЯ" : "НЕ ТРЕБУЕТСЯ"]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="455" y="50" width="100" height="50" uuid="cbc9d4d1-a575-4c9d-bec3-7918c358a8cd"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{insuranceAmount}]]></textFieldExpression>
+			</textField>
 			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="70" width="180" height="30" uuid="2203c216-da0a-47da-8846-6af8f2e654ed"/>
+				<reportElement style="Table 1_TH" x="25" y="70" width="180" height="30" uuid="45930870-86f6-4400-925c-779b188f12e1"/>
 				<box>
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
@@ -1549,17 +1462,112 @@
 				<text><![CDATA[(Указать требуется или нет, указать иные условия)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="205" y="0" width="350" height="50" uuid="25bfaab6-2868-46b5-87ff-dc7001f373f4"/>
+				<reportElement style="Table 1_TH" x="25" y="20" width="180" height="30" uuid="f24b1697-1deb-47e1-a0c9-2373ed6ae5f6"/>
+				<box>
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="9" isBold="false"/>
+				</textElement>
+				<text><![CDATA[(инвойсы, упаковочные листы)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="25" y="50" width="180" height="20" uuid="f950b294-bdf9-44e5-a887-99194a76b4ee"/>
+				<box>
+					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Страхование груза]]></text>
+			</staticText>
+		</band>
+		<band height="70" splitType="Stretch">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<textField isBlankWhenNull="true">
+				<reportElement x="205" y="20" width="350" height="20" uuid="b7245579-14ee-4e65-b97e-e76e2c0f5303"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="false"/>
+					<font size="9"/>
 				</textElement>
-				<text><![CDATA[Будут предоставлены в день отгрузки.]]></text>
+				<textFieldExpression><![CDATA[$F{deliveryTime}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="205" y="0" width="350" height="20" uuid="0dd0c6af-ebc9-4766-aa4a-ea839fd7b0a1"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{transportationType}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Table 1_TH" x="5" y="20" width="20" height="20" uuid="8ec26c6e-ec06-4e24-ab5e-d8431e31e571"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[19]]></text>
 			</staticText>
 			<staticText>
-				<reportElement style="Table 1_TH" x="25" y="160" width="180" height="30" uuid="7d21108d-93a1-4050-b01c-029cecd47369"/>
+				<reportElement style="Table 1_TH" x="125" y="20" width="80" height="20" uuid="9a650560-79da-4bbf-aeaa-dca3976c95ff"/>
+				<box>
+					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9" isBold="false"/>
+				</textElement>
+				<text><![CDATA[(срок доставки)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="5" y="0" width="20" height="20" uuid="c5d994bf-a1e7-4ae6-9d40-18b6d297c59b"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[18]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="25" y="0" width="180" height="20" uuid="3e1e2663-a0cf-44cb-861d-f87940475a95"/>
+				<box>
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Вид перевозки]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="25" y="20" width="100" height="20" uuid="c7263da4-2600-43d3-93c8-84d724891a4e"/>
+				<box>
+					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Транзитное время]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Table 1_TH" x="25" y="40" width="180" height="30" uuid="7d21108d-93a1-4050-b01c-029cecd47369"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1569,7 +1577,7 @@
 				<text><![CDATA[Стоимость услуг Экспедитора (включая НДС)]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="205" y="160" width="110" height="30" uuid="767c7d7f-2103-46de-9468-b771e6a17039"/>
+				<reportElement x="205" y="40" width="110" height="30" uuid="767c7d7f-2103-46de-9468-b771e6a17039"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1579,7 +1587,7 @@
 				<textFieldExpression><![CDATA[$F{notInsuranceAmount}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="Table 1_TH" x="315" y="160" width="140" height="30" uuid="20d167a6-58c9-48b0-97d0-8e8cfeb02069"/>
+				<reportElement style="Table 1_TH" x="315" y="40" width="140" height="30" uuid="20d167a6-58c9-48b0-97d0-8e8cfeb02069"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1589,7 +1597,7 @@
 				<text><![CDATA[Валюта]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
-				<reportElement x="455" y="160" width="100" height="30" uuid="d6486f70-c268-43ab-8246-18fad8f5ff04"/>
+				<reportElement x="455" y="40" width="100" height="30" uuid="d6486f70-c268-43ab-8246-18fad8f5ff04"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1599,7 +1607,7 @@
 				<textFieldExpression><![CDATA[$F{currencyName}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement style="Table 1_TH" x="5" y="160" width="20" height="30" uuid="3a756ffc-e4bc-4b8f-bab5-04eb244a59e8"/>
+				<reportElement style="Table 1_TH" x="5" y="40" width="20" height="30" uuid="3a756ffc-e4bc-4b8f-bab5-04eb244a59e8"/>
 				<box>
 					<pen lineWidth="0.5"/>
 				</box>
@@ -1828,7 +1836,7 @@
 					</box>
 					<textElement textAlignment="Left" verticalAlignment="Middle">
 						<font size="9"/>
-						<paragraph leftIndent="4" rightIndent="4" spacingBefore="4" spacingAfter="4"/>
+						<paragraph leftIndent="4" rightIndent="4" spacingBefore="10" spacingAfter="10"/>
 					</textElement>
 					<textFieldExpression><![CDATA[$F{note}]]></textFieldExpression>
 				</textField>
