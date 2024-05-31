@@ -181,6 +181,8 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
             if (jcl != null) {
               if (leverage.getFirstJobstep() != null) {
                 leverage.getFirstJobstep().setDatePromisedEnd(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+                leverage.getFirstJobstep().setDateActualStart(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+                leverage.getFirstJobstep().setDateActualEnd(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
               }
               // Почистить тарные места в документе
               Search search = new Search()

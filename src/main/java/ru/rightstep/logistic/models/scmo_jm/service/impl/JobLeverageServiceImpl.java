@@ -613,8 +613,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       if (!Objects.equals(leverage.production_time, dbLeverage.production_time)) {
         js.setProductionTime(leverage.production_time != null ? leverage.production_time : BigDecimal.ZERO);
       }
-      if (!Objects.equals(leverage.date_promised_end, dbLeverage.date_promised_end)) {
-        js.setDatePromisedEnd(leverage.date_promised_end);
+      if (!Objects.equals(leverage.js_date_promised_end, dbLeverage.js_date_promised_end)) {
+        js.setDatePromisedEnd(leverage.js_date_promised_end);
+      }
+      if (!Objects.equals(leverage.js_date_actual_start, dbLeverage.js_date_actual_start)) {
+        js.setDateActualStart(leverage.js_date_actual_start);
+      }
+      if (!Objects.equals(leverage.js_date_actual_end, dbLeverage.js_date_actual_end)) {
+        js.setDateActualEnd(leverage.js_date_actual_end);
       }
       if (!Objects.equals(leverage.foreman_id, dbLeverage.foreman_id)) {
         MlmNodeEntity mlmNode = getMlmNodeByForeman(leverage.foreman_id);
@@ -1614,7 +1620,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         jobStep.setProductionTime(BigDecimal.ZERO);
         jobStep.setIsProductionTimeFixed(false);
         jobStep.setDateArrival(parentJc.getDateDue());
-        jobStep.setDatePromisedEnd(leverage.date_promised_end);
+        jobStep.setDatePromisedEnd(leverage.js_date_promised_end);
+        jobStep.setDateActualStart(leverage.js_date_actual_start);
+        jobStep.setDateActualEnd(leverage.js_date_actual_end);
         String jsSS = parentJc.getItem().getName() + ": " + jobStep.getNumber();
         jobStep.setStormSingleString(jsSS);
         entityManager.persist(jobStep);

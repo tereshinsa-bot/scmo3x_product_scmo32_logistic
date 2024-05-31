@@ -41,7 +41,6 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -526,7 +525,15 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("firstJobstep_datePromisedEnd")
-  public LocalDateTime datePromisedEnd;
+  public LocalDateTime jsDatePromisedEnd;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_dateActualStart")
+  public LocalDateTime jsDateActualStart;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_dateActualEnd")
+  public LocalDateTime jsDateActualEnd;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
@@ -814,7 +821,9 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.contractorContact_id = this.contractorContact_id;
       jobLeverage.transportationType_id = this.transportationType_id;
       jobLeverage.status_id = this.status_id;
-      jobLeverage.date_promised_end = this.datePromisedEnd;
+      jobLeverage.js_date_promised_end = this.jsDatePromisedEnd;
+      jobLeverage.js_date_actual_start = this.jsDateActualStart;
+      jobLeverage.js_date_actual_end = this.jsDateActualEnd;
       jobLeverage.stockNode_id = this.stockNode_id;
       jobLeverage.documentReceipt = this.documentReceipt;
       jobLeverage.dateDocumentReceipt = this.dateDocumentReceipt;

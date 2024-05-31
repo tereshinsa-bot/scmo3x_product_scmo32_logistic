@@ -363,7 +363,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Boolean isStopped;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public LocalDateTime date_promised_end;
+  public LocalDateTime js_date_promised_end;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public LocalDateTime js_date_actual_start;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public LocalDateTime js_date_actual_end;
 
 
   public String getColoredStatus() {
@@ -567,7 +573,9 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       this.isStopped = Optional.ofNullable(entity.getJobSteps().get(0).getStatus()).map(StatusEntity::getIsStopped).orElse(null);
       this.production_time = entity.getJobSteps().get(0).getProductionTime();
       this.production_time_edit = getProduction_time_edit();
-      this.date_promised_end = entity.getJobSteps().get(0).getDatePromisedEnd();
+      this.js_date_promised_end = entity.getJobSteps().get(0).getDatePromisedEnd();
+      this.js_date_actual_start = entity.getJobSteps().get(0).getDateActualStart();
+      this.js_date_actual_end = entity.getJobSteps().get(0).getDateActualEnd();
     }
     if (entity.getPrimarydemand() != null) {
       LogisticsOrderEntity lo = em.find(LogisticsOrderEntity.class, entity.getPrimarydemand().getId());

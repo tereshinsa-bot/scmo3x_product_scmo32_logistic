@@ -134,6 +134,8 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
           JobStepEntity js = line.getFirstJobstep();
           if (js != null && js.getStatus() != null && js.getStatus().getIsObsolete()) {
             js.setDatePromisedEnd(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+            js.setDateActualStart(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+            js.setDateActualEnd(null); //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
           }
           // Почистить тарные места в документе
           Search search = new Search()

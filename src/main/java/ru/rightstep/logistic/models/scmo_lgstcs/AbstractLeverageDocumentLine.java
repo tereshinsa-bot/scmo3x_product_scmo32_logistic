@@ -449,7 +449,15 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("firstJobstep_datePromisedEnd")
-  public LocalDateTime datePromisedEnd;
+  public LocalDateTime jsDatePromisedEnd;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_dateActualStart")
+  public LocalDateTime jsDateActualStart;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("firstJobstep_dateActualEnd")
+  public LocalDateTime jsDateActualEnd;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("document_id")
@@ -673,7 +681,9 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       jobLeverage.contractorContact_id = this.contractorContact_id;
       jobLeverage.transportationType_id = this.transportationType_id;
       jobLeverage.status_id = this.status_id;
-      jobLeverage.date_promised_end = this.datePromisedEnd;
+      jobLeverage.js_date_promised_end = this.jsDatePromisedEnd;
+      jobLeverage.js_date_actual_start = this.jsDateActualStart;
+      jobLeverage.js_date_actual_end = this.jsDateActualEnd;
       jobLeverage.stockNode_id = this.stockNode_id;
       jobLeverage.documentReceipt = this.documentReceipt;
       jobLeverage.dateDocumentReceipt = this.dateDocumentReceipt;
@@ -696,7 +706,9 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     if (jobLeverage != null) {
       jobLeverage.status_id = stService.getApprovingStatusId(StatusAllowedJobStepLog.class, usr);
-      jobLeverage.date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+      jobLeverage.js_date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+      jobLeverage.js_date_actual_start = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+      jobLeverage.js_date_actual_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       StormResult res = jobLeverage.save(usr, false, false, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
