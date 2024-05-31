@@ -531,6 +531,19 @@ public class TransportationDocument extends LeverageDocument {
   public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     this.documentType = DOCUMENT_TYPE.TR.name();
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
+    if (!this.isJustCreated) {
+      Long oldContractorId = entity.getContractor() != null ? entity.getContractor().getId() : null;
+      if (!Objects.equals(oldContractorId, this.contractor_id)) {
+        List<LeverageDocumentService> docServices = this.lstLeverageDocumentService();
+        for (LeverageDocumentService service : docServices) {
+          StormResult res = service.delete(usr, false, false, context);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+      }
+    }
   }
 
   @Override
