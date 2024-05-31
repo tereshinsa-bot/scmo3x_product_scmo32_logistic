@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.MultipurposeHaulDocumentEntity;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -27,6 +28,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -36,6 +38,7 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.*;
@@ -326,8 +329,20 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   @Override
   public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     this.documentType = DOCUMENT_TYPE.MH.name();
-
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+
+    if (!this.isJustCreated) {
+      Long oldContractorId = entity.getContractor() != null ? entity.getContractor().getId() : null;
+      if (!Objects.equals(oldContractorId, this.contractor_id)) {
+        List<LeverageDocumentService> docServices = this.lstLeverageDocumentService();
+        for (LeverageDocumentService service : docServices) {
+          StormResult res = service.delete(usr, false, false, context);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+      }
+    }
   }
 
   @Override
