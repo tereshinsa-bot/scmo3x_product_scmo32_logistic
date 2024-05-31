@@ -29,6 +29,7 @@ import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Service(InstructionsToForwarderReportService.RPT_CODE)
@@ -51,7 +52,23 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
 
     List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(docId);
-    Map<Integer, TransportationDocumentLine> mapLines = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
+    Map<Integer, TransportationDocumentLine> loNumbersAndLines = new TreeMap<>();
+    for (TransportationDocumentLine line : lines) {
+      LogisticsOrder logisticsOrder = LogisticsOrder.findByID(LogisticsOrder.class, line.logisticsorder_id);
+      String loNumber = "0";
+      if (logisticsOrder != null) {
+        loNumber = logisticsOrder.str_code;
+      }
+
+      loNumbersAndLines.put(Integer.valueOf(loNumber), line);
+    }
+
+    AtomicReference<Integer> count = new AtomicReference<>(0);
+
+    Map<Integer, TransportationDocumentLine> mapLines = loNumbersAndLines.entrySet().stream()
+            .collect(Collectors.toMap(pair -> count.updateAndGet(c -> c + 1), Map.Entry::getValue));
+
+//    Map<Integer, TransportationDocumentLine> mapLines = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
@@ -365,7 +382,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         if (start == end) {
           result.append(start).append(",");
         } else {
-          result.append(start).append("-").append(end).append(", ");
+          result.append(start).append("-").append(end).append(",");
         }
         start = list.get(i);
         end = list.get(i);
