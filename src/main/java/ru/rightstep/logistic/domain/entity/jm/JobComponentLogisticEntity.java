@@ -23,6 +23,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -173,6 +174,14 @@ public class JobComponentLogisticEntity extends EntityBase {
       return null;
     }
     return this.getJcLogView().getFirstJobstep();
+  }
+
+  @Transient
+  public ItemLogisticEntity getItemLogistic() {
+    if (this.getJcLogView() == null) {
+      return null;
+    }
+    return this.getJcLogView().getItemLogistic();
   }
 
 

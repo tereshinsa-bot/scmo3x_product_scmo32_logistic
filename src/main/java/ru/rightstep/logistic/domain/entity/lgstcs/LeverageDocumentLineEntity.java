@@ -19,6 +19,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 
@@ -72,6 +73,14 @@ public class LeverageDocumentLineEntity extends EntityBase implements IParent {
       return null;
     }
     return this.getJobComponentLogistic().getJobcomponent();
+  }
+
+  @Transient
+  public ItemLogisticEntity getItemLogistic() {
+    if (this.getJobComponentLogistic() == null) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getItemLogistic();
   }
 
 
