@@ -998,7 +998,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 		if (ScmoTools.isEmptyId(leverageDocumentId)) {
 			return ret;
 		}
-		List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentIds(leverageDocumentId);
+		List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentId(leverageDocumentId);
 		if (listLogisticsOrderIds.isEmpty()) {
 			return ret;
 		}
@@ -1025,7 +1025,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
 	@Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-	public List<Long> getListLogisticsOrderIdsByLeverageDocumentIds(Long leverageDocumentId) {
+	public List<Long> getListLogisticsOrderIdsByLeverageDocumentId(Long leverageDocumentId) {
 		List<Long> ret = new ArrayList<Long>();
 		if (ScmoTools.isEmptyId(leverageDocumentId)) {
 			return ret;
@@ -1093,12 +1093,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
 	public List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId) {
 		Set<Long> res = new HashSet<>();
+
 		if (ScmoTools.isNotEmptyId(leverageDocumentId)) {
-			List<Long> listLogisticsOrderIds = entityManager
-					.createQuery("select distinct e.logisticsorder.id from TransportationLogViewEntity e where e.document.id = :pDocId", Long.class)
-					.setParameter("pDocId", leverageDocumentId)
-					.getResultList()
-					;
+			List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentId(leverageDocumentId);
 			if (!listLogisticsOrderIds.isEmpty()) {
 				for (Long logisticsOrderId : listLogisticsOrderIds) {
 					List<Long> listIds = getOrderMembers(logisticsOrderId);
@@ -1108,6 +1105,24 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 				}
 			}
 		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderMembersByLeverageLog(Long leverageLogId) {
+		Set<Long> res = new HashSet<>();
+
+		TransportationLogViewEntity log = JPAHelper.getReference(TransportationLogViewEntity.class, leverageLogId, entityManager);
+		if (log != null && log.getLogisticsorder() != null) {
+			List<Long> listIds = getOrderMembers(log.getLogisticsorder().getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
 		return new ArrayList<>(res);
 	}
 
@@ -1127,16 +1142,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 	/** {@inheritDoc} */
 	@Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-	public List<Long> getOrderCustomer(Long logisticsorderId) {
+	public List<Long> getOrderCustomersByLeverageDocument(Long leverageDocumentId) {
 		Set<Long> res = new HashSet<>();
-
-		if (logisticsorderId != null) {
-			LogisticsOrderEntity o = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
-			if (o!=null) {
-				if (o.getCustomerContact()!=null) {
-					Long usrId = employeeService.getUserByEmployee(o.getCustomerContact().getId());
-					if (usrId!=null) {
-						res.add(usrId);
+		if (ScmoTools.isNotEmptyId(leverageDocumentId)) {
+			List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentId(leverageDocumentId);
+			if (!listLogisticsOrderIds.isEmpty()) {
+				for (Long logisticsOrderId : listLogisticsOrderIds) {
+					List<Long> listIds = getOrderCustomer(logisticsOrderId);
+					if (listIds != null && !listIds.isEmpty()) {
+						res.addAll(listIds);
 					}
 				}
 			}
@@ -1147,32 +1161,155 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 	/** {@inheritDoc} */
 	@Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderCustomerByLeverageLog(Long leverageLogId) {
+		Set<Long> res = new HashSet<>();
+
+		TransportationLogViewEntity log = JPAHelper.getReference(TransportationLogViewEntity.class, leverageLogId, entityManager);
+		if (log != null && log.getLogisticsorder() != null) {
+			List<Long> listIds = getOrderCustomer(log.getLogisticsorder().getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderCustomer(Long logisticsorderId) {
+		Set<Long> res = new HashSet<>();
+
+		LogisticsOrderEntity o = JPAHelper.getReference(LogisticsOrderEntity.class, logisticsorderId, entityManager);
+		if (o!=null) {
+			if (o.getCustomerContact()!=null) {
+				Long usrId = employeeService.getUserByEmployee(o.getCustomerContact().getId());
+				if (usrId!=null) {
+					res.add(usrId);
+				}
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderExecutorsByLeverageDocument(Long leverageDocumentId) {
+		Set<Long> res = new HashSet<>();
+		if (ScmoTools.isNotEmptyId(leverageDocumentId)) {
+			List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentId(leverageDocumentId);
+			if (!listLogisticsOrderIds.isEmpty()) {
+				for (Long logisticsOrderId : listLogisticsOrderIds) {
+					List<Long> listIds = getOrderExecutors(logisticsOrderId);
+					if (listIds != null && !listIds.isEmpty()) {
+						res.addAll(listIds);
+					}
+				}
+			}
+		}
+		return new ArrayList<>(res);
+	}
+
+	@Override
+	public List<Long> getOrderExecutorsByLeverageLog(Long leverageLogId) {
+		Set<Long> res = new HashSet<>();
+
+		TransportationLogViewEntity log = JPAHelper.getReference(TransportationLogViewEntity.class, leverageLogId, entityManager);
+		if (log != null && log.getLogisticsorder() != null) {
+			List<Long> listIds = getOrderExecutors(log.getLogisticsorder().getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
 	public List<Long> getOrderExecutors(Long logisticsorderId) {
 		Set<Long> res = new HashSet<>();
-		if (logisticsorderId != null) {
 
-			LogisticsOrderEntity o = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
-			if (o!=null) {
+		LogisticsOrderEntity o = JPAHelper.getReference(LogisticsOrderEntity.class, logisticsorderId, entityManager);
+		if (o!=null) {
 
-				List<Long> empIdList = new ArrayList<>(); //список id сотрудников
+			List<Long> empIdList = new ArrayList<>(); //список id сотрудников
 
-				if (o.getPlannerContact()!=null) {
-					empIdList.add(o.getPlannerContact().getId());  //плановик
+			if (o.getPlannerContact()!=null) {
+				empIdList.add(o.getPlannerContact().getId());  //плановик
+			}
+
+			//Ответственные по плечам
+			List<Long> leverageEmpIds = entityManager.createQuery("select distinct jlc.foreman.id from JobComponentLogisticEntity jlc join jlc.jobcomponent jc"
+					+ " where jc.primarydemand.id = :id and jlc.foreman is not null", Long.class)
+					.setParameter("id", o.getId())
+					.getResultList();
+			if (leverageEmpIds.size()>0) {
+				empIdList.addAll(leverageEmpIds);
+			}
+
+			if (empIdList.size()>0) {
+				res.addAll(entityManager.createQuery("select distinct e.id from UserEntity e where e.employee.id in (:empIds)", Long.class)
+					.setParameter("empIds", empIdList)
+					.getResultList());
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderPlannersByLeverageDocument(Long leverageDocumentId) {
+		Set<Long> res = new HashSet<>();
+		if (ScmoTools.isNotEmptyId(leverageDocumentId)) {
+			List<Long> listLogisticsOrderIds = getListLogisticsOrderIdsByLeverageDocumentId(leverageDocumentId);
+			if (!listLogisticsOrderIds.isEmpty()) {
+				for (Long logisticsOrderId : listLogisticsOrderIds) {
+					List<Long> listIds = getOrderPlanner(logisticsOrderId);
+					if (listIds != null && !listIds.isEmpty()) {
+						res.addAll(listIds);
+					}
 				}
+			}
+		}
+		return new ArrayList<>(res);
+	}
 
-				//Ответственные по плечам
-				List<Long> leverageEmpIds = entityManager.createQuery("select distinct jlc.foreman.id from JobComponentLogisticEntity jlc join jlc.jobcomponent jc"
-						+ " where jc.primarydemand.id = :id and jlc.foreman is not null", Long.class)
-						.setParameter("id", o.getId())
-						.getResultList();
-				if (leverageEmpIds.size()>0) {
-					empIdList.addAll(leverageEmpIds);
-				}
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderPlannerByLeverageLog(Long leverageLogId) {
+		Set<Long> res = new HashSet<>();
 
-				if (empIdList.size()>0) {
-					res.addAll(entityManager.createQuery("select distinct e.id from UserEntity e where e.employee.id in (:empIds)", Long.class)
-						.setParameter("empIds", empIdList)
-						.getResultList());
+		TransportationLogViewEntity log = JPAHelper.getReference(TransportationLogViewEntity.class, leverageLogId, entityManager);
+		if (log != null && log.getLogisticsorder() != null) {
+			List<Long> listIds = getOrderPlanner(log.getLogisticsorder().getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+	public List<Long> getOrderPlanner(Long logisticsorderId) {
+		Set<Long> res = new HashSet<>();
+
+		LogisticsOrderEntity o = JPAHelper.getReference(LogisticsOrderEntity.class, logisticsorderId, entityManager);
+		if (o!=null) {
+			if (o.getPlannerContact()!=null) {
+				Long usrId = employeeService.getUserByEmployee(o.getPlannerContact().getId());
+				if (usrId!=null) {
+					res.add(usrId);
 				}
 			}
 		}
@@ -1219,4 +1356,5 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 			entityManager.persist(link);
 		}
 	}
+
 }

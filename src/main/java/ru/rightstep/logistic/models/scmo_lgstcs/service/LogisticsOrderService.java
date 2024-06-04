@@ -102,7 +102,7 @@ public interface LogisticsOrderService {
    *
    * @param leverageDocumentId ID документа исполнения
    */
-	List<Long> getListLogisticsOrderIdsByLeverageDocumentIds(Long leverageDocumentId);
+	List<Long> getListLogisticsOrderIdsByLeverageDocumentId(Long leverageDocumentId);
 
   /**
    * Изменение шага РП логистической заявки при утверждении всех плеч
@@ -114,14 +114,38 @@ public interface LogisticsOrderService {
 	/** Список id всех участников по логистическим заявкам, привязанных к документу исполнения*/
 	List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId);
 
+	/** Список id всех исполнителей по логистическим заявкам, привязанных к документу исполнения*/
+	List<Long> getOrderExecutorsByLeverageDocument(Long leverageDocumentId);
+
+	/** Список id всех заказчиков по логистическим заявкам, привязанных к документу исполнения*/
+	List<Long> getOrderCustomersByLeverageDocument(Long leverageDocumentId);
+
+	/** Список id всех плановиков по логистическим заявкам, привязанных к документу исполнения*/
+	List<Long> getOrderPlannersByLeverageDocument(Long leverageDocumentId);
+
 	/** Список id всех участников по логистической заявки */
 	List<Long> getOrderMembers(Long logisticsorderId);
+
+	/** Список id всех исполнителей по заявке */
+	List<Long> getOrderExecutors(Long logisticsorderId);
 
 	/** id заказчика заявки */
 	List<Long> getOrderCustomer(Long logisticsorderId);
 
-	/** Список id всех исполнителей по заявке */
-	List<Long> getOrderExecutors(Long logisticsorderId);
+	/** id плановика заявки */
+	List<Long> getOrderPlanner(Long logisticsorderId);
+
+	/** Список id участников по логистической заявки плеча */
+	List<Long> getOrderMembersByLeverageLog(Long leverageLogId);
+
+	/** Список id исполнителей по логистической заявки плеча */
+	List<Long> getOrderExecutorsByLeverageLog(Long leverageLogId);
+
+	/** id заказчика по логистической заявки плеча */
+	List<Long> getOrderCustomerByLeverageLog(Long leverageLogId);
+
+	/** id плановика по логистической заявки плеча */
+	List<Long> getOrderPlannerByLeverageLog(Long leverageLogId);
 
 	/** Получение списка именованных групп адресатов */
 	List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions);
