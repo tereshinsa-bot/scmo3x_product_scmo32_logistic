@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
@@ -23,8 +24,8 @@ public abstract class LeverageLogMessageOverride extends AbstractLogisticsMessag
 	public void saveLinks(ObjectMessage objectMessage) {
 		TransportationLogViewEntity log = JPAHelper.getReference(TransportationLogViewEntity.class, objectMessage.objectId, entityManager);
 		if (log != null && log.getLogisticsorder() != null) {
-			Set<TransportationLogViewEntity> set = new HashSet<TransportationLogViewEntity>();
-			set.add(log);
+			Set<LogisticsOrderEntity> set = new HashSet<LogisticsOrderEntity>();
+			set.add(log.getLogisticsorder());
 			logisticsOrderService.saveObjectMessageLink(objectMessage,set);
 		}
 	}
