@@ -99,7 +99,11 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
   @StormColumn(useOnTable = false)
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.shipper_id)" +
+      ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
   public Long shipperAddress_id;
 
@@ -112,7 +116,11 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
   @StormColumn(useOnTable = false)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.receiver_id)" +
+      ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   public Long receiverAddress_id;
 

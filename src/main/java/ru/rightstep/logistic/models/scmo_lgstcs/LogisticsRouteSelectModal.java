@@ -75,7 +75,11 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   @StormFieldGroup(fieldGroupName = FILTER)
   @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.shipper_id)" +
+      ".eq('!address_type', '" + SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 40)
@@ -94,7 +98,11 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   @StormFieldGroup(fieldGroupName = FILTER)
   @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.receiver_id)" +
+      ".eq('!address_type', '" + SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   public Long receiverAddress_id;
 
 

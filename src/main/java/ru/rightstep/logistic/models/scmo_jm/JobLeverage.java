@@ -107,7 +107,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormColumn(orderNum = 40, useOnCreate = true)
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.shipper_id)" +
+      ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
   @StormJPA(value = "shipperAddressId", queryField="il_shipperAddress_id")
   public Long shipperAddress_id;
@@ -128,7 +132,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormColumn(orderNum = 60, useOnCreate = true)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.receiver_id)" +
+      ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
   public Long receiverAddress_id;
