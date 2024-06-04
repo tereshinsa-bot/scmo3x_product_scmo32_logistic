@@ -238,7 +238,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     // Закрывать логистические заявки
     if (cfg.complete_logisticsorder) {
       // При откате сразу устанавливаем статус, без всяких проверок
-      List<Long> listLogisticsOrderIds = logisticsOrderService.getListLogisticsOrderIdsByLeverageDocumentIds(objectId);
+      List<Long> listLogisticsOrderIds = logisticsOrderService.getListLogisticsOrderIdsByLeverageDocumentId(objectId);
       if (!listLogisticsOrderIds.isEmpty()) {
 //        String workflowStepName = "Исполнение";
         Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();

@@ -12,13 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.interfaces.IUpdateLang;
-import ru.rightstep.core.utils.JPAHelper;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageOverride;
@@ -26,9 +23,6 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 
 @Service
 public class LogisticsOrderMessageOverride extends ServiceCommon implements IObjectMessageOverride, IUpdateLang {
-
-	@Autowired
-	private IEmployeeService employeeService;
 
 	@Autowired
 	private LogisticsOrderService logisticsOrderService;
@@ -125,14 +119,9 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements IObj
 		Set<Long> res = new HashSet<>();
 
 		if (se!=null) {
-			LogisticsOrderEntity o = JPAHelper.getReference(LogisticsOrderEntity.class, se.getId(), entityManager);
-			if (o!=null) {
-				if (o.getPlannerContact()!=null) {
-					Long usrId = employeeService.getUserByEmployee(o.getPlannerContact().getId());
-					if (usrId!=null) {
-						res.add(usrId);
-					}
-				}
+			List<Long> listIds = logisticsOrderService.getOrderPlanner(se.getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
 			}
 		}
 		return new ArrayList<>(res);

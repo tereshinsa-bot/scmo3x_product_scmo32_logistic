@@ -1,54 +1,20 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import javax.annotation.PostConstruct;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import ru.rightstep.core.components.services.impl.ServiceCommon;
-import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
-import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
-import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
-import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageOverride;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
-public abstract class LeverageDocumentMessageOverride extends ServiceCommon implements IObjectMessageOverride, IUpdateLang {
-
-	@Autowired
-	private LogisticsOrderService logisticsOrderService;
-
-	private final static String GRP_LOGISTICSORDERALLMEMBERS = "LogisticsOrderAllMembers";
-
-	private List<ObjectUserGroup> beanGroupsDefinitions;
-
-
-
-
-
-	@Override
-	public void updateLang() {
-		LangRU.put(GRP_LOGISTICSORDERALLMEMBERS, "Участники заявки", "Order participants");
-	}
-
-	@PostConstruct
-	private void postConstruct() {
-		beanGroupsDefinitions = Arrays.asList(
-				new ObjectUserGroup(GRP_LOGISTICSORDERALLMEMBERS, (se) -> getOrderMembers(se))
-		);
-	}
+public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsMessageOverride {
 
 	/** {@inheritDoc} */
 	@Transactional(transactionManager="transactionManager", propagation=Propagation.REQUIRED)
@@ -60,7 +26,8 @@ public abstract class LeverageDocumentMessageOverride extends ServiceCommon impl
 		}
 	}
 
-	/** Список id всех участников по логистических заявок, привязанных к документу исполнения */
+	/** Список id всех участников логистических заявок, привязанных к документу исполнения */
+	@Override
 	protected List<Long> getOrderMembers(StormEntity se) {
 		Set<Long> res = new HashSet<>();
 
@@ -74,12 +41,49 @@ public abstract class LeverageDocumentMessageOverride extends ServiceCommon impl
 		return new ArrayList<>(res);
 	}
 
-	/** {@inheritDoc} */
-	@Transactional(transactionManager="transactionManager", propagation=Propagation.REQUIRED, readOnly = true)
+	/** Список id всех исполнителей логистических заявок, привязанных к документу исполнения */
 	@Override
-	public List<UserGroupComplex> getUserGroups() {
-		List<UserGroupComplex> lst = logisticsOrderService.getUserGroups(beanGroupsDefinitions);
-		return lst;
+	protected List<Long> getOrderExecutors(StormEntity se) {
+		Set<Long> res = new HashSet<>();
+
+		if (se != null && se instanceof LeverageDocument) {
+			List<Long> listIds = logisticsOrderService.getOrderExecutorsByLeverageDocument(se.getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** Список id всех заказчиков логистических заявок, привязанных к документу исполнения */
+	@Override
+	protected List<Long> getOrderCustomer(StormEntity se) {
+		Set<Long> res = new HashSet<>();
+
+		if (se != null && se instanceof LeverageDocument) {
+			List<Long> listIds = logisticsOrderService.getOrderCustomersByLeverageDocument(se.getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
+		return new ArrayList<>(res);
+	}
+
+	/** Список id всех плановиков логистических заявок, привязанных к документу исполнения */
+	@Override
+	protected List<Long> getOrderPlanner(StormEntity se) {
+		Set<Long> res = new HashSet<>();
+
+		if (se != null && se instanceof LeverageDocument) {
+			List<Long> listIds = logisticsOrderService.getOrderPlannersByLeverageDocument(se.getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+
+		return new ArrayList<>(res);
 	}
 
 }

@@ -11,4 +11,5 @@ public class SDocMessageOverride extends LeverageDocumentMessageOverride {
 	public boolean isSuitableFor(Class<? extends StormEntity> c) {
 		return StoringDocument.class.equals(c);
 	}
+
 }
