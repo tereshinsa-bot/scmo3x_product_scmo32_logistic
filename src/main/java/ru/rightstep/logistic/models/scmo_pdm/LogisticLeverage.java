@@ -95,7 +95,11 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес грузоотправителя", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class, validateOnChange = "shipper_id",
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.shipper_id || 0)" +
+      ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_SHIPPER)
   @StormJPA("componentItemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
@@ -110,7 +114,11 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class, validateOnChange = "receiver_id",
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id || 0).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.receiver_id || 0)" +
+      ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
+      ".eqUnq('!active', true)" +
+      ".endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA("componentItemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
