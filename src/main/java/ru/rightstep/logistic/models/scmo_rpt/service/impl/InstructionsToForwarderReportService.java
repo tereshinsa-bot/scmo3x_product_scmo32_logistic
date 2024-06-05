@@ -16,6 +16,7 @@ import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
+import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractBPDocumentReportDataService;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -118,7 +119,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setNotInsuranceAmount(decimalFormatter.format(amountNotInsurance));
     model.setTotalGrossAmount(findTotalGrossAmount(docStorm, mapLines, decimalFormatter));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
-    model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
+    model.setQtyPackages(!model.getTable().isEmpty() ? String.valueOf(model.getTable().size()) : null);
     model.setCurrencyNames(findCurrency(docStorm, mapLines));
     model.setCurrencyName(findCurrencyCodeService(docId).getCodeEn());
     model.setShipmentName(findShipmentName(mapLines));
@@ -696,9 +697,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
   private String findNotes(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
-    Long shipperId = docStorm.shipper_id;
     Map<Integer, String> notes = new HashMap<>();
-    if (shipperId == null) {
+    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
       for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
         if (pair.getValue().logisticsorder_id != null) {
           LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id);
