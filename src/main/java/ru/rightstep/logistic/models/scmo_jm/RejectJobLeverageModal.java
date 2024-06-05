@@ -17,11 +17,11 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import com.google.common.collect.Lists;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -31,24 +31,21 @@ import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
-import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessageTemplate;
+import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageService;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
-import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormEntityRef;
-import ru.rightstep.scmo.storm.annotation.StormLang;
-import ru.rightstep.scmo.storm.annotation.StormValidator;
+import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.*;
 
@@ -71,9 +68,21 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   @StormValidator(screenRequired = true)
   public Long template_id;
 
-  @StormColumn(orderNum = 20, useOnCreate = true, widgetType = StormColumn.widget.textArea)
+  @StormColumn(orderNum = 20)
+  @StormEntityRef(
+    lazyLinkTo = UserGroupComplex.class,
+    backFilterJS = "bf().eqUnq('!me_id', O.me_id).endBf",
+    isMultiple = true)
+  @StormValidator(screenRequired = true)
+  @StormLang(ru = "Адресаты", en = "Recipients")
+  public String recipients_ids;
+
+  @StormColumn(orderNum = 30, useOnCreate = true, widgetType = StormColumn.widget.textArea)
   @StormLang(ru = "Текст сообщения", en = "Text")
   public String body;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long me_id;
 
 
   @Override
@@ -114,6 +123,17 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
       .findAny().ifPresent(l -> {
         throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
       });
+    JobLeverage leverage = StormEntity.findByID(JobLeverage.class, parentRecords.get(0).id);
+    MetaEntity me = getMetaEntity(leverage);
+    if (me != null) {
+      model.me_id = me.id;
+      Search grpSearch = new Search()
+        .eqUnquoted("!isBean", true)
+        .eqUnquoted("!me_id", me.id)
+        .eqUnquoted("!code", "LogisticsOrderPlanner"); //TODO избавиться от хардкода
+      StormEntity.asStream(UserGroupComplex.class, usr, "", grpSearch).findAny()
+        .ifPresent(defaultGroup -> model.recipients_ids = defaultGroup.idStr());
+    }
     return model;
   }
 
@@ -154,15 +174,12 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   }
 
   private static void createMessage(RejectJobLeverageModal model, JobLeverage leverage, UserBase usr) {
-    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     IObjectMessageService objectMessageService = Storm.getBean(IObjectMessageService.class);
 
-    Class<? extends StormEntity> pubClass = getLeverageClass(leverage);
-    if (pubClass == null) {
+    MetaEntity me = getMetaEntity(leverage);
+    if (me == null) {
       return;
     }
-
-    MetaEntity me = MetaEntity.getForEntityClass(pubClass);
     ObjectMessageTemplate tmpl = StormEntity.findByIDRO(ObjectMessageTemplate.class, model.template_id);
 
     ObjectMessage msg = new ObjectMessage();
@@ -179,18 +196,18 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
       throw new ApplicationException(res.getLastMessage());
     }
 
-    LogisticsOrder lo = StormEntity.findByIDRO(LogisticsOrder.class, leverage.logisticsorder_id);
-    if (lo != null && lo.planner_contact_id != null) {
-      Long userId = empService.getUserByEmployee(lo.planner_contact_id);
-
-      ObjectMessageRecipient rcpt = new ObjectMessageRecipient();
-      rcpt.message_id = msg.getId();
-      rcpt.user_id = userId;
-      res = rcpt.save(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
-      }
+    if (StringUtils.isNotBlank(model.recipients_ids)) {
+      List<Long> grpIdList = ScmoTools.StringToIds(model.recipients_ids);
+      objectMessageService.saveRecipients(grpIdList, msg.id, usr.id);
     }
+  }
+
+  private static MetaEntity getMetaEntity(JobLeverage leverage) {
+    Class<? extends StormEntity> pubClass = getLeverageClass(leverage);
+    if (pubClass == null) {
+      return null;
+    }
+    return MetaEntity.getForEntityClass(pubClass);
   }
 
   //TODO прочие типы плечей надо тоже добавить, когда будут для них экраны
