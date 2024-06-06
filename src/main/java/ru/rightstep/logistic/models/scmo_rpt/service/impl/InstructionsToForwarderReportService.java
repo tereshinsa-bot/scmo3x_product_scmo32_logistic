@@ -15,6 +15,7 @@ import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
+import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractBPDocumentReportDataService;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
@@ -419,11 +420,19 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       String colsNames = cols.stream()
               .map(EntityBase::getStormSingleString)
               .collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
+      String gcNumber = null;
+      if (logisticsOrderEntity.getGovernmentContract() != null) {
+        GovernmentContract gc = GovernmentContract.findByID(GovernmentContract.class, logisticsOrderEntity.getGovernmentContract().getId());
+        gcNumber = gc != null ? gc.presentAsSingleString() : null;
+      }
       if (shipmentName != null) {
         result += shipmentName;
       }
       if (!colsNames.equals("")) {
         result += (", № ВС " +  colsNames);
+      }
+      if (gcNumber != null) {
+        result += (", № идентификатора " +  gcNumber);
       }
     }
     return result.equals("") ? null : result;
