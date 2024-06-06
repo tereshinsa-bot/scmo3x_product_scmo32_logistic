@@ -41,7 +41,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-import static java.lang.Boolean.TRUE;
 import static ru.rightstep.scmo.models.scmo_pdm.Route.ROUTE_TYPE.LOGISTIC_ROUTE;
 
 @StormLang(ru = "Параметры по умолчанию", en = "Logistic defaults")
