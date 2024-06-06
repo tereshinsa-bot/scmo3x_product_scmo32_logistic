@@ -91,12 +91,28 @@ public interface JobLeverageService {
   void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr);
 
   /**
+   * Перевод плеч хранения в статус "Утвержден"
+   *
+   * @param models список моделей (Журнал хранения)
+   * @param usr    пользователь
+   */
+  void setStoringLeveragesToApprovedStatus(List<StoringLog> models, UserBase usr);
+
+  /**
    * Создание документов исполнения хранения
    *
    * @param models список моделей (Журнал хранения)
    * @param usr    пользователь
    */
   void createStoringDocuments(List<StoringLog> models, UserBase usr);
+
+  /**
+   * Создание документов исполнения поступления на СВХ из ДИ транспортировки
+   *
+   * @param fromDocumentId ID документа исполнения транспортировки
+   * @param usr    пользователь
+   */
+  void createStoringDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
   /**
    * Консолидация документов исполнения хранения

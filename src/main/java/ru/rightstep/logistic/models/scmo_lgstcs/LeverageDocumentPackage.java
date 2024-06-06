@@ -158,12 +158,24 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
 
     boolean storing = contextWp != null && STORING.equals(contextWp.getString(CONTEXT_MODE));
     mefs.forEach(mef -> {
-      if (mef.field_name.equals("label")) {
-        if (!storing) {
-          mef.use_on_table = false;
-        }
-      } else if (storing) {
-        mef.use_on_edit = false;
+      switch (mef.field_name) {
+        case "label":
+          if (!storing) {
+            mef.use_on_table = false;
+          }
+          break;
+        case "dim_height":
+        case "dim_length":
+        case "dim_width":
+        case "net_weight":
+        case "gross_weight":
+        case "container_id":
+          break;
+        default:
+          if (storing) {
+            mef.use_on_edit = false;
+          }
+          break;
       }
     });
     return mefs;
@@ -340,6 +352,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
+    boolean storing = contextWp != null && STORING.equals(contextWp.getString(CONTEXT_MODE));
     // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
     boolean canChange = false;
     if (Search.isNotEmpty(colSearch)) {
@@ -364,6 +377,10 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       entityConfigMeta.setDisableCopy(true);
       entityConfigMeta.setDisableEdit(true);
       entityConfigMeta.setDisableSave(true);
+    } else if (storing) {
+      entityConfigMeta.setDisableCreate(true);
+      entityConfigMeta.setDisableDelete(true);
+      entityConfigMeta.setDisableCopy(true);
     }
   }
 

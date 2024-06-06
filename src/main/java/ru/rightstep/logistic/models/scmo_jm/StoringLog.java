@@ -55,12 +55,12 @@ public class StoringLog extends AbstractLeverageLog {
   public static final String RECEIPT_ISSUE = "Receipt/Issue";
   public static final String EXECUTOR = "Executor";
 
-  public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
+  public static final String SET_APPROVED_STATUS = "setApprovedStatus";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), SET_APPROVED_STATUS), "Перевод плеч в статус \"Утвержден\"", "Set approved status");
   }
 
   @Override
@@ -240,7 +240,7 @@ public class StoringLog extends AbstractLeverageLog {
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = super.prepareSearch(usr, colSearch);
 
-    colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.STORING);
+    colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.STORING.name());
 
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? StoringLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(StoringLogConf.class);
@@ -286,13 +286,13 @@ public class StoringLog extends AbstractLeverageLog {
     ApplicationContext appContext = Storm.getInstance().getApplicationContext();
     lst.add(
       new StormMultiLineAction<StoringLog>(
-        CREATE_DOCUMENTS_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
+        SET_APPROVED_STATUS,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), SET_APPROVED_STATUS))) {
         @Override
-        protected ResponseEntity<?> execute(List<StoringLog> model, UserBase usr) {
+        protected ResponseEntity<?> execute(List<StoringLog> models, UserBase usr) {
           JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
           try {
-            jobLeverageService.createStoringDocuments(model, usr);
+            jobLeverageService.setStoringLeveragesToApprovedStatus(models, usr);
           } catch (Exception e) {
             ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
             return BaseController.internalServerError(usr, false, aex);

@@ -19,10 +19,8 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.DOCUMENT_TYPE;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -30,7 +28,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
-import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -48,15 +45,15 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 /** Документы исполнения хранения */
-@StormFieldGroupDef(fieldGroupName = RECEIPT_ISSUE, ru = "Приемка/Выдача", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = RECEIPT, ru = "Приемка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
-@StormLang(ru = "Документы исполнения хранения", en = "Storing documents")
+@StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 public class StoringDocument extends LeverageDocument {
 
-  public static final String RECEIPT_ISSUE = "Receipt/Issue";
+  public static final String RECEIPT = "Receipt";
   public static final String EXECUTOR = "Executor";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
@@ -79,20 +76,23 @@ public class StoringDocument extends LeverageDocument {
   @StormLang(ru = "Документы на хранение", en = "Storage documents")
   public Boolean receiptDocuments;
 
+/*TODO Удалить после тестирования #16491
   @StormColumn(orderNum = 100, showOnTable = false)
   @StormLang(ru = "Документы на выдачу", en = "Issue documents")
   public Boolean issueDocuments;
+*/
 
   @StormColumn(orderNum = 170)
   @StormLang(ru = "Акт приема, №", en = "Receipt document")
-  @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
+  @StormFieldGroup(fieldGroupName = RECEIPT)
   public String documentReceipt;
 
   @StormColumn(orderNum = 180)
   @StormLang(ru = "Дата Акта приема", en = "Receipt document date")
-  @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
+  @StormFieldGroup(fieldGroupName = RECEIPT)
   public LocalDateTime dateDocumentReceipt;
 
+/*TODO Удалить после тестирования #16491
   @StormColumn(orderNum = 190)
   @StormLang(ru = "Акт выдачи, №", en = "Issue document")
   @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
@@ -102,6 +102,7 @@ public class StoringDocument extends LeverageDocument {
   @StormLang(ru = "Дата Акта выдачи", en = "Issue document date")
   @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
   public LocalDateTime dateDocumentIssue;
+*/
 
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -148,7 +149,9 @@ public class StoringDocument extends LeverageDocument {
       case "logisticsorder_shipments":
       case "stockNode_id":
       case "receiptDocuments":
+/*TODO Удалить после тестирования #16491
       case "issueDocuments":
+*/
       case "prevStatus_id":
       case "description":
         break;
@@ -188,7 +191,7 @@ public class StoringDocument extends LeverageDocument {
         mef.use_on_edit = false;
         mef.is_screen_required = true;
         mef.columnNameRU = "Дата приемки (план)";
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "dateCalcStart":
         mef.order_num = 120;
@@ -196,7 +199,7 @@ public class StoringDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Дата приемки (расчет)";
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "dateActualStart":
         mef.order_num = 130;
@@ -204,7 +207,7 @@ public class StoringDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Дата приемки (факт)";
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "dateDue":
         mef.order_num = 140;
@@ -212,7 +215,7 @@ public class StoringDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Дата отгрузки (план)";
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "dateCalcEnd":
         mef.order_num = 150;
@@ -220,7 +223,7 @@ public class StoringDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Дата отгрузки (расчет)";
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "dateActualEnd":
         mef.order_num = 160;
@@ -228,13 +231,13 @@ public class StoringDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Дата отгрузки (факт)";
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "documentReceipt":
       case "dateDocumentReceipt":
       case "documentIssue":
       case "dateDocumentIssue":
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "foreman_id":
         mef.order_num = 210;
@@ -242,28 +245,28 @@ public class StoringDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = true;
         mef.is_screen_required = true;
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "foreman_mlmNode_id":
         mef.order_num = 220;
         mef.show_on_table = false;
         mef.show_on_detail = true;
         mef.use_on_edit = false;
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "foremanEmail":
         mef.order_num = 230;
         mef.show_on_table = false;
         mef.show_on_detail = true;
         mef.use_on_edit = false;
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "foremanPhone":
         mef.order_num = 240;
         mef.show_on_table = false;
         mef.show_on_detail = true;
         mef.use_on_edit = false;
-        mef.group_name = RECEIPT_ISSUE;
+        mef.group_name = RECEIPT;
         break;
       case "contractor_id":
         mef.order_num = 250;
@@ -332,6 +335,7 @@ public class StoringDocument extends LeverageDocument {
   @Override
   public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим"). Переделать на сохранение в плечах заявки.
     List<StoringDocumentLine> doclines = lstStoringDocumentLine();
     for (StoringDocumentLine line : doclines) {
       line.stockNode_id = this.stockNode_id;
@@ -339,8 +343,8 @@ public class StoringDocument extends LeverageDocument {
       line.issueDocuments = this.issueDocuments;
       line.documentReceipt = this.documentReceipt;
       line.dateDocumentReceipt = this.dateDocumentReceipt;
-      line.documentIssue = this.documentIssue;
-      line.dateDocumentIssue = this.dateDocumentIssue;
+//      line.documentIssue = this.documentIssue; //TODO Удалить после тестирования #16491
+//      line.dateDocumentIssue = this.dateDocumentIssue; //TODO Удалить после тестирования #16491
       line.foreman_id = this.foreman_id;
       line.contractor_id = this.contractor_id;
       line.contract_id = this.contract_id;
@@ -350,6 +354,7 @@ public class StoringDocument extends LeverageDocument {
         throw new ApplicationException(res);
       }
     }
+*/
   }
 
   @Override

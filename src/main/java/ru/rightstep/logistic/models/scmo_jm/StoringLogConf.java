@@ -30,7 +30,7 @@ import java.time.LocalDateTime;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = "StoringLog", ru = "Журнал Хранения")
-@StormFieldGroupDef(fieldGroupName = "StoringDocs", ru = "Документы исполнения")
+@StormFieldGroupDef(fieldGroupName = "StoringDocs", ru = "Поступления на СВХ")
 @StormLang(ru = "Журнал Хранения. Конфигурация", en = "Storing log. Preset")
 @StormEntityConfig(liteLoadMode = true)
 public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
@@ -118,7 +118,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
       }
     ))
   @StormFieldGroup(fieldGroupName = "StoringDocs")
-  @StormLang(ru = "Документы исполнения", en = "Storing documents")
+  @StormLang(ru = "Поступления на СВХ", en = "Storing documents")
   public String documents;
 
 }
