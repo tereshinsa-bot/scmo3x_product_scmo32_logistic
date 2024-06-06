@@ -37,6 +37,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -104,6 +105,7 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   @StormEntityRef(lazyLinkTo = UnitMeasure.class)
   public Long unitmeasureService_id;
 
+  private Long oldModel_id;
 
   public static LogisticDefaults obtain() {
     return LogisticDefaults.findByID(LogisticDefaults.class, DEFAULTS_ID);
@@ -139,23 +141,35 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
     if (ScmoTools.isEmptyId(entId)) {
       return mefs;
     }
-    Boolean modelIsUsed = getDataSource().executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from RouteRevisionRestrictionModelEntity e where e.model.id = :modelId", Long.class)
-        .setParameter("modelId", this.model_id)
-        .setMaxResults(1).getResultStream().findAny().isPresent()
-      , null);
-    mefs.forEach(col -> {
-      if (col.field_name.equals("model_id")) {
-        col.use_on_edit = !modelIsUsed;
+    // Запрет редактирования только для уже сохраненного значения model_id.
+    // Иначе просто не получится сохранить, т.к. нередактируемые поля пропускаются при сохранении см. StormCRUDService::addOrUpdate
+    if (Objects.equals(this.oldModel_id, this.model_id)) {
+      Boolean modelIsUsed = getDataSource().executeInCommonTransaction((em, l) -> em
+          .createQuery("select e.id from RouteRevisionRestrictionModelEntity e where e.model.id = :modelId", Long.class)
+          .setParameter("modelId", this.model_id)
+          .setMaxResults(1).getResultStream().findAny().isPresent()
+        , null);
+      if (modelIsUsed) {
+        mefs.forEach(col -> {
+          if (col.field_name.equals("model_id")) {
+            col.use_on_edit = false;
+          }
+        });
       }
-    });
+    }
     return mefs;
   }
 
   @Override
   public Stream<? extends StormEntity> asStream(UserBase usr, String orderBy, Search colSearch) {
-    LogisticDefaults systemParams = obtain();
-    return Stream.of(systemParams);
+    LogisticDefaults logisticDefaults = obtain();
+    return Stream.of(logisticDefaults);
+  }
+
+  @Override
+  public void entity2Model(LogisticDefaultsEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    this.oldModel_id = this.model_id;
   }
 
   @Override
