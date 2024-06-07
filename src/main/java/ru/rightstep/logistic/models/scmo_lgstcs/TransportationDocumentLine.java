@@ -109,75 +109,75 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false)
   @StormLang(ru = "Хрупкий", en = "Fragile")
-  @StormJPA("logisticsorder_leverage_fragile")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_fragile")
   public Boolean fragile;
 
   @StormColumn(orderNum = 710, useOnEdit = false)
   @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
-  @StormJPA("logisticsorder_leverage_proneToBroke")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_proneToBroke")
   public Boolean prone_to_broke;
 
   @StormColumn(orderNum = 720, useOnEdit = false)
   @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
-  @StormJPA("logisticsorder_leverage_doNotTilt")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_doNotTilt")
   public Boolean do_not_tilt;
 
   @StormColumn(orderNum = 730, useOnEdit = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormEntityRef(lazyLinkTo = DangerClasses.class, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
-  @StormJPA("logisticsorder_leverage_hazardClass_id")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_hazardClass_id")
   public Long hazard_class_id;
 
   @StormColumn(orderNum = 740, useOnEdit = false)
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
-  @StormJPA("logisticsorder_leverage_numberStackingTiers")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_numberStackingTiers")
   public Integer number_stacking_tiers;
 
   @StormColumn(orderNum = 750, useOnEdit = false)
   @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
-  @StormJPA("logisticsorder_leverage_temperatureMin")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_temperatureMin")
   public BigDecimal temperature_min;
 
   @StormColumn(orderNum = 760, useOnEdit = false)
   @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
-  @StormJPA("logisticsorder_leverage_temperatureMax")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_temperatureMax")
   public BigDecimal temperature_max;
 
   @StormColumn(orderNum = 770, useOnEdit = false, showOnTable = false, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
-  @StormJPA("logisticsorder_leverage_note")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_note")
   public String note;
 
   @StormColumn(orderNum = 800, useOnEdit = false)
   @StormLang(ru = "Контакт грузоотправителя из заявки", en = "Shipper contact from order")
   @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("logisticsorder_leverage_shipperContact_id")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_id")
   public Long orderShipperContact_id;
 
   @StormColumn(orderNum = 810, useOnEdit = false)
   @StormLang(ru = "E-mail грузоотправителя из заявки", en = "Shipper e-mail from order")
-  @StormJPA("logisticsorder_leverage_shipperContact_email")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_email")
   public String orderShipperEmail;
 
   @StormColumn(orderNum = 820, useOnEdit = false)
   @StormLang(ru = "Телефон грузоотправителя из заявки", en = "Shipper phone from order")
-  @StormJPA("logisticsorder_leverage_shipperContact_phone")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_phone")
   public String orderShipperPhone;
 
   @StormColumn(orderNum = 830, useOnEdit = false)
   @StormLang(ru = "Контакт грузополучателя из заявки", en = "Receiver contact from order")
   @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("logisticsorder_leverage_receiverContact_id")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_id")
   public Long orderReceiverContact_id;
 
   @StormColumn(orderNum = 840, useOnEdit = false)
   @StormLang(ru = "E-mail грузополучателя из заявки", en = "Receiver e-mail from order")
-  @StormJPA("logisticsorder_leverage_receiverContact_email")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_email")
   public String orderReceiverEmail;
 
   @StormColumn(orderNum = 850, useOnEdit = false)
   @StormLang(ru = "Телефон грузополучателя из заявки", en = "Receiver phone from order")
-  @StormJPA("logisticsorder_leverage_receiverContact_phone")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_phone")
   public String orderReceiverPhone;
 
 
