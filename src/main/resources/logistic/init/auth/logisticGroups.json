@@ -555,6 +555,10 @@
         "canView": true
       },
       {
+        "name": "scmo_jm.InStorage",
+        "canView": true
+      },
+      {
         "name": "scmo_bpm.WFPrintReportModal",
         "canView": true
       },

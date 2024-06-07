@@ -31,6 +31,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = "StoringLog", ru = "Журнал Хранения")
 @StormFieldGroupDef(fieldGroupName = "StoringDocs", ru = "Поступления на СВХ")
+@StormFieldGroupDef(fieldGroupName = "InStorage", ru = "На хранении")
 @StormLang(ru = "Журнал Хранения. Конфигурация", en = "Storing log. Preset")
 @StormEntityConfig(liteLoadMode = true)
 public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
@@ -120,5 +121,26 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   @StormFieldGroup(fieldGroupName = "StoringDocs")
   @StormLang(ru = "Поступления на СВХ", en = "Storing documents")
   public String documents;
+
+  @StormColumn(orderNum = 920, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = StoringLog.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".eqUnq('!programClassification_id', O.programClassification_id)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
+            ".eqUnq('!status_mode', O.status_mode)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "InStorage")
+  @StormLang(ru = "На хранении", en = "In storage")
+  public String inStorage;
 
 }
