@@ -533,8 +533,9 @@ public class TransportationDocument extends LeverageDocument {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
     if (!this.isJustCreated) {
+      Long oldContractId = entity.getContract() != null ? entity.getContract().getId() : null;
       Long oldContractorId = entity.getContractor() != null ? entity.getContractor().getId() : null;
-      if (!Objects.equals(oldContractorId, this.contractor_id)) {
+      if (!Objects.equals(oldContractId, this.contract_id) || !Objects.equals(oldContractorId, this.contractor_id)) {
         List<LeverageDocumentService> docServices = this.lstLeverageDocumentService();
         for (LeverageDocumentService service : docServices) {
           StormResult res = service.delete(usr, false, false, context);
