@@ -20,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
@@ -256,11 +257,17 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   }
 
   @Override
-  public void validateBeforeSave(LeverageDocumentLineEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  public void validateBeforeSave(LeverageDocumentLineEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (this.isJustCreated) {
       TransportationDocument document = StormEntity.findByID(TransportationDocument.class, this.document_id);
-      JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
+      JobLeverage jobLeverage = null;
+      if (this.jobComponentLogistic_id != null) {
+        JobComponentLogisticEntity jcl = em.find(JobComponentLogisticEntity.class, this.jobComponentLogistic_id);
+        if (jcl != null && jcl.getJobcomponent() != null) {
+          jobLeverage = StormEntity.findByID(JobLeverage.class, jcl.getJobcomponent().getId());
+        }
+      }
       if (document == null || jobLeverage == null) {
         throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
