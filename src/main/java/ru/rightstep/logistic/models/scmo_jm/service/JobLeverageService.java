@@ -102,7 +102,7 @@ public interface JobLeverageService {
    * Создание документов исполнения поступления на СВХ из ДИ транспортировки
    *
    * @param fromDocumentId ID документа исполнения транспортировки
-   * @param usr    пользователь
+   * @param usr            пользователь
    */
   void createStoringDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
@@ -114,6 +114,14 @@ public interface JobLeverageService {
    * @param usr         пользователь
    */
   void consolidateStoringDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Создание документов исполнения отгрузки с СВХ из ДИ транспортировки
+   *
+   * @param fromDocumentId ID документа исполнения транспортировки
+   * @param usr            пользователь
+   */
+  void createShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
   /**
    * Возвращает публикатор (контекстный переход на детальную карточку) по типу плеча

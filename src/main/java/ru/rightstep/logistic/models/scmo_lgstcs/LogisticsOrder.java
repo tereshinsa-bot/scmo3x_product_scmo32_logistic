@@ -1529,8 +1529,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         case LeverageDocument.DOCUMENT_TYPE.CONST.MH:
           map.put(MultipurposeHaulDocument.class, docMap.get(dt));
           break;
-        case LeverageDocument.DOCUMENT_TYPE.CONST.ST: //TODO перевод на "Поступление на СВХ" и "Выдача с СВХ"
+        case LeverageDocument.DOCUMENT_TYPE.CONST.ST:
           map.put(StoringDocument.class, docMap.get(dt));
+          break;
+        case LeverageDocument.DOCUMENT_TYPE.CONST.SH:
+          map.put(ShipmentDocument.class, docMap.get(dt));
           break;
       }
     });

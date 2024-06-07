@@ -124,13 +124,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     TR,
     @StormLang(en = "Multipurpose haul document", ru = "Документ исполнения универсального плеча")
     MH,
-    @StormLang(en = "Storing document", ru = "Документ исполнения хранения")
-    ST;
+    @StormLang(en = "Storing document", ru = "Документ исполнения поступления на СВХ")
+    ST,
+    @StormLang(en = "Shipment document", ru = "Документ исполнения отгрузки с СВХ")
+    SH;
 
     public static class CONST {
       public static final String TR = "TR";
       public static final String MH = "MH";
       public static final String ST = "ST";
+      public static final String SH = "SH";
     }
   }
 
@@ -1570,6 +1573,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       c = TransportationDocument.class;
     } else if (DOCUMENT_TYPE.ST.name().equals(this.documentType)) {
       c = StoringDocument.class;
+    } else if (DOCUMENT_TYPE.SH.name().equals(this.documentType)) {
+      c = ShipmentDocument.class;
     } //TODO прочие типы ДИ надо тоже добавить, когда будут для них экраны
     return c;
   }

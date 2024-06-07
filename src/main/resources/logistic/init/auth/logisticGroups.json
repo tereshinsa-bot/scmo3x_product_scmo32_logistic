@@ -575,6 +575,14 @@
         "canView": true
       },
       {
+        "name": "scmo_lgstcs.ShipmentDocument",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.ShipmentDocumentLine",
+        "canView": true
+      },
+      {
         "name": "scmo_lgstcs.LogisticsOrderPackages",
         "canView": true
       },
@@ -652,6 +660,19 @@
       },
       {
         "name": "scmo_lgstcs.StoringDocumentLine",
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.ShipmentDocument",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.ShipmentDocumentLine",
         "canDelete": true,
         "canEdit": true,
         "canExecute": true

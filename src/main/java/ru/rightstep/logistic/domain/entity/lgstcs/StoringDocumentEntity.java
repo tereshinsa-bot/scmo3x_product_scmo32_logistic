@@ -23,7 +23,7 @@ import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-/** Документ исполнения хранения */
+/** Документ исполнения поступления на СВХ */
 @Entity
 @DiscriminatorValue(LeverageDocument.DOCUMENT_TYPE.CONST.ST)
 public class StoringDocumentEntity extends LeverageDocumentEntity {

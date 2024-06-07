@@ -269,6 +269,8 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       pubClass = MultipurposeHaulDocument.class;
     } else if (LeverageDocument.DOCUMENT_TYPE.ST.equals(documentType)) {
       pubClass = StoringDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.SH.equals(documentType)) {
+      pubClass = ShipmentDocument.class;
     } else {
       pubClass = LeverageDocument.class;
     } //TODO прочие типы документов надо тоже добавить? когда будут для них экраны

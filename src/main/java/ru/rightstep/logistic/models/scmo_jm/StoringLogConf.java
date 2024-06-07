@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.StoringLogConfEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -32,6 +33,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = "StoringLog", ru = "Журнал Хранения")
 @StormFieldGroupDef(fieldGroupName = "StoringDocs", ru = "Поступления на СВХ")
 @StormFieldGroupDef(fieldGroupName = "InStorage", ru = "На хранении")
+@StormFieldGroupDef(fieldGroupName = "ShipmentDocs", ru = "Отгрузки с СВХ")
 @StormLang(ru = "Журнал Хранения. Конфигурация", en = "Storing log. Preset")
 @StormEntityConfig(liteLoadMode = true)
 public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
@@ -142,5 +144,24 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   @StormFieldGroup(fieldGroupName = "InStorage")
   @StormLang(ru = "На хранении", en = "In storage")
   public String inStorage;
+
+  @StormColumn(orderNum = 930, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = {
+        @StormEntityRef(
+          lazyLinkTo = ShipmentDocument.class,
+          backFilterJS = "bf()" +
+            ".eqUnq('!contractor_id', O.contractor_id)" +
+            ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".gte('!dateStart', O.period_from)" +
+            ".lte('!dateStart', O.period_to)" +
+            ".endBf")
+      }
+    ))
+  @StormFieldGroup(fieldGroupName = "ShipmentDocs")
+  @StormLang(ru = "Отгрузка с СВХ", en = "Shipment documents")
+  public String shipmentDocuments;
 
 }
