@@ -113,6 +113,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code", isDesc = true)})
+@StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
 
   public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +
@@ -210,7 +211,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Связанная заявка", en = "Parent logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, forceShortPack = true)
   @StormJPA("parentPrimaryDemand_id")
   public Long parent_primarydemand_id;
 
@@ -218,7 +219,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusLogisticsorderType")
   ))
   @StormLang(ru = "Вид заявки", en = "Order type")
-  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class,
+    backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS, forceShortPack = true)
   @StormJPA("logisticsOrderType_id")
   @StormValidator(screenRequired = true)
   public Long logisticsorder_type_id;
@@ -269,7 +271,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 105)
   @StormLang(ru = "Страхование", en = "Insurance")
-  @StormEntityRef(lazyLinkTo = Insurance.class)
+  @StormEntityRef(lazyLinkTo = Insurance.class, forceShortPack = true)
   public Long insurance_id;
 
   //TODO кандидат на перенос в LogisticsOrderVisible
@@ -360,7 +362,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 320, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузоотправителя", en = "Shipper contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf",
+  forceShortPack = true, shortPackFields = {"contractor_id","obsoleted"})
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
@@ -400,7 +404,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 420, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузополучателя", en = "Receiver contact")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf",
+  forceShortPack = true, shortPackFields = {"contractor_id","obsoleted"})
   @StormJPA("receiverContact_id")
   public Long receiver_contact_id;
 
@@ -569,7 +575,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
-    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf"
+  , forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
 
@@ -580,7 +587,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     backFilterJS = "bf()" +
       ".eqUnq('!top_id', O.programClassification_id)" +
       ".eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "')" +
-      ".endBf")
+      ".endBf"
+    , forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
   @StormValidator(screenRequired = true)
   public Long projectClassification_id;
 
@@ -590,7 +598,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormEntityRef(lazyLinkTo = CustomerOrderLine.class,
     lookupShowColumns = {"co_id", "number", "item_id", "sn"},
     backFilterJS = "bf().eqUnq('!co_id', O.customerorder_id).endBf",
-    isMultiple = true)
+    isMultiple = true, forceShortPack = true, shortPackFields = {"co_id", "number", "item_id", "sn"})
   public String colList_ids;
 
   @StormColumn(orderNum = 878)
@@ -1122,11 +1130,23 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("ids", ids)
       .getResultList();
     em.createQuery("select e from LogisticsOrderEntity e " +
-      " left join fetch e.shipperContact " +
-      " left join fetch e.receiverContact " +
       " left join fetch e.programClassification " +
       " left join fetch e.projectClassification " +
       " left join fetch e.logOrderInvoiceList " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+
+    em.createQuery("select e from LogisticsOrderEntity e " +
+      " left join fetch e.receiverContact receiverContact " +
+      " left join fetch receiverContact.poaList " +
+      " where e.id in (:ids) ", LogisticsOrderEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+
+    em.createQuery("select e from LogisticsOrderEntity e " +
+        " left join fetch e.shipperContact shipperContact " +
+        " left join fetch shipperContact.poaList " +
       " where e.id in (:ids) ", LogisticsOrderEntity.class)
       .setParameter("ids", ids)
       .getResultList();
