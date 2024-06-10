@@ -22,12 +22,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
-import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -698,14 +700,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
 
-    List<Long> logisticsOrderIds = entities.stream()
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
       .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
-      .map(EntityBase::getId).distinct().collect(Collectors.toList());
-    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
-      .createQuery("select e from LogisticsOrderInvoiceEntity e " +
-        "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
-      .setParameter("ids", logisticsOrderIds)
-      .getResultStream()
+      .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull)
+      .flatMap(List::parallelStream)
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
@@ -759,6 +757,23 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         m.mainContractId = contractMap.get(m.contract_id);
       }
     }
+  }
+
+  @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends TransportationLogViewEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
+    if (ids.size() == 0) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    int limit = 15000;
+    JPAHelper.splitInSelect(TransportationLogViewEntity.class,
+      "select e from TransportationLogViewEntity e " +
+        "left join fetch e.logisticsorder lo " +
+        "left join fetch lo.logOrderInvoiceList " +
+        "where e.id in (:ids)", "ids",
+      ids, limit, null, null, em);
   }
 
   private static StatusTransitionService getStatusTransitionService() {

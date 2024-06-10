@@ -34,7 +34,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_mdm.*;
-import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -669,10 +668,6 @@ public class TransportationLog extends AbstractLeverageLog {
       }
     }
 */
-  }
-
-  private static StatusTransitionService getStatusTransitionService() {
-    return Storm.getBean(StatusTransitionService.class);
   }
 
   @Override
