@@ -171,7 +171,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   /* Транспортировка */
   @StormColumn(orderNum = 100, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractor_id")
   public Long contractor_id;

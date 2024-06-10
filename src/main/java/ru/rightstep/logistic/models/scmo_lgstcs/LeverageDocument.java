@@ -218,7 +218,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   /* Транспортировка */
   @StormColumn(orderNum = 31, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("contractor_id")
   public Long contractor_id;
