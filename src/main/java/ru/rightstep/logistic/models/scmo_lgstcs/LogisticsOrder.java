@@ -1249,7 +1249,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @Override
   public void validateBeforeSave(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    StormResult res;
     IDataSource ds = appContext.getBean(IDataSource.class);
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
 
     if (this.isJustCreated) {
       if (this.date_due == null) {
@@ -1314,10 +1316,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
     }
     if (this.item_id == null) {
-      this.item_id = em
-        .createQuery("select e.id from ItemEntity e where e.code = :code", Long.class)
-        .setParameter("code", ItemTypeEntity.Codes.STANDARD_ROUTES)
-        .setMaxResults(1).getResultStream().findAny().orElse(null);
+      if (defaults != null && defaults.item_id != null) {
+        this.item_id = defaults.item_id;
+      } else {
+        res = StormResult.processError(StormResult.Action.SAVE, usr, false,
+          String.format(LangRU.get(LogisticDefaults.ERR_EMPTY_DEFAULTS)));
+        throw new ApplicationException(res);
+      }
     }
     if (this.customerorder_id != null && StringUtils.isNotBlank(this.colList_ids)) {
       Boolean mismatch = em
@@ -1350,11 +1355,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     if (this.stacking_control == null || !this.stacking_control) {
       this.number_stacking_tiers = null;
     }
-    if (this.mlm_node_id == null) {
-      LogisticDefaults defaults = LogisticDefaults.obtainRO();
-      if (defaults != null) {
-        this.mlm_node_id = defaults.site_id;
-      }
+    if (this.mlm_node_id == null && defaults != null) {
+      this.mlm_node_id = defaults.site_id;
     }
     if (this.mlm_node_id == null) {
       Long mlmnodeId = this.customer_mlmnode_id; //TODO выяснить причину почему this.customer_mlmnode_id == null
