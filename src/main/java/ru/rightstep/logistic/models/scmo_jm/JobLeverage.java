@@ -98,7 +98,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Long serviceType_id;
 
   @StormColumn(orderNum = 30, useOnCreate = true, refreshFormOnChange = true)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormValidator(screenRequired = true)
   @StormJPA(value = "shipperId", queryField="il_shipper_id")
@@ -123,7 +123,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Long shipperContact_id;
 
   @StormColumn(orderNum = 50, useOnCreate = true, refreshFormOnChange = true)
-  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormValidator(screenRequired = true)
   @StormJPA(value = "receiverId", queryField="il_receiver_id")
