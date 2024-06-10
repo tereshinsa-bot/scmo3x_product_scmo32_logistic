@@ -482,9 +482,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   public Long logisticsorder_status_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean isNotFirstLeverage = false;
-
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String docStatusIds;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)

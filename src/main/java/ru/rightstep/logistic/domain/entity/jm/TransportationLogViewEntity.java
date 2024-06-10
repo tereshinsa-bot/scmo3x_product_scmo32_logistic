@@ -98,6 +98,9 @@ public class TransportationLogViewEntity extends EntityBase {
   @Column(name="bom_level")
   private Integer bomLevel; //Уровень вложенности
 
+  @Column(name = "is_first_leverage")
+  private Boolean isFirstLeverage; //Первое плечо в заявке
+
 //  @ManyToOne(fetch = FetchType.LAZY)
 //  private LeverageDocumentEntity document; //Документ исполнения
 
@@ -255,6 +258,14 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setBomLevel(Integer bomLevel) {
     this.bomLevel = bomLevel;
+  }
+
+  public Boolean getIsFirstLeverage() {
+    return isFirstLeverage;
+  }
+
+  public void setIsFirstLeverage(Boolean isFirstLeverage) {
+    this.isFirstLeverage = isFirstLeverage;
   }
 
 //  public LeverageDocumentEntity getDocument() {

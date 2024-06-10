@@ -21,7 +21,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
@@ -646,14 +645,7 @@ public class TransportationLog extends AbstractLeverageLog {
   @Override
   public void entity2Model(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
-    this.isNotFirstLeverage = em
-      .createQuery("select e.id from JobComponentLogisticEntity e " +
-        "where e.jobcomponent.parentJobComponent.id = :jcId " +
-        "  and e.extensionType = :extType", Long.class)
-      .setParameter("jcId", entity.getId())
-      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
-      .getResultStream().findAny().isPresent();
-    this.paidWeightVisible =  this.paidWeight != null ? this.paidWeight.setScale(2, RoundingMode.HALF_UP) : null;
+    this.paidWeightVisible = this.paidWeight != null ? this.paidWeight.setScale(2, RoundingMode.HALF_UP) : null;
 
   }
 

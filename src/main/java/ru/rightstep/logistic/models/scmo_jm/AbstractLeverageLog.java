@@ -550,8 +550,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long logisticsorder_status_id;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean isNotFirstLeverage = false;
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Boolean isFirstLeverage = false;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String docStatusIds;
@@ -604,7 +604,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     MetaEntityField mef = this.getEntityColumns(usr).stream()
       .filter(m -> m.field_name.equals("packages")).findAny().orElse(null);
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts().assignLookupMef(mef);
-    if (this.isNotFirstLeverage) {
+    if (!this.isFirstLeverage) {
       context.assignContext(LogisticsOrderPackages.CONTEXT_MODE, LogisticsOrderPackages.DISABLE_EDIT);
     }
     return JsonHelper.objectToJsonNode(context.getContext());
@@ -674,18 +674,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         break;
     }
     return cols;
-  }
-
-  @Override
-  public void entity2Model(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
-    this.isNotFirstLeverage = em
-      .createQuery("select e.id from JobComponentLogisticEntity e " +
-        "where e.jobcomponent.parentJobComponent.id = :jcId " +
-        "  and e.extensionType = :extType", Long.class)
-      .setParameter("jcId", entity.getId())
-      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
-      .getResultStream().findAny().isPresent();
   }
 
   @Override
