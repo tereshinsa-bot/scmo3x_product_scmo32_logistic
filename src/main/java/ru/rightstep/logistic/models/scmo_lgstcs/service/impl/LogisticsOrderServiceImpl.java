@@ -779,6 +779,22 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     Long loReceiverId = lo.getReceiver().getId();
     Long loReceiverAddressId = lo.getReceiverAddress().getId();
 
+    boolean duplicate = entityManager
+      .createQuery("select count(*) from TransportationLogViewEntity e " +
+        "join e.itemLogistic il " +
+        "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+        "  and e.jobComponentLogistic.extensionType = :type " +
+        "group by il.serviceType, il.shipper, il.shipperAddress, il.receiver, il.receiverAddress " +
+        "having count(*) > 1", Long.class)
+      .setParameter("pdId", logisticsorderId)
+      .setParameter("type", LEVERAGE)
+      .getResultStream().findAny().isPresent();
+    if (duplicate) {
+      return StormResult.processError(StormResult.Action.EXEC, usr, false,
+        "В маршруте не должны быть указаны два плеча с одинаковыми атрибутами Тип услуги, Грузоотправитель с адресом, Грузополучатель с адресом."
+      );
+    }
+
     Integer maxLevel = entityManager
       .createQuery("select coalesce(max(e.jobcomponent.bomLevel), 0) from JobComponentLogisticEntity e " +
         "where e.jobcomponent.primarydemand.id = :pdId and e.extensionType = :type", Integer.class)
