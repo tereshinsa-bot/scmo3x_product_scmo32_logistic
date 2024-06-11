@@ -22,12 +22,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
-import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -169,7 +171,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   /* Транспортировка */
   @StormColumn(orderNum = 100, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!is_logistic', true).eqUnq('!active', true).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractor_id")
   public Long contractor_id;
@@ -550,8 +552,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long logisticsorder_status_id;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean isNotFirstLeverage = false;
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Boolean isFirstLeverage = false;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String docStatusIds;
@@ -604,7 +606,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     MetaEntityField mef = this.getEntityColumns(usr).stream()
       .filter(m -> m.field_name.equals("packages")).findAny().orElse(null);
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts().assignLookupMef(mef);
-    if (this.isNotFirstLeverage) {
+    if (!this.isFirstLeverage) {
       context.assignContext(LogisticsOrderPackages.CONTEXT_MODE, LogisticsOrderPackages.DISABLE_EDIT);
     }
     return JsonHelper.objectToJsonNode(context.getContext());
@@ -677,18 +679,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   }
 
   @Override
-  public void entity2Model(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
-    this.isNotFirstLeverage = em
-      .createQuery("select e.id from JobComponentLogisticEntity e " +
-        "where e.jobcomponent.parentJobComponent.id = :jcId " +
-        "  and e.extensionType = :extType", Long.class)
-      .setParameter("jcId", entity.getId())
-      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
-      .getResultStream().findAny().isPresent();
-  }
-
-  @Override
   protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (models == null || models.isEmpty()) {
@@ -710,14 +700,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
 
-    List<Long> logisticsOrderIds = entities.stream()
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
       .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
-      .map(EntityBase::getId).distinct().collect(Collectors.toList());
-    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
-      .createQuery("select e from LogisticsOrderInvoiceEntity e " +
-        "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
-      .setParameter("ids", logisticsOrderIds)
-      .getResultStream()
+      .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull)
+      .flatMap(List::parallelStream)
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
@@ -771,6 +757,23 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         m.mainContractId = contractMap.get(m.contract_id);
       }
     }
+  }
+
+  @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends TransportationLogViewEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
+    if (ids.size() == 0) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    int limit = 15000;
+    JPAHelper.splitInSelect(TransportationLogViewEntity.class,
+      "select e from TransportationLogViewEntity e " +
+        "left join fetch e.logisticsorder lo " +
+        "left join fetch lo.logOrderInvoiceList " +
+        "where e.id in (:ids)", "ids",
+      ids, limit, null, null, em);
   }
 
   private static StatusTransitionService getStatusTransitionService() {
