@@ -170,7 +170,7 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
       return;
     }
     StatusEntity toStatus = null;
-    Long toStatusId = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    Long toStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     if (toStatusId != null) {
       toStatus = entityManager.getReference(StatusEntity.class, toStatusId);
     }
