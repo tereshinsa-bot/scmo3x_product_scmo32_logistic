@@ -31,6 +31,7 @@ import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -191,6 +192,15 @@ public class TransportationDocument extends LeverageDocument {
   @StormJPA("status_isApproved")
   public Boolean isApproved;
 
+  public String getColoredStatusLogisticsorderType() {
+    return getDataSource().executeInCommonTransaction((em, l) -> {
+      LogisticsOrderTypeEntity loType = null;
+      if (this.logisticsordertype_id != null) {
+        loType = em.find(LogisticsOrderTypeEntity.class, this.logisticsordertype_id);
+      }
+      return loType != null && LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loType.getCode()) ? ColorClass.base_red.getCode() : "";
+    }, null);
+  }
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -216,7 +226,6 @@ public class TransportationDocument extends LeverageDocument {
       case "temperature_min":
       case "temperature_max":
       case "note":
-      case "logisticsordertype_id":
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
       case "logisticsorder_shipmentabroad":
@@ -243,6 +252,12 @@ public class TransportationDocument extends LeverageDocument {
         mef.show_on_table = true;
         mef.show_on_detail = true;
         mef.columnNameRU = "Дата ДИ";
+        break;
+      case "logisticsordertype_id":
+        mef.wdg_pars = new StormWidgetParamsMeta()
+          .assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig()
+            .assignColorClassCodeGetter("coloredStatusLogisticsorderType"))
+          .toJson();
         break;
       case "contractor_id":
       case "contract_id":

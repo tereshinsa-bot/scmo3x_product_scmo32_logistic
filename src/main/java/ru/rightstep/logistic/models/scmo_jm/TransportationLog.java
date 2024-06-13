@@ -20,8 +20,11 @@ import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -262,6 +265,8 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormJPA("logisticsorder_logisticsOrderType_approvalTime")
   public BigDecimal approvalTime;
 
+  @StormColumn(useOnTable = false)
+  public String coloredStatusLogisticsorderType;
 
   public String getColoredStatus() {
     Status status = StormEntity.findByIDRO(Status.class, this.status_id);
@@ -335,6 +340,10 @@ public class TransportationLog extends AbstractLeverageLog {
         mef.order_num = 25;
         mef.use_on_edit = false;
         mef.show_on_table = false;
+        mef.wdg_pars = new StormWidgetParamsMeta()
+          .assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig()
+            .assignColorClassCodeGetter("coloredStatusLogisticsorderType"))
+          .toJson();
         break;
 //      case "document_id":
       case "document_ids":
@@ -651,23 +660,34 @@ public class TransportationLog extends AbstractLeverageLog {
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     if (models == null || models.isEmpty()) {
       return;
     }
 
+    Map<Long, String> loTypeMap = entities.parallelStream()
+      .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+      .map(LogisticsOrderEntity::getLogisticsOrderType).filter(Objects::nonNull)
+      .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
+
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     Map<Long, Integer> executionTimeMap = models.stream()
       .map(m -> ((TransportationLog) m).document_id).filter(Objects::nonNull).distinct()
       .collect(Collectors.toMap(docId -> docId, docId -> serviceLeverageDocument.calcExecutionTime(docId)));
+*/
 
     for (StormEntity model : models) {
       TransportationLog m = (TransportationLog) model;
+/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       if (m.document_id != null && executionTimeMap.containsKey(m.document_id)) {
         m.executionTime = executionTimeMap.get(m.document_id);
       }
-    }
 */
+      if (m.logisticsOrderType_id != null && loTypeMap.containsKey(m.logisticsOrderType_id)) {
+        m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsOrderType_id))
+          ? ColorClass.base_red.getCode() : "";
+      }
+    }
   }
 
   @Override

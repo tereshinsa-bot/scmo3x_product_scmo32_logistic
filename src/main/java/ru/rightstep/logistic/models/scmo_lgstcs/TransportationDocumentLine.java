@@ -18,12 +18,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -182,13 +181,17 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   public String orderReceiverPhone;
 
 
+  /** Служебные поля */
+  @StormColumn(useOnTable = false)
+  public String coloredStatusLogisticsorderType;
+
+
   @Override
   public void overrideColEach(MetaEntityField mef) {
     mef.use_on_table = true;
     mef.show_on_table = true;
     mef.use_on_edit = false;
     switch (mef.field_name) {
-      case "logisticsOrderType_id":
       case "shipment_abroad":
       case "transportationLog_id":
       case "fragile":
@@ -227,6 +230,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "logisticsorder_id":
         mef.order_num = 20;
         mef.use_on_table = true;
+        break;
+      case "logisticsOrderType_id":
+        mef.wdg_pars = new StormWidgetParamsMeta()
+          .assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig()
+            .assignColorClassCodeGetter("coloredStatusLogisticsorderType"))
+          .toJson();
         break;
       case "dateStart":
         mef.order_num = 40;
@@ -383,6 +392,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
 		ExchangeRatesService exchRatesService = getExchangeRatesService();
 
+    Map<Long, String> loTypeMap = entities.parallelStream()
+      .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull)
+      .map(LogisticsOrderEntity::getLogisticsOrderType).filter(Objects::nonNull)
+      .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
+
 		for (StormEntity model : models) {
 			TransportationDocumentLine m = (TransportationDocumentLine) model;
 			if (m.currency_id != null) {
@@ -402,6 +416,10 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 				}
 				m.amount_basic_currency = amountBasicCurrency;
 			}
+      if (m.logisticsOrderType_id != null && loTypeMap.containsKey(m.logisticsOrderType_id)) {
+        m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsOrderType_id))
+          ? ColorClass.base_red.getCode() : "";
+      }
 		}
 	}
 
