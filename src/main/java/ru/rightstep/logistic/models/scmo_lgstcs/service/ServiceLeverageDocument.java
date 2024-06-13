@@ -55,11 +55,10 @@ public interface ServiceLeverageDocument {
   /**
    * Поиск и добавление найденного контекстного перехода на детальную карточку документа исполнения согласно типу и id плеча
    *
-   * @param leverageId   id плеча (Id JobComponent)
-   * @param leverageType строка типа плеча
-   * @param refs         лист контекстных переходов
+   * @param leverageId id плеча (Id JobComponent)
+   * @param refs       лист контекстных переходов
    */
-  void findAndAddMetaEntityRefByLeverage(Long leverageId, String leverageType, List<MetaEntityRef> refs);
+  void findAndAddMetaEntityRefByLeverage(Long leverageId, List<MetaEntityRef> refs);
 
   /**
    * Возвращает публикатор (контекстный переход на детальную карточку документа исполнения) по типу документа

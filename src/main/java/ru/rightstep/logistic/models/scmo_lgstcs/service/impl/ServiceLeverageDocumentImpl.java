@@ -25,6 +25,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -178,39 +179,23 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-  public void findAndAddMetaEntityRefByLeverage(Long leverageId, String leverageType, List<MetaEntityRef> refs) {
-/*TODO переделать с учетом, что у плеча м.б. несколько ДИ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
+  public void findAndAddMetaEntityRefByLeverage(Long leverageId, List<MetaEntityRef> refs) {
     refs.clear();
     if (leverageId == null) {
       return;
     }
     TransportationLogViewEntity leverage = entityManager.find(TransportationLogViewEntity.class, leverageId);
-    if (leverage == null || leverage.getDocument() == null) {
+    if (leverage == null|| leverage.getDocument() == null) {
       return;
     }
 
-    // Если по какой-то причине тип плеча не подтянулся
-    if (leverageType == null) {
-      if (leverage.getItemLogistic() != null && leverage.getItemLogistic().getServiceType() != null &&
-        leverage.getItemLogistic().getServiceType().getLeverageType() != null) {
-        leverageType = leverage.getItemLogistic().getServiceType().getLeverageType().name();
-      }
-    }
+    Long documentId = leverage.getJobComponentLogistic().getDocument().getId();
+    LeverageDocument.DOCUMENT_TYPE documentType = leverage.getJobComponentLogistic().getDocument().getDocumentType();
 
-    LeverageDocument.DOCUMENT_TYPE documentType = null;
-    if (ServiceType.LEVERAGE_TYPE.TRANSPORT.name().equals(leverageType)) {
-      documentType = LeverageDocument.DOCUMENT_TYPE.TR;
-    } else if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(leverageType)) {
-      documentType = LeverageDocument.DOCUMENT_TYPE.MH;
-    } else if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(leverageType)) {
-      documentType = LeverageDocument.DOCUMENT_TYPE.ST;
-    } //TODO прочие типы плечей надо тоже добавить? когда будут для них экраны
-
-    MetaEntityRef ref = self.getPublicator(documentType, leverage.getDocument().getId());
+    MetaEntityRef ref = self.getPublicator(documentType, documentId);
     if (ref != null) {
       refs.add(ref);
     }
-*/
   }
 
   /** {@inheritDoc} */
@@ -221,7 +206,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       return null;
     }
 
-    Class<? extends StormEntity> pubClass = getaDocumentClass(documentType);
+    Class<? extends StormEntity> pubClass = getDocumentClass(documentType);
 
     MetaEntity me = MetaEntity.getForEntityClass(pubClass);
     MetaEntityRef ref = new MetaEntityRef();
@@ -261,7 +246,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     return ret;
   }
 
-  private static Class<? extends StormEntity> getaDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
+  private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
     Class<? extends StormEntity> pubClass;
     if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
       pubClass = TransportationDocument.class;

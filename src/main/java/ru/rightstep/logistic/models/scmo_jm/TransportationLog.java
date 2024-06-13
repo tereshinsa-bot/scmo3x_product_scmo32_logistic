@@ -28,6 +28,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -607,13 +608,6 @@ public class TransportationLog extends AbstractLeverageLog {
     mefs.forEach(mef -> {
       switch (mef.field_name) {
 /*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-        case "document_id":
-          if (this.document_id != null) {
-            TransportationDocument doc = StormEntity.findByIDRO(TransportationDocument.class, this.document_id);
-            Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
-            mef.use_on_edit = (status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) < 0);
-          }
-          break;
         case "transportationType_id":
           Status status = StormEntity.findByIDRO(Status.class, this.status_id);
           mef.use_on_edit = this.document_id == null &&
@@ -669,20 +663,16 @@ public class TransportationLog extends AbstractLeverageLog {
       .map(LogisticsOrderEntity::getLogisticsOrderType).filter(Objects::nonNull)
       .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
 
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     Map<Long, Integer> executionTimeMap = models.stream()
       .map(m -> ((TransportationLog) m).document_id).filter(Objects::nonNull).distinct()
       .collect(Collectors.toMap(docId -> docId, docId -> serviceLeverageDocument.calcExecutionTime(docId)));
-*/
 
     for (StormEntity model : models) {
       TransportationLog m = (TransportationLog) model;
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       if (m.document_id != null && executionTimeMap.containsKey(m.document_id)) {
         m.executionTime = executionTimeMap.get(m.document_id);
       }
-*/
       if (m.logisticsOrderType_id != null && loTypeMap.containsKey(m.logisticsOrderType_id)) {
         m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsOrderType_id))
           ? ColorClass.base_red.getCode() : "";

@@ -45,6 +45,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
@@ -207,12 +208,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA("dateCalcStart")
   public LocalDateTime date_calc_start;
 
-/*
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "ФД начала", en = "Actual start date")
-  @StormJPA(value = "dateActualStart", queryField="jcl_document_dateActualStart")
-  public LocalDateTime date_actual_start; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA(value = "dateActualStart", queryField="jcl_jcLogView_document_dateActualStart")
+  public LocalDateTime date_actual_start;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
   @StormLang(ru = "Дата завершения", en = "Due date")
@@ -225,19 +224,17 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA("dateCalcEnd")
   public LocalDateTime date_calc_end;
 
-/*
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "ФД завершения", en = "Actual end date")
-  @StormJPA(value = "dateActualEnd", queryField="jcl_document_dateActualEnd")
-  public LocalDateTime date_actual_end; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA(value = "dateActualEnd", queryField="jcl_jcLogView_document_dateActualEnd")
+  public LocalDateTime date_actual_end;
 
   @StormColumn(orderNum = 161, useOnEdit = false)
   @StormLang(ru = "Дата начала согласования", en = "Approval start date")
   @StormJPA(value = "dateApprovalStart", queryField="jcl_dateApprovalStart")
   public LocalDateTime date_approval_start;
 
-  @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false) //TODO убрать с формы
+  @StormColumn(orderNum = 165, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ТМЦ", en = "Item")
   @StormEntityRef(lazyLinkTo = ItemLog.class)
   @StormValidator(required = true, screenRequired = true)
@@ -266,15 +263,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     return StringUtils.isNotBlank(this.document_ids);
   }
 
-/*
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  @StormJPA(value = "documentId", queryField="jcl_document_id")
-  public Long document_id; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA(value = "documentId", queryField="jcl_jcLogView_document_id")
+  public Long document_id;
 
-/*
   @StormColumn(orderNum = 190, useOnEdit = false,
     widgetParms = @StormWidgetParams(
       colorClassConfig = @StormColorClass(colorClassGetter = "doc_workflowStep_colorClass_code")
@@ -282,20 +276,17 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   )
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "documentWorkflowStepId", queryField="jcl_document_workflowStep_id")
-  public Long document_workflowStep_id; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA(value = "documentWorkflowStepId", queryField="jcl_jcLogView_document_workflowStep_id")
+  public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 200, showOnTable = false)
   @StormLang(ru = "Задание", en = "Description")
   @StormJPA(value = "description", queryField="jcl_description")
   public String description;
 
-
-/*
+  /* Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public String doc_workflowStep_colorClass_code; //TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  public String doc_workflowStep_colorClass_code;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA(value = "jobComponentLogisticId", queryField="jcl_id")
@@ -546,7 +537,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     if (jcLogistic != null) {
       this.jobComponentLogistic_id = jcLogistic.getId();
       this.date_approval_start = jcLogistic.getDateApprovalStart();
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
       this.date_actual_start = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualStart() : null;
       this.date_actual_end = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualEnd() : null;
@@ -554,7 +544,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
       this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
         ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
-*/
       this.document_ids = jcLogistic.getDocuments().parallelStream()
         .map(EntityBase::getId).map(Object::toString)
         .sorted().collect(Collectors.joining(LINKED_DELIM));
@@ -698,12 +687,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       jobLeverageService.findAndAddMetaEntityRef(this.id, this.leverageType, refs, this.getClass().getSimpleName());
       return true;
     }
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRefByLeverage(this.id, this.leverageType, refs);
+      documentService.findAndAddMetaEntityRefByLeverage(this.id, refs);
       return true;
     }
-*/
     return false;
   }
 

@@ -101,8 +101,13 @@ public class TransportationLogViewEntity extends EntityBase {
   @Column(name = "is_first_leverage")
   private Boolean isFirstLeverage; //Первое плечо в заявке
 
-//  @ManyToOne(fetch = FetchType.LAZY)
-//  private LeverageDocumentEntity document; //Документ исполнения
+  @Transient
+  public LeverageDocumentEntity getDocument() {
+    if (this.getJobComponentLogistic() == null) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getDocument();
+  }
 
   @Transient
   public Set<LeverageDocumentLineEntity> getDocumentLines() {
@@ -267,13 +272,5 @@ public class TransportationLogViewEntity extends EntityBase {
   public void setIsFirstLeverage(Boolean isFirstLeverage) {
     this.isFirstLeverage = isFirstLeverage;
   }
-
-//  public LeverageDocumentEntity getDocument() {
-//    return document;
-//  }
-//
-//  public void setDocument(LeverageDocumentEntity document) {
-//    this.document = document;
-//  }
 
 }

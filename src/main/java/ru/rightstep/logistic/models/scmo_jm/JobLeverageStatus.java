@@ -204,7 +204,7 @@ public class JobLeverageStatus extends StormEntityJPA<TransportationLogViewEntit
       return false;
     }
     if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRefByLeverage(this.id, this.leverageType, refs);
+      documentService.findAndAddMetaEntityRefByLeverage(this.id, refs);
       return true;
     }
     return false;

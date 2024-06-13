@@ -32,6 +32,7 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -41,8 +42,10 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -59,6 +62,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
@@ -76,7 +80,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
-public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> /*implements IOverrideMetaEntityRefs*/ {
+public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
@@ -131,19 +135,17 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     return StringUtils.isNotBlank(this.document_ids);
   }
 
-/*
-  @StormColumn(orderNum = 50)
+  @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  public Long document_id; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA("jobComponentLogistic_jcLogView_document_id")
+  public Long document_id;
 
-/*
   @StormColumn(orderNum = 60, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  public Long document_workflowStep_id; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA("jobComponentLogistic_jcLogView_document_workflowStep_id")
+  public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 70, useOnEdit = false)
   @StormLang(ru = "Поставщик", en = "Supplier")
@@ -235,12 +237,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
   public LocalDateTime dateCalcStart;
 
-/*
   @StormColumn(orderNum = 200)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
-  @StormJPA("document_dateActualStart")
-  public LocalDateTime dateActualStart; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA("jobComponentLogistic_jcLogView_document_dateActualStart")
+  public LocalDateTime dateActualStart;
 
   @StormColumn(orderNum = 210, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ПД доставки", en = "Due date")
@@ -254,12 +254,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "РД доставки", en = "Calc end date")
   public LocalDateTime dateCalcEnd;
 
-/*
   @StormColumn(orderNum = 230, useOnEdit = false)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
-  @StormJPA("document_dateActualEnd")
-  public LocalDateTime dateActualEnd; //TODO решить, надо ли выводить первый попавшийся документ. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-*/
+  @StormJPA("jobComponentLogistic_jcLogView_document_dateActualEnd")
+  public LocalDateTime dateActualEnd;
 
   @StormColumn(orderNum = 235, useOnEdit = false)
   @StormLang(ru = "Дата начала согласования", en = "Approval start date")
@@ -630,32 +628,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     }
   }
 
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-  @Override
-  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
-    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
-    if (ScmoTools.isEmptyId(entId)) {
-      return mefs;
-    }
-    mefs.forEach(mef -> {
-      switch (mef.field_name) {
-        case "document_id":
-          if (this.document_id != null) {
-            Long ststusId = getDataSource().executeInCommonTransaction((em, l) -> em
-              .createQuery("select e.status.id from LeverageDocumentEntity e " +
-                "where e.status != null and e.id = :id", Long.class)
-              .setParameter("id", this.document_id)
-              .getResultStream().findAny().orElse(null), null);
-            Status status = StormEntity.findByIDRO(Status.class, ststusId);
-            mef.use_on_edit = (status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) < 0);
-          }
-          break;
-      }
-    });
-    return mefs;
-  }
-*/
-
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
@@ -844,7 +816,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     return true; //!!! Означает не вызывать стандартную операцию удаления
   }
 
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
     ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
@@ -852,12 +823,11 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       return false;
     }
     if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRefByLeverage(this.id, this.leverageType, refs);
+      documentService.findAndAddMetaEntityRefByLeverage(this.id, refs);
       return true;
     }
     return false;
   }
-*/
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {

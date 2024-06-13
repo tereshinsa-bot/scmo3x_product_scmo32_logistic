@@ -720,7 +720,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       return false;
     }
     if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRefByLeverage(this.jobcomponent_id, this.leverageType, refs);
+      documentService.findAndAddMetaEntityRefByLeverage(this.jobcomponent_id, refs);
       return true;
     }
     return false;
