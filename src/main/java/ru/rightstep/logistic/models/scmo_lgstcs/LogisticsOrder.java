@@ -146,7 +146,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null || Stream
       .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code",
-        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date", "planner_contact_id")
+        "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date",
+        "planner_contact_id", "customer_contact_id")
       .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
@@ -364,7 +365,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorContact.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf",
-  forceShortPack = true, shortPackFields = {"contractor_id","obsoleted"})
+    forceShortPack = true, shortPackFields = {"contractor_id","obsoleted"})
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
@@ -406,7 +407,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
   @StormEntityRef(lazyLinkTo = ContractorContact.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf",
-  forceShortPack = true, shortPackFields = {"contractor_id","obsoleted"})
+    forceShortPack = true, shortPackFields = {"contractor_id","obsoleted"})
   @StormJPA("receiverContact_id")
   public Long receiver_contact_id;
 
@@ -575,8 +576,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
-    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf"
-  , forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf",
+    forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
 
@@ -587,8 +588,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     backFilterJS = "bf()" +
       ".eqUnq('!top_id', O.programClassification_id)" +
       ".eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "')" +
-      ".endBf"
-    , forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
+      ".endBf",
+    forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
   @StormValidator(screenRequired = true)
   public Long projectClassification_id;
 
