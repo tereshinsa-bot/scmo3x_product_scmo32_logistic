@@ -90,13 +90,6 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
   }
 
-  @StormColumn(orderNum = 30, useOnEdit = false)
-  @StormLang(ru = "№ плеча", en = "#")
-  @StormEntityRef(lazyLinkTo = TransportationLog.class)
-  @StormValidator(screenRequired = true)
-  @StormJPA("leverage_jobcomponent_id")
-  public Long jobcomponent_id;
-
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза в рублях с НДС", en = "Amount in basic currency with tax")
   public BigDecimal amount_basic_currency;
@@ -230,6 +223,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "logisticsorder_id":
         mef.order_num = 20;
         mef.use_on_table = true;
+        break;
+      case "jobcomponent_id":
+        mef.order_num = 30;
+        mef.use_on_table = true;
+        mef.columnNameRU = "№ плеча";
         break;
       case "logisticsOrderType_id":
         mef.wdg_pars = new StormWidgetParamsMeta()
