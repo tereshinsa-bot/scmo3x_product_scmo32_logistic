@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -28,6 +29,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -272,7 +274,6 @@ public class StoringDocument extends LeverageDocument {
         mef.order_num = 250;
         mef.show_on_table = true;
         mef.show_on_detail = true;
-        mef.use_on_edit = false;
         mef.columnNameRU = "Контрагент";
         mef.group_name = EXECUTOR;
         break;
@@ -335,26 +336,24 @@ public class StoringDocument extends LeverageDocument {
   @Override
   public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим"). Переделать на сохранение в плечах заявки.
     List<StoringDocumentLine> doclines = lstStoringDocumentLine();
     for (StoringDocumentLine line : doclines) {
       line.stockNode_id = this.stockNode_id;
       line.receiptDocuments = this.receiptDocuments;
-      line.issueDocuments = this.issueDocuments;
       line.documentReceipt = this.documentReceipt;
       line.dateDocumentReceipt = this.dateDocumentReceipt;
-//      line.documentIssue = this.documentIssue; //TODO Удалить после тестирования #16491
-//      line.dateDocumentIssue = this.dateDocumentIssue; //TODO Удалить после тестирования #16491
       line.foreman_id = this.foreman_id;
       line.contractor_id = this.contractor_id;
       line.contract_id = this.contract_id;
       line.contractorContact_id = this.contractorContact_id;
+//      line.documentIssue = this.documentIssue; //TODO Удалить после тестирования #16491
+//      line.dateDocumentIssue = this.dateDocumentIssue; //TODO Удалить после тестирования #16491
+//      line.issueDocuments = this.issueDocuments; //TODO Удалить после тестирования #16491
       StormResult res = line.save(usr, false, false, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
     }
-*/
   }
 
   @Override

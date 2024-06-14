@@ -215,7 +215,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="report_work_done", length = 4000)
   private String reportWorkDone;
 
-
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "parent_document_id")
+  private LeverageDocumentEntity parentDocument;
 
 
   /** ОД/РД доставки / ОД/РД завершения */
@@ -646,6 +648,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setReportWorkDone(String reportWorkDone) {
     this.reportWorkDone = reportWorkDone;
+  }
+
+  public LeverageDocumentEntity getParentDocument() {
+    return parentDocument;
+  }
+
+  public void setParentDocument(LeverageDocumentEntity parentDocument) {
+    this.parentDocument = parentDocument;
   }
 
 }

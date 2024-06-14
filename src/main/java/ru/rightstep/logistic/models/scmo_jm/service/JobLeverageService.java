@@ -107,6 +107,14 @@ public interface JobLeverageService {
   void createStoringDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
   /**
+   * Удаление документов исполнения поступления на СВХ связанных с ДИ транспортировки
+   *
+   * @param fromDocumentId ID документа исполнения транспортировки
+   * @param usr            пользователь
+   */
+  void deleteStoringDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
+
+  /**
    * Консолидация документов исполнения хранения
    *
    * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
@@ -122,6 +130,14 @@ public interface JobLeverageService {
    * @param usr            пользователь
    */
   void createShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
+
+  /**
+   * Удаление документов исполнения отгрузки с СВХ связанных с ДИ транспортировки
+   *
+   * @param fromDocumentId ID документа исполнения транспортировки
+   * @param usr            пользователь
+   */
+  void deleteShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
   /**
    * Возвращает публикатор (контекстный переход на детальную карточку) по типу плеча

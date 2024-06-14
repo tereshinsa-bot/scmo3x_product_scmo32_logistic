@@ -69,6 +69,10 @@ public class LaunchShipmentFromWarehouseActionImpl extends ServiceCommon impleme
 
   @Override
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    jobLeverageService.deleteShipmentDocumentsFromTransportDoc(objectId, usr);
   }
 
 }

@@ -714,6 +714,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("transportationType_requiredAutoData")
   public Boolean requiredAutoData = false;
 
+  /** Родительский ДИ */
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long parentDocument_id;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {

@@ -1368,6 +1368,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.foreman_id = getEntityId(leverage0.getJobComponentLogistic().getForeman());
         doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.status_id = docInitStatusId;
+        doc.parentDocument_id = fromDocumentId;
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
@@ -1413,6 +1414,42 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             throw new ApplicationException(res.getLastMessage());
           }
         }
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void deleteStoringDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr) {
+    if (ScmoTools.isEmptyId(fromDocumentId)) {
+      return;
+    }
+
+    Set<StoringDocument> docs = entityManager
+      .createQuery("select e from LeverageDocumentEntity e " +
+        "where e.documentType = :docType " +
+        "  and e.parentDocument.id = :docId", LeverageDocumentEntity.class)
+      .setParameter("docType", LeverageDocument.DOCUMENT_TYPE.ST)
+      .setParameter("docId", fromDocumentId)
+      .getResultStream()
+      .map(doc -> dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager)).filter(Objects::nonNull)
+      .collect(Collectors.toSet());
+    if (docs.isEmpty()) {
+      return;
+    }
+
+    docs.parallelStream()
+      .map(doc -> StormEntity.findByIDRO(Status.class, doc.status_id)).filter(Objects::nonNull)
+      .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVED) > 0)
+      .findAny().ifPresent(s -> {
+        throw new ApplicationException("Необходимо перевести связанные Документы Исполнения Хранения на первый шаг Рабочего процесса.");
+      });
+
+    for (StoringDocument doc : docs) {
+      StormResult res = doc.delete(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
       }
     }
   }
@@ -1744,6 +1781,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.driverPassportData = fromDocument.getDriverPassportData();
         doc.vehicleNo = fromDocument.getVehicleNo();
         doc.status_id = docInitStatusId;
+        doc.parentDocument_id = fromDocumentId;
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
@@ -1789,6 +1827,42 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             throw new ApplicationException(res.getLastMessage());
           }
         }
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void deleteShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr) {
+    if (ScmoTools.isEmptyId(fromDocumentId)) {
+      return;
+    }
+
+    Set<ShipmentDocument> docs = entityManager
+      .createQuery("select e from LeverageDocumentEntity e " +
+        "where e.documentType = :docType " +
+        "  and e.parentDocument.id = :docId", LeverageDocumentEntity.class)
+      .setParameter("docType", LeverageDocument.DOCUMENT_TYPE.SH)
+      .setParameter("docId", fromDocumentId)
+      .getResultStream()
+      .map(doc -> dataSource.entity2Model(doc, ShipmentDocument.class, null, null, entityManager)).filter(Objects::nonNull)
+      .collect(Collectors.toSet());
+    if (docs.isEmpty()) {
+      return;
+    }
+
+    docs.parallelStream()
+      .map(doc -> StormEntity.findByIDRO(Status.class, doc.status_id)).filter(Objects::nonNull)
+      .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVED) > 0)
+      .findAny().ifPresent(s -> {
+        throw new ApplicationException("Необходимо перевести связанные Документы Исполнения Хранения на первый шаг Рабочего процесса.");
+      });
+
+    for (ShipmentDocument doc : docs) {
+      StormResult res = doc.delete(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
       }
     }
   }

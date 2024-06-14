@@ -69,6 +69,10 @@ public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements
 
   @Override
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    jobLeverageService.deleteStoringDocumentsFromTransportDoc(objectId, usr);
   }
 
 }
