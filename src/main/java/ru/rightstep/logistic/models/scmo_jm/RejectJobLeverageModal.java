@@ -84,6 +84,9 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long me_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long objectId;
+
 
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
@@ -110,7 +113,10 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   @Override
   public StormEntity initModalRecord(List<? extends StormEntity> parentRecords, UserBase usr, Locale locale) {
     RejectJobLeverageModal model = (RejectJobLeverageModal) super.initModalRecord(parentRecords, usr, locale);
-    parentRecords.parallelStream()
+    if (parentRecords.size() > 1) {
+      throw new ApplicationException("Выберите одну запись для отклонения согласования.");
+    }
+    parentRecords.stream()
       .map(l -> StormEntity.findByID(JobLeverage.class, l.id))
       .filter(l -> {
         if (l != null) {
@@ -123,7 +129,8 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
       .findAny().ifPresent(l -> {
         throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
       });
-    JobLeverage leverage = StormEntity.findByID(JobLeverage.class, parentRecords.get(0).id);
+    this.objectId = parentRecords.get(0).id;
+    JobLeverage leverage = StormEntity.findByID(JobLeverage.class, this.objectId);
     MetaEntity me = getMetaEntity(leverage);
     if (me != null) {
       model.me_id = me.id;
@@ -135,6 +142,34 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
         .ifPresent(defaultGroup -> model.recipients_ids = defaultGroup.idStr());
     }
     return model;
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    for (MetaEntityField mef : mefs) {
+      switch (mef.field_name) {
+        case "recipients_ids":
+          if (this.me_id != null) {
+            Search grpSearch = new Search().eqUnquoted("!isGroup", true).eqUnquoted("!me_id", this.me_id);
+            List<UserGroupComplex> groups = StormEntity.asList(UserGroupComplex.class, usr, "", grpSearch);
+            if (groups.size() > 0) {
+              StormWidgetParamsMeta parmMeta = new StormWidgetParamsMeta();
+              for (UserGroupComplex grp : groups) {
+                String bf = "bf().eqUnq('!userGroup_id', " + grp.idStr() + ")"
+                  + ".eqUnq('!me_id', " + this.me_id + ")"
+                  + ".eqUnq('!objectId', " + this.objectId + ")"
+                  + ".endBf";
+                parmMeta.addBfPreset(new StormWidgetParamsMeta.FilterPreset(grp.name, bf));
+              }
+              mef.wdg_pars = parmMeta.toJson();
+            }
+          }
+          break;
+      }
+    }
+    return mefs;
   }
 
   @Override
