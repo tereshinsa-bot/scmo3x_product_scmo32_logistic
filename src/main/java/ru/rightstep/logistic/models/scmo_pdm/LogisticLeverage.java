@@ -416,7 +416,32 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 //    if (this.contractor_id == null) {
 //      this.contract_id = null;
 //    }
-
+    if (this.serviceType_id != null &&
+      this.shipper_id != null && this.shipperAddress_id != null &&
+      this.receiver_id != null && this.receiverAddress_id != null) {
+      boolean duplicate = ds.executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.id from LogisticLeverageEntity e " +
+          "join e.componentItemLogistic cil " +
+          "where e.id != :id and e.topRevision.id = :topRevisionId " +
+          "  and cil.serviceType.id = :serviceTypeId " +
+          "  and cil.shipper.id = :shipperId " +
+          "  and cil.shipperAddress.id = :shipperAddressId " +
+          "  and cil.receiver.id = :receiverId " +
+          "  and cil.receiverAddress.id = :receiverAddressId", Long.class)
+        .setParameter("id", this.id)
+        .setParameter("topRevisionId", this.top_revision_id)
+        .setParameter("serviceTypeId", this.serviceType_id)
+        .setParameter("shipperId", this.shipper_id)
+        .setParameter("shipperAddressId", this.shipperAddress_id)
+        .setParameter("receiverId", this.receiver_id)
+        .setParameter("receiverAddressId", this.receiverAddress_id)
+        .getResultStream().findAny().isPresent(), null);
+      if (duplicate) {
+        throw new ApplicationException(
+          "В маршруте не должны быть указаны два плеча с одинаковыми атрибутами Тип услуги, Грузоотправитель с адресом, Грузополучатель с адресом."
+        );
+      }
+    }
   }
 
   @Override
