@@ -96,6 +96,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.STORING;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
@@ -856,6 +857,32 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
             "%s Грузоотправитель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в плече с номером %s.",
             msg, number + 1, number));
       }
+    }
+
+    boolean wrongStoring = entityManager
+      .createQuery("select e from TransportationLogViewEntity e " +
+        "join e.jobComponentLogistic.jobcomponent jc " +
+        "join e.itemLogistic il " +
+        "left join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
+        "left join pil.serviceType pst " +
+        "left join JobComponentEntity chjc on chjc.parentJobComponent = jc " + //предыдущее плечо
+        "left join TransportationLogViewEntity chv on chv.id = chjc.id " +
+        "left join chv.itemLogistic chil " +
+        "left join chil.serviceType chst " +
+        "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+        "  and e.jobComponentLogistic.extensionType = :type " +
+        "  and il.serviceType.leverageType = :storing " +
+        "  and (e.bomLevel = 2 " +
+        "   or pst.leverageType != :transport " +
+        "   or chil is null or chst.leverageType != :transport)", TransportationLogViewEntity.class)
+      .setParameter("pdId", logisticsorderId)
+      .setParameter("type", LEVERAGE)
+      .setParameter("storing", STORING)
+      .setParameter("transport", TRANSPORT)
+      .getResultStream().findFirst().isPresent();
+    if (wrongStoring) {
+      String msg = "Не соблюдается правило: Плечо Хранение может быть только промежуточным между плечами с типом Транспортировка";
+      return StormResult.processError(StormResult.Action.EXEC, usr, false, msg);
     }
     return StormResult.emptySuccess();
   }
