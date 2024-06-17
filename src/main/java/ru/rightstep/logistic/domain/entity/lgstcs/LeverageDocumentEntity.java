@@ -23,6 +23,7 @@ import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.interfaces.IHasStatus;
 import ru.rightstep.scmo.interfaces.IWorkflowEntity;
@@ -167,11 +168,6 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean isClosed = false; //Закрыто
 
-  /** РД доставки/РД завершения */
-  @Deprecated
-  @Column(name="date_calc_end")
-  private LocalDateTime dateCalcEnd;
-
   /** Номер поручения экспедитора */
   @Column(name="contractor_order_number")
   private String contractorOrderNumber;
@@ -220,6 +216,50 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   private LeverageDocumentEntity parentDocument;
 
 
+  @Transient
+  public LocalDateTime getDateStart() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLeverages().parallelStream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(JobComponentEntity::getDateStart).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null);
+  }
+
+  @Transient
+  public LocalDateTime getDateCalcStart() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLeverages().parallelStream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(JobComponentEntity::getDateStart).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null);
+  }
+
+  @Transient
+  public LocalDateTime getDateDue() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLeverages().parallelStream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(JobComponentEntity::getDateDue).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null);
+  }
+
+  @Transient
+  public LocalDateTime getDateCalcEnd() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return null;
+    }
+    return this.getLeverages().parallelStream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(JobComponentEntity::getDateCalcEnd).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null);
+  }
+
   /** ОД/РД доставки / ОД/РД завершения */
   @Transient
   public LocalDateTime getDatePromisedEnd() {
@@ -227,9 +267,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       return null;
     }
     return this.getLeverages().stream()
-      .min(Comparator.comparing(jcl -> jcl.getJobcomponent().getDateStart()))
       .map(l -> l.getFirstJobstep() != null && l.getFirstJobstep().getDatePromisedEnd() != null
-        ? l.getFirstJobstep().getDatePromisedEnd() : l.getJobcomponent().getDateCalcEnd()).orElse(null);
+        ? l.getFirstJobstep().getDatePromisedEnd() : l.getJobcomponent().getDateCalcEnd()).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null);
   }
 
   @Transient
@@ -554,15 +594,6 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setIsClosed(Boolean closed) {
     isClosed = closed;
-  }
-
-  /** РД доставки/РД завершения */
-  public LocalDateTime getDateCalcEnd() {
-    return dateCalcEnd;
-  }
-  /** РД доставки/РД завершения */
-  public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
-    this.dateCalcEnd = dateCalcEnd;
   }
 
   public String getContractorOrderNumber() {

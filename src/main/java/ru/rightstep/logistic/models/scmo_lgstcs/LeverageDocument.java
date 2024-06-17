@@ -86,7 +86,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-@StormSmartPack(depthPackShift = 1)
+@StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView {
 
   public static final String SERVICES = "Services";
@@ -359,15 +359,21 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
 
   /* Даты */
-  @StormColumn(orderNum = 210, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 210, useOnEdit = false)
   @StormLang(ru = "ПД отгрузки", en = "Start date")
+  @StormJPA(value = "dateStart", fieldExpression = @StormJPAFunction(
+    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateStart) from LeverageDocumentLineEntity l where l.document.id = {0})",
+    fields = "id"))
   public LocalDateTime dateStart;
 
-  @StormColumn(orderNum = 220, useOnEdit = false, isPersisted = false,
+  @StormColumn(orderNum = 220, useOnEdit = false,
     widgetParms = @StormWidgetParams(
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateStart")
     ))
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
+  @StormJPA(value = "dateCalcStart", fieldExpression = @StormJPAFunction(
+    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateCalcStart) from LeverageDocumentLineEntity l where l.document.id = {0})",
+    fields = "id"))
   public LocalDateTime dateCalcStart;
 
   public String getColoredStatusDateStart() {
@@ -384,9 +390,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
   public LocalDateTime dateActualStart;
 
-  @StormColumn(orderNum = 240, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormColumn(orderNum = 240, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
+  @StormJPA(value = "dateDue", fieldExpression = @StormJPAFunction(
+    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateDue) from LeverageDocumentLineEntity l where l.document.id = {0})",
+    fields = "id"))
   public LocalDateTime dateDue;
 
   @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false,
@@ -891,12 +900,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.executionTime = serviceLeverageDocument.calcExecutionTime(model.id);
 
         List<JobComponentLogisticEntity> leverages = entity.getLeverages();
-        JobComponentLogisticEntity earliestLeverage = findEarliestLeverage(leverages);
-        if (earliestLeverage != null) {
-          m.dateStart = earliestLeverage.getJobcomponent().getDateStart();
-          m.dateCalcStart = earliestLeverage.getJobcomponent().getDateCalcStart();
-          m.dateDue = earliestLeverage.getJobcomponent().getDateDue();
-        }
         // Если у заявок разные виды, то указывается наименьшее значение по приоритету
         LogisticsOrderTypeEntity enLogisticsOrderTypePriority = leverages
           .parallelStream()
@@ -1058,47 +1061,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return doc != null ? doc.getLeverages() : new ArrayList<>();
   }
 
-  /** Получить самое раннее плечо */
-  public static JobComponentLogisticEntity findEarliestLeverage(List<JobComponentLogisticEntity> leverages) {
-    return leverages.stream().min(Comparator.comparing(jcl -> jcl.getJobcomponent().getDateStart())).orElse(null);
-  }
-
   public List<LogisticsOrderEntity> findLogisticsOrders() {
     return findLeverages().stream()
             .map(jcl -> jcl.getJcLogView().getLogisticsorder())
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
-  }
-
-  /** РД завершения самого раннего по ПД начала плеча, из консолидируемых в ДИ */
-  @JsonIgnore
-  public LocalDateTime getDateCalcEndEarliestLeverage() {
-    LocalDateTime dateCalcEndEarliestLeverage = getDataSource().executeInCommonTransaction((em, l) -> {
-      JobComponentLogisticEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages(em));
-      if (earliestLeverage != null) {
-        return earliestLeverage.getJobcomponent().getDateCalcEnd();
-      }
-      return null;
-    }, null);
-    return dateCalcEndEarliestLeverage;
-  }
-
-  @JsonIgnore
-  public LocalDateTime getDateStartEarliestLeverage() {
-    JobComponentLogisticEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
-    if (earliestLeverage != null) {
-      return earliestLeverage.getJobcomponent().getDateStart();
-    }
-    return null;
-  }
-
-  @JsonIgnore
-  public LocalDateTime getDateDueEarliestLeverage() {
-    JobComponentLogisticEntity earliestLeverage = this.findEarliestLeverage(this.findLeverages());
-    if (earliestLeverage != null) {
-      return earliestLeverage.getJobcomponent().getDateDue();
-    }
-    return null;
   }
 
   @JsonIgnore
@@ -1149,14 +1116,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return result;
   }
 
+  /** Максимальная РД начала плеча, из консолидируемых в ДИ */
   public LocalDateTime findDateCalcStart() {
-    JobComponentLogisticEntity earliestLeverage = findEarliestLeverage(findLeverages());
-    return earliestLeverage != null ? earliestLeverage.getJobcomponent().getDateCalcStart() : null;
+    LocalDateTime _dateCalcStart = getDataSource().executeInCommonTransaction((em, l) -> {
+      LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
+      return doc != null ? doc.getDateCalcStart() : null;
+    }, null);
+    return _dateCalcStart;
   }
 
+  /** Максимальная РД завершения плеча, из консолидируемых в ДИ */
   public LocalDateTime findDateCalcEnd() {
-    JobComponentLogisticEntity earliestLeverage = findEarliestLeverage(findLeverages());
-    return earliestLeverage != null ? earliestLeverage.getJobcomponent().getDateCalcEnd() : null;
+    LocalDateTime _dateCalcEnd = getDataSource().executeInCommonTransaction((em, l) -> {
+      LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, this.id);
+      return doc != null ? doc.getDateCalcEnd() : null;
+    }, null);
+    return _dateCalcEnd;
   }
 
   public String findNote() {
@@ -1602,7 +1577,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
 
     // Если dateCalcEnd==NULL значит сбросили ОД и надо взять РД
-    LocalDateTime checkDate = ScmoTools.coalesce(this.dateCalcEnd, this.getDateCalcEndEarliestLeverage());
+    LocalDateTime checkDate = ScmoTools.coalesce(this.dateCalcEnd, this.findDateCalcEnd());
 
     if (this.contractorsignatory_id == null) {
       this.contractormandate_id = null;

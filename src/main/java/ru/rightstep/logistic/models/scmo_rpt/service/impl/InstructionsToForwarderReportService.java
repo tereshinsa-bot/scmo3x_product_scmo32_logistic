@@ -17,7 +17,6 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
-import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractBPDocumentReportDataService;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -74,7 +73,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
+    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
     ContractEntity contract = doc.getContract();
     BigDecimal amountInsurance = getAmountInsurance(docStorm);
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);

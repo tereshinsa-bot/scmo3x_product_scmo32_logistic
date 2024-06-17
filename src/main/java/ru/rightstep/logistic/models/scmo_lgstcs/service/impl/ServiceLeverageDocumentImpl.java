@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
@@ -233,10 +232,9 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (document == null || document.getLines() == null || document.getLines().isEmpty()) {
       return ret;
     }
-    JobComponentLogisticEntity earliestLeverage = LeverageDocument.findEarliestLeverage(document.getLeverages());
-    LocalDateTime dateStart = earliestLeverage.getJobcomponent().getDateStart();
-    LocalDateTime dateCalcStart = earliestLeverage.getJobcomponent().getDateCalcStart();
-    LocalDateTime dateEnd = earliestLeverage.getJobcomponent().getDateDue();
+    LocalDateTime dateStart = document.getDateStart();
+    LocalDateTime dateCalcStart = document.getDateCalcStart();
+    LocalDateTime dateEnd = document.getDateDue();
     LocalDateTime dateCalcEnd = document.getDatePromisedEnd();
     if (dateCalcStart != null && dateCalcEnd != null) {
       ret = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);

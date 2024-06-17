@@ -91,7 +91,7 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
                                       String shipperAddress, String shipperName, String receiverAddress, String receiverName,
                                       String shipmentName, String qtyPackages, String totalGrossWeight) {
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
+    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
     LocalDateTime dateCalcStart = docStorm.dateCalcStart != null ? docStorm.dateCalcStart : docStorm.findDateCalcStart();
 
     NotificationModel model = new NotificationModel();

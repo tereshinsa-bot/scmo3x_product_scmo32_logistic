@@ -48,7 +48,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     List<WaybillModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.getDateCalcEndEarliestLeverage();
+    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
 
     if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
       for (TransportationDocumentLine line : lines) {
