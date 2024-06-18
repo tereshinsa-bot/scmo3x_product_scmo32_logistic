@@ -1774,7 +1774,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
-        doc.driverFullName = fromDocument.getDriverFullName();
+//        doc.driverFullName = fromDocument.getDriverFullName();
+        doc.driverContact_id = (fromDocument.getDriverContact() == null ? null : fromDocument.getDriverContact().getId());
         doc.driverPhone = fromDocument.getDriverPhone();
         doc.driverPassportNumber = fromDocument.getDriverPassportNumber();
         doc.driverPassportSeries = fromDocument.getDriverPassportSeries();

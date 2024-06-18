@@ -133,7 +133,8 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
         ScmoTools.coalesce(document.getVehicleMake(), STR_EMPTY),
 //        StringUtils.isNotBlank(document.getVehicleNo()) ? ", " + document.getVehicleNo() : STR_EMPTY,
         document.getTransportfleet() != null ? ", " + document.getTransportfleet().getFillVehicleNo() : STR_EMPTY,
-        ScmoTools.coalesce(document.getDriverFullName(), STR_EMPTY),
+//        ScmoTools.coalesce(document.getDriverFullName(), STR_EMPTY),
+        document.getDriverContact() == null ? STR_EMPTY : document.getDriverContact().getFillDriverContact(),
         StringUtils.isNotBlank(document.getDriverPhone()) ? ", " + document.getDriverPhone() : STR_EMPTY
       );
       StormResult res = msg.save(usr, false, false, null);

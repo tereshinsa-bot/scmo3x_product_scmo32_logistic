@@ -269,7 +269,8 @@ public class TransportationDocument extends LeverageDocument {
       case "contractorsignatory_id":
       case "contractormandate_id":
       case "ownTransport":
-      case "driverFullName":
+//      case "driverFullName":
+      case "driverContact_id":
       case "driverPassportSeries":
       case "driverPassportNumber":
       case "driverPassportData":

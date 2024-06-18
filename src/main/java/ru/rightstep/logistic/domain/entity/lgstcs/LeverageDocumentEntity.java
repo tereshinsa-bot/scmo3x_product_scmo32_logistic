@@ -109,8 +109,12 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean ownTransport = false; //Собственный транспорт
 
-  @Column(name="driver_fullname", length = DESCRIPTION_LENGTH)
-  private String driverFullName; //ФИО водителя
+//  @Column(name="driver_fullname", length = DESCRIPTION_LENGTH)
+//  private String driverFullName; //ФИО водителя
+  /** ФИО водителя */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "drivercontact_id")
+  private ContractorContactEntity driverContact;
 
   @Column(name="driver_passport_series")
   private String driverPassportSeries; //Серия паспорта водителя
@@ -453,12 +457,21 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.ownTransport = ownTransport;
   }
 
-  public String getDriverFullName() {
-    return driverFullName;
-  }
+//  public String getDriverFullName() {
+//    return driverFullName;
+//  }
+//
+//  public void setDriverFullName(String driverFullName) {
+//    this.driverFullName = driverFullName;
+//  }
 
-  public void setDriverFullName(String driverFullName) {
-    this.driverFullName = driverFullName;
+  /** ФИО водителя */
+  public ContractorContactEntity getDriverContact() {
+    return driverContact;
+  }
+  /** ФИО водителя */
+  public void setDriverContact(ContractorContactEntity driverContact) {
+    this.driverContact = driverContact;
   }
 
   public String getDriverPassportSeries() {
