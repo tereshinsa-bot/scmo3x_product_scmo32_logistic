@@ -143,6 +143,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		runOnce("delete_menu_mMVZ", (em) -> deleteMenu("mMVZ"));
 		/** #16211 Удаление меню "Коды ОАУ" (mAnalyticalObject) */
 		runOnce("delete_menu_mAnalyticalObject", (em) -> deleteMenu("mAnalyticalObject"));
+		/** #16713 Удаление меню "Транспорт собственный" (mOwnTransport) */
+		runOnce("delete_menu_mOwnTransport", (em) -> deleteMenu("mOwnTransport"));
 
 	}
 

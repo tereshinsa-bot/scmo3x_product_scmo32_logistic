@@ -127,8 +127,13 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="vehicle_make", length = 4000)
   private String vehicleMake; //Марка а/м
 
-  @Column(name="vehicle_no")
-  private String vehicleNo; //№ а/м
+//  @Column(name="vehicle_no")
+//  private String vehicleNo; //№ а/м
+
+  /** № а/м */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "transportfleet_id")
+  private TransportFleetEntity transportfleet;
 
 //  @Column(name="foreman_signatory")
 //  private String foremanSignatory; //Подписант (Исполнитель)
@@ -496,12 +501,20 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.vehicleMake = vehicleMake;
   }
 
-  public String getVehicleNo() {
-    return vehicleNo;
-  }
+//  public String getVehicleNo() {
+//    return vehicleNo;
+//  }
+//  public void setVehicleNo(String vehicleNo) {
+//    this.vehicleNo = vehicleNo;
+//  }
 
-  public void setVehicleNo(String vehicleNo) {
-    this.vehicleNo = vehicleNo;
+  /** № а/м */
+  public TransportFleetEntity getTransportfleet() {
+    return transportfleet;
+  }
+  /** № а/м */
+  public void setTransportfleet(TransportFleetEntity transportfleet) {
+    this.transportfleet = transportfleet;
   }
 
 //  public String getForemanSignatory() {

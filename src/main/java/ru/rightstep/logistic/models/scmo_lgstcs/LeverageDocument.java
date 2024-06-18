@@ -320,9 +320,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Марка а/м", en = "Vehicle make")
   public String vehicleMake;
 
+//  @StormColumn(orderNum = 170)
+//  @StormLang(ru = "№ а/м", en = "Vehicle no.")
+//  public String vehicleNo;
   @StormColumn(orderNum = 170)
   @StormLang(ru = "№ а/м", en = "Vehicle no.")
-  public String vehicleNo;
+  @StormEntityRef(lazyLinkTo = TransportFleet.class, backFilterJS = TransportFleet.DEFAULT_BACK_FILTER_JS, lookupShowColumns = {"name","stateNumber"})
+  @StormJPA("transportfleet_id")
+  public Long transportfleet_id;
 
 
   @StormColumn(orderNum = 180, useOnEdit = false,
@@ -778,7 +783,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             break;
           case "driverFullName":
           case "driverPhone":
-          case "vehicleNo":
+//          case "vehicleNo":
+          case "transportfleet_id":
               col.pseudoScreenRequired = TRUE.equals(this.requiredAutoData);
             break;
         }
@@ -811,7 +817,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.driverPassportData = null;
         this.driverPhone = null;
         this.vehicleMake = null;
-        this.vehicleNo = null;
+//        this.vehicleNo = null;
+        this.transportfleet_id = null;
         break;
       case "shipperContact_id":
         this.shipperEmail = null;
@@ -1770,5 +1777,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
     return shippersAddresses;
+  }
+  
+  public String fillVehicleNo() {
+    String ret = null;
+    if (this.transportfleet_id != null) {
+      TransportFleet mTransportFleet = TransportFleet.findByIDRO(TransportFleet.class, this.transportfleet_id);
+      if (mTransportFleet != null) {
+        ret = mTransportFleet.presentAsSingleString();
+      }
+    }
+    return ret;
   }
 }

@@ -76,7 +76,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
         model.setDriverContact(getDriverContact(docStorm, doc));
         model.setVehicleMake(docStorm.vehicleMake);
-        model.setVehicleNo(docStorm.vehicleNo);
+//        model.setVehicleNo(docStorm.vehicleNo);
+        model.setVehicleNo(docStorm.fillVehicleNo());
         model.setShipperRequisites(line.findShipperNameAndTaxpayerNumberAndLegalAddress());
         model.setShipperRequisites2(line.findShipperNameAndTaxpayerNumber());
         model.setShipperAddress(docStorm.findFullAddress(line.shipperAddress_id));
@@ -120,7 +121,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
       model.setDriverContact(getDriverContact(docStorm, doc));
       model.setVehicleMake(docStorm.vehicleMake);
-      model.setVehicleNo(docStorm.vehicleNo);
+//      model.setVehicleNo(docStorm.vehicleNo);
+      model.setVehicleNo(docStorm.fillVehicleNo());
       model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
       model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
       model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));

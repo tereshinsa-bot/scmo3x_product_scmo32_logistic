@@ -275,7 +275,8 @@ public class TransportationDocument extends LeverageDocument {
       case "driverPassportData":
       case "driverPhone":
       case "vehicleMake":
-      case "vehicleNo":
+//      case "vehicleNo":
+      case "transportfleet_id":
         mef.group_name = TRANSPORTATION;
         break;
       case "dateStart":

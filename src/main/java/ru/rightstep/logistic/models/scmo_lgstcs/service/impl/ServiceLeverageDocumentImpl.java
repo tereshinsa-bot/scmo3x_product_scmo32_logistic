@@ -131,7 +131,8 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
         ScmoTools.coalesce(lo.getShipmentName(), STR_EMPTY),
         document.getContractor() != null ? document.getContractor().getStormSingleString() : STR_EMPTY,
         ScmoTools.coalesce(document.getVehicleMake(), STR_EMPTY),
-        StringUtils.isNotBlank(document.getVehicleNo()) ? ", " + document.getVehicleNo() : STR_EMPTY,
+//        StringUtils.isNotBlank(document.getVehicleNo()) ? ", " + document.getVehicleNo() : STR_EMPTY,
+        document.getTransportfleet() != null ? ", " + document.getTransportfleet().getFillVehicleNo() : STR_EMPTY,
         ScmoTools.coalesce(document.getDriverFullName(), STR_EMPTY),
         StringUtils.isNotBlank(document.getDriverPhone()) ? ", " + document.getDriverPhone() : STR_EMPTY
       );
