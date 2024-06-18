@@ -568,10 +568,17 @@ public class TransportationDocument extends LeverageDocument {
   public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
     List<TransportationDocumentLine> doclines = lstTransportationDocumentLine();
-    for (TransportationDocumentLine line : doclines) {
+    List<TransportationDocumentLine> sortedLines = doclines.stream()
+            .sorted(Comparator
+                    .comparing(m -> ((TransportationDocumentLine) m).logisticsorder_id, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(m -> ((TransportationDocumentLine) m).id, Comparator.nullsLast(Comparator.naturalOrder())))
+            .collect(Collectors.toList());
+    int num = 0;
+    for (TransportationDocumentLine line : sortedLines) {
       line.contractor_id = this.contractor_id;
       line.contract_id = this.contract_id;
       line.contractorContact_id = this.contractorContact_id;
+      line.number = ++num;
       StormResult res = line.save(usr, false, false, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);

@@ -24,7 +24,6 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -66,7 +65,8 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLAS
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
-@StormEntityConfig(disableEdit = true, disableCopy = true)
+@StormEntityConfig(disableEdit = true, disableCopy = true,
+        defaultOrder = {@StormDefaultOrder(column = "number")})
 public class TransportationDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
@@ -98,6 +98,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormLang(ru = "Стоимость транспортировки", en = "Transportation percent")
   public BigDecimal transportation_percent;
 
+  @StormColumn(orderNum = 160, useOnEdit = false)
+  @StormLang(ru = "№", en = "Number")
+  public Integer number;
 
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false)
@@ -216,6 +219,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "analyticalObject_id":
       case "cashflowbidgetitem_id":
       case "fundingSource_id":
+      case "number":
         break;
       case "shipmentName":
         mef.order_num = 10;
@@ -318,6 +322,21 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     }
   }
 
+  private void recalcLineNumbers(UserBase usr, EntityManager em) {
+    List<TransportationDocumentLine> lines = TransportationDocumentLine.asStream(TransportationDocumentLine.class, usr, "", new Search().eqUnquoted("document_id", this.document_id))
+            .sorted(Comparator
+                    .comparing(m -> ((TransportationDocumentLine) m).logisticsorder_id, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(m -> ((TransportationDocumentLine) m).id, Comparator.nullsLast(Comparator.naturalOrder())))
+            .collect(Collectors.toList());
+    int num = 0;
+    for (TransportationDocumentLine line : lines) {
+      LeverageDocumentLineEntity lineEntity = em.find(LeverageDocumentLineEntity.class, line.id);
+      lineEntity.setNumber(++num);
+      em.persist(lineEntity);
+    }
+    em.flush();
+  }
+
   @Override
   public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
@@ -338,6 +357,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       }
     }
 
+  }
+
+  @Override
+  public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
+    recalcLineNumbers(usr, entityManager);
   }
 
   @Override
@@ -395,8 +420,16 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       .map(LogisticsOrderEntity::getLogisticsOrderType).filter(Objects::nonNull)
       .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
 
-		for (StormEntity model : models) {
+    List<? extends StormEntity> sortedModels = models.stream()
+            .sorted(Comparator
+                    .comparing(m -> ((TransportationDocumentLine) m).logisticsorder_id, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(m -> ((TransportationDocumentLine) m).id, Comparator.nullsLast(Comparator.naturalOrder())))
+            .collect(Collectors.toList());
+    int num = 0;
+
+		for (StormEntity model : sortedModels) {
 			TransportationDocumentLine m = (TransportationDocumentLine) model;
+      m.number = ++num;
 			if (m.currency_id != null) {
 				BigDecimal amountBasicCurrency = m.amount;
 				if (!Objects.equals(m.currency_id, systemParams.currency_id)) {
