@@ -44,6 +44,8 @@ public class LeverageDocumentLineEntity extends EntityBase implements IParent {
   @JoinColumn(name = "jobcomponentlogistic_id")
   private JobComponentLogisticEntity jobComponentLogistic;
 
+  @Column(name="number")
+  private Integer number;
 
   @Override
   @Transient
@@ -100,4 +102,11 @@ public class LeverageDocumentLineEntity extends EntityBase implements IParent {
     this.jobComponentLogistic = jobComponentLogistic;
   }
 
+  public Integer getNumber() {
+    return number;
+  }
+
+  public void setNumber(Integer number) {
+    this.number = number;
+  }
 }
