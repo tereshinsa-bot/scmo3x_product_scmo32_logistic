@@ -146,6 +146,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		/** #16713 Удаление меню "Транспорт собственный" (mOwnTransport) */
 		runOnce("delete_menu_mOwnTransport", (em) -> deleteMenu("mOwnTransport"));
 
+		runOnce("#16713", (em) -> Storm.sysRepareSingleString(TransportFleet.class, true));
+
 	}
 
 	/** Инициализация записи параметров по-умолчанию */

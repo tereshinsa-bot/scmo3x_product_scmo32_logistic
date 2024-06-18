@@ -9,7 +9,7 @@ import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.annotation.StormValidator;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
 
-@StormLang(ru = "Транспорт собственный", en = "Own transport")
+@StormLang(ru = "Транспорт", en = "Transport fleet")
 public class TransportFleet extends StormEntityJPADict<TransportFleetEntity> {
 
   public final static String DEFAULT_BACK_FILTER_JS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf";
