@@ -45,6 +45,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
+@StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class ShipmentDocument extends LeverageDocument {
 
   public static final String RECEIPT = "Receipt";

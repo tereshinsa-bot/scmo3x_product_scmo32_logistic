@@ -51,6 +51,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документы исполнения универсального плеча", en = "Multipurpose haul documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
+@StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class MultipurposeHaulDocument extends LeverageDocument {
 
   public static final String DATES_FOREMAN = "Dates&Executor";

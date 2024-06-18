@@ -76,6 +76,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Документы исполнения", en = "Transportation documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
+@StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class TransportationDocument extends LeverageDocument {
 
   public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
@@ -136,7 +137,8 @@ public class TransportationDocument extends LeverageDocument {
   @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, forceShortPack = true,
+    backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
   public String hazard_class_ids;
 
   @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)
