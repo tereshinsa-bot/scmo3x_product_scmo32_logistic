@@ -79,9 +79,9 @@
                 "order_num": 160
               },
               {
-                "code": "mOwnTransport",
-                "menu_name": "Транспорт собственный",
-                "page_url": "/vue/crud/scmo_lgstcs/OwnTransport",
+                "code": "mTransportFleet",
+                "menu_name": "Транспорт",
+                "page_url": "/vue/crud/scmo_lgstcs/TransportFleet",
                 "order_num": 160
               },
               {

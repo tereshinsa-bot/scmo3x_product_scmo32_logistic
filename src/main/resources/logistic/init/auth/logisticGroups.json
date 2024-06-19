@@ -32,7 +32,7 @@
       "mElement",
       "mStandardRouteConf",
       "mPropertyCodes",
-      "mOwnTransport",
+      "mTransportFleet",
       "mServiceType",
       "mTransportationType",
       "mShippingReason",
@@ -84,7 +84,7 @@
         "canView": true
       },
       {
-        "name": "scmo_lgstcs.OwnTransport",
+        "name": "scmo_lgstcs.TransportFleet",
         "canView": true
       },
       {
@@ -123,7 +123,6 @@
       "mContainer",
       "mElement",
       "mPropertyCodes",
-      "mOwnTransport",
       "mServiceType",
       "mTransportationType",
       "mShippingReason",
@@ -208,7 +207,7 @@
         "canExecute": true
       },
       {
-        "name": "scmo_lgstcs.OwnTransport",
+        "name": "scmo_lgstcs.TransportFleet",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

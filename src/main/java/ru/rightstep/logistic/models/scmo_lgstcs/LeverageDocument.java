@@ -291,13 +291,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   public LocalDateTime dateWaybill;
 
-  @StormColumn(orderNum = 100)
+  @StormColumn(orderNum = 100, refreshFormOnChange = true)
   @StormLang(ru = "Собственный транспорт", en = "Own transport")
   public Boolean ownTransport = false;
 
-  @StormColumn(orderNum = 110)
+//  @StormColumn(orderNum = 110)
+//  @StormLang(ru = "ФИО водителя", en = "Driver's full name")
+//  public String driverFullName;
+  @StormColumn(orderNum = 110, refreshFormOnChange = true)
   @StormLang(ru = "ФИО водителя", en = "Driver's full name")
-  public String driverFullName;
+  @StormEntityRef(
+      lazyLinkTo = ContractorContact.class,
+      backFilterJSGetter = "driverContactBackFilterJS",
+      forceShortPack = true,
+      validateOnChange = "ownTransport"
+  )
+  public Long driverContact_id;
 
   @StormColumn(orderNum = 120)
   @StormLang(ru = "Серия паспорта водителя", en = "Driver's passport series")
@@ -320,9 +329,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Марка а/м", en = "Vehicle make")
   public String vehicleMake;
 
+//  @StormColumn(orderNum = 170)
+//  @StormLang(ru = "№ а/м", en = "Vehicle no.")
+//  public String vehicleNo;
   @StormColumn(orderNum = 170)
   @StormLang(ru = "№ а/м", en = "Vehicle no.")
-  public String vehicleNo;
+  @StormEntityRef(lazyLinkTo = TransportFleet.class, backFilterJS = TransportFleet.DEFAULT_BACK_FILTER_JS, lookupShowColumns = {"name","stateNumber"})
+  @StormJPA("transportfleet_id")
+  public Long transportfleet_id;
 
 
   @StormColumn(orderNum = 180, useOnEdit = false,
@@ -776,9 +790,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           case "foremanmandate_id":
             col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
             break;
-          case "driverFullName":
+//          case "driverFullName":
+          case "driverContact_id":
           case "driverPhone":
-          case "vehicleNo":
+//          case "vehicleNo":
+          case "transportfleet_id":
               col.pseudoScreenRequired = TRUE.equals(this.requiredAutoData);
             break;
         }
@@ -790,6 +806,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    String newBFDriverContact = null;
     switch (fieldName) {
       case "contractorsignatory_id":
         this.contractormandate_id = null;
@@ -805,13 +822,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.contractorsignatory_id = null;
         this.contractormandate_id = null;
         this.ownTransport = false;
-        this.driverFullName = null;
+//        this.driverFullName = null;
+        this.driverContact_id = null;
         this.driverPassportSeries = null;
         this.driverPassportNumber = null;
         this.driverPassportData = null;
         this.driverPhone = null;
         this.vehicleMake = null;
-        this.vehicleNo = null;
+//        this.vehicleNo = null;
+        this.transportfleet_id = null;
         break;
       case "shipperContact_id":
         this.shipperEmail = null;
@@ -821,17 +840,43 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.receiverEmail = null;
         this.receiverPhone = null;
         break;
+      case "ownTransport":
+        newBFDriverContact = this.getDriverContactBackFilterJS();
+        break;
+      case "driverContact_id":
+        String phone = null;
+        if (this.driverContact_id != null) {
+          ContractorContact mContractorContact = ContractorContact.findByIDRO(ContractorContact.class, this.driverContact_id);
+          if (mContractorContact != null) {
+            phone = mContractorContact.phone;
+          }
+        }
+        this.driverPhone = phone;
+        break;
     }
-    cols.forEach(col -> {
+    int i = 0;
+    int end = 3;
+    for (MetaEntityField col : cols) {
       switch (col.field_name) {
         case "contractormandate_id":
           col.use_on_edit = (col.use_on_edit && this.contractorsignatory_id != null);
+          i++;
           break;
         case "foremanmandate_id":
           col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
+          i++;
+          break;
+        case "driverContact_id":
+          if (newBFDriverContact != null) {
+            col.back_filter_js = newBFDriverContact;
+          }
+          i++;
           break;
       }
-    });
+      if (end == i) {
+        break;
+      }
+    }
     return cols;
   }
 
@@ -1771,4 +1816,41 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
     return shippersAddresses;
   }
+  
+  public String fillVehicleNo() {
+    String ret = null;
+    if (this.transportfleet_id != null) {
+      TransportFleet mTransportFleet = TransportFleet.findByIDRO(TransportFleet.class, this.transportfleet_id);
+      if (mTransportFleet != null) {
+        ret = mTransportFleet.presentAsSingleString();
+      }
+    }
+    return ret;
+  }
+  
+  public String getDriverContactBackFilterJS() {
+    String ret;
+    String bf = "bf().eqUnq('!contractor_id', %s || 0).eqUnq('!driver', true).eqUnq('!obsoleted', false).endBf";
+    if (this.ownTransport != null && this.ownTransport) {
+      // если атрибут ДИ Собственный транспорт = ДА , то Контактное лицо выбирать у Контрагента = Контрагент Площадки Подразделения отв. исполнителя.
+      ret = "O.foreman_mlmNode_site_contractor_id";
+    } else {
+      // если атрибут ДИ Собственный транспорт = НЕТ , то Контактное лицо выбирать у Контрагента = ТЭК (исполнитель).
+      ret = "O.contractor_id";
+    }
+    ret = String.format(bf,ret);
+    return ret;
+  }
+
+  public String fillDriverContact() {
+    String ret = null;
+    if (this.driverContact_id != null) {
+      ContractorContact mContractorContact = ContractorContact.findByIDRO(ContractorContact.class, this.driverContact_id);
+      if (mContractorContact != null) {
+        ret = mContractorContact.presentAsSingleString();
+      }
+    }
+    return ret;
+  }
+
 }

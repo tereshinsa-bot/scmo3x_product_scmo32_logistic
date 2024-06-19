@@ -104,13 +104,15 @@ public class UnloadingNotificationReportService extends AbstractReportDataServic
     model.setShipperName(shipperName);
     model.setReceiverName(receiverName);
     model.setReceiverAddress(receiverAddress);
-    model.setDriverFullName(doc.getDriverFullName());
+//    model.setDriverFullName(doc.getDriverFullName());
+    model.setDriverFullName(doc.getDriverContact() == null ? null : doc.getDriverContact().getFillDriverContact());
     model.setDriverPassportSeries(doc.getDriverPassportSeries());
     model.setDriverPassportNumber(doc.getDriverPassportNumber());
     model.setDriverPassportData(doc.getDriverPassportData());
     model.setDriverPhone(doc.getDriverPhone());
     model.setVehicleMake(doc.getVehicleMake());
-    model.setVehicleNo(doc.getVehicleNo());
+//    model.setVehicleNo(doc.getVehicleNo());
+    model.setVehicleNo(doc.getTransportfleet() == null ? null : doc.getTransportfleet().getFillVehicleNo());
     model.setShipmentName(shipmentName);
     model.setQtyPackages(qtyPackages);
     model.setTotalGrossWeight(totalGrossWeight);

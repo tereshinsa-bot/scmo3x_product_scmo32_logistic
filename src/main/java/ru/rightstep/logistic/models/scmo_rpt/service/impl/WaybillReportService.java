@@ -76,7 +76,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
         model.setDriverContact(getDriverContact(docStorm, doc));
         model.setVehicleMake(docStorm.vehicleMake);
-        model.setVehicleNo(docStorm.vehicleNo);
+//        model.setVehicleNo(docStorm.vehicleNo);
+        model.setVehicleNo(docStorm.fillVehicleNo());
         model.setShipperRequisites(line.findShipperNameAndTaxpayerNumberAndLegalAddress());
         model.setShipperRequisites2(line.findShipperNameAndTaxpayerNumber());
         model.setShipperAddress(docStorm.findFullAddress(line.shipperAddress_id));
@@ -86,7 +87,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
         model.setTotalGrossWeightWithContractorOrder(getTotalGrossWeightWithContractorOrderName(line, docStorm));
         model.setTotalGrossWeight(getTotalGrossWeight(line));
         model.setQtyPackages(line.qtyPackages != null ? line.qtyPackages.toString() : "0");
-        model.setDriverFullName(docStorm.driverFullName);
+//        model.setDriverFullName(docStorm.driverFullName);
+        model.setDriverFullName(docStorm.fillDriverContact());
 
         data.add(model);
       }
@@ -120,7 +122,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       model.setTemperatureMinMax(getTemperatureMinMax(docStorm));
       model.setDriverContact(getDriverContact(docStorm, doc));
       model.setVehicleMake(docStorm.vehicleMake);
-      model.setVehicleNo(docStorm.vehicleNo);
+//      model.setVehicleNo(docStorm.vehicleNo);
+      model.setVehicleNo(docStorm.fillVehicleNo());
       model.setShipperRequisites(docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress());
       model.setShipperRequisites2(docStorm.findShipperNameAndTaxpayerNumber());
       model.setShipperAddress(docStorm.findFullAddress(docStorm.shipperAddress_id));
@@ -130,7 +133,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       model.setTotalGrossWeightWithContractorOrder(getTotalGrossWeightWithContractorOrderName(docStorm));
       model.setTotalGrossWeight(getTotalGrossWeight(docStorm));
       model.setQtyPackages(docStorm.findTotalQtyPackages().toString());
-      model.setDriverFullName(docStorm.driverFullName);
+//      model.setDriverFullName(docStorm.driverFullName);
+      model.setDriverFullName(docStorm.fillDriverContact());
 
       data.add(model);
     }
@@ -241,10 +245,11 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
   private String getDriverContact(TransportationDocument docStorm, TransportationDocumentEntity doc) {
     StringBuilder builder = new StringBuilder();
-    if (doc.getDriverFullName() != null) {
-      builder.append(doc.getDriverFullName());
+    String driverFullName = (doc.getDriverContact() == null ? null : doc.getDriverContact().getFillDriverContact());
+    if (driverFullName != null) {
+      builder.append(driverFullName);
     }
-    if (doc.getDriverFullName() != null && docStorm.driverPhone != null) {
+    if (driverFullName != null && docStorm.driverPhone != null) {
       builder.append(", тел. ");
     }
     if (docStorm.driverPhone != null) {
