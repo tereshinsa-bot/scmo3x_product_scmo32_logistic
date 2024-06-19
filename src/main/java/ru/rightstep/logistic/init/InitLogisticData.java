@@ -250,6 +250,7 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.NEW, 1));
 			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.APPROVED, 2));
+			lst.add(new CreateTransitionByNames(entityName, Status.APPROVING, Status.REJECTED, 3));
 
 			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.NEW, 1));
 			lst.add(new CreateTransitionByNames(entityName, Status.APPROVED, Status.APPROVING, 2));
