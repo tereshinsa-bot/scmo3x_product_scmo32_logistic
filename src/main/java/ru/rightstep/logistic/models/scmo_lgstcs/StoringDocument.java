@@ -357,12 +357,18 @@ public class StoringDocument extends LeverageDocument {
     }
   }
 
+  public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {
+    return StormEntity.asList(LeverageDocumentPackage.class, null, "",
+      new Search().eqUnquoted("document_id", this.id));
+  }
+
   @Override
   public Stream<ITreeView> streamChildren() {
     Stream<ITreeView> res = lstStoringDocumentLine()
       .stream()
       .map(line -> line);
-    return Stream.concat(res, lstLeverageDocumentService().stream());
+    return Stream.of(res, lstLeverageDocumentPackage().stream(), lstLeverageDocumentService().stream())
+      .flatMap(s -> s);
   }
 
   @Override
