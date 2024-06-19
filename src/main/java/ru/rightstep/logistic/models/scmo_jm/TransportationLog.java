@@ -684,7 +684,9 @@ public class TransportationLog extends AbstractLeverageLog {
   public Search prepareSearch(UserBase usr, Search colSearch) {
     colSearch = colSearch == null ? new Search() : colSearch;
 
-    colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.TRANSPORT);
+    colSearch
+      .eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.TRANSPORT)
+      .eqUnquoted("isNew", false);
 
     SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(TransportationLogConf.class);
