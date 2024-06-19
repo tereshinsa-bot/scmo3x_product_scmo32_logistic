@@ -1098,11 +1098,16 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           "join e.status s " +
           "join e.jobcomponent jc " +
           "join JobComponentLogisticEntity jcl on jcl.jobcomponent = jc " +
+          "join jcl.jcLogView v " +
+          "join v.itemLogistic il " +
+          "join il.serviceType st " +
           "where jc.bomLevel > 1 and jc.primarydemand.id = :pdId " +
           "  and true not in (s.isApproved, s.isProcessing, s.isCompleted) " +
-          "  and jcl.extensionType = :extType", Long.class)
+          "  and jcl.extensionType = :extType " +
+          "  and st.leverageType != :lvType", Long.class)
         .setParameter("pdId", logisticsorderId)
         .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+        .setParameter("lvType", STORING)
         .getResultStream().findAny().isPresent();
       if (toApproving && lo.getStatus().getIsProcessing()) {
         Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING);
