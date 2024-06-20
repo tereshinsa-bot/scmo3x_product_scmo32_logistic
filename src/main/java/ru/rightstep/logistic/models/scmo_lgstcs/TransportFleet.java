@@ -32,7 +32,7 @@ public class TransportFleet extends StormEntityJPADict<TransportFleetEntity> {
 
   @StormColumn(orderNum = 60, useOnCreate = true)
   @StormLang(ru = "Контрагент", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = Contractor.class, forceShortPack = true)
+  @StormEntityRef(lazyLinkTo = Contractor.class, forceShortPack = true, backFilterJS = Contractor.BACK_FILTER_JS_ACTIVE)
   @StormValidator(screenRequired = true)
   public Long contractor_id;
 
