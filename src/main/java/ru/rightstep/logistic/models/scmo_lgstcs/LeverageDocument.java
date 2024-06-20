@@ -519,7 +519,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
 
   /* Исполнитель */
-  @StormColumn(orderNum = 390)
+  @StormColumn(orderNum = 390, refreshFormOnChange = true)
   @StormLang(ru = "Ответственный", en = "Foreman")
   @StormEntityRef(lazyLinkTo = Employee.class, forceShortPack = true)
   public Long foreman_id;
@@ -806,10 +806,26 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    IDataSource ds = getDataSource();
     String newBFDriverContact = null;
     switch (fieldName) {
       case "contractorsignatory_id":
         this.contractormandate_id = null;
+        break;
+      case "foreman_id":
+        this.foreman_mlmNode_id = null;
+        if (this.foreman_id == null) {
+          this.foremanEmail = null;
+          this.foremanPhone = null;
+        } else {
+          IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+          Long foremanUserId = empService.getUserByEmployee(this.foreman_id);
+          if (foremanUserId != null) {
+            UserEntityBase user = ds.executeInCommonTransaction((em, l) -> em.find(UserEntityBase.class, foremanUserId), null);
+            this.foremanEmail = user.getEmail();
+            this.foremanPhone = user.getPhone();
+          }
+        }
         break;
       case "foremansignatory_id":
         this.foremanmandate_id = null;
