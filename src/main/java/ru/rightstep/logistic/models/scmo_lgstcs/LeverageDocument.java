@@ -334,7 +334,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 //  public String vehicleNo;
   @StormColumn(orderNum = 170)
   @StormLang(ru = "№ а/м", en = "Vehicle no.")
-  @StormEntityRef(lazyLinkTo = TransportFleet.class, backFilterJS = TransportFleet.DEFAULT_BACK_FILTER_JS, lookupShowColumns = {"name","stateNumber"})
+  @StormEntityRef(lazyLinkTo = TransportFleet.class, backFilterJS = TransportFleet.DEFAULT_BACK_FILTER_JS, lookupShowColumns = {"name","stateNumber"}, validateOnChange = "contractor_id")
   @StormJPA("transportfleet_id")
   public Long transportfleet_id;
 
