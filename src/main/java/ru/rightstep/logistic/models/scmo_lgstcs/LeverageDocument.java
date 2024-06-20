@@ -320,7 +320,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Данные паспорта водителя", en = "Driver's passport data")
   public String driverPassportData;
 
-  @StormColumn(orderNum = 150)
+  @StormColumn(orderNum = 150, useOnEdit = false)
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
   @StormValidator(js = JS_DRIVERPHONE)
   public String driverPhone;
@@ -806,7 +806,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @Override
   public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
-    String newBFDriverContact = null;
     switch (fieldName) {
       case "contractorsignatory_id":
         this.contractormandate_id = null;
@@ -841,7 +840,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.receiverPhone = null;
         break;
       case "ownTransport":
-        newBFDriverContact = this.getDriverContactBackFilterJS();
+        this.driverContact_id = null;
+        this.driverPhone = null;
         break;
       case "driverContact_id":
         String phone = null;
@@ -855,7 +855,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         break;
     }
     int i = 0;
-    int end = 3;
+    int end = 2;
     for (MetaEntityField col : cols) {
       switch (col.field_name) {
         case "contractormandate_id":
@@ -864,12 +864,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           break;
         case "foremanmandate_id":
           col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
-          i++;
-          break;
-        case "driverContact_id":
-          if (newBFDriverContact != null) {
-            col.back_filter_js = newBFDriverContact;
-          }
           i++;
           break;
       }
