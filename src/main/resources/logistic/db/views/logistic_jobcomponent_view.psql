@@ -53,11 +53,10 @@ left join lateral (
 ) pck on true
 left join lateral (
   select
-    doc.id
+    line.document_id
   from lgstcs_leverage_documentline line
-  join lgstcs_leverage_document doc on doc.id = line.document_id
-  where line.jobcomponentlogistic_id = jc_ext.id
-  order by doc.id desc
+  where line.jobcomponentlogistic_id = jc_ext.id and line.document_id is not null
+  order by line.document_id desc
   limit 1
 ) doc on true
 ;
