@@ -14,7 +14,7 @@ select
   , pck.gross_weight
   , pck.paid_weight
   , pck.volume
-  , doc.id as document_id
+  , doc.document_id
 from jm_jobcomponent jc
 join jm_jobcomponentlogistic jc_ext on jc_ext.jobcomponent_id = jc.id
 left join mdm_itemlogistic ext_item on ext_item.item_id = jc.item_id
