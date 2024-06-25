@@ -858,6 +858,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       case "ownTransport":
         this.driverContact_id = null;
         this.driverPhone = null;
+        this.transportfleet_id = null;
         break;
       case "driverContact_id":
         String phone = null;
@@ -1714,6 +1715,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             throw new ApplicationException(res.getLastMessage());
           }
         }
+      }
+    }
+
+    // Не получилось у меня иначе сохранить поле use_on_edit = false;
+    if (!Objects.equals(this.driverContact_id, (entity.getDriverContact() == null ? null : entity.getDriverContact().getId()))) {
+      if (this.driverContact_id == null) {
+        this.driverPhone = null;
+      } else {
+        ContractorContactEntity enContractorContact = em.find(ContractorContactEntity.class, this.driverContact_id);
+        this.driverPhone = enContractorContact.getPhone();
       }
     }
 
