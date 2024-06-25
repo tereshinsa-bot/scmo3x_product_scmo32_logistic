@@ -52,6 +52,7 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -156,7 +157,12 @@ public class TransportationDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public BigDecimal temperature_max;
 
-  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false, showOnTable = false, widgetType = textArea)
+  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Количество мест", en = "Number of packages")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  public BigInteger number_of_packages;
+
+  @StormColumn(orderNum = 780, useOnEdit = false, isPersisted = false, showOnTable = false, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public String note;
@@ -236,6 +242,7 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_packages_volum":
       case "logisticsorder_packages_paid_weight":
       case "logisticsorder_packages_total_gross_weight":
+      case "number_of_packages":
       case "waybill":
       case "dateWaybill":
       case "services_total_amount":
@@ -357,7 +364,8 @@ public class TransportationDocument extends LeverageDocument {
         "  e.document.id, " +
         "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
         "  sum(coalesce(e.paidWeight,0)), " /* Платный вес (кг) */ +
-        "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0))" /* Общий вес БРУТТО (кг) */ +
+        "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0)), " /* Общий вес БРУТТО (кг) */ +
+        "  count(e)" +
         "from LeverageDocumentPackageEntity e " +
         "where e.document.id in (:ids) " +
         "group by e.document.id", Object[].class)
@@ -517,6 +525,7 @@ public class TransportationDocument extends LeverageDocument {
         m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
         m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
+        m.number_of_packages = BigInteger.valueOf((Long) packageSum[4]);
       }
 
       if (servicesMap.containsKey(m.id)) {
