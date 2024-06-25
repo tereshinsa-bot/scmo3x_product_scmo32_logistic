@@ -2,7 +2,6 @@ package ru.rightstep.logistic.domain.entity.jm;
 
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Subselect;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -60,9 +59,6 @@ public class JobComponentLogisticViewEntity {
   @Column(length = 22, precision = 20, scale = 8)
   @Formula("round(volume / 1000000000, 3)")
   private BigDecimal volumeM3; //Суммарный объем тарных мест по заявке (м3)
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private LeverageDocumentEntity document; //Документ исполнения
 
 
   public Long getId() {
@@ -163,14 +159,6 @@ public class JobComponentLogisticViewEntity {
 
   public BigDecimal getVolumeM3() {
     return volumeM3;
-  }
-
-  public LeverageDocumentEntity getDocument() {
-    return document;
-  }
-
-  public void setDocument(LeverageDocumentEntity document) {
-    this.document = document;
   }
 
 }

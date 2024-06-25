@@ -14,7 +14,6 @@ select
   , pck.gross_weight
   , pck.paid_weight
   , pck.volume
-  , doc.document_id
 from jm_jobcomponent jc
 join jm_jobcomponentlogistic jc_ext on jc_ext.jobcomponent_id = jc.id
 left join mdm_itemlogistic ext_item on ext_item.item_id = jc.item_id
@@ -51,12 +50,4 @@ left join lateral (
   from lgstcs_logisticsorder_packages pck
   where pck.logisticsorder_id = jc.primarydemand_id
 ) pck on true
-left join lateral (
-  select
-    line.document_id
-  from lgstcs_leverage_documentline line
-  where line.jobcomponentlogistic_id = jc_ext.id and line.document_id is not null
-  order by line.document_id desc
-  limit 1
-) doc on true
 ;

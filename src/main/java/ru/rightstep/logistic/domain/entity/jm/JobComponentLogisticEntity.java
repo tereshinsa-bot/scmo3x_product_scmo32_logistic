@@ -33,6 +33,7 @@ import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -172,18 +173,21 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   @Transient
   public ItemLogisticEntity getItemLogistic() {
-    if (this.getJcLogView() == null) {
+    if (this.getJobcomponent() == null) {
       return null;
     }
     return this.getJcLogView().getItemLogistic();
   }
 
+  /** Актуальный (последний) документ исполнения */
   @Transient
   public LeverageDocumentEntity getDocument() {
-    if (this.getJcLogView() == null) {
+    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
       return null;
     }
-    return this.getJcLogView().getDocument();
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .max(Comparator.comparingLong(EntityBase::getId)).orElse(null);
   }
 
 

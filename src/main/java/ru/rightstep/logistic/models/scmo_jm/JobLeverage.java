@@ -24,6 +24,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
@@ -210,7 +211,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
 
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "ФД начала", en = "Actual start date")
-  @StormJPA(value = "dateActualStart", queryField="jcl_jcLogView_document_dateActualStart")
+  @StormJPA(value = "dateActualStart", queryField="docView_document_dateActualStart")
   public LocalDateTime date_actual_start;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
@@ -226,7 +227,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
 
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "ФД завершения", en = "Actual end date")
-  @StormJPA(value = "dateActualEnd", queryField="jcl_jcLogView_document_dateActualEnd")
+  @StormJPA(value = "dateActualEnd", queryField="docView_document_dateActualEnd")
   public LocalDateTime date_actual_end;
 
   @StormColumn(orderNum = 161, useOnEdit = false)
@@ -245,7 +246,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormLang(ru = "Следующее плечо", en = "Parent component")
   public Long next_jobcomponent_id;
 
-  @StormColumn(orderNum = 180, useOnEdit = false)
+  @StormColumn(orderNum = 180, useOnEdit = false, isPersisted = false)
   @StormCrudLookup(
     hasRecordGetter = "hasDocument",
     links = @StormEntityRef(
@@ -256,7 +257,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   )
   @StormLang(ru = "Документы исполнения", en = "Transportation documents")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class, isMultiple = true)
-  @StormJPA(value = "documentIds", queryField = "jcl_documentLines_document_ids") //через jobComponentLogistic_documentLines_document_ids не хочет доставать данные, но фильтр работает
   public String document_ids;
 
   public Boolean getHasDocument() {
@@ -266,7 +266,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  @StormJPA(value = "documentId", queryField="jcl_jcLogView_document_id")
+  @StormJPA(value = "documentId", queryField="docView_document_id")
   public Long document_id;
 
   @StormColumn(orderNum = 190, useOnEdit = false,
@@ -276,7 +276,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   )
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "documentWorkflowStepId", queryField="jcl_jcLogView_document_workflowStep_id")
+  @StormJPA(value = "documentWorkflowStepId", queryField="docView_document_workflowStep_id")
   public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 200, showOnTable = false)
@@ -599,6 +599,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
     meta.addJoin(ItemLogisticEntity.class, "il", new FieldExpression("il.item.id = {0}", "item_id"), "LEFT");
     meta.addJoin(JobComponentLogisticEntity.class, "jcl", new FieldExpression("jcl.jobcomponent.id = {0}", "id"), "LEFT");
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "docView", new FieldExpression("docView.jobcomponent.id = {0}", "id"), "LEFT");
     return  meta;
   }
 

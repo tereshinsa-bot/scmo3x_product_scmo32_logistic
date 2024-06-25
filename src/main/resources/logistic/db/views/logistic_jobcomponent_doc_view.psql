@@ -1,0 +1,15 @@
+drop view if exists logistic_jobcomponent_doc_view cascade;
+create view logistic_jobcomponent_doc_view as
+select
+  jc_ext.*
+  , doc.document_id as doc_id
+from jm_jobcomponentlogistic jc_ext
+left join lateral (
+  select
+    line.document_id
+  from lgstcs_leverage_documentline line
+  where line.jobcomponentlogistic_id = jc_ext.id and line.document_id is not null
+  order by line.document_id desc
+  limit 1
+) doc on true
+;

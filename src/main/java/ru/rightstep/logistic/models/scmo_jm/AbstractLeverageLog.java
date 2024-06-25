@@ -23,10 +23,13 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -138,13 +141,13 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  @StormJPA("jobComponentLogistic_jcLogView_document_id")
+  @StormJPA(value = "jobComponentLogistic_document_id", queryField = "docView_document_id")
   public Long document_id;
 
   @StormColumn(orderNum = 60, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA("jobComponentLogistic_jcLogView_document_workflowStep_id")
+  @StormJPA(value = "jobComponentLogistic_document_workflowStep_id", queryField = "docView_document_workflowStep_id")
   public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 70, useOnEdit = false)
@@ -239,7 +242,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 200)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
-  @StormJPA("jobComponentLogistic_jcLogView_document_dateActualStart")
+  @StormJPA(value = "jobComponentLogistic_document_dateActualStart", queryField = "docView_document_dateActualStart")
   public LocalDateTime dateActualStart;
 
   @StormColumn(orderNum = 210, useOnEdit = false, showOnTable = false)
@@ -256,7 +259,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 230, useOnEdit = false)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
-  @StormJPA("jobComponentLogistic_jcLogView_document_dateActualEnd")
+  @StormJPA(value = "jobComponentLogistic_document_dateActualEnd", queryField = "docView_document_dateActualEnd")
   public LocalDateTime dateActualEnd;
 
   @StormColumn(orderNum = 235, useOnEdit = false)
@@ -763,7 +766,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       .eqQuoted("extensionType", "LEVERAGE");
   }
 
-	@Override
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "docView", new FieldExpression("docView.jobcomponent.id = {0}", "id"), "LEFT");
+    return  meta;
+  }
+
+  @Override
 	public final void validateBeforeSave(TransportationLogViewEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
 		//Поскольку переопределен save,  этот метод не вызывается!
 	}
