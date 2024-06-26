@@ -25,6 +25,7 @@ import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import ru.rightstep.scmo.interfaces.IHasStatus;
 import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
@@ -223,6 +224,30 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "parent_document_id")
   private LeverageDocumentEntity parentDocument;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "stock_node_id")
+  private StockNodeEntity stockNode; //Склад
+
+  @Column(name="document_receipt")
+  private String documentReceipt; //Акт приема, №
+
+  @Column(name="date_document_receipt")
+  private LocalDateTime dateDocumentReceipt; //Дата Акта приема
+
+  @Column(name="document_issue")
+  private String documentIssue; //Акт выдачи, №
+
+  @Column(name="date_document_issue")
+  private LocalDateTime dateDocumentIssue; //Дата Акта выдачи
+
+  @Column(name = "receipt_documents")
+  @ColumnDefault("false")
+  private Boolean receiptDocuments = false; //Документы на хранение
+
+  @Column(name = "issue_documents")
+  @ColumnDefault("false")
+  private Boolean issueDocuments = false; //Документы на выдачу
 
 
   @Transient
@@ -713,6 +738,62 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setParentDocument(LeverageDocumentEntity parentDocument) {
     this.parentDocument = parentDocument;
+  }
+
+  public StockNodeEntity getStockNode() {
+    return stockNode;
+  }
+
+  public void setStockNode(StockNodeEntity stockNode) {
+    this.stockNode = stockNode;
+  }
+
+  public String getDocumentReceipt() {
+    return documentReceipt;
+  }
+
+  public void setDocumentReceipt(String documentReceipt) {
+    this.documentReceipt = documentReceipt;
+  }
+
+  public LocalDateTime getDateDocumentReceipt() {
+    return dateDocumentReceipt;
+  }
+
+  public void setDateDocumentReceipt(LocalDateTime dateDocumentReceipt) {
+    this.dateDocumentReceipt = dateDocumentReceipt;
+  }
+
+  public String getDocumentIssue() {
+    return documentIssue;
+  }
+
+  public void setDocumentIssue(String documentIssue) {
+    this.documentIssue = documentIssue;
+  }
+
+  public LocalDateTime getDateDocumentIssue() {
+    return dateDocumentIssue;
+  }
+
+  public void setDateDocumentIssue(LocalDateTime dateDocumentIssue) {
+    this.dateDocumentIssue = dateDocumentIssue;
+  }
+
+  public Boolean getReceiptDocuments() {
+    return receiptDocuments;
+  }
+
+  public void setReceiptDocuments(Boolean receiptDocuments) {
+    this.receiptDocuments = receiptDocuments;
+  }
+
+  public Boolean getIssueDocuments() {
+    return issueDocuments;
+  }
+
+  public void setIssueDocuments(Boolean issueDocuments) {
+    this.issueDocuments = issueDocuments;
   }
 
 }

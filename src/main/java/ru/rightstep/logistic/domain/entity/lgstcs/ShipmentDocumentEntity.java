@@ -23,7 +23,7 @@ import javax.persistence.*;
 /** Документ исполнения отгрузки с СВХ */
 @Entity
 @DiscriminatorValue(LeverageDocument.DOCUMENT_TYPE.CONST.SH)
-public class ShipmentDocumentEntity extends StoringDocumentEntity {
+public class ShipmentDocumentEntity extends LeverageDocumentEntity {
 
   @Override
   protected void doPrePersist() {
