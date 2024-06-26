@@ -1680,7 +1680,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  //TODO переделать на отгрузку
   public void createShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr) {
     LeverageDocumentEntity fromDocument = null;
     if (ScmoTools.isNotEmptyId(fromDocumentId)) {
@@ -1723,11 +1722,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
     if (docInitStatusId == null) {
       throw new ApplicationException("Для документов исполнения отгрузки с СВХ не настроена матрица допустимых переходов статусов.");
-    }
-    Long lvStatusId = stService.getApprovedStatusId(StatusAllowedJobStepLog.class, usr); //TODO уточнить какой статус плеч должен быть
-    StatusEntity lvStatus = null;
-    if (lvStatusId != null) {
-      lvStatus = entityManager.find(StatusEntity.class, lvStatusId);
     }
 
     Long workflowId = wfService.getDefaultWorkflow(ShipmentDocument.class);
@@ -1806,10 +1800,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           if (jcl.getContract() == null && subAggregator.contract_id != null) {
             ContractEntity contract = entityManager.find(ContractEntity.class, subAggregator.contract_id);
             jcl.setContract(contract);
-          }
-          if (lvStatus != null && jcl.getFirstJobstep() != null) {
-            JobStepEntity js = jcl.getFirstJobstep();
-            js.setStatus(lvStatus);
           }
 //TODO уточнить необходимость          logisticsOrderService.changeWorkflowStepByLeveragesStatus(getEntityId(leverage.getLogisticsorder())); // Изменить шаг РП заявки
         }
