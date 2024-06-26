@@ -1738,11 +1738,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (!this.isJustCreated) {
       LeverageDocument dbDoc = StormEntity.findByIDInNewTransRO(LeverageDocument.class, this.id);
       if (dbDoc != null) {
-        if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id)) {
-          List<JobLeverage> leverages = StormEntity.asList(JobLeverage.class, usr, "",
-                  new Search().eqUnquoted("document_id", this.id));
+        if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id) ||
+          !Objects.equals(this.foreman_id, dbDoc.foreman_id)) {
+          List<JobLeverage> leverages = entity.getLeverages().stream()
+            .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+            .map(EntityBase::getId)
+            .map(id -> StormEntity.findByID(JobLeverage.class, id)).filter(Objects::nonNull)
+            .collect(Collectors.toList());
           for (JobLeverage jl : leverages) {
             jl.transportationType_id = this.transportationType_id;
+            jl.foreman_id = this.foreman_id;
             StormResult res = jl.save(usr, true, false, null);
             if (!res.wasSuccessful()) {
               throw new ApplicationException(res);
