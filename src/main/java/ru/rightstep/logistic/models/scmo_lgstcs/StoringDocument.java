@@ -330,7 +330,7 @@ public class StoringDocument extends LeverageDocument {
     String statusMode = (seStatusMode == null) ? StoringLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(StoringLogConf.class);
     if (StoringLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
       List<Status> statuses = StormEntity.asList(Status.class);
-      List<Long> docStatuses = statuses.stream().filter(s -> s.is_approved || s.is_processing).map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> docStatuses = statuses.stream().filter(s -> s.is_approved).map(StormEntity::getId).collect(Collectors.toList());
       colSearch
         .in("status_id", docStatuses);
     }
