@@ -163,7 +163,7 @@ public class StoringDocument extends LeverageDocument {
       case "description":
         break;
       case "str_code":
-      	mef.TBDprefix = "'Х_'";
+      	mef.TBDprefix = "'П_'";
       	mef.TBDsubkey = "'" + DOCUMENT_TYPE.ST.name() + "'";
       	break;
       case "workflowStep_id":

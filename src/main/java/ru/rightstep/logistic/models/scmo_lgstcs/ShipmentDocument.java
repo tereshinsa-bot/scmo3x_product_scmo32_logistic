@@ -155,7 +155,7 @@ public class ShipmentDocument extends LeverageDocument {
       case "description":
         break;
       case "str_code":
-      	mef.TBDprefix = "'Х_'";
+      	mef.TBDprefix = "'О_'";
       	mef.TBDsubkey = "'" + DOCUMENT_TYPE.SH.name() + "'";
       	break;
       case "workflowStep_id":
