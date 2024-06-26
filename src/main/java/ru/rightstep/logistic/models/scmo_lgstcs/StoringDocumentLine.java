@@ -91,8 +91,6 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     if (Search.isNotEmpty(colSearch)) {
-      colSearch.deleteSearchElement("showInTransportationLog");
-      colSearch.deleteSearchElement("bomLevel");
       colSearch.deleteSearchElement("isNew");
       colSearch.deleteSearchElement("serviceType_id");
     }

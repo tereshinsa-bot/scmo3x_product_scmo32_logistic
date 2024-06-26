@@ -333,7 +333,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
   @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class)
-  @StormJPA("jobComponentLogistic_prevStatus_id")
+  @StormJPA("jobComponentLogistic_jcLogView_prevStatus_id")
   public Long prevStatus_id;
 
   @StormColumn(orderNum = 420, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -370,7 +370,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
   @StormColumn(orderNum = 490, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
-  @StormJPA("jobComponentLogistic_paidWeight")
+  @StormJPA("jobComponentLogistic_jcLogView_paidWeight")
   public BigDecimal paidWeight;
 
   @StormColumn(orderNum = 500)
@@ -429,14 +429,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   public String leverageType;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("jobComponentLogistic_showInTransportationLog")
-  public Boolean showInTransportationLog;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("jobComponentLogistic_bomLevel")
-  public Integer bomLevel;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
   public Long firstJobstep_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -460,17 +452,17 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   public LocalDateTime jsDateActualEnd;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("document_id")
+  @StormJPA("lastDocument_id")
   public Long oldDocument_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
-  @StormJPA("jobComponentLogistic_grossWeight")
+  @StormJPA("jobComponentLogistic_jcLogView_grossWeight")
   public BigDecimal grossWeight;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Количество мест", en = "Number of units")
-  @StormJPA("jobComponentLogistic_qtyPackages")
+  @StormJPA("jobComponentLogistic_jcLogView_qtyPackages")
   public Integer qtyPackages;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
