@@ -271,7 +271,7 @@ public class StoringLog extends AbstractLeverageLog {
       List<Long> loStatuses = statuses.stream()
         .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVING) >= 0)
         .map(StormEntity::getId).collect(Collectors.toList());
-      List<Long> lvStatuses = statuses.stream().filter(s -> s.is_new || s.is_approving).map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> lvStatuses = statuses.stream().filter(s -> s.is_approving).map(StormEntity::getId).collect(Collectors.toList());
       colSearch
         .in("logisticsorder_status_id", loStatuses)
         .in("status_id", lvStatuses);

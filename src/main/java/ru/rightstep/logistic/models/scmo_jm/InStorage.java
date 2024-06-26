@@ -19,21 +19,14 @@ package ru.rightstep.logistic.models.scmo_jm;
 import com.fasterxml.jackson.databind.JsonNode;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.utils.JsonHelper;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
-import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
-import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.annotation.*;
-import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.StoringLog.EXECUTOR;
 import static ru.rightstep.logistic.models.scmo_jm.StoringLog.RECEIPT_ISSUE;
@@ -57,15 +50,29 @@ public class InStorage extends AbstractLeverageLog {
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   public Long transportationDocument_workflowStep_id;
 
-  @StormColumn(orderNum = 130, showOnTable = false, isPersisted = false)
-  @StormLang(ru = "Документ исполнения", en = "Document") //TODO rename En ???
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class) //TODO OBJECT_REFERENCE ДИ "Отгрузка с СВХ"
-  public Long document_id; //TODO rename ???
+  @StormColumn(orderNum = 101, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
+  @StormEntityRef(lazyLinkTo = StoringDocument.class)
+  @StormJPA(value = "jobComponentLogistic_storingDocument_id", queryField = "docView_storingDocument_id")
+  public Long storingDocument_id;
 
-  @StormColumn(orderNum = 140, showOnTable = false)
-  @StormLang(ru = "Статус документа исполнения", en = "Document step") //TODO rename En ???
+  @StormColumn(orderNum = 102, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения поступления", en = "Receipt to warehouse document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  public Long document_workflowStep_id; //TODO rename ???
+  @StormJPA(value = "jobComponentLogistic_storingDocument_workflowStep_id", queryField = "docView_storingDocument_workflowStep_id")
+  public Long storingDocument_workflowStep_id;
+
+  @StormColumn(orderNum = 103, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
+  @StormEntityRef(lazyLinkTo = ShipmentDocument.class)
+  @StormJPA(value = "jobComponentLogistic_shipmentDocument_id", queryField = "docView_shipmentDocument_id")
+  public Long shipmentDocument_id;
+
+  @StormColumn(orderNum = 104, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения отгрузки", en = "Shipment from warehouse document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "jobComponentLogistic_shipmentDocument_workflowStep_id", queryField = "docView_shipmentDocument_workflowStep_id")
+  public Long shipmentDocument_workflowStep_id;
 
 
   @Override
@@ -77,9 +84,10 @@ public class InStorage extends AbstractLeverageLog {
       case "comments":
       case "transportationDocument_id":
       case "transportationDocument_workflowStep_id":
-      case "document_id":
-      case "document_workflowStep_id":
-//      case "description":
+      case "storingDocument_id":
+      case "storingDocument_workflowStep_id":
+      case "shipmentDocument_id":
+      case "shipmentDocument_workflowStep_id":
         break;
       case "services":
         mef.use_on_table = false;
@@ -185,55 +193,37 @@ public class InStorage extends AbstractLeverageLog {
         mef.columnNameRU = "Телефон ответственного";
         mef.group_name = RECEIPT_ISSUE;
         break;
-/*TODO уточнить это Хранитель или нет
-
       case "shipper_id":
         mef.order_num = 270;
-        mef.show_on_table = true;
         mef.columnNameRU = "Хранитель";
         break;
-      case "shipperContact_id":
-        mef.order_num = 290;
-        mef.show_on_table = true;
-        mef.columnNameRU = "Контакт"; //TODO rename
-        mef.group_name = EXECUTOR;
+      case "shipperAddress_id":
+        mef.order_num = 280;
+        mef.columnNameRU = "Адрес хранения";
         break;
-//      case "shipperContract_id": //TODO уточнить откуда брать Договор
-      case "shipperEmail":
-        mef.order_num = 300;
-        mef.columnNameRU = "E-mail исполнителя"; //TODO rename
-        mef.group_name = EXECUTOR;
-        break;
-      case "shipperPhone":
-        mef.order_num = 310;
-        mef.columnNameRU = "Телефон исполнителя"; //TODO rename
-        mef.group_name = EXECUTOR;
-        break;
-*/
-      //TODO уточнить это Хранитель или нет
       case "contractor_id":
-        mef.order_num = 270;
-        mef.columnNameRU = "Хранитель";
+        mef.order_num = 310;
+        mef.columnNameRU = "Контрагент";
         mef.group_name = EXECUTOR;
         break;
       case "contract_id":
-        mef.order_num = 280;
+        mef.order_num = 320;
         mef.show_on_table = true;
         mef.group_name = EXECUTOR;
         break;
       case "contractorContact_id":
-        mef.order_num = 290;
-        mef.columnNameRU = "Контакт хранителя";
+        mef.order_num = 330;
+        mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
       case "contractorEmail":
-        mef.order_num = 300;
-        mef.columnNameRU = "E-mail хранителя";
+        mef.order_num = 340;
+        mef.columnNameRU = "E-mail исполнителя";
         mef.group_name = EXECUTOR;
         break;
       case "contractorPhone":
-        mef.order_num = 310;
-        mef.columnNameRU = "Телефон хранителя";
+        mef.order_num = 350;
+        mef.columnNameRU = "Телефон исполнителя";
         mef.group_name = EXECUTOR;
         break;
       default:
@@ -260,9 +250,13 @@ public class InStorage extends AbstractLeverageLog {
 
     colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.STORING.name());
 
-    List<Status> statuses = StormEntity.asList(Status.class);
-    List<Long> lvStatuses = statuses.stream().filter(s -> s.is_processing || s.is_completed).map(StormEntity::getId).collect(Collectors.toList());
-    colSearch.in("status_id", lvStatuses);
+    SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
+    String statusMode = (seStatusMode == null) ? StoringLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(StoringLogConf.class);
+    if (StoringLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      colSearch
+        .ne("storingDocument_id", (String) null)
+        .eqUnquoted("shipmentDocument_id", null);
+    }
     return colSearch;
   }
 

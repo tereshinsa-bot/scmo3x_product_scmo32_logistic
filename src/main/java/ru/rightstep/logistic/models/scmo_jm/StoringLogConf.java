@@ -39,7 +39,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
 
   public enum STATUS_MODE {
-    @StormLang(en = "To launch", ru = "К запуску")
+    @StormLang(en = "Active", ru = "Активные")
     TO_LAUNCH,
     @StormLang(en = "All", ru = "Все")
     ALL
@@ -78,7 +78,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   public Long foreman_id;
 
   @StormColumn(orderNum = 60, useOnCreate = true, widgetType = StormColumn.widget.select)
-  @StormLang(ru = "Отображать плечи", en = "Show leverages")
+  @StormLang(ru = "Отображать", en = "Show")
   @StormFixedSelect(enumClass = STATUS_MODE.class)
   @StormValidator(required = true, screenRequired = true)
   @StormJPA("statusMode")
@@ -130,7 +130,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
       blockDetailedView = false,
       links = {
         @StormEntityRef(
-          lazyLinkTo = StoringLog.class,
+          lazyLinkTo = InStorage.class,
           backFilterJS = "bf()" +
             ".eqUnq('!contractor_id', O.contractor_id)" +
             ".eqUnq('!foreman_id', O.foreman_id)" +

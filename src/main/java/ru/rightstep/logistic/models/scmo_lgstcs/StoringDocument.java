@@ -22,10 +22,12 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
+import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
@@ -33,6 +35,7 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
@@ -41,6 +44,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument.*;
@@ -316,6 +320,21 @@ public class StoringDocument extends LeverageDocument {
         mef.use_on_table = false;
         break;
     }
+  }
+
+  @Override
+  public Search prepareSearch(UserBase usr, Search colSearch) {
+    colSearch = super.prepareSearch(usr, colSearch);
+
+    SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
+    String statusMode = (seStatusMode == null) ? StoringLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(StoringLogConf.class);
+    if (StoringLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      List<Status> statuses = StormEntity.asList(Status.class);
+      List<Long> docStatuses = statuses.stream().filter(s -> s.is_approved || s.is_processing).map(StormEntity::getId).collect(Collectors.toList());
+      colSearch
+        .in("status_id", docStatuses);
+    }
+    return colSearch;
   }
 
   public static List<StoringDocumentLine> lstStoringDocumentLine(Long docId) {
