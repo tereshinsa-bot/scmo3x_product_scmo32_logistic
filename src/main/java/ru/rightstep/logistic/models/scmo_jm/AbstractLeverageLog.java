@@ -141,13 +141,13 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  @StormJPA(value = "jobComponentLogistic_document_id", queryField = "docView_document_id")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_id", queryField = "docView_lastDocument_id")
   public Long document_id;
 
   @StormColumn(orderNum = 60, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "jobComponentLogistic_document_workflowStep_id", queryField = "docView_document_workflowStep_id")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_workflowStep_id", queryField = "docView_lastDocument_workflowStep_id")
   public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 70, useOnEdit = false)
@@ -242,7 +242,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 200)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
-  @StormJPA(value = "jobComponentLogistic_document_dateActualStart", queryField = "docView_document_dateActualStart")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_dateActualStart", queryField = "docView_lastDocument_dateActualStart")
   public LocalDateTime dateActualStart;
 
   @StormColumn(orderNum = 210, useOnEdit = false, showOnTable = false)
@@ -259,7 +259,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 230, useOnEdit = false)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
-  @StormJPA(value = "jobComponentLogistic_document_dateActualEnd", queryField = "docView_document_dateActualEnd")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_dateActualEnd", queryField = "docView_lastDocument_dateActualEnd")
   public LocalDateTime dateActualEnd;
 
   @StormColumn(orderNum = 235, useOnEdit = false)

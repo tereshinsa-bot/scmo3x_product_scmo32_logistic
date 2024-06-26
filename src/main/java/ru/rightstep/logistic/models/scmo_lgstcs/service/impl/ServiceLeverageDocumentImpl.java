@@ -190,8 +190,8 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       return;
     }
 
-    Long documentId = leverage.getJobComponentLogistic().getDocument().getId();
-    LeverageDocument.DOCUMENT_TYPE documentType = leverage.getJobComponentLogistic().getDocument().getDocumentType();
+    Long documentId = leverage.getJobComponentLogistic().getLastDocument().getId();
+    LeverageDocument.DOCUMENT_TYPE documentType = leverage.getJobComponentLogistic().getLastDocument().getDocumentType();
 
     MetaEntityRef ref = self.getPublicator(documentType, documentId);
     if (ref != null) {

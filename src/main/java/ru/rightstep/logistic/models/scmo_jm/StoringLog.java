@@ -22,12 +22,13 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -41,7 +42,6 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.StoringLog.RECEIPT_ISSUE;
@@ -57,6 +57,31 @@ public class StoringLog extends AbstractLeverageLog {
 
   public static final String SET_APPROVED_STATUS = "setApprovedStatus";
 
+  @StormColumn(orderNum = 101, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
+  @StormEntityRef(lazyLinkTo = StoringDocument.class)
+  @StormJPA(value = "jobComponentLogistic_storingDocument_id", queryField = "docView_storingDocument_id")
+  public Long storingDocument_id;
+
+  @StormColumn(orderNum = 102, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения поступления", en = "Receipt to warehouse document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "jobComponentLogistic_storingDocument_workflowStep_id", queryField = "docView_storingDocument_workflowStep_id")
+  public Long storingDocument_workflowStep_id;
+
+  @StormColumn(orderNum = 103, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
+  @StormEntityRef(lazyLinkTo = ShipmentDocument.class)
+  @StormJPA(value = "jobComponentLogistic_shipmentDocument_id", queryField = "docView_shipmentDocument_id")
+  public Long shipmentDocument_id;
+
+  @StormColumn(orderNum = 104, useOnEdit = false)
+  @StormLang(ru = "Шаг документа исполнения отгрузки", en = "Shipment from warehouse document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "jobComponentLogistic_shipmentDocument_workflowStep_id", queryField = "docView_shipmentDocument_workflowStep_id")
+  public Long shipmentDocument_workflowStep_id;
+
+
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
@@ -71,6 +96,10 @@ public class StoringLog extends AbstractLeverageLog {
       case "packages":
       case "comments":
       case "description":
+      case "storingDocument_id":
+      case "storingDocument_workflowStep_id":
+      case "shipmentDocument_id":
+      case "shipmentDocument_workflowStep_id":
         break;
       case "services":
         mef.use_on_table = false;
@@ -208,13 +237,6 @@ public class StoringLog extends AbstractLeverageLog {
         mef.order_num = 250;
         mef.columnNameRU = "Телефон исполнителя";
         mef.group_name = EXECUTOR;
-        break;
-      case "document_id":
-        mef.order_num = 100;
-        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(StoringDocument.class)).map(i -> i.id).orElse(null);
-        break;
-      case "document_workflowStep_id":
-        mef.order_num = 110;
         break;
       default:
         mef.show_on_table = false;

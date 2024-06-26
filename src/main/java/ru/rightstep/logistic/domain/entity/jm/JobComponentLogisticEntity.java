@@ -23,6 +23,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -155,6 +156,52 @@ public class JobComponentLogisticEntity extends EntityBase {
       .collect(Collectors.toSet());
   }
 
+  /** Первый по дате создания документ исполнения */
+  @Transient
+  public LeverageDocumentEntity getFirstDocument() {
+    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
+      return null;
+    }
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .min(Comparator.comparingLong(EntityBase::getId)).orElse(null);
+  }
+
+  /** Последний по дате создания документ исполнения */
+  @Transient
+  public LeverageDocumentEntity getLastDocument() {
+    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
+      return null;
+    }
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .max(Comparator.comparingLong(EntityBase::getId)).orElse(null);
+  }
+
+  /** Документ исполнения поступления на СВХ (первый) */
+  @Transient
+  public LeverageDocumentEntity getStoringDocument() {
+    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
+      return null;
+    }
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .filter(doc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(doc.getDocumentType()))
+      .min(Comparator.comparingLong(EntityBase::getId)).orElse(null);
+  }
+
+  /** Документ исполнения отгрузки с СВХ (последний) */
+  @Transient
+  public LeverageDocumentEntity getShipmentDocument() {
+    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
+      return null;
+    }
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .filter(doc -> LeverageDocument.DOCUMENT_TYPE.SH.equals(doc.getDocumentType()))
+      .max(Comparator.comparingLong(EntityBase::getId)).orElse(null);
+  }
+
   @Transient
   public LogisticsOrderEntity getLogisticsOrder() {
     if (this.getJcLogView() == null) {
@@ -177,17 +224,6 @@ public class JobComponentLogisticEntity extends EntityBase {
       return null;
     }
     return this.getJcLogView().getItemLogistic();
-  }
-
-  /** Актуальный (последний) документ исполнения */
-  @Transient
-  public LeverageDocumentEntity getDocument() {
-    if (this.getDocumentLines() == null || this.getDocumentLines().isEmpty()) {
-      return null;
-    }
-    return this.getDocumentLines().stream()
-      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
-      .max(Comparator.comparingLong(EntityBase::getId)).orElse(null);
   }
 
 

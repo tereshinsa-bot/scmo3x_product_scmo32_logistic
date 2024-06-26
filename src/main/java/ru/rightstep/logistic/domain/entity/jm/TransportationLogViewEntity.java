@@ -106,7 +106,7 @@ public class TransportationLogViewEntity extends EntityBase {
     if (this.getJobComponentLogistic() == null) {
       return null;
     }
-    return this.getJobComponentLogistic().getDocument();
+    return this.getJobComponentLogistic().getLastDocument();
   }
 
   @Transient

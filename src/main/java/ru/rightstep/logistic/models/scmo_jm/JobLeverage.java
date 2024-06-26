@@ -211,7 +211,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
 
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "ФД начала", en = "Actual start date")
-  @StormJPA(value = "dateActualStart", queryField="docView_document_dateActualStart")
+  @StormJPA(value = "dateActualStart", queryField="docView_lastDocument_dateActualStart")
   public LocalDateTime date_actual_start;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
@@ -227,7 +227,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
 
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "ФД завершения", en = "Actual end date")
-  @StormJPA(value = "dateActualEnd", queryField="docView_document_dateActualEnd")
+  @StormJPA(value = "dateActualEnd", queryField="docView_lastDocument_dateActualEnd")
   public LocalDateTime date_actual_end;
 
   @StormColumn(orderNum = 161, useOnEdit = false)
@@ -266,7 +266,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  @StormJPA(value = "documentId", queryField="docView_document_id")
+  @StormJPA(value = "documentId", queryField="docView_lastDocument_id")
   public Long document_id;
 
   @StormColumn(orderNum = 190, useOnEdit = false,
@@ -276,7 +276,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   )
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "documentWorkflowStepId", queryField="docView_document_workflowStep_id")
+  @StormJPA(value = "documentWorkflowStepId", queryField="docView_lastDocument_workflowStep_id")
   public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 200, showOnTable = false)
@@ -537,13 +537,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     if (jcLogistic != null) {
       this.jobComponentLogistic_id = jcLogistic.getId();
       this.date_approval_start = jcLogistic.getDateApprovalStart();
-      this.document_id = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getId() : null;
-      this.date_actual_start = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualStart() : null;
-      this.date_actual_end = jcLogistic.getDocument() != null ? jcLogistic.getDocument().getDateActualEnd() : null;
-      this.document_workflowStep_id = jcLogistic.getDocument() != null && jcLogistic.getDocument().getWorkflowStep() != null
-        ? jcLogistic.getDocument().getWorkflowStep().getId() : null;
-      this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getDocument().getWorkflowStep().getColorClass() != null
-        ? jcLogistic.getDocument().getWorkflowStep().getColorClass().getCode() : null;
+      this.document_id = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getId() : null;
+      this.date_actual_start = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getDateActualStart() : null;
+      this.date_actual_end = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getDateActualEnd() : null;
+      this.document_workflowStep_id = jcLogistic.getLastDocument() != null && jcLogistic.getLastDocument().getWorkflowStep() != null
+        ? jcLogistic.getLastDocument().getWorkflowStep().getId() : null;
+      this.doc_workflowStep_colorClass_code = this.document_workflowStep_id != null && jcLogistic.getLastDocument().getWorkflowStep().getColorClass() != null
+        ? jcLogistic.getLastDocument().getWorkflowStep().getColorClass().getCode() : null;
       this.document_ids = jcLogistic.getDocuments().parallelStream()
         .map(EntityBase::getId).map(Object::toString)
         .sorted().collect(Collectors.joining(LINKED_DELIM));
