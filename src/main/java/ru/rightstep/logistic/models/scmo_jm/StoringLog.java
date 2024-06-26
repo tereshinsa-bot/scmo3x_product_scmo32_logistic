@@ -85,7 +85,7 @@ public class StoringLog extends AbstractLeverageLog {
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), SET_APPROVED_STATUS), "Перевод плеч в статус \"Утвержден\"", "Set approved status");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), SET_APPROVED_STATUS), "Утвердить", "Approve");
   }
 
   @Override
