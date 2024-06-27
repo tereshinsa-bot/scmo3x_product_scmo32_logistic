@@ -48,7 +48,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
-@StormEntityConfig(disableCreate = true, disableCopy = true)
+@StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 @StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class ShipmentDocument extends LeverageDocument {
 

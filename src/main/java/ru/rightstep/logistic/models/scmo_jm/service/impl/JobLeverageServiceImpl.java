@@ -1425,29 +1425,34 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (ScmoTools.isEmptyId(fromDocumentId)) {
       return;
     }
-
-    Set<StoringDocument> docs = entityManager
-      .createQuery("select e from LeverageDocumentEntity e " +
-        "where e.documentType = :docType " +
-        "  and e.parentDocument.id = :docId", LeverageDocumentEntity.class)
-      .setParameter("docType", LeverageDocument.DOCUMENT_TYPE.ST)
+    List<StoringDocumentEntity> docs = entityManager
+      .createQuery("select e from StoringDocumentEntity e " +
+        "where e.parentDocument.id = :docId", StoringDocumentEntity.class)
       .setParameter("docId", fromDocumentId)
-      .getResultStream()
-      .map(doc -> dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager)).filter(Objects::nonNull)
-      .collect(Collectors.toSet());
+      .getResultList();
     if (docs.isEmpty()) {
       return;
     }
-
-    docs.parallelStream()
-      .map(doc -> StormEntity.findByIDRO(Status.class, doc.status_id)).filter(Objects::nonNull)
-      .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVED) > 0)
+    docs.stream()
+      .map(StoringDocumentEntity::getLeverages).flatMap(List::stream)
+      .map(JobComponentLogisticEntity::getShipmentDocument).filter(Objects::nonNull)
+      .findAny().ifPresent(s -> {
+        throw new ApplicationException("Нельзя откатить документ исполнения Получения, пока существует документ исполнения Отгрузки.");
+      });
+    docs.stream()
+      .filter(doc -> {
+        if (doc.getWorkflowStep() == null || doc.getWorkflowStep().getWorkflow() == null) {
+          return false;
+        }
+        Long wfFirstStepId = wfService.getFirstStep(doc.getWorkflowStep().getWorkflow().getId());
+        return !Objects.equals(wfFirstStepId, doc.getWorkflowStep().getId());
+      })
       .findAny().ifPresent(s -> {
         throw new ApplicationException("Необходимо перевести связанные Документы Исполнения Хранения на первый шаг Рабочего процесса.");
       });
-
-    for (StoringDocument doc : docs) {
-      StormResult res = doc.delete(usr, false, false, null);
+    for (StoringDocumentEntity doc : docs) {
+      StoringDocument storingDocument = dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager);
+      StormResult res = storingDocument.delete(usr, false, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
       }
@@ -1830,7 +1835,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (ScmoTools.isEmptyId(fromDocumentId)) {
       return;
     }
-
     Set<ShipmentDocument> docs = entityManager
       .createQuery("select e from LeverageDocumentEntity e " +
         "where e.documentType = :docType " +
@@ -1843,14 +1847,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (docs.isEmpty()) {
       return;
     }
-
-    docs.parallelStream()
-      .map(doc -> StormEntity.findByIDRO(Status.class, doc.status_id)).filter(Objects::nonNull)
-      .filter(s -> s.compareToMinInternalFlag(Status.InternalFlags.IS_APPROVED) > 0)
+    docs.stream()
+      .filter(doc -> {
+        Long wfFirstStepId = wfService.getFirstStep(doc.getWorkflow_id());
+        return !Objects.equals(wfFirstStepId, doc.workflowStep_id);
+      })
       .findAny().ifPresent(s -> {
         throw new ApplicationException("Необходимо перевести связанные Документы Исполнения Хранения на первый шаг Рабочего процесса.");
       });
-
     for (ShipmentDocument doc : docs) {
       StormResult res = doc.delete(usr, false, false, null);
       if (!res.wasSuccessful()) {
