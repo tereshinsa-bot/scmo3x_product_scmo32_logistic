@@ -117,6 +117,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
             ".eqUnq('!foreman_id', O.foreman_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
+            ".eqUnq('!status_mode', O.status_mode)" +
             ".endBf")
       }
     ))
@@ -157,6 +158,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
             ".eqUnq('!foreman_id', O.foreman_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
+            ".eqUnq('!status_mode', O.status_mode)" +
             ".endBf")
       }
     ))
