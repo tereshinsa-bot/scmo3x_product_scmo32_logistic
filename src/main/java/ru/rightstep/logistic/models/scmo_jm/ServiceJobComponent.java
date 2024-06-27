@@ -288,8 +288,11 @@ public class ServiceJobComponent extends StormEntityJPA<JobComponentLogisticEnti
     BigDecimal sumTotalAmount = BigDecimal.ZERO;
     res.put("description", "ИТОГО");
     if (data != null) {
-      for (StormEntity rec : data) {
-        ServiceJobComponent model = (ServiceJobComponent) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<ServiceJobComponent> fullData = StormEntity.asList(ServiceJobComponent.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      for (ServiceJobComponent model : fullData) {
         if (model.amount != null) {
           sumAmount = sumAmount.add(model.amount);
         }

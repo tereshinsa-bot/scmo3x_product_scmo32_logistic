@@ -235,9 +235,12 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     BigDecimal sumPaidWeight = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
-      count = data.size();
-      for (StormEntity rec : data) {
-        LeverageDocumentPackage model = (LeverageDocumentPackage) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<LeverageDocumentPackage> fullData = StormEntity.asList(LeverageDocumentPackage.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      count = fullData.size();
+      for (LeverageDocumentPackage model : fullData) {
         if (model.qty != null) {
           sumQty += model.qty;
         }

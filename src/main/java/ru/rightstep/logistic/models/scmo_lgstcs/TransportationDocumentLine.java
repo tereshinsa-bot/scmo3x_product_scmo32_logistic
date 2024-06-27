@@ -487,8 +487,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 		if (data != null) {
 			Boolean calculateTotalAmount = true;
 			Long currencyId = EMPTY_ID;
-			for (StormEntity rec : data) {
-				TransportationDocumentLine model = (TransportationDocumentLine) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<TransportationDocumentLine> fullData = StormEntity.asList(TransportationDocumentLine.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      for (TransportationDocumentLine model : fullData) {
 				if (model.grossWeight != null) {
 					totalGrossWeight = totalGrossWeight.add(model.grossWeight);
 				}

@@ -183,8 +183,11 @@ public class TransportationDocumentPackage extends StormEntityComplex implements
     BigDecimal sumTotalGrossWeight = ZERO;
     res.put("dim_height", "ИТОГО ПАРТИЯ");
     if (data != null) {
-      for (StormEntity rec : data) {
-        TransportationDocumentPackage model = (TransportationDocumentPackage) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<TransportationDocumentPackage> fullData = StormEntity.asList(TransportationDocumentPackage.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      for (TransportationDocumentPackage model : fullData) {
         if (model.net_weight != null) {
           sumTotalNetWeight = sumTotalNetWeight.add(model.net_weight);
         }

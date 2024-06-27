@@ -186,8 +186,11 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
     res.put("currency_id", "Фактурная стоимость");
     if (data != null) {
-      for (StormEntity rec : data) {
-        LogisticsOrderInvoice model = (LogisticsOrderInvoice) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<LogisticsOrderInvoice> fullData = StormEntity.asList(LogisticsOrderInvoice.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      for (LogisticsOrderInvoice model : fullData) {
         if (model.amount != null) {
           sumAmount = sumAmount.add(model.amount);
         }

@@ -187,9 +187,12 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     BigDecimal sumPaidWeight = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
-      count = data.size();
-      for (StormEntity rec : data) {
-        LogisticsOrderPackages model = (LogisticsOrderPackages) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<LogisticsOrderPackages> fullData = StormEntity.asList(LogisticsOrderPackages.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      count = fullData.size();
+      for (LogisticsOrderPackages model : fullData) {
         if (model.qty != null) {
           sumQty += model.qty;
         }

@@ -297,8 +297,11 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     BigDecimal sumTotalAmount = BigDecimal.ZERO;
     res.put("service_id", "ИТОГО:");
     if (data != null) {
-      for (StormEntity rec : data) {
-        LeverageDocumentService model = (LeverageDocumentService) rec;
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<LeverageDocumentService> fullData = StormEntity.asList(LeverageDocumentService.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      for (LeverageDocumentService model : fullData) {
         if (model.total_amount != null) {
           sumTotalAmount = sumTotalAmount.add(model.total_amount);
         }
