@@ -136,9 +136,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
   }
 
-  private static final String JS_DRIVERPHONE = "function (x,o,oo) " +
-    "{ return o.driverPhone == null || o.driverPhone == undefined || o.driverPhone == '' || /^\\+?[1-9][0-9()-]{7,14}$/.test(o.driverPhone) " +
-    "? true : \"@{input format +7(900)111-11-11_@@_формат ввода +7(900)111-11-11}@\";}";
+  private static final String JS_DRIVERPHONE = "function (x,o,oo) {"
+     + "return o.driverPhone == null || o.driverPhone == undefined || o.driverPhone == '' || /^\\+?[1-9][0-9()-]{7,14}$/.test(o.driverPhone) "
+     + "? true : \"@{input format +7(900)111-11-11_@@_формат ввода +7(900)111-11-11}@\";"
+     + "}";
 
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -320,7 +321,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Данные паспорта водителя", en = "Driver's passport data")
   public String driverPassportData;
 
-  @StormColumn(orderNum = 150, useOnEdit = false)
+  @StormColumn(orderNum = 150)
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
   @StormValidator(js = JS_DRIVERPHONE)
   public String driverPhone;
@@ -1715,16 +1716,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             throw new ApplicationException(res.getLastMessage());
           }
         }
-      }
-    }
-
-    // Не получилось у меня иначе сохранить поле use_on_edit = false;
-    if (!Objects.equals(this.driverContact_id, (entity.getDriverContact() == null ? null : entity.getDriverContact().getId()))) {
-      if (this.driverContact_id == null) {
-        this.driverPhone = null;
-      } else {
-        ContractorContactEntity enContractorContact = em.find(ContractorContactEntity.class, this.driverContact_id);
-        this.driverPhone = enContractorContact.getPhone();
       }
     }
 
