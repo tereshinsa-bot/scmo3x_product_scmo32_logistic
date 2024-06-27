@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.HttpRequestHelper;
@@ -44,6 +45,7 @@ import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
+import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.bpm.AbstractWorkflowEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
@@ -1296,9 +1298,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 			}
 
 			if (empIdList.size()>0) {
-				res.addAll(entityManager.createQuery("select distinct e.id from UserEntity e where e.employee.id in (:empIds)", Long.class)
-					.setParameter("empIds", empIdList)
-					.getResultList());
+        Map<Long, UserEntity> userByEmployeeMap = employeeService.getUserByEmployeeMap(empIdList, entityManager);
+				res.addAll(userByEmployeeMap.values().stream().map(EntityBase::getId).collect(Collectors.toSet()));
 			}
 		}
 
