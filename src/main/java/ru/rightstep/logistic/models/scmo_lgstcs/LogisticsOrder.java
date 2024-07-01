@@ -905,6 +905,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     switch (fieldName) {
+      case "requested_date":
+        if (this.requested_date != null) {
+          this.date_due = this.requested_date;
+        }
+        break;
       case "customer_contact_id":
         this.customer_email = null;
         this.customer_phone = null;
@@ -1026,11 +1031,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     cols.forEach(col -> {
       switch (col.field_name) {
-        case "requested_date":
-          if (this.requested_date != null) {
-            this.date_due = this.requested_date;
-          }
-          break;
         case "shipper_address_id":
         case "shipper_contact_id":
           col.use_on_edit = (col.use_on_edit && this.shipper_id != null);
