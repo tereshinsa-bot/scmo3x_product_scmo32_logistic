@@ -708,7 +708,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
-        lazyLinkTo = LeverageDocumentService.class,
+        lazyLinkTo = LeverageDocumentServiceGenerate.class,
         backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
       )
     )

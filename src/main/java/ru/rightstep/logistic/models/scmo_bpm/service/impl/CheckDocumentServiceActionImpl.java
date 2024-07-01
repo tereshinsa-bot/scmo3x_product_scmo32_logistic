@@ -21,14 +21,19 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 import static java.lang.Boolean.TRUE;
@@ -64,18 +69,25 @@ public class CheckDocumentServiceActionImpl extends ServiceCommon implements IWo
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
-    LeverageDocument document = StormEntity.findByIDRO(LeverageDocument.class, objectId);
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
     if (document == null) {
       return;
     }
-    if (Objects.equals(document.contractor_id, document.foreman_mlmNode_site_contractor_id) || TRUE.equals(document.inHouseExecution)) {
+    List<LeverageDocumentServiceEntity> services = document.getLeverageDocumentServices();
+    if (services != null && !services.isEmpty()) {
+      services.stream().filter(s -> s.getQty() == null || BigDecimal.ZERO.equals(s.getQty()) || s.getCost() == null)
+        .findAny().ifPresent(s -> {
+          throw new ApplicationException("Существуют незаполненные Количество и/или Тариф во вкладке \"Детализация\".");
+        });
+    }
+    ContractorEntity foremanSiteContractor = document.getForeman() != null
+      && document.getForeman().getMlmNode() != null
+      && document.getForeman().getMlmNode().getSite() != null
+      ? document.getForeman().getMlmNode().getSite().getContractor() : null;
+    if (Objects.equals(document.getContractor(), foremanSiteContractor) || TRUE.equals(document.getInHouseExecution())) {
       return;
     }
-    boolean hasService = entityManager
-      .createQuery("select e.id from LeverageDocumentServiceEntity e where e.document.id = :docId", Long.class)
-      .setParameter("docId", objectId)
-      .setMaxResults(1).getResultStream().findAny().isPresent();
-    if (!hasService) {
+    if (services == null || services.isEmpty()) {
       throw new ApplicationException("Необходимо заполнить вкладку \"Детализация\".");
     }
   }
