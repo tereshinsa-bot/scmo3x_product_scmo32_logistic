@@ -312,6 +312,10 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="5" y="0" width="20" height="20" uuid="40d87ac6-54e8-489c-a023-0de84bb20478"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
@@ -322,11 +326,12 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="0" width="180" height="20" uuid="b36c038c-9d4a-4a7e-b6a8-f3c843ea00ea"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<bottomPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Контактное лицо Грузоотправителя]]></text>
+				<text><![CDATA[]]></text>
 			</staticText>
 		</band>
 		<band height="20">
@@ -358,6 +363,8 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="5" y="0" width="20" height="20" uuid="2659283d-030c-4642-9d1f-772c9902caaf"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.0"/>
+					<bottomPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
@@ -368,11 +375,13 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="0" width="180" height="20" uuid="a78d7b9c-84f6-42d0-a640-51f184c7a8cd"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.0"/>
+					<bottomPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="false"/>
+					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[(ответственный за поставку)]]></text>
+				<text><![CDATA[Контактное лицо Грузоотправителя]]></text>
 			</staticText>
 		</band>
 		<band height="20">
@@ -404,6 +413,8 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="5" y="0" width="20" height="20" uuid="6dfb99d4-a36d-47ba-8d30-adac7602f6aa"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.0"/>
+					<bottomPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
@@ -414,11 +425,13 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="0" width="180" height="20" uuid="39d4e1b4-8e7e-491d-a150-40c8e2c397b2"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.0"/>
+					<bottomPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true"/>
+					<font size="9" isBold="false"/>
 				</textElement>
-				<text><![CDATA[]]></text>
+				<text><![CDATA[(ответственный за поставку)]]></text>
 			</staticText>
 		</band>
 		<band height="20">
@@ -427,6 +440,7 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="5" y="0" width="20" height="20" uuid="07f8b8a1-03a1-4550-8fa6-3eb982d02fbc"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
@@ -437,6 +451,7 @@
 				<reportElement style="Table 1_TH" stretchType="ElementGroupHeight" x="25" y="0" width="180" height="20" uuid="77aa55ec-afd9-4147-b8c5-8f9a88520f80"/>
 				<box>
 					<pen lineWidth="0.5"/>
+					<topPen lineWidth="0.0"/>
 				</box>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
