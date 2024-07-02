@@ -38,6 +38,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
+import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.ScmoDataType;
 import ru.rightstep.scmo.storm.Storm;
@@ -101,6 +102,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "№", en = "Number")
   public Integer number;
+
+  @StormColumn(orderNum = 465, useOnEdit = false)
+  @StormLang(ru = "Подразделение заказчика", en = "Customer department")
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_customerContact_mlmNode_id")
+  public Long customer_mlmnode_id;
 
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false)
@@ -188,6 +195,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     mef.show_on_table = true;
     mef.use_on_edit = false;
     switch (mef.field_name) {
+      case "customer_mlmnode_id":
       case "shipment_abroad":
       case "transportationLog_id":
       case "fragile":
