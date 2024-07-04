@@ -618,13 +618,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       .filter(l -> l.status_id != null)
       .filter(l -> StormEntity.byIDRO(Status.class, l.status_id).filter(s -> s.is_processing || s.is_completed).isPresent())
       .map(l -> l.index).max(Integer::compareTo).orElse(0);
+    Map<Long, Integer> indexMap = oldLeverages.stream().collect(Collectors.toMap(l -> l.id, l -> l.index)); //мап предыдущих значений №пп
     models.forEach(m -> {
       JobLeverage leverage = (JobLeverage) m;
-      if (leverage.index != null) {
+      // Если изменили №пп, то он должен быть не меньше текущего минимального, для корректного расчета порядка следования плеч
+      if (leverage.index != null && !Objects.equals(leverage.index, indexMap.get(m.id))) {
         leverage.index += minIndex;
       }
     });
-    Map<Long, Integer> indexMap = oldLeverages.stream().collect(Collectors.toMap(l -> l.id, l -> l.index)); //мап предыдущих значений №пп
     List<JobLeverage> otherLeverages = oldLeverages.stream().filter(l -> !ids.contains(l.id)).collect(Collectors.toList());
     List<JobLeverage> sortedLeverages = Stream.concat(models.stream().map(m -> (JobLeverage) m), otherLeverages.stream())
       .filter(l -> l.index != null)
