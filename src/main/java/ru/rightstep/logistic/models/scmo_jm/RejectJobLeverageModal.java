@@ -65,7 +65,6 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   @StormColumn(orderNum = 10, refreshFormOnChange = true)
   @StormLang(ru = "Шаблон", en = "Template")
   @StormEntityRef(lazyLinkTo = ObjectMessageTemplate.class)
-  @StormValidator(screenRequired = true)
   public Long template_id;
 
   @StormColumn(orderNum = 20)
@@ -77,8 +76,13 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
   @StormLang(ru = "Адресаты", en = "Recipients")
   public String recipients_ids;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, widgetType = StormColumn.widget.textArea)
+  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormLang(ru = "Заголовок", en = "Subject")
+  public String subject; //Тема
+
+  @StormColumn(orderNum = 40, useOnCreate = true, widgetType = StormColumn.widget.textArea)
   @StormLang(ru = "Текст сообщения", en = "Text")
+  @StormValidator(screenRequired = true)
   public String body;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -221,6 +225,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
     msg.objectId = leverage.id;
     msg.me_id = me.id;
     msg.messageType = tmpl != null ? tmpl.messageType : ObjectMessageType.NOTIFICATION.name();
+    msg.subject = model.subject;
     msg.template_id = model.template_id;
     objectMessageService.applyTemplate(model.template_id, msg);
     if (model.body != null) {
