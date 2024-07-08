@@ -20,14 +20,12 @@ import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
-import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
@@ -629,21 +627,11 @@ public class TransportationDocument extends LeverageDocument {
         UpdatePackageFromOrderModal.class
       ),
 
-      new StormAction<TransportationDocument>(MESSAGE_TO_CUSTOMER_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(TransportationDocument model, UserBase usr) {
-          ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
-          try {
-            serviceLeverageDocument.messageToCustomer(model.id, usr);
-            return BaseController.ok();
-          } catch (Exception e) {
-            log.error(e.getLocalizedMessage(), e);
-            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
-            return BaseController.internalServerError(usr, false, aex);
-          }
-        }
-      }
+      new StormModalAction(
+        MESSAGE_TO_CUSTOMER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION)),
+        MessageToTrDocCustomerModal.class
+      )
     );
   }
 
