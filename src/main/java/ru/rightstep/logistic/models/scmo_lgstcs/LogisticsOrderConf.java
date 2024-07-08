@@ -85,14 +85,14 @@ public class LogisticsOrderConf extends AbstractReportConf<LogisticsOrderConfEnt
 
   @StormColumn(orderNum = 70, useOnCreate = true,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Период с", en = "Period from")
   @StormJPA("periodFrom")
   public LocalDateTime period_from;
 
   @StormColumn(orderNum = 80, useOnCreate = true,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.EndOfDate))
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.endOf))
   @StormLang(ru = "Период по", en = "Period to")
   @StormJPA("periodTo")
   public LocalDateTime period_to;

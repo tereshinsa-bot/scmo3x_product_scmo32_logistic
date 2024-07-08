@@ -178,7 +178,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 30,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+    widgetParms = @StormWidgetParams(initDate = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Дата готовности груза", en = "Ready to ship date")
   @StormJPA("dateReadyToShip")
   @StormValidator(js = "function (x,o,oo) { " +
@@ -195,7 +195,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 35, refreshFormOnChange = true,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+    widgetParms = @StormWidgetParams(initDate = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Требуемая дата доставки", en = "Requested date")
   @StormJPA("requestedDate")
   @StormValidator(js = "function (x,o,oo) { " +
@@ -812,7 +812,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         mef.show_on_table = true;
         mef.use_on_table = true;
         mef.columnNameRU = "Утвержденная дата доставки";
-        mef.wdg_pars = new StormWidgetParamsMeta().assignCastTo(StormWidgetParams.CastToOption.StartOfDate).toJson();
+        mef.wdg_pars = new StormWidgetParamsMeta().assignCastTo(StormWidgetParams.CastToOption.startOf).toJson();
         break;
       case "status_id":
         mef.order_num = 60;
