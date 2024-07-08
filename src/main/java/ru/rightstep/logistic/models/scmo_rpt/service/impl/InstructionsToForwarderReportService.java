@@ -69,8 +69,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, TransportationDocumentLine> mapLines = loNumbersAndLines.entrySet().stream()
             .collect(Collectors.toMap(pair -> count.updateAndGet(c -> c + 1), Map.Entry::getValue));
 
-//    Map<Integer, TransportationDocumentLine> mapLines = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
@@ -79,14 +77,14 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
 
     //Грузоотправитель
-    Map<Integer, ContractorEntity> shippers = findShippers(doc, mapLines);
-    Map<Integer, ContractorContactEntity> shippersContacts = findShippersContacts(doc, mapLines);
-    Map<Integer, ContractorAddressEntity> shippersAddresses = docStorm.findShippersAddressesFromLines();
+    Map<Integer, ContractorEntity> shippers = findShippers(mapLines);
+    Map<Integer, ContractorContactEntity> shippersContacts = findShippersContacts(mapLines);
+    Map<Integer, ContractorAddressEntity> shippersAddresses = findShippersAddresses(mapLines);
 
     //Грузополучатель
-    Map<Integer, ContractorEntity> receivers = findReceivers(doc, mapLines);
-    Map<Integer, ContractorContactEntity> receiversContacts = findReceiversContacts(doc, mapLines);
-    Map<Integer, ContractorAddressEntity> receiversAddresses = findReceiversAddresses(doc, mapLines);
+    Map<Integer, ContractorEntity> receivers = findReceivers(mapLines);
+    Map<Integer, ContractorContactEntity> receiversContacts = findReceiversContacts(mapLines);
+    Map<Integer, ContractorAddressEntity> receiversAddresses = findReceiversAddresses(mapLines);
 
     //ТЭК
     ContractorEntity contractor = doc.getContractor();
@@ -107,7 +105,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDocNumber(doc.getContractorOrderNumber() != null ? doc.getContractorOrderNumber() : TAB);
     model.setDateCalcStart(findDateCalcStart(docStorm, formatter));
     model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
-    model.setNote(findNotes(docStorm, mapLines));
+    model.setNote(findNotes(mapLines));
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
     model.setDeliveryTime(findDeliveryTime(docStorm) + " д.");
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
@@ -169,98 +167,76 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return data;
   }
 
-  private Map<Integer, ContractorEntity> findReceivers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+  private Map<Integer, ContractorEntity> findReceivers(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> receivers = new HashMap<>();
-    ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity shipper = doc.getShipper();
-
-    if (receiver == null || shipper == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().receiver_id != null) {
-          ContractorEntity receiverEnt = entityManager.find(ContractorEntity.class, pair.getValue().receiver_id);
-          receivers.put(pair.getKey(), receiverEnt);
-        }
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().receiver_id != null) {
+        ContractorEntity receiverEnt = entityManager.find(ContractorEntity.class, pair.getValue().receiver_id);
+        receivers.put(pair.getKey(), receiverEnt);
       }
-    } else {
-      receivers.put(0, receiver);
     }
     return receivers;
   }
 
-  private Map<Integer, ContractorEntity> findShippers(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
+  private Map<Integer, ContractorEntity> findShippers(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> shippers = new HashMap<>();
-    ContractorEntity receiver = doc.getReceiver();
-    ContractorEntity shipper = doc.getShipper();
-
-    if (receiver == null || shipper == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().shipper_id != null) {
-          ContractorEntity shipperEnt = entityManager.find(ContractorEntity.class, pair.getValue().shipper_id);
-          shippers.put(pair.getKey(), shipperEnt);
-        }
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().shipper_id != null) {
+        ContractorEntity shipperEnt = entityManager.find(ContractorEntity.class, pair.getValue().shipper_id);
+        shippers.put(pair.getKey(), shipperEnt);
       }
-    } else {
-      shippers.put(0, shipper);
     }
     return shippers;
   }
 
-  private Map<Integer, ContractorContactEntity> findShippersContacts(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
-    ContractorEntity shipper = doc.getShipper();
+  private Map<Integer, ContractorContactEntity> findShippersContacts(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorContactEntity> shippersContacts = new HashMap<>();
-    if (shipper == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().shipperContact_id != null) {
-          ContractorContactEntity contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
-          shippersContacts.put(pair.getKey(), contact);
-        }
-      }
-    } else {
-      if (doc.getShipperContact() != null) {
-        shippersContacts.put(0, doc.getShipperContact());
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().shipperContact_id != null) {
+        ContractorContactEntity contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
+        shippersContacts.put(pair.getKey(), contact);
       }
     }
     return shippersContacts;
   }
 
-  private Map<Integer, ContractorContactEntity> findReceiversContacts(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
-    ContractorEntity receiver = doc.getReceiver();
+  private Map<Integer, ContractorContactEntity> findReceiversContacts(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorContactEntity> receiversContacts = new HashMap<>();
-    if (receiver == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().receiverContact_id != null) {
-          ContractorContactEntity contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
-          receiversContacts.put(pair.getKey(), contact);
-        }
-      }
-    } else {
-      if (doc.getReceiverContact() != null) {
-        receiversContacts.put(0, doc.getReceiverContact());
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().receiverContact_id != null) {
+        ContractorContactEntity contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
+        receiversContacts.put(pair.getKey(), contact);
       }
     }
     return receiversContacts;
   }
 
-  private Map<Integer, ContractorAddressEntity> findReceiversAddresses(TransportationDocumentEntity doc, Map<Integer, TransportationDocumentLine> mapLines) {
-    ContractorEntity receiver = doc.getReceiver();
+  private Map<Integer, ContractorAddressEntity> findReceiversAddresses(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorAddressEntity> receiversAddresses = new HashMap<>();
-    if (receiver == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().receiverAddress_id != null) {
-          ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, pair.getValue().receiverAddress_id);
-          receiversAddresses.put(pair.getKey(), address);
-        }
-      }
-    } else {
-      if (doc.getReceiverAddress() != null) {
-        receiversAddresses.put(0, doc.getReceiverAddress());
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().receiverAddress_id != null) {
+        ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, pair.getValue().receiverAddress_id);
+        receiversAddresses.put(pair.getKey(), address);
       }
     }
     return receiversAddresses;
   }
+
+  private Map<Integer, ContractorAddressEntity> findShippersAddresses(Map<Integer, TransportationDocumentLine> mapLines) {
+
+    Map<Integer, ContractorAddressEntity> shippersAddresses = new HashMap<>();
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().receiverAddress_id != null) {
+        ContractorAddressEntity address = entityManager.find(ContractorAddressEntity.class, pair.getValue().shipperAddress_id);
+        shippersAddresses.put(pair.getKey(), address);
+      }
+    }
+    return shippersAddresses;
+  }
+
 
   private String findNamesAndTaxpayerNumbers(Map<Integer, ContractorEntity> contractors) {
     Map<Integer, String> namesAndTaxpayerNumbers = new HashMap<>();
@@ -341,34 +317,34 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     if (map.isEmpty()) {
       return null;
     }
-    if (map.size() > 1) {
-      StringBuilder sb = new StringBuilder();
-      Map<String, List<Integer>> map2 = new HashMap<>();
-      for (Map.Entry<Integer, String> pair : map.entrySet()) {
-        List<Integer> numbers;
-        if (!map2.containsKey(pair.getValue())) {
-          numbers = new ArrayList<>();
-        } else {
-          numbers = map2.get(pair.getValue());
-        }
-        numbers.add(pair.getKey());
-        map2.put(pair.getValue(), numbers);
+//    if (map.size() > 1) {
+    StringBuilder sb = new StringBuilder();
+    Map<String, List<Integer>> map2 = new HashMap<>();
+    for (Map.Entry<Integer, String> pair : map.entrySet()) {
+      List<Integer> numbers;
+      if (!map2.containsKey(pair.getValue())) {
+        numbers = new ArrayList<>();
+      } else {
+        numbers = map2.get(pair.getValue());
       }
-
-      Map<Integer, Map.Entry<String, List<Integer>>> map3 = new TreeMap<>();
-      for (Map.Entry<String, List<Integer>> pair : map2.entrySet()) {
-        map3.put(Collections.min(pair.getValue()), pair);
-      }
-
-      for (Map.Entry<Integer, Map.Entry<String, List<Integer>>> pair : map3.entrySet()) {
-        String numbers = createStringFromIntegerList(pair.getValue().getValue());
-        sb.append(numbers).append(". ").append(pair.getValue().getKey()).append("\n");
-      }
-
-      return sb.deleteCharAt(sb.length() - 1).toString();
-    } else {
-      return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
+      numbers.add(pair.getKey());
+      map2.put(pair.getValue(), numbers);
     }
+
+    Map<Integer, Map.Entry<String, List<Integer>>> map3 = new TreeMap<>();
+    for (Map.Entry<String, List<Integer>> pair : map2.entrySet()) {
+      map3.put(Collections.min(pair.getValue()), pair);
+    }
+
+    for (Map.Entry<Integer, Map.Entry<String, List<Integer>>> pair : map3.entrySet()) {
+      String numbers = createStringFromIntegerList(pair.getValue().getValue());
+      sb.append(numbers).append(". ").append(pair.getValue().getKey()).append("\n");
+    }
+
+    return sb.deleteCharAt(sb.length() - 1).toString();
+//    } else {
+//      return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
+//    }
   }
 
   public static String createStringFromIntegerList(List<Integer> list) {
@@ -376,7 +352,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     int start = list.get(0);
     int end = list.get(0);
-    for (int i = 1; i<list.size() ; i++){
+    for (int i = 1; i < list.size(); i++) {
       if (list.get(i) == end + 1) {
         end = list.get(i);
       } else {
@@ -428,10 +404,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         result += shipmentName;
       }
       if (!colsNames.equals("")) {
-        result += (", № ВС " +  colsNames);
+        result += (", № ВС " + colsNames);
       }
       if (gcNumber != null) {
-        result += (", № идентификатора " +  gcNumber);
+        result += (", № идентификатора " + gcNumber);
       }
     }
     return result.equals("") ? null : result;
@@ -704,20 +680,14 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return table;
   }
 
-  private String findNotes(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
+  private String findNotes(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> notes = new HashMap<>();
-    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
-        if (pair.getValue().logisticsorder_id != null) {
-          LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id);
-          if (logisticsOrder != null && logisticsOrder.getNote() != null) {
-            notes.put(pair.getKey(), logisticsOrder.getNote());
-          }
+    for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
+      if (pair.getValue().logisticsorder_id != null) {
+        LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, pair.getValue().logisticsorder_id);
+        if (logisticsOrder != null && logisticsOrder.getNote() != null) {
+          notes.put(pair.getKey(), logisticsOrder.getNote());
         }
-      }
-    } else {
-      if (docStorm.findNote() != null) {
-        notes.put(0, docStorm.findNote());
       }
     }
     return listToStringWithCount(notes);
