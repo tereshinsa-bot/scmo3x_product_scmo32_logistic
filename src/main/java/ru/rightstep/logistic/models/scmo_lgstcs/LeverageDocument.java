@@ -288,7 +288,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 97,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   public LocalDateTime dateWaybill;
 
@@ -399,7 +399,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 230,
     widgetType = StormColumn.widget.datepicker,
     widgetParms = @StormWidgetParams(
-      castTo = StormWidgetParams.CastToOption.StartOfDate,
+      castTo = StormWidgetParams.CastToOption.startOf,
       dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME
     ))
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
@@ -416,7 +416,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false,
     widgetType = StormColumn.widget.datepicker,
     widgetParms = @StormWidgetParams(
-      castTo = StormWidgetParams.CastToOption.StartOfDate,
+      castTo = StormWidgetParams.CastToOption.startOf,
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
     ))
   @StormLang(ru = "РД доставки", en = "Calc end date")

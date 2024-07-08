@@ -44,7 +44,7 @@ public class MultipurposeHaulLogConf extends AbstractReportConf<MultipurposeHaul
 
   @StormColumn(orderNum = 10, useOnCreate = true,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.StartOfDate))
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Период с", en = "Period from")
   @StormValidator(js = DATE_VALIDATOR_PERIOD_FROM_TO)
   @StormJPA("periodFrom")
@@ -52,7 +52,7 @@ public class MultipurposeHaulLogConf extends AbstractReportConf<MultipurposeHaul
 
   @StormColumn(orderNum = 20, useOnCreate = true,
     widgetType = StormColumn.widget.datepicker,
-    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.EndOfDate))
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.endOf))
   @StormLang(ru = "Период по", en = "Period to")
   @StormValidator(js = DATE_VALIDATOR_PERIOD_FROM_TO)
   @StormJPA("periodTo")
