@@ -47,6 +47,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
@@ -345,6 +346,21 @@ public class TransportationDocument extends LeverageDocument {
         mef.use_on_table = false;
         break;
     }
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isNotEmptyId(entId)) {
+      mefs.forEach(col -> {
+        switch (col.field_name) {
+          case "contractorOrderNumber":
+            col.pseudoScreenRequired = TRUE.equals(this.contractorNotification);
+            break;
+        }
+      });
+    }
+    return mefs;
   }
 
   @Override
