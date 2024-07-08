@@ -46,30 +46,18 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     String cargoAmountAndCurrency;
     String route;
 
-    if (docStorm.shipper_id == null || docStorm.receiver_id == null) {
-      if (lines != null) {
-        for (TransportationDocumentLine line : lines) {
-          shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
-          containerPlaceTypeQtyPackages = line.findContainerPlaceTypeQtyPackages();
-          totalVolume = decimalFormatterVolume.format(getTotalVolumeInCubicMeter(line));
-          cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(line);
-          route = line.findRoute();
+    if (lines != null) {
+      for (TransportationDocumentLine line : lines) {
+        shipperName = line.findShipperNameAndTaxpayerNumberAndLegalAddress();
+        containerPlaceTypeQtyPackages = line.findContainerPlaceTypeQtyPackages();
+        totalVolume = decimalFormatterVolume.format(getTotalVolumeInCubicMeter(line));
+        cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(line);
+        route = line.findRoute();
 
-          ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route);
+        ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route);
 
-          data.add(model);
-        }
+        data.add(model);
       }
-    } else {
-      shipperName = docStorm.findShipperNameAndTaxpayerNumberAndLegalAddress();
-      containerPlaceTypeQtyPackages = docStorm.findContainerPlaceTypeQtyPackages();
-      totalVolume = decimalFormatterVolume.format(getTotalVolumeInCubicMeter(lines));
-      cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(docStorm);
-      route = docStorm.findRoute();
-
-      ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route);
-
-      data.add(model);
     }
 
     return data;

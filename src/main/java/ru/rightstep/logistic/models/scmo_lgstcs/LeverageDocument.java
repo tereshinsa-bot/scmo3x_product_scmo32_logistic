@@ -1810,29 +1810,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorAddressEntity.class, address_id), null);
     return address != null ? address.getFullAddress() : null;
   }
-
-  public Map<Integer, ContractorAddressEntity> findShippersAddressesFromLines() {
-    Map<Integer, ContractorAddressEntity> shippersAddresses = new HashMap<>();
-    List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(this.id);
-    Map<Integer, TransportationDocumentLine> linesWithNumber = lines.stream().collect(Collectors.toMap(line -> lines.indexOf(line) + 1, obj -> obj));
-
-    if (shipper_id == null) {
-      for (Map.Entry<Integer, TransportationDocumentLine> pair : linesWithNumber.entrySet()) {
-        if (pair.getValue().shipperAddress_id != null) {
-          ContractorAddressEntity address = Storm.getBean(IDataSource.class)
-                  .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, pair.getValue().shipperAddress_id), null);
-          shippersAddresses.put(pair.getKey(), address);
-        }
-      }
-    } else {
-      if (this.shipperAddress_id != null) {
-        ContractorAddressEntity address = Storm.getBean(IDataSource.class)
-                .executeInCommonTransaction((em, locale) -> em.find(ContractorAddressEntity.class, this.shipperAddress_id), null);
-        shippersAddresses.put(0, address);
-      }
-    }
-    return shippersAddresses;
-  }
   
   public String fillVehicleNo() {
     String ret = null;
