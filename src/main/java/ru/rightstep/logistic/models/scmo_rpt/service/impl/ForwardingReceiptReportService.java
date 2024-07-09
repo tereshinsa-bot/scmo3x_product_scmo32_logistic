@@ -2,6 +2,7 @@ package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
@@ -21,6 +22,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service(ForwardingReceiptReportService.RPT_CODE)
 public class ForwardingReceiptReportService extends AbstractReportDataService<ForwardingReceiptModel> {
@@ -54,7 +56,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
         cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(line);
         route = line.findRoute();
 
-        ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route);
+        ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route, line.grossWeight);
 
         data.add(model);
       }
@@ -155,7 +157,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
   }
 
   private ForwardingReceiptModel fillModel(TransportationDocument docStorm, TransportationDocumentEntity doc, String containerPlaceTypeQtyPackages,
-                                      String totalVolume, String shipperName, String cargoAmountAndCurrency, String route) {
+                                      String totalVolume, String shipperName, String cargoAmountAndCurrency, String route, BigDecimal grossWeight) {
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
@@ -170,7 +172,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     model.setForemanRequisites(docStorm.findForemanNameAndTaxpayerNumberAndLegalAddress());
     model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
     model.setContainerPlaceTypeQtyPackages(containerPlaceTypeQtyPackages);
-    model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight()));
+    model.setTotalGrossWeight(decimalFormatter.format(grossWeight));
     model.setTotalVolume(totalVolume);
     model.setCargoAmountAndCurrency(cargoAmountAndCurrency);
     model.setRoute(route);
