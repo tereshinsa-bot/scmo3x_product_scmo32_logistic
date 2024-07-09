@@ -112,7 +112,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = ADDITIONAL_ORDERS, ru = "Дополнительные заявки")
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
-@StormEntityConfig(openDetailOnCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code", isDesc = true)})
+@StormEntityConfig(useAutoCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code", isDesc = true)})
 @StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
 
