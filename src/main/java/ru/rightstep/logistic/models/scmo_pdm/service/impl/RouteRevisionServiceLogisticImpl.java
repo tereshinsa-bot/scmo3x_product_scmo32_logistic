@@ -796,6 +796,10 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
       .setParameter("id", routeRevision.id)
       .getResultList().isEmpty();
     if (!isLastRevision) {
+      // Костыль для обхода ошибки типа "object references an unsaved transient instance - save the transient instance before flushing : ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity.componentRevisionLogistic -> ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity"
+      //TODO найти другое решение проблемы
+      LogisticLeverageEntity lv = entityManager.find(LogisticLeverageEntity.class, leverage.id);
+      entityManager.detach(lv);
       // Удаление плеча
       res = routeRevision.delete(usr, true, false, null);
       if (!res.wasSuccessful()) {
