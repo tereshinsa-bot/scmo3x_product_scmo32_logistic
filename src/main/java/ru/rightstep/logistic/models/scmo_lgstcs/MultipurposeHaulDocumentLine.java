@@ -23,6 +23,8 @@ import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
@@ -55,6 +57,8 @@ public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine i
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+  	IWorkflowService workflowService = Storm.getBean(IWorkflowService.class);
+
     super.overrideColEach(mef);
     switch (mef.field_name) {
       case "auditlog":
@@ -105,6 +109,7 @@ public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine i
         break;
       case "document_workflowStep_id":
         mef.order_num = 110;
+        workflowService.storeObjectClassToContext(mef, MultipurposeHaulDocument.class);
         break;
       case "dateStart":
         mef.order_num = 120;

@@ -24,6 +24,7 @@ import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -99,6 +100,8 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+  	IWorkflowService workflowService = Storm.getBean(IWorkflowService.class);
+
     super.overrideColEach(mef);
     switch (mef.field_name) {
       case "status_id":
@@ -119,6 +122,9 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         break;
+      case "document_workflowStep_id":
+      	workflowService.storeObjectClassToContext(mef, StoringDocument.class);
+      	break;
     }
   }
 

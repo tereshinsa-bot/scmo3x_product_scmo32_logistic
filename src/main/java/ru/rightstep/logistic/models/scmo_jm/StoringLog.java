@@ -29,6 +29,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -90,6 +91,8 @@ public class StoringLog extends AbstractLeverageLog {
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+  	IWorkflowService workflowService = Storm.getBean(IWorkflowService.class);
+
     super.overrideColEach(mef);
     switch (mef.field_name) {
       case "auditlog":
@@ -97,10 +100,17 @@ public class StoringLog extends AbstractLeverageLog {
       case "comments":
       case "description":
       case "storingDocument_id":
-      case "storingDocument_workflowStep_id":
       case "shipmentDocument_id":
-      case "shipmentDocument_workflowStep_id":
         break;
+      case "storingDocument_workflowStep_id":
+      	workflowService.storeObjectClassToContext(mef, StoringDocument.class);
+      	break;
+      case "shipmentDocument_workflowStep_id":
+      	workflowService.storeObjectClassToContext(mef, ShipmentDocument.class);
+      	break;
+      case "document_workflowStep_id":
+      	workflowService.storeObjectClassToContext(mef, StoringDocument.class);
+      	break;
       case "services":
         mef.use_on_table = false;
         break;

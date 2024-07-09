@@ -35,6 +35,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -282,6 +283,8 @@ public class TransportationLog extends AbstractLeverageLog {
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+  	IWorkflowService workflowService = Storm.getBean(IWorkflowService.class);
+
     super.overrideColEach(mef);
     switch (mef.field_name) {
       case "contractorsignatory_id":
@@ -353,6 +356,7 @@ public class TransportationLog extends AbstractLeverageLog {
       case "document_workflowStep_id":
         mef.order_num = 27;
         mef.use_on_edit = false;
+        workflowService.storeObjectClassToContext(mef, TransportationDocument.class);
         break;
       case "supplier_id":
         mef.order_num = 30;

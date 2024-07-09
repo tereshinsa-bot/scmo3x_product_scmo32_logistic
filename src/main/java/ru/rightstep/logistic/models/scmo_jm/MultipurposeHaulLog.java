@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.models.scmo_jm;
 
+
 /*-
  * #%L
  * RightStep SCMO
@@ -21,12 +22,14 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -81,6 +84,8 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+  	IWorkflowService workflowService = Storm.getBean(IWorkflowService.class);
+
     super.overrideColEach(mef);
     switch (mef.field_name) {
       case "auditlog":
@@ -132,6 +137,7 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
         break;
       case "document_workflowStep_id":
         mef.order_num = 110;
+        workflowService.storeObjectClassToContext(mef, MultipurposeHaulDocument.class);
         break;
       case "dateStart":
         mef.order_num = 120;

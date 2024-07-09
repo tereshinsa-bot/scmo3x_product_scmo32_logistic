@@ -35,6 +35,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
@@ -191,6 +192,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
+  	IWorkflowService workflowService = Storm.getBean(IWorkflowService.class);
+
     mef.use_on_table = true;
     mef.show_on_table = true;
     mef.use_on_edit = false;
@@ -269,6 +272,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "currency_id":
         mef.order_num = 90;
         break;
+      case "document_workflowStep_id":
+      	workflowService.storeObjectClassToContext(mef, TransportationDocument.class);
+      	break;
       default:
         mef.use_on_table = false;
         break;
