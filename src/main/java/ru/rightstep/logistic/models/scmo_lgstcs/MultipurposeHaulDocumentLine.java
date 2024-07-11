@@ -160,7 +160,7 @@ public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine i
         mef.order_num = 230;
         mef.columnNameRU = "Контакт";
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 240;
         mef.columnNameRU = "E-mail исполнителя";
         break;

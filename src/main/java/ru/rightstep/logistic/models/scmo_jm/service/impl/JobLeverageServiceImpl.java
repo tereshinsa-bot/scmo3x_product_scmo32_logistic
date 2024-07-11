@@ -699,6 +699,28 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jcExt.setDocumentIssue(leverage.documentIssue);
     jcExt.setDateDocumentIssue(leverage.dateDocumentIssue);
     jcExt.setDescription(leverage.description);
+
+    Set<ContractorContactEmailEntity> emails = new HashSet<>();
+    if (StringUtils.isNotBlank(leverage.contractorEmails_ids)) {
+      for (Long id : ScmoTools.StringToIds(leverage.contractorEmails_ids)) {
+        ContractorContactEmailEntity email = entityManager.getReference(ContractorContactEmailEntity.class, id);
+        if (email != null) {
+          emails.add(email);
+        }
+      }
+    }
+    jcExt.setContractorEmails(emails);
+
+    Set<ContractorContactPhoneEntity> phones = new HashSet<>();
+    if (StringUtils.isNotBlank(leverage.contractorPhones_ids)) {
+      for (Long id : ScmoTools.StringToIds(leverage.contractorPhones_ids)) {
+        ContractorContactPhoneEntity phone = entityManager.getReference(ContractorContactPhoneEntity.class, id);
+        if (phone != null) {
+          phones.add(phone);
+        }
+      }
+    }
+    jcExt.setContractorPhones(phones);
   }
 
   /** {@inheritDoc} */

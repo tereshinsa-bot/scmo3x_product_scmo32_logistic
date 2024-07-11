@@ -87,6 +87,20 @@ public class JobComponentLogisticEntity extends EntityBase {
   @JoinColumn(name = "contractorcontact_id")
   private ContractorContactEntity contractorContact;
 
+  @ManyToMany()
+  @JoinTable(name = "jm_jobcomponentlogistic_contractor_phone",
+    joinColumns = @JoinColumn(name = "jobcomponentlogistic_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> contractorPhones;
+
+  @ManyToMany()
+  @JoinTable(name = "jm_jobcomponentlogistic_contractor_email",
+    joinColumns = @JoinColumn(name = "jobcomponentlogistic_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> contractorEmails;
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "transportation_type_id")
   private TransportationTypeEntity transportationType;
@@ -307,6 +321,22 @@ public class JobComponentLogisticEntity extends EntityBase {
 
   public void setContractorContact(ContractorContactEntity contractorContact) {
     this.contractorContact = contractorContact;
+  }
+
+  public Set<ContractorContactPhoneEntity> getContractorPhones() {
+    return contractorPhones;
+  }
+
+  public void setContractorPhones(Set<ContractorContactPhoneEntity> contractorPhones) {
+    this.contractorPhones = contractorPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getContractorEmails() {
+    return contractorEmails;
+  }
+
+  public void setContractorEmails(Set<ContractorContactEmailEntity> contractorEmails) {
+    this.contractorEmails = contractorEmails;
   }
 
   public TransportationTypeEntity getTransportationType() {

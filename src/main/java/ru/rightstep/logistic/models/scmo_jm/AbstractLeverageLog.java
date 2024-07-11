@@ -195,15 +195,21 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("jobComponentLogistic_contractorContact_id")
   public Long contractorContact_id;
 
-  @StormColumn(orderNum = 130, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 130, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("jobComponentLogistic_contractorContact_email")
-  public String contractorEmail;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_contractorEmails_ids")
+  public String contractorEmails_ids;
 
-  @StormColumn(orderNum = 140, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 140, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("jobComponentLogistic_contractorContact_phone")
-  public String contractorPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_contractorPhones_ids")
+  public String contractorPhones_ids;
 
 
   @StormColumn(orderNum = 150,
@@ -638,7 +644,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     switch (fieldName) {
       case "contractor_id":
         this.contract_id = this.contractorContact_id = null;
-        this.contractorEmail = this.contractorPhone = null;
+        this.contractorEmails_ids = this.contractorPhones_ids = null;
         this.contractorNotification = false;
         break;
       case "shipperContact_id":
@@ -804,6 +810,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.shipperContact_id = this.shipperContact_id;
       jobLeverage.receiverContact_id = this.receiverContact_id;
       jobLeverage.contractorContact_id = this.contractorContact_id;
+      jobLeverage.contractorEmails_ids = this.contractorEmails_ids;
+      jobLeverage.contractorPhones_ids = this.contractorPhones_ids;
       jobLeverage.transportationType_id = this.transportationType_id;
       jobLeverage.status_id = this.status_id;
       jobLeverage.js_date_promised_end = this.jsDatePromisedEnd;

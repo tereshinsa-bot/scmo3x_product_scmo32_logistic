@@ -369,18 +369,23 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("shipperContact_id")
   public Long shipper_contact_id;
 
-  @StormColumn(orderNum = 330, useOnEdit = false)
+  @StormColumn(orderNum = 330)
   @StormLang(ru = "E-mail грузоотправителя", en = "Shipper e-mail")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormJPA("shipperContact_email")
-  @StormValidator(js = Contractor.JS_EMAIL)
-  public String shipper_email;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipper_contact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("shipperEmails_ids")
+  public String shipper_email_ids;
 
-  @StormColumn(orderNum = 340, useOnEdit = false)
+  @StormColumn(orderNum = 340)
   @StormLang(ru = "Телефон грузоотправителя", en = "Shipper phone")
-  @StormJPA("shipperContact_phone")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  public String shipper_phone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipper_contact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("shipperPhones_ids")
+  public String shipper_phone_ids;
 
 
   /* Грузополучатель */
@@ -411,18 +416,23 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("receiverContact_id")
   public Long receiver_contact_id;
 
-  @StormColumn(orderNum = 430, useOnEdit = false)
+  @StormColumn(orderNum = 430)
   @StormLang(ru = "E-mail грузополучателя", en = "Receiver e-mail")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormJPA("receiverContact_email")
-  @StormValidator(js = Contractor.JS_EMAIL)
-  public String receiver_email;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.receiver_contact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("receiverEmails_ids")
+  public String receiver_email_ids;
 
-  @StormColumn(orderNum = 440, useOnEdit = false)
+  @StormColumn(orderNum = 440)
   @StormLang(ru = "Телефон грузополучателя", en = "Receiver phone")
   @StormFieldGroup(fieldGroupName = CONTRACTORS)
-  @StormJPA("receiverContact_phone")
-  public String receiver_phone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.receiver_contact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("receiverPhones_ids")
+  public String receiver_phone_ids;
 
 
   /* Заказчик */
@@ -963,36 +973,36 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       case "shipper_id":
         this.shipper_contact_id = null;
         this.shipper_address_id = null;
-        this.shipper_email = null;
-        this.shipper_phone = null;
+        this.shipper_email_ids = null;
+        this.shipper_phone_ids = null;
         break;
       case "shipper_contact_id":
         if (this.shipper_contact_id == null) {
-          this.shipper_email = null;
-          this.shipper_phone = null;
+          this.shipper_email_ids = null;
+          this.shipper_phone_ids = null;
         } else {
           ContractorContact contact = StormEntity.findByIDRO(ContractorContact.class, this.shipper_contact_id);
           if (contact != null) {
-            this.shipper_email = contact.email;
-            this.shipper_phone = contact.phone;
+            this.shipper_email_ids = contact.email;
+            this.shipper_phone_ids = contact.phone;
           }
         }
         break;
       case "receiver_id":
         this.receiver_contact_id = null;
         this.receiver_address_id = null;
-        this.receiver_email = null;
-        this.receiver_phone = null;
+        this.receiver_email_ids = null;
+        this.receiver_phone_ids = null;
         break;
       case "receiver_contact_id":
         if (this.receiver_contact_id == null) {
-          this.receiver_email = null;
-          this.receiver_phone = null;
+          this.receiver_email_ids = null;
+          this.receiver_phone_ids = null;
         } else {
           ContractorContact contact = StormEntity.findByIDRO(ContractorContact.class, this.receiver_contact_id);
           if (contact != null) {
-            this.receiver_email = contact.email;
-            this.receiver_phone = contact.phone;
+            this.receiver_email_ids = contact.email;
+            this.receiver_phone_ids = contact.phone;
           }
         }
         break;

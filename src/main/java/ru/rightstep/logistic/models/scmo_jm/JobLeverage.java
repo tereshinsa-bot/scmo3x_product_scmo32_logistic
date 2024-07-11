@@ -320,6 +320,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Long contractorContact_id;
 
   @StormColumn(useOnTable = false)
+  @StormJPA(value = "contractorEmailsIds", queryField="jcl_contractorEmails_ids")
+  public String contractorEmails_ids;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "contractorPhonesIds", queryField="jcl_contractorPhones_ids")
+  public String contractorPhones_ids;
+
+  @StormColumn(useOnTable = false)
   @StormJPA(value = "stockNodeId", queryField="jcl_stockNode_id")
   public Long stockNode_id;
 

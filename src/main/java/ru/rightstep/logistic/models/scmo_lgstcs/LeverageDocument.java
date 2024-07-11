@@ -238,15 +238,19 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(screenRequired = true)
   public Long contractorContact_id;
 
-  @StormColumn(orderNum = 60, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 60, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("contractorContact_email")
-  public String contractorEmail;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String contractorEmails_ids;
 
-  @StormColumn(orderNum = 70, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 70, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("contractorContact_phone")
-  public String contractorPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String contractorPhones_ids;
 
 //  @StormColumn(orderNum = 80, refreshFormOnChange = true)
 //  @StormLang(ru = "Подписант", en = "Signatory")
@@ -833,8 +837,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       case "contractor_id":
         this.contract_id = null;
         this.contractorContact_id = null;
-        this.contractorEmail = null;
-        this.contractorPhone = null;
+        this.contractorEmails_ids = null;
+        this.contractorPhones_ids = null;
         this.contractorsignatory_id = null;
         this.contractormandate_id = null;
         this.ownTransport = false;
