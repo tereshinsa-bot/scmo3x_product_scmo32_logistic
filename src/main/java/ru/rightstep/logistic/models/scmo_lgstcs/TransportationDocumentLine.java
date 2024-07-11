@@ -626,7 +626,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     List<LeverageDocumentPackageEntity> packages = getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
                             "where p.document.id =:docId and p.logisticsOrder.id =:loId", LeverageDocumentPackageEntity.class)
-                    .setParameter("docId", this.id)
+                    .setParameter("docId", this.document_id)
                     .setParameter("loId", this.logisticsorder_id)
                     .getResultList(), null);
     for (LeverageDocumentPackageEntity pack : packages) {
@@ -738,5 +738,43 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     ContractorAddressEntity address = Storm.getBean(IDataSource.class)
             .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorAddressEntity.class, address_id), null);
     return address != null ? address.getFullAddress() : null;
+  }
+
+  public String findShipmentInformation(String delimiter) {
+    LogisticsOrderEntity lo = getDataSource().executeInCommonTransaction((entityManager, locale) -> entityManager.find(LogisticsOrderEntity.class, this.logisticsorder_id), null);
+    String isFragile = this.fragile != null && this.fragile ? "Хрупкий" : null;
+    String isProneToBroke = this.prone_to_broke != null && this.prone_to_broke ? "Подвержен бою" : null;
+    String isDoNotTilt = this.do_not_tilt != null && this.do_not_tilt ? "Не кантовать" : null;
+    String hazardClassNames = lo != null && lo.getHazardClass() != null && lo.getHazardClass().getUnNumber() != null ? "Класс опасности - " + lo.getHazardClass().getUnNumber() : null;
+    String numberStackingTiers = lo != null && lo.getNumberStackingTiers() != null ? "Кол-во ярусов штабелирования - " + lo.getNumberStackingTiers() : null;
+    String temperatureMin = lo != null && lo.getTemperatureMin() != null ? "Минимальная t, °C: " + lo.getTemperatureMin().toPlainString() : null;
+    String temperatureMax = lo != null && lo.getTemperatureMax() != null ? "Максимальная t, °C: " + lo.getTemperatureMax().toPlainString() : null;
+    StringBuilder stringBuilder = new StringBuilder();
+    if (isFragile != null) {
+      stringBuilder.append(isFragile).append(delimiter);
+    }
+    if (isProneToBroke != null) {
+      stringBuilder.append(isProneToBroke).append(delimiter);
+    }
+    if (isDoNotTilt != null) {
+      stringBuilder.append(isDoNotTilt).append(delimiter);
+    }
+    if (hazardClassNames != null) {
+      stringBuilder.append(hazardClassNames).append(delimiter);
+    }
+    if (numberStackingTiers != null) {
+      stringBuilder.append(numberStackingTiers).append(delimiter);
+    }
+    if (temperatureMin != null) {
+      stringBuilder.append(temperatureMin).append(delimiter);
+    }
+    if (temperatureMax != null) {
+      stringBuilder.append(temperatureMax).append(delimiter);
+    }
+    String shipmentInformation = stringBuilder.toString();
+    if (shipmentInformation.contains(STR_COMMA)) {
+      return shipmentInformation.substring(0, shipmentInformation.lastIndexOf(STR_COMMA));
+    }
+    return shipmentInformation;
   }
 }
