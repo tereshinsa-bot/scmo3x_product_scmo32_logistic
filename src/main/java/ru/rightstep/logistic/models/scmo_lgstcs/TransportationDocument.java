@@ -291,12 +291,18 @@ public class TransportationDocument extends LeverageDocument {
         break;
       case "dateStart":
       case "dateCalcStart":
-      case "dateActualStart":
       case "dateDue":
       case "dateCalcEnd":
-      case "dateActualEnd":
       case "executionTime":
         mef.group_name = DATES;
+        break;
+      case "dateActualStart":
+      case "dateActualEnd":
+        mef.group_name = DATES;
+        mef.wdg_pars = new StormWidgetParamsMeta()
+          .assignDateDisplayMode(StormWidgetParams.DateDisplayMode.DATETIME)
+          .assignInitDate(StormWidgetParams.CastToOption.startOf)
+          .toJson();
         break;
       case "shipper_id":
       case "shipperCountry_id":
