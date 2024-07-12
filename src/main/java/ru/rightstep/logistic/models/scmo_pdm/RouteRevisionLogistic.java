@@ -124,7 +124,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     expression = "(select il.receiverAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 120, useOnTable = false, showOnTable = false, showOnDetail = false, useOnEdit = false,
+  @StormColumn(useOnTable = false, showOnTable = false, showOnDetail = false, useOnEdit = false,
     widgetType = StormColumn.widget.treeselect,
     widgetParms = @StormWidgetParams(
       iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
@@ -160,7 +160,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     return service.hasAttributes(classifierId);
   }
 
-  @StormColumn(orderNum = 720, useOnTable = false)
+  @StormColumn(orderNum = 720, useOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormJPA(value = "viewLeverage_serviceType_id",
@@ -193,6 +193,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Integer sn; //используется для создания ограничения ревизии, присвоение значения в RouteRevisionServiceImplLogistic.createLeverage
+
+  @StormColumn(useOnTable = false)
+  public Long stockNode_id;
 
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -326,6 +329,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
         break;
       case "receiver_id":
         routeRevision.externalCols.remove("receiverAddress_id");
+        break;
+      case "serviceType_id":
+        this.stockNode_id = null;
         break;
     }
 

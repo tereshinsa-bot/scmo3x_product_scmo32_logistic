@@ -339,6 +339,17 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       .collect(Collectors.toList());
   }
 
+  @Transient
+  public List<StockNodeEntity> getShippingStockNodes() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getLines().stream()
+      .map(LeverageDocumentLineEntity::getPrevJobComponentLogistic).filter(Objects::nonNull)
+      .map(JobComponentLogisticEntity::getStockNode).filter(Objects::nonNull)
+      .collect(Collectors.toList());
+  }
+
 
   public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
     return documentType;

@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
@@ -67,11 +68,10 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormJPA("periodTo")
   public LocalDateTime period_to;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, widgetType = StormColumn.widget.treeselect)
-  @StormLang(ru = "Программа", en = "Program")
-  @StormEntityRef(lazyLinkTo = Classifier.class,
-    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
-  public Long programClassification_id;
+  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormLang(ru = "Склад отгрузки", en = "Shipping warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  public Long shippingStockNode_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
   @StormLang(ru = "Поставщик", en = "Supplier")
@@ -107,7 +107,8 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
           backFilterJS = "bf()" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
             ".eqUnq('!foreman_id', O.employee_id)" +
-            ".eqUnq('!programClassification_id', O.programClassification_id)" +
+            ".eqUnq('!shippingStockNode_id', O.shippingStockNode_id)" +
+//            ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
             ".eqUnq('!status_mode', O.status_mode)" +
@@ -128,7 +129,8 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
           backFilterJS = "bf()" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
             ".eqUnq('!foreman_id', O.employee_id)" +
-            ".eqUnq('!programClassification_id', O.programClassification_id)" +
+            ".eqUnq('!shippingStockNode_id', O.shippingStockNode_id)" +
+//            ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
             ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
@@ -138,5 +140,12 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormFieldGroup(fieldGroupName = "TransportationDocs")
   @StormLang(ru = "Документы исполнения", en = "Transportation documents")
   public String documents;
+
+
+  @StormColumn(useOnTable = false, widgetType = StormColumn.widget.treeselect)
+  @StormLang(ru = "Программа", en = "Program")
+  @StormEntityRef(lazyLinkTo = Classifier.class,
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+  public Long programClassification_id;
 
 }

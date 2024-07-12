@@ -150,6 +150,7 @@ public class StoringLog extends AbstractLeverageLog {
         break;
       case "stockNode_id":
         mef.order_num = 100;
+        mef.back_filter_js = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!contractorAddress_id', O.shipperAddress_id).endBf";
         break;
       case "receiptDocuments":
         mef.order_num = 110;

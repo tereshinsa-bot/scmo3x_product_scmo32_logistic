@@ -21,6 +21,7 @@ import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf.*;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
@@ -57,6 +58,10 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(name="doc_closed_mode")
 	private DOC_CLOSED_MODE docClosedMode = DOC_CLOSED_MODE.NOT_CLOSED; //Режим отображения ДИ
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "shipping_stock_node_id")
+	private StockNodeEntity shippingStockNode; //Склад отгрузки
 
 
 	public LocalDateTime getPeriodFrom() {
@@ -113,6 +118,14 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 
 	public void setDocClosedMode(DOC_CLOSED_MODE docClosedMode) {
 		this.docClosedMode = docClosedMode;
+	}
+
+	public StockNodeEntity getShippingStockNode() {
+		return shippingStockNode;
+	}
+
+	public void setShippingStockNode(StockNodeEntity shippingStockNode) {
+		this.shippingStockNode = shippingStockNode;
 	}
 
 }

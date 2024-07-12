@@ -29,6 +29,7 @@ import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -261,6 +262,12 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormJPA("logisticsorder_note")
   public String note;
 
+  @StormColumn(orderNum = 600, useOnEdit = false)
+  @StormLang(ru = "Склад отгрузки", en = "Shipping warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  @StormJPA("prevJobComponentLogistic_stockNode_id")
+  public Long shippingStockNode_id;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -312,6 +319,7 @@ public class TransportationLog extends AbstractLeverageLog {
       case "temperature_min":
       case "temperature_max":
       case "note":
+      case "shippingStockNode_id":
         break;
       case "auditlog":
         mef.order_num = 1040;
