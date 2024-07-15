@@ -44,10 +44,7 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
-import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.FundingSourceEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -981,11 +978,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           this.shipper_email_ids = null;
           this.shipper_phone_ids = null;
         } else {
-          ContractorContact contact = StormEntity.findByIDRO(ContractorContact.class, this.shipper_contact_id);
-          if (contact != null) {
-            this.shipper_email_ids = contact.email;
-            this.shipper_phone_ids = contact.phone;
-          }
+          this.shipper_email_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.shipper_contact_id)).map(Object::toString).orElse(null);
+          this.shipper_phone_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.shipper_contact_id)).map(Object::toString).orElse(null);
         }
         break;
       case "receiver_id":
@@ -999,11 +993,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           this.receiver_email_ids = null;
           this.receiver_phone_ids = null;
         } else {
-          ContractorContact contact = StormEntity.findByIDRO(ContractorContact.class, this.receiver_contact_id);
-          if (contact != null) {
-            this.receiver_email_ids = contact.email;
-            this.receiver_phone_ids = contact.phone;
-          }
+          this.receiver_email_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.receiver_contact_id)).map(Object::toString).orElse(null);
+          this.receiver_phone_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.receiver_contact_id)).map(Object::toString).orElse(null);
         }
         break;
       case "shipment_RF":
