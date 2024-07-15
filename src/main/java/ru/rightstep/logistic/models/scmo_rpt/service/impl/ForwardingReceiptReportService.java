@@ -47,6 +47,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     String totalVolume;
     String cargoAmountAndCurrency;
     String route;
+    String comment;
 
     if (lines != null) {
       for (TransportationDocumentLine line : lines) {
@@ -55,8 +56,10 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
         totalVolume = decimalFormatterVolume.format(getTotalVolumeInCubicMeter(line));
         cargoAmountAndCurrency = getTotalCargoAmountAndCurrency(line);
         route = line.findRoute();
+        comment = line.findShipmentInformation(", ");
 
-        ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName, cargoAmountAndCurrency, route, line.grossWeight);
+        ForwardingReceiptModel model = fillModel(docStorm, doc, containerPlaceTypeQtyPackages, totalVolume, shipperName,
+                cargoAmountAndCurrency, route, line.grossWeight, comment);
 
         data.add(model);
       }
@@ -156,8 +159,9 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     return builder.toString();
   }
 
-  private ForwardingReceiptModel fillModel(TransportationDocument docStorm, TransportationDocumentEntity doc, String containerPlaceTypeQtyPackages,
-                                      String totalVolume, String shipperName, String cargoAmountAndCurrency, String route, BigDecimal grossWeight) {
+  private ForwardingReceiptModel fillModel(TransportationDocument docStorm, TransportationDocumentEntity doc,
+                                           String containerPlaceTypeQtyPackages, String totalVolume, String shipperName,
+                                           String cargoAmountAndCurrency, String route, BigDecimal grossWeight, String comment) {
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
@@ -176,7 +180,7 @@ public class ForwardingReceiptReportService extends AbstractReportDataService<Fo
     model.setTotalVolume(totalVolume);
     model.setCargoAmountAndCurrency(cargoAmountAndCurrency);
     model.setRoute(route);
-    model.setComment(docStorm.findShipmentInformation(", "));
+    model.setComment(comment);
     model.setFullContractorRequisites(getFullContractorRequisites(doc));
 
     return model;
