@@ -720,8 +720,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
     List<LeverageDocumentPackageEntity> packs = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
-                    "where p.logisticsOrder.id =:loId", LeverageDocumentPackageEntity.class)
+                    "where p.logisticsOrder.id =:loId and p.document.id =:docId", LeverageDocumentPackageEntity.class)
             .setParameter("loId", this.logisticsorder_id)
+            .setParameter("docId", this.document_id)
             .getResultList(), null);
     LinkedList<LeverageDocumentPackageEntity> lst = new LinkedList<>(packs);
     while (!lst.isEmpty()) {
