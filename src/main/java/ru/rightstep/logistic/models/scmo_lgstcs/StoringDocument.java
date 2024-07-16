@@ -19,16 +19,21 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.models.scmo_mlm.StockNode;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.StormResult;
@@ -42,8 +47,7 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -76,7 +80,11 @@ public class StoringDocument extends LeverageDocument {
 
   @StormColumn(orderNum = 80, showOnTable = false)
   @StormLang(en = "Warehouse", ru = "Склад")
-  @StormEntityRef(lazyLinkTo = StockNode.class)
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class,
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.contractor_id)" +
+      ".eqUnq('!site_id', O.warehouse_site_id)" +
+      ".endBf")
   public Long stockNode_id;
 
   @StormColumn(orderNum = 90, showOnTable = false)
@@ -139,6 +147,10 @@ public class StoringDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
+
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Long warehouse_site_id;
 
 
   @Override
@@ -300,7 +312,7 @@ public class StoringDocument extends LeverageDocument {
         mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 280;
         mef.show_on_table = true;
         mef.show_on_detail = true;
@@ -308,7 +320,7 @@ public class StoringDocument extends LeverageDocument {
         mef.is_screen_required = false;
         mef.group_name = EXECUTOR;
         break;
-      case "contractorPhone":
+      case "contractorPhones_ids":
         mef.order_num = 290;
         mef.show_on_table = true;
         mef.show_on_detail = true;
@@ -320,6 +332,26 @@ public class StoringDocument extends LeverageDocument {
         mef.use_on_table = false;
         break;
     }
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+
+    switch (fieldName) {
+      case "contractor_id":
+      case "foreman_id":
+        this.warehouse_site_id = this.contractor_id != null || this.foreman_id == null ? null :
+          ds.executeInCommonTransaction((em, l) -> Optional
+            .ofNullable(em.find(EmployeeEntity.class, this.foreman_id))
+            .map(EmployeeEntity::getMlmNode).filter(Objects::nonNull)
+            .map(MlmNodeEntity::getSite).filter(Objects::nonNull)
+            .map(EntityBase::getId).orElse(null), null);
+        break;
+    }
+    return cols;
   }
 
   @Override
@@ -335,6 +367,27 @@ public class StoringDocument extends LeverageDocument {
         .in("status_id", docStatuses);
     }
     return colSearch;
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+
+    Map<Long, Long> foremanSiteMap = entities.stream()
+      .map(e -> (StoringDocumentEntity) e)
+      .filter(doc -> doc.getForeman() != null &&
+        doc.getForeman().getMlmNode() != null && doc.getForeman().getMlmNode().getSite() != null)
+      .collect(Collectors.toMap(EntityBase::getId, doc -> doc.getForeman().getMlmNode().getSite().getId(), (f, s) -> f));
+
+    for (Object m : models) {
+      StoringDocument model = (StoringDocument) m;
+      if (model.contractor_id == null && foremanSiteMap.containsKey(model.id)) {
+        model.warehouse_site_id = foremanSiteMap.get(model.id);
+      }
+    }
   }
 
   public static List<StoringDocumentLine> lstStoringDocumentLine(Long docId) {

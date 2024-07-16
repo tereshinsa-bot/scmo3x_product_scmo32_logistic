@@ -264,19 +264,19 @@ public class MultipurposeHaulDocument extends LeverageDocument {
         mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 180;
         mef.show_on_table = true;
         mef.show_on_detail = true;
-        mef.use_on_edit = false;
+        mef.use_on_edit = true;
         mef.is_screen_required = false;
         mef.group_name = EXECUTOR;
         break;
-      case "contractorPhone":
+      case "contractorPhones_ids":
         mef.order_num = 190;
         mef.show_on_table = true;
         mef.show_on_detail = true;
-        mef.use_on_edit = false;
+        mef.use_on_edit = true;
         mef.is_screen_required = false;
         mef.group_name = EXECUTOR;
         break;

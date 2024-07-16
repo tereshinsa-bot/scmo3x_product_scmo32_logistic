@@ -36,6 +36,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -55,7 +56,6 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -188,22 +188,28 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("jobComponentLogistic_contract_id")
   public Long contract_id;
 
-  @StormColumn(orderNum = 120)
+  @StormColumn(orderNum = 120, refreshFormOnChange = true)
   @StormLang(ru = "Ответственный", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!obsoleted', false).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contractorContact_id")
   public Long contractorContact_id;
 
-  @StormColumn(orderNum = 130, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 130, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("jobComponentLogistic_contractorContact_email")
-  public String contractorEmail;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_contractorEmails_ids")
+  public String contractorEmails_ids;
 
-  @StormColumn(orderNum = 140, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 140, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("jobComponentLogistic_contractorContact_phone")
-  public String contractorPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_contractorPhones_ids")
+  public String contractorPhones_ids;
 
 
   @StormColumn(orderNum = 150,
@@ -460,7 +466,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 560, showOnTable = false)
   @StormLang(en = "Warehouse", ru = "Склад")
-  @StormEntityRef(lazyLinkTo = StockNode.class)
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
   @StormJPA("jobComponentLogistic_stockNode_id")
   public Long stockNode_id;
 
@@ -638,8 +644,17 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     switch (fieldName) {
       case "contractor_id":
         this.contract_id = this.contractorContact_id = null;
-        this.contractorEmail = this.contractorPhone = null;
+        this.contractorEmails_ids = this.contractorPhones_ids = null;
         this.contractorNotification = false;
+        break;
+      case "contractorContact_id":
+        if (this.contractorContact_id == null) {
+          this.contractorEmails_ids = null;
+          this.contractorPhones_ids = null;
+        } else {
+          this.contractorEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.contractorContact_id)).map(Object::toString).orElse(null);
+          this.contractorPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.contractorContact_id)).map(Object::toString).orElse(null);
+        }
         break;
       case "shipperContact_id":
         this.shipperEmail = null;
@@ -804,6 +819,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       jobLeverage.shipperContact_id = this.shipperContact_id;
       jobLeverage.receiverContact_id = this.receiverContact_id;
       jobLeverage.contractorContact_id = this.contractorContact_id;
+      jobLeverage.contractorEmails_ids = this.contractorEmails_ids;
+      jobLeverage.contractorPhones_ids = this.contractorPhones_ids;
       jobLeverage.transportationType_id = this.transportationType_id;
       jobLeverage.status_id = this.status_id;
       jobLeverage.js_date_promised_end = this.jsDatePromisedEnd;

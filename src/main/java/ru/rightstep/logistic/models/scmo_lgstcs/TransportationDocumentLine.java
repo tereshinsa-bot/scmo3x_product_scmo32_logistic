@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
@@ -26,6 +27,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
@@ -36,6 +38,8 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
@@ -184,6 +188,26 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_phone")
   public String orderReceiverPhone;
 
+  @StormColumn(orderNum = 860, useOnEdit = false)
+  @StormLang(ru = "Подразделение планировщика", en = "Planner department")
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_plannerContact_mlmNode_id")
+  public Long plannerMlmnode_id;
+
+  @StormColumn(orderNum = 870, useOnEdit = false)
+  @StormLang(ru = "Контакт планировщика", en = "Planner contact")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_plannerContact_id")
+  public Long plannerContact_id;
+
+  @StormColumn(orderNum = 880, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "E-mail планировщика", en = "Planner e-mail")
+  public String plannerEmail;
+
+  @StormColumn(orderNum = 890, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Телефон планировщика", en = "Planner phone")
+  public String plannerPhone;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false)
@@ -231,6 +255,10 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "cashflowbidgetitem_id":
       case "fundingSource_id":
       case "number":
+      case "plannerMlmnode_id":
+      case "plannerContact_id":
+      case "plannerEmail":
+      case "plannerPhone":
         break;
       case "shipmentName":
         mef.order_num = 10;
@@ -428,11 +456,17 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 		SystemParams systemParams = SystemParams.obtainRO();
 
 		ExchangeRatesService exchRatesService = getExchangeRatesService();
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     Map<Long, String> loTypeMap = entities.parallelStream()
       .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull)
       .map(LogisticsOrderEntity::getLogisticsOrderType).filter(Objects::nonNull)
       .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
+
+    List<Long> plannerIds = models.parallelStream()
+      .map(m -> ((TransportationDocumentLine) m).plannerContact_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
+    Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
 
     List<? extends StormEntity> sortedModels = models.stream()
             .sorted(Comparator
@@ -464,6 +498,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       if (m.logisticsOrderType_id != null && loTypeMap.containsKey(m.logisticsOrderType_id)) {
         m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsOrderType_id))
           ? ColorClass.base_red.getCode() : "";
+      }
+      if (m.plannerContact_id != null && plannerUserMap.containsKey(m.plannerContact_id)) {
+        UserEntityBase user = plannerUserMap.get(m.plannerContact_id);
+        m.plannerEmail = user.getEmail();
+        m.plannerPhone = user.getPhone();
       }
 		}
 	}

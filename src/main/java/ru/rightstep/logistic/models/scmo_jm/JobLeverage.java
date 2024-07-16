@@ -36,6 +36,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -284,6 +285,16 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "description", queryField="jcl_description")
   public String description;
 
+  @StormColumn(orderNum = 600, refreshFormOnChange = true)
+  @StormLang(en = "Warehouse", ru = "Склад")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class,
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.shipper_id)" +
+      ".eqUnq('!contractorAddress_id', O.shipperAddress_id)" +
+      ".endBf")
+  @StormJPA(value = "stockNodeId", queryField="jcl_stockNode_id")
+  public Long stockNode_id;
+
   /* Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String doc_workflowStep_colorClass_code;
@@ -320,8 +331,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public Long contractorContact_id;
 
   @StormColumn(useOnTable = false)
-  @StormJPA(value = "stockNodeId", queryField="jcl_stockNode_id")
-  public Long stockNode_id;
+  @StormJPA(value = "contractorEmailsIds", queryField="jcl_contractorEmails_ids")
+  public String contractorEmails_ids;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "contractorPhonesIds", queryField="jcl_contractorPhones_ids")
+  public String contractorPhones_ids;
 
   @StormColumn(useOnTable = false)
   @StormJPA(value = "documentReceipt", queryField="jcl_documentReceipt")
@@ -432,10 +447,20 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       return cols;
     }
     Status status = Status.findByIDRO(Status.class, this.status_id);
-    boolean disable = status != null && (status.is_processing || status.is_completed);
-    if (disable) {
-      cols.forEach(mef -> mef.use_on_edit = false);
-    }
+    boolean disableEdit = status != null && (status.is_processing || status.is_completed);
+    cols.forEach(mef -> {
+        switch (mef.field_name) {
+          case "stockNode_id":
+            mef.use_on_edit = !disableEdit && ServiceType.LEVERAGE_TYPE.STORING.name().equals(this.leverageType);
+            break;
+          default:
+            if (disableEdit) {
+              mef.use_on_edit = false;
+            }
+            break;
+        }
+      }
+    );
     return cols;
   }
 
@@ -470,6 +495,19 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
             .ofNullable(em.find(ServiceTypeEntity.class, this.serviceType_id))
             .map(ServiceTypeEntity::getLeverageType).filter(Objects::nonNull)
             .map(Enum::name).orElse(null), null);
+        }
+        this.stockNode_id = null;
+        break;
+      case "stockNode_id":
+        if (this.stockNode_id != null && ServiceType.LEVERAGE_TYPE.STORING.name().equals(this.leverageType) &&
+          (this.shipper_id == null || this.shipperAddress_id == null || this.receiver_id == null || this.receiverAddress_id == null)) {
+          WarehouseLog warehouse = StormEntity.findByIDRO(WarehouseLog.class, this.stockNode_id);
+          if (warehouse != null) {
+            this.shipper_id = ScmoTools.coalesce(this.shipper_id, (Long) warehouse.externalCols.get("contractor_id"));
+            this.shipperAddress_id = ScmoTools.coalesce(this.shipperAddress_id, (Long) warehouse.externalCols.get("contractorAddress_id"));
+            this.receiver_id = ScmoTools.coalesce(this.receiver_id, this.shipper_id, (Long) warehouse.externalCols.get("contractor_id"));
+            this.receiverAddress_id = ScmoTools.coalesce(this.receiverAddress_id, this.shipperAddress_id, (Long) warehouse.externalCols.get("contractorAddress_id"));
+          }
         }
         break;
     }

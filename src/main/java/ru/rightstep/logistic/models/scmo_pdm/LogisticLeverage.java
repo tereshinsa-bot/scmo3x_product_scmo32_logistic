@@ -25,6 +25,7 @@ import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -45,6 +46,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -78,7 +80,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormValidator(screenRequired = true, valGT = 0)
   public Integer number;
 
-  @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useOnLookup = true)
+  @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true, useOnLookup = true, refreshFormOnChange = true)
   @StormLang(ru = "Тип услуги", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
   @StormValidator(screenRequired = true)
@@ -166,6 +168,16 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormEntityRef(backFilterJS = "bf().eqUnq('!top_revision_id', O.top_revision_id).ne('id', O.id).endBf")
   public Long next_vertex_id;
 
+  @StormColumn(orderNum = 600, refreshFormOnChange = true)
+  @StormLang(en = "Warehouse", ru = "Склад")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class,
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.shipper_id)" +
+      ".eqUnq('!contractorAddress_id', O.shipperAddress_id)" +
+      ".endBf")
+  @StormJPA("componentRevisionLogistic_stockNode_id")
+  public Long stockNode_id;
+
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Уровень вложенности", en = "Bom level")
@@ -230,6 +242,10 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @StormEntityRef(lazyLinkTo = Step.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
   @StormJPA("componentStep_id")
   public Long component_step_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("componentItemLogistic_serviceType_leverageType")
+  public String leverageType;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("componentItemLogistic_serviceType_stormSingleString")
@@ -479,6 +495,21 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
             .map(EntityBase::getId).orElse(null), null);
         }
         break;
+      case "serviceType_id":
+        this.stockNode_id = null;
+        break;
+      case "stockNode_id":
+        if (this.stockNode_id != null && LEVERAGE_TYPE.STORING.name().equals(this.leverageType) &&
+          (this.shipper_id == null || this.shipperAddress_id == null || this.receiver_id == null || this.receiverAddress_id == null)) {
+          WarehouseLog warehouse = StormEntity.findByIDRO(WarehouseLog.class, this.stockNode_id);
+          if (warehouse != null) {
+            this.shipper_id = ScmoTools.coalesce(this.shipper_id, (Long) warehouse.externalCols.get("contractor_id"));
+            this.shipperAddress_id = ScmoTools.coalesce(this.shipperAddress_id, (Long) warehouse.externalCols.get("contractorAddress_id"));
+            this.receiver_id = ScmoTools.coalesce(this.receiver_id, this.shipper_id, (Long) warehouse.externalCols.get("contractor_id"));
+            this.receiverAddress_id = ScmoTools.coalesce(this.receiverAddress_id, this.shipperAddress_id, (Long) warehouse.externalCols.get("contractorAddress_id"));
+          }
+        }
+        break;
     }
     return cols;
   }
@@ -486,6 +517,9 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     cols = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isEmptyId(entId)) {
+      return cols;
+    }
 
     Long topRevisionId = this.top_revision_id;
     if (ScmoTools.isEmptyId(topRevisionId) && Search.isNotEmpty(colSearch)) {
@@ -494,9 +528,19 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     boolean isNew = StormEntity.byIDRO(RouteRevisionLog.class, topRevisionId)
       .map(rr -> StormEntity.findByIDRO(Status.class, rr.status_id)).filter(Objects::nonNull)
       .map(s -> s.is_new).orElse(false);
-    if (!isNew) {
-      cols.forEach(mef -> mef.use_on_edit = false);
-    }
+    cols.forEach(mef -> {
+        switch (mef.field_name) {
+          case "stockNode_id":
+            mef.use_on_edit = isNew && LEVERAGE_TYPE.STORING.name().equals(this.leverageType);
+            break;
+          default:
+            if (!isNew) {
+              mef.use_on_edit = false;
+            }
+            break;
+        }
+      }
+    );
 
     return cols;
   }

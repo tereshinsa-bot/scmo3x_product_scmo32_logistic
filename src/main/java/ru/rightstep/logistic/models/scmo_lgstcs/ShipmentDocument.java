@@ -293,7 +293,7 @@ public class ShipmentDocument extends LeverageDocument {
         mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 280;
         mef.show_on_table = true;
         mef.show_on_detail = true;
@@ -301,7 +301,7 @@ public class ShipmentDocument extends LeverageDocument {
         mef.is_screen_required = false;
         mef.group_name = EXECUTOR;
         break;
-      case "contractorPhone":
+      case "contractorPhones_ids":
         mef.order_num = 290;
         mef.show_on_table = true;
         mef.show_on_detail = true;

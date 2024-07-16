@@ -38,6 +38,10 @@ public class JobComponentLogisticViewEntity {
   private JobStepEntity firstJobstep; //Первый заход плеча
 
   @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "prev_jobcomponentlogistic_id")
+  private JobComponentLogisticEntity prevJobComponentLogistic; //предыдущее плечо
+
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "prev_status_id")
   private StatusEntity prevStatus; //"Худший" статус предыдущего плеча
 
@@ -107,6 +111,14 @@ public class JobComponentLogisticViewEntity {
 
   public void setFirstJobstep(JobStepEntity firstJobstep) {
     this.firstJobstep = firstJobstep;
+  }
+
+  public JobComponentLogisticEntity getPrevJobComponentLogistic() {
+    return prevJobComponentLogistic;
+  }
+
+  public void setPrevJobComponentLogistic(JobComponentLogisticEntity prevJobComponentLogistic) {
+    this.prevJobComponentLogistic = prevJobComponentLogistic;
   }
 
   public StatusEntity getPrevStatus() {

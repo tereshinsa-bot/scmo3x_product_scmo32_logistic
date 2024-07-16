@@ -231,22 +231,26 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(screenRequired = true)
   public Long contract_id;
 
-  @StormColumn(orderNum = 50)
+  @StormColumn(orderNum = 50, refreshFormOnChange = true)
   @StormLang(ru = "Ответственный", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, forceShortPack = true,
     backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!obsoleted', false).endBf")
   @StormValidator(screenRequired = true)
   public Long contractorContact_id;
 
-  @StormColumn(orderNum = 60, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 60, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("contractorContact_email")
-  public String contractorEmail;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String contractorEmails_ids;
 
-  @StormColumn(orderNum = 70, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 70, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("contractorContact_phone")
-  public String contractorPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String contractorPhones_ids;
 
 //  @StormColumn(orderNum = 80, refreshFormOnChange = true)
 //  @StormLang(ru = "Подписант", en = "Signatory")
@@ -833,8 +837,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       case "contractor_id":
         this.contract_id = null;
         this.contractorContact_id = null;
-        this.contractorEmail = null;
-        this.contractorPhone = null;
+        this.contractorEmails_ids = null;
+        this.contractorPhones_ids = null;
         this.contractorsignatory_id = null;
         this.contractormandate_id = null;
         this.ownTransport = false;
@@ -847,6 +851,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.vehicleMake = null;
 //        this.vehicleNo = null;
         this.transportfleet_id = null;
+        break;
+      case "contractorContact_id":
+        if (this.contractorContact_id == null) {
+          this.contractorEmails_ids = null;
+          this.contractorPhones_ids = null;
+        } else {
+          this.contractorEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.contractorContact_id)).map(Object::toString).orElse(null);
+          this.contractorPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.contractorContact_id)).map(Object::toString).orElse(null);
+        }
         break;
       case "shipperContact_id":
         this.shipperEmail = null;

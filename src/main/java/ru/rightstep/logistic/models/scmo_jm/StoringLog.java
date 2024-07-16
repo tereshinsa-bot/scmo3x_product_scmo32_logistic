@@ -150,6 +150,7 @@ public class StoringLog extends AbstractLeverageLog {
         break;
       case "stockNode_id":
         mef.order_num = 100;
+        mef.back_filter_js = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!contractorAddress_id', O.shipperAddress_id).endBf";
         break;
       case "receiptDocuments":
         mef.order_num = 110;
@@ -238,12 +239,12 @@ public class StoringLog extends AbstractLeverageLog {
         mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 240;
         mef.columnNameRU = "E-mail исполнителя";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorPhone":
+      case "contractorPhones_ids":
         mef.order_num = 250;
         mef.columnNameRU = "Телефон исполнителя";
         mef.group_name = EXECUTOR;

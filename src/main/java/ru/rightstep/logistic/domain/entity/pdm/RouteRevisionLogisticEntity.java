@@ -7,6 +7,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 
 import javax.persistence.*;
@@ -40,6 +41,10 @@ public class RouteRevisionLogisticEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "transportation_type_id")
   private TransportationTypeEntity transportationType;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "stock_node_id")
+  private StockNodeEntity stockNode; //Склад
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "id", insertable = false, updatable = false)
@@ -108,6 +113,14 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   public void setTransportationType(TransportationTypeEntity transportationType) {
     this.transportationType = transportationType;
+  }
+
+  public StockNodeEntity getStockNode() {
+    return stockNode;
+  }
+
+  public void setStockNode(StockNodeEntity stockNode) {
+    this.stockNode = stockNode;
   }
 
   public RouteRevisionLeverageViewEntity getViewLeverage() {

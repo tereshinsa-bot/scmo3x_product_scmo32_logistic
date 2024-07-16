@@ -88,6 +88,20 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @JoinColumn(name = "contractorcontact_id")
   private ContractorContactEntity contractorContact;
 
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_contractor_phone",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> contractorPhones;
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_contractor_email",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> contractorEmails;
+
   @Column(name = "contractor_notification")
   @ColumnDefault("false")
   private Boolean contractorNotification = false;
@@ -325,6 +339,17 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       .collect(Collectors.toList());
   }
 
+  @Transient
+  public List<StockNodeEntity> getShippingStockNodes() {
+    if (this.getLines() == null || this.getLines().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getLines().stream()
+      .map(LeverageDocumentLineEntity::getPrevJobComponentLogistic).filter(Objects::nonNull)
+      .map(JobComponentLogisticEntity::getStockNode).filter(Objects::nonNull)
+      .collect(Collectors.toList());
+  }
+
 
   public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
     return documentType;
@@ -432,6 +457,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setContractorContact(ContractorContactEntity contractorContact) {
     this.contractorContact = contractorContact;
+  }
+
+  public Set<ContractorContactPhoneEntity> getContractorPhones() {
+    return contractorPhones;
+  }
+
+  public void setContractorPhones(Set<ContractorContactPhoneEntity> contractorPhones) {
+    this.contractorPhones = contractorPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getContractorEmails() {
+    return contractorEmails;
+  }
+
+  public void setContractorEmails(Set<ContractorContactEmailEntity> contractorEmails) {
+    this.contractorEmails = contractorEmails;
   }
 
   public Boolean getContractorNotification() {

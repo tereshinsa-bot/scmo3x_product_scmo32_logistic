@@ -201,12 +201,12 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
         mef.columnNameRU = "Контакт";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 240;
         mef.columnNameRU = "E-mail исполнителя";
         mef.group_name = EXECUTOR;
         break;
-      case "contractorPhone":
+      case "contractorPhones_ids":
         mef.order_num = 250;
         mef.columnNameRU = "Телефон исполнителя";
         mef.group_name = EXECUTOR;

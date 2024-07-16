@@ -29,6 +29,7 @@ import ru.rightstep.logistic.init.InitLogisticData;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -261,6 +262,12 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormJPA("logisticsorder_note")
   public String note;
 
+  @StormColumn(orderNum = 600, useOnEdit = false)
+  @StormLang(ru = "Склад отгрузки", en = "Shipping warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  @StormJPA("prevJobComponentLogistic_stockNode_id")
+  public Long shippingStockNode_id;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -312,6 +319,7 @@ public class TransportationLog extends AbstractLeverageLog {
       case "temperature_min":
       case "temperature_max":
       case "note":
+      case "shippingStockNode_id":
         break;
       case "auditlog":
         mef.order_num = 1040;
@@ -384,15 +392,15 @@ public class TransportationLog extends AbstractLeverageLog {
         mef.order_num = 52;
         mef.group_name = TRANSPORTATION;
         break;
-      case "contractorEmail":
+      case "contractorEmails_ids":
         mef.order_num = 53;
-        mef.use_on_edit = false;
+        mef.use_on_edit = true;
         mef.show_on_table = false;
         mef.group_name = TRANSPORTATION;
         break;
-      case "contractorPhone":
+      case "contractorPhones_ids":
         mef.order_num = 54;
-        mef.use_on_edit = false;
+        mef.use_on_edit = true;
         mef.show_on_table = false;
         mef.group_name = TRANSPORTATION;
         break;
@@ -624,28 +632,6 @@ public class TransportationLog extends AbstractLeverageLog {
       }
     });
     return mefs;
-  }
-
-  @Override
-  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
-    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
-
-    switch (fieldName) {
-      case "contractor_id":
-        this.contract_id = this.contractorContact_id = null;
-        this.contractorEmail = this.contractorPhone = null;
-        this.contractorNotification = false;
-        break;
-      case "shipperContact_id":
-        this.shipperEmail = null;
-        this.shipperPhone = null;
-        break;
-      case "receiverContact_id":
-        this.receiverEmail = null;
-        this.receiverPhone = null;
-        break;
-    }
-    return cols;
   }
 
   @Override
