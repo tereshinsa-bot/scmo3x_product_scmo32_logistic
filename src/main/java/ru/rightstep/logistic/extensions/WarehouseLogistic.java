@@ -53,6 +53,7 @@ public class WarehouseLogistic extends AbstractStormExtension<WarehouseLog> {
 	public Long contractorAddress_id;
 
 	@StormColumn(useOnTable = false, isPersisted = false)
+	@StormJPA(value = "warehouse_mlmNode_view_site_id", queryField = "mlmNode_view_site_id") //Система считает, что указанный в @StormJPA.queryField атрибут относится к основной сущности, а не расширению.
 	public Long site_id;
 
 
@@ -70,8 +71,23 @@ public class WarehouseLogistic extends AbstractStormExtension<WarehouseLog> {
 	public void afterFillModelList(EntityManager em, List<? extends EntityBase> entities, List<?> models, StormWidgetParamsMeta.Contexts context) {
 		if (models == null || models.isEmpty()) return;
 
-		List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
+		List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 		if (ids.isEmpty()) return;
+
+		// Если не создана запись расширения WarehouseLogisticEntity, то аннотация @StormJPA для вычисляемых полей не работает. Поэтому заполняем их здесь.
+		Map<Long, Long> contractorMap = em
+			.createQuery(
+				"select n.id, c.id" +
+					" from StockNodeEntity n" +
+					" join n.mlmNode m" +
+					" join m.view v" +
+					" join v.site s" +
+					" join s.contractor c" +
+					" where n.id in (:pIds)"
+				, Object[].class)
+			.setParameter("pIds", ids)
+			.getResultStream()
+			.collect(Collectors.toMap((o) -> (Long) o[0], (o) -> (Long) o[1]));
 
 		Map<Long, Long> siteMap = entities.stream()
 			.map(e -> (WarehouseEntity) e)
@@ -80,6 +96,9 @@ public class WarehouseLogistic extends AbstractStormExtension<WarehouseLog> {
 
 		for (Object m : models) {
 			Warehouse model = (Warehouse) m;
+			if (contractorMap.containsKey(model.getId())) {
+				model.externalCols.put("contractor_id", contractorMap.get(model.getId()));
+			}
 			if (siteMap.containsKey(model.getId())) {
 				model.externalCols.put("site_id", siteMap.get(model.getId()));
 			}
