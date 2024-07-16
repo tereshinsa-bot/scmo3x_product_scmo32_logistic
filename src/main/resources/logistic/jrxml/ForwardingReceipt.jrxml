@@ -102,7 +102,7 @@
 				<textFieldExpression><![CDATA[$F{shipperRequisites}]]></textFieldExpression>
 			</textField>
 		</band>
-		<band height="200" splitType="Stretch">
+		<band height="170" splitType="Stretch">
 			<staticText>
 				<reportElement x="0" y="30" width="180" height="20" uuid="606bbbfe-434d-4531-8b75-69b7e1c06551"/>
 				<box>
@@ -123,8 +123,8 @@
 				</textElement>
 				<text><![CDATA[6. Страна происхождения груза]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="180" y="140" width="369" height="30" uuid="cc66f2ed-d582-4b20-a687-b582b8f54e14">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="ElementGroupBottom" x="180" y="140" width="369" height="30" uuid="cc66f2ed-d582-4b20-a687-b582b8f54e14">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -247,22 +247,10 @@
 				</textElement>
 				<text><![CDATA[В соответствии с товаросопроводительными документами.]]></text>
 			</staticText>
-			<textField isBlankWhenNull="true">
-				<reportElement x="70" y="170" width="110" height="30" uuid="cd91a21c-1915-4d5a-bbe2-088ec87a0529">
-					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<bottomPen lineWidth="0.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="9"/>
-					<paragraph leftIndent="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{totalGrossWeight} + " кг."]]></textFieldExpression>
-			</textField>
+		</band>
+		<band height="30" splitType="Stretch">
 			<staticText>
-				<reportElement x="0" y="170" width="70" height="20" uuid="9ff29cd3-8c07-4e06-9ca2-e7af31014e04"/>
+				<reportElement x="0" y="0" width="70" height="20" uuid="9ff29cd3-8c07-4e06-9ca2-e7af31014e04"/>
 				<box>
 					<topPen lineWidth="1.0"/>
 				</box>
@@ -272,7 +260,7 @@
 				<text><![CDATA[10. Вес брутто]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="350" y="170" width="80" height="20" uuid="d645d5b0-852a-4ec4-a24b-b1546a0ca5f7">
+				<reportElement x="180" y="0" width="60" height="20" uuid="a7161fcb-0926-4b42-94d1-0420e3b24833">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -282,10 +270,10 @@
 					<font size="9" isBold="true"/>
 					<paragraph leftIndent="10"/>
 				</textElement>
-				<text><![CDATA[12.Стоимость]]></text>
+				<text><![CDATA[11. Объем]]></text>
 			</staticText>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="240" y="170" width="110" height="30" uuid="82cdacad-e893-4a64-bab2-9c381b879fd7">
+				<reportElement x="240" y="0" width="110" height="30" uuid="82cdacad-e893-4a64-bab2-9c381b879fd7">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -299,7 +287,7 @@
 				<textFieldExpression><![CDATA[$F{totalVolume}]]></textFieldExpression>
 			</textField>
 			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
-				<reportElement x="430" y="170" width="118" height="30" uuid="6a3e5fbb-67e4-46c8-a1ba-ad432dac359e">
+				<reportElement x="430" y="0" width="118" height="30" uuid="6a3e5fbb-67e4-46c8-a1ba-ad432dac359e">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -312,8 +300,22 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$F{cargoAmountAndCurrency}]]></textFieldExpression>
 			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="70" y="0" width="110" height="30" uuid="cd91a21c-1915-4d5a-bbe2-088ec87a0529">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0"/>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="9"/>
+					<paragraph leftIndent="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{totalGrossWeight} + " кг."]]></textFieldExpression>
+			</textField>
 			<staticText>
-				<reportElement x="180" y="170" width="60" height="20" uuid="a7161fcb-0926-4b42-94d1-0420e3b24833">
+				<reportElement x="350" y="0" width="80" height="20" uuid="d645d5b0-852a-4ec4-a24b-b1546a0ca5f7">
 					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 				</reportElement>
 				<box>
@@ -323,7 +325,7 @@
 					<font size="9" isBold="true"/>
 					<paragraph leftIndent="10"/>
 				</textElement>
-				<text><![CDATA[11. Объем]]></text>
+				<text><![CDATA[12.Стоимость]]></text>
 			</staticText>
 		</band>
 		<band height="100" splitType="Stretch">
