@@ -104,11 +104,11 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   private String getContractName(TransportationDocumentEntity doc, DateTimeFormatter formatter) {
     ContractEntity contract = doc.getContract();
     ContractorEntity receiver = doc.getContractor();
-    String code = "";
-    String contractClass = "";
-    String date = "";
-    String contractSiteContractor = "";
-    String receiverName = receiver != null ? String.format("\"%s\"", receiver.getName()) : "";
+    String code = null;
+    String contractClass = null;
+    String date = null;
+    String contractSiteContractor = null;
+    String receiverName = receiver != null ? String.format("\"%s\"", receiver.getName()) : null;
     if (contract != null) {
       code = contract.getCode() != null ? contract.getCode() : "";
       contractClass = contract.getContractClass() != null ? contract.getContractClass().getStormSingleString() : "";
@@ -116,7 +116,20 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       contractSiteContractor = contract.getSite() != null && contract.getSite().getContractor() != null
               ? String.format("\"%s\"", contract.getSite().getContractor().getName()) : "";
     }
-    return String.format("%s %s %s между %s и %s", contractClass, code, date, receiverName, contractSiteContractor);
+    StringBuilder sb = new StringBuilder();
+    if (contractClass != null) {
+      sb.append(contractClass);
+    }
+    if (code != null) {
+      sb.append(" ").append(code);
+    }
+    if (date != null) {
+      sb.append(" ").append(date);
+    }
+    if (receiverName != null && contractSiteContractor != null) {
+      sb.append(" между ").append(receiverName).append(" и ").append(contractSiteContractor);
+    }
+    return sb.toString();
   }
 
   private String getForemanRequisites(TransportationDocumentEntity doc) {
