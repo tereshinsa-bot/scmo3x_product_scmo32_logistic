@@ -1004,7 +1004,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         break;
       case "shipment_abroad":
         if (TRUE.equals(this.shipment_abroad)) {
-          this.shipment_RF = null;
+          this.shipment_RF = false;
         }
         break;
       case "customerorder_id":
