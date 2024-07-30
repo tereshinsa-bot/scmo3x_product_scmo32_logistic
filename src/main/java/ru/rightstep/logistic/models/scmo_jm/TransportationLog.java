@@ -107,7 +107,7 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   @StormLang(ru = "Подписант ТЭК", en = "Contractor signatory")
   @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("document_contractorsignatory_id")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_contractorsignatory_id", queryField = "docView_lastDocument_contractorsignatory_id")
   public Long contractorsignatory_id;
 
   @StormColumn(orderNum = 96, useOnEdit = false, isPersisted = false)
@@ -119,7 +119,7 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormFieldGroup(fieldGroupName = EXECUTOR)
   @StormLang(ru = "Подписант ответственного", en = "Foreman signatory")
   @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("document_foremansignatory_id")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_foremansignatory_id", queryField = "docView_lastDocument_foremansignatory_id")
   public Long foremansignatory_id;
 
   @StormColumn(orderNum = 212, useOnEdit = false)
@@ -192,12 +192,12 @@ public class TransportationLog extends AbstractLeverageLog {
 
   @StormColumn(orderNum = 270)
   @StormLang(ru = "№ ТН", en = "Waybill number")
-  @StormJPA("document_waybill")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_waybill", queryField = "docView_lastDocument_waybill")
   public String waybill;
 
   @StormColumn(orderNum = 280)
   @StormLang(ru = "Дата ТН", en = "Waybill date")
-  @StormJPA("document_dateWaybill")
+  @StormJPA(value = "jobComponentLogistic_lastDocument_dateWaybill", queryField = "docView_lastDocument_dateWaybill")
   public LocalDateTime dateWaybill;
 
   @StormColumn(orderNum = 320, useOnEdit = false)
