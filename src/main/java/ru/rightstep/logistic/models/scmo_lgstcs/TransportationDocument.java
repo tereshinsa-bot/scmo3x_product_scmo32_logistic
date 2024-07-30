@@ -452,6 +452,7 @@ public class TransportationDocument extends LeverageDocument {
         List<JobComponentLogisticEntity> leverages = entity.getLeverages();
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
                 .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
+        // Это же повторенние m.logisticsorder_shipments
         m.shipmentNames = logisticsOrders.stream().map(LogisticsOrderEntity::getShipmentName)
           .filter(StringUtils::isNotBlank).distinct().sorted().collect(Collectors.joining(STR_COMMA_SPACE));
         m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));

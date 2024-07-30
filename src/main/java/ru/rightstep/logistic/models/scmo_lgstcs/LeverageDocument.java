@@ -24,10 +24,14 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.ClassFindUtils;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -37,7 +41,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.dm.Analytics;
+import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -63,6 +67,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -921,6 +926,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       " left join fetch e.shipperAddress " +
       " left join fetch e.receiverAddress " +
       " left join fetch e.workflowStep " +
+      " left join fetch e.transportationType " +
       " left join fetch e.foreman foreman " +
       " left join fetch foreman.mlmNode mlmNode " +
       " left join fetch mlmNode.view " +
@@ -930,15 +936,52 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       " left join fetch leverage.jcLogView jcLogView " +
       " left join fetch jcLogView.logisticsorder logisticsorder " +
       " left join fetch jcLogView.firstJobstep " +
+      " left join fetch jcLogView.prevStatus " +
       " left join fetch logisticsorder.routerevision " +
-      " left join fetch logisticsorder.logOrderInvoiceList " +
-      "  where e.id in (:ids) ", LeverageDocumentEntity.class)
+      " left join fetch logisticsorder.logOrderInvoiceList logOrderInvoiceList " +
+      " left join fetch logisticsorder.logisticsOrderType " +
+      " left join fetch logisticsorder.supplier " +
+      " left join fetch logisticsorder.supplierContract " +
+      " left join fetch logisticsorder.programClassification " +
+      " left join fetch logisticsorder.projectClassification " +
+      " left join fetch logisticsorder.analytics analytics " +
+      " left join fetch logisticsorder.deliveryObjective " +
+      " left join fetch logisticsorder.governmentContract " +
+      " left join fetch logisticsorder.costcenter " +
+      " left join fetch logisticsorder.analyticalObject " +
+      " left join fetch logisticsorder.cashflowbidgetitem " +
+      " left join fetch logisticsorder.fundingSource " +
+      " left join fetch logOrderInvoiceList.currency " +
+      " left join fetch analytics.customerorder " +
+      " where e.id in (:ids) ", LeverageDocumentEntity.class)
       .setParameter("ids", ids)
       .getResultList();
-    em.createQuery("select e from LeverageDocumentServiceEntity e " +
-        "where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
+    em.createQuery("select e from LeverageDocumentEntity e " +
+        " left join fetch e.leverageDocumentServices " +
+        "where e.id in (:ids)", LeverageDocumentEntity.class)
       .setParameter("ids", ids)
       .getResultList();
+    em.createQuery("select e from LeverageDocumentEntity e " +
+        " left join fetch e.lines lines " +
+        " left join fetch lines.jobComponentLogistic leverage " +
+        " left join fetch leverage.jcLogView jcLogView " +
+        " left join fetch jcLogView.logisticsorder logisticsorder " +
+        " left join fetch logisticsorder.colList " +
+        " where e.id in (:ids) ", LeverageDocumentEntity.class)
+        .setParameter("ids", ids)
+        .getResultList();
+    em.createQuery("select e from LeverageDocumentEntity e " +
+        " left join fetch e.contractorPhones contractorPhones " +
+        " left join fetch contractorPhones.contractorContact " +
+        " where e.id in (:ids) ", LeverageDocumentEntity.class)
+        .setParameter("ids", ids)
+        .getResultList();
+    em.createQuery("select e from LeverageDocumentEntity e " +
+        " left join fetch e.contractorEmails contractorEmails" +
+        " left join fetch contractorEmails.contractorContact " +
+        " where e.id in (:ids) ", LeverageDocumentEntity.class)
+        .setParameter("ids", ids)
+        .getResultList();
   }
 
   @Override
@@ -977,142 +1020,254 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       if (entity.getLines() != null && !entity.getLines().isEmpty()) {
         m.executionTime = serviceLeverageDocument.calcExecutionTime(model.id);
 
+        LogisticsOrderTypeEntity enMinLogisticsOrderTypePriority = null;
+        List<String> listLogisticsorderNumbers = new ArrayList<String>();
+        LocalDateTime maxDateReceive = null;
+        List<String> listLogisticsorderShipments = new ArrayList<String>();
+        JobComponentLogisticViewEntity enWorstJobComponentLogisticView = null;
+        List<String> listDescription = new ArrayList<String>();
+        List<Long> listSupplierIds = new ArrayList<Long>();
+        List<Long> listSupplierContractIds = new ArrayList<Long>();
+        List<Long> listProgramClassificationIds = new ArrayList<Long>();
+        List<Long> listProjectClassificationIds = new ArrayList<Long>();
+        List<Long> listCustomerorderIds = new ArrayList<Long>();
+        List<Long> listColListIds = new ArrayList<Long>();
+        List<Long> listDeliveryObjectiveIds = new ArrayList<Long>();
+        List<Long> listGoodsOwnerIds = new ArrayList<Long>();
+        List<Long> listGovernmentContractIds = new ArrayList<Long>();
+        List<Long> listCostcenterIds = new ArrayList<Long>();
+        List<Long> listAnalyticalObjectIds = new ArrayList<Long>();
+        List<Long> listCashflowbidgetitemIds = new ArrayList<Long>();
+        List<Long> listFundingSourceIds = new ArrayList<Long>();
+
         List<JobComponentLogisticEntity> leverages = entity.getLeverages();
+        leverages.sort(new Comparator<JobComponentLogisticEntity>() {
+          @Override
+          public int compare(JobComponentLogisticEntity l, JobComponentLogisticEntity r) {
+            return l.getLogisticsOrder().getId().compareTo(r.getLogisticsOrder().getId());
+            }
+          }
+        );
+        for (JobComponentLogisticEntity enJobComponentLogistic : leverages) {
+
+//          LogisticsOrderEntity enLogisticsOrder = enJobComponentLogistic.getLogisticsOrder();
+          JobComponentLogisticViewEntity enJobComponentLogisticView = enJobComponentLogistic.getJcLogView();
+          LogisticsOrderEntity enLogisticsOrder = enJobComponentLogisticView.getLogisticsorder();
+
+
+          // Если у заявок разные виды, то указывается наименьшее значение по приоритету
+          LogisticsOrderTypeEntity enLogisticsOrderTypePriority = enLogisticsOrder.getLogisticsOrderType();
+          if (
+              enMinLogisticsOrderTypePriority == null
+              ||
+              enMinLogisticsOrderTypePriority.getPriority().compareTo(enLogisticsOrderTypePriority.getPriority()) > 0
+              ) 
+          {
+            enMinLogisticsOrderTypePriority = enLogisticsOrderTypePriority;
+          }
+
+          if (!listLogisticsorderNumbers.contains(enLogisticsOrder.getCode())) {
+            listLogisticsorderNumbers.add(enLogisticsOrder.getCode());
+          }
+
+          // Если несколько заявок, то указывается самая поздняя из дат заявок.
+          LocalDateTime dateReceive = enLogisticsOrder.getDateReceive();
+          if (maxDateReceive == null || dateReceive.isAfter(maxDateReceive)) {
+            maxDateReceive = dateReceive;
+          }
+
+          String shipmentName = enLogisticsOrder.getShipmentName();
+          if (StringUtils.isNotBlank(shipmentName) && !listLogisticsorderShipments.contains(shipmentName)) {
+            listLogisticsorderShipments.add(shipmentName);
+          }
+
+          // Самый худщий статус предыдущего плеча для всех плеч в ДИ
+          Integer prevStatusRank = enJobComponentLogisticView.getPrevStatusRank();
+          if (prevStatusRank == null) {
+            prevStatusRank = 0;
+          }
+          Integer prevStatusRankWorst = (enWorstJobComponentLogisticView == null ? null : enWorstJobComponentLogisticView.getPrevStatusRank());
+          if (prevStatusRankWorst == null) {
+            prevStatusRankWorst = 0;
+          }
+          if (
+              enWorstJobComponentLogisticView == null 
+              || 
+              prevStatusRank.compareTo(prevStatusRankWorst) > 0
+              ) 
+          {
+            enWorstJobComponentLogisticView = enJobComponentLogisticView;
+          }
+
+          if (StringUtils.isNotBlank(enJobComponentLogistic.getDescription())) {
+            String description = enLogisticsOrder.getCode() + ": " + enJobComponentLogistic.getDescription();
+            if (!listDescription.contains(description)) {
+              listDescription.add(description);
+            }
+          }
+
+          if (enLogisticsOrder.getSupplier() != null && !listSupplierIds.contains(enLogisticsOrder.getSupplier().getId())) {
+            listSupplierIds.add(enLogisticsOrder.getSupplier().getId());
+          }
+          if (enLogisticsOrder.getSupplierContract() != null && !listSupplierContractIds.contains(enLogisticsOrder.getSupplierContract().getId())) {
+            listSupplierContractIds.add(enLogisticsOrder.getSupplierContract().getId());
+          }
+          if (enLogisticsOrder.getProgramClassification() != null && !listProgramClassificationIds.contains(enLogisticsOrder.getProgramClassification().getId())) {
+            listProgramClassificationIds.add(enLogisticsOrder.getProgramClassification().getId());
+          }
+          if (enLogisticsOrder.getProjectClassification() != null && !listProjectClassificationIds.contains(enLogisticsOrder.getProjectClassification().getId())) {
+            listProjectClassificationIds.add(enLogisticsOrder.getProjectClassification().getId());
+          }
+          if (
+              enLogisticsOrder.getAnalytics() != null
+              &&
+              enLogisticsOrder.getAnalytics().getCustomerorder() != null
+              &&
+              !listCustomerorderIds.contains(enLogisticsOrder.getAnalytics().getCustomerorder().getId())
+              ) 
+          {
+            listCustomerorderIds.add(enLogisticsOrder.getAnalytics().getCustomerorder().getId());
+          }
+          if (
+              enLogisticsOrder.getColList() != null
+              &&
+              !enLogisticsOrder.getColList().isEmpty()
+              ) 
+          {
+            for (CustomerOrderLineEntity enCustomerOrderLineEntity : enLogisticsOrder.getColList()) {
+              if (!listColListIds.contains(enCustomerOrderLineEntity.getId())) {
+                listColListIds.add(enCustomerOrderLineEntity.getId());
+              }
+            }
+          }
+          if (enLogisticsOrder.getDeliveryObjective() != null && !listDeliveryObjectiveIds.contains(enLogisticsOrder.getDeliveryObjective().getId())) {
+            listDeliveryObjectiveIds.add(enLogisticsOrder.getDeliveryObjective().getId());
+          }
+          if (enLogisticsOrder.getGovernmentContract() != null && !listGovernmentContractIds.contains(enLogisticsOrder.getGovernmentContract().getId())) {
+            listGovernmentContractIds.add(enLogisticsOrder.getGovernmentContract().getId());
+          }
+          if (enLogisticsOrder.getCostcenter() != null && !listCostcenterIds.contains(enLogisticsOrder.getCostcenter().getId())) {
+            listCostcenterIds.add(enLogisticsOrder.getCostcenter().getId());
+          }
+          if (enLogisticsOrder.getAnalyticalObject() != null && !listAnalyticalObjectIds.contains(enLogisticsOrder.getAnalyticalObject().getId())) {
+            listAnalyticalObjectIds.add(enLogisticsOrder.getAnalyticalObject().getId());
+          }
+          if (enLogisticsOrder.getCashflowbidgetitem() != null && !listCashflowbidgetitemIds.contains(enLogisticsOrder.getCashflowbidgetitem().getId())) {
+            listCashflowbidgetitemIds.add(enLogisticsOrder.getCashflowbidgetitem().getId());
+          }
+          if (enLogisticsOrder.getFundingSource() != null && !listFundingSourceIds.contains(enLogisticsOrder.getFundingSource().getId())) {
+            listFundingSourceIds.add(enLogisticsOrder.getFundingSource().getId());
+          }
+
+        }
+
         // Если у заявок разные виды, то указывается наименьшее значение по приоритету
-        LogisticsOrderTypeEntity enLogisticsOrderTypePriority = leverages
-          .parallelStream()
-          .map((e) -> e.getLogisticsOrder().getLogisticsOrderType())
-          .distinct()
-          .min(Comparator.comparing(LogisticsOrderTypeEntity::getPriority))
-          .orElse(null)
-          ;
-        if (enLogisticsOrderTypePriority != null) {
-          m.logisticsordertype_id = enLogisticsOrderTypePriority.getId();
+        if (enMinLogisticsOrderTypePriority != null) {
+          m.logisticsordertype_id = enMinLogisticsOrderTypePriority.getId();
         }
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
-        m.logisticsorder_numbers = leverages
+        m.logisticsorder_numbers = listLogisticsorderNumbers
           .parallelStream()
-          .map((e) -> e.getLogisticsOrder().getCode())
-          .distinct()
           .sorted()
           .collect(Collectors.joining(";"))
         ;
         // Если несколько заявок, то указывается самая поздняя из дат заявок.
-        m.logisticsorder_datereceive = leverages
-          .parallelStream()
-          .map((e) -> e.getLogisticsOrder().getDateReceive())
-          .distinct()
-          .max(LocalDateTime::compareTo)
-          .orElse(null)
-        ;
+        m.logisticsorder_datereceive = maxDateReceive;
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
-        m.logisticsorder_shipments = leverages
+        m.logisticsorder_shipments = listLogisticsorderShipments
           .parallelStream()
-          .map((e) -> e.getLogisticsOrder().getShipmentName()).filter(StringUtils::isNotBlank)
-          .distinct()
           .sorted()
           .collect(Collectors.joining(";"))
         ;
         // Самый худщий статус предыдущего плеча для всех плеч в ДИ
-        m.prevStatus_id = leverages
-          .parallelStream()
-          .filter((e) -> e.getJcLogView().getPrevStatusRank() != null)
-          .sorted(Comparator.comparing((e) -> ((JobComponentLogisticEntity) e).getJcLogView().getPrevStatusRank()).reversed())
-          .map((e) -> e.getJcLogView().getPrevStatus()).filter(Objects::nonNull)
-          .map(EntityBase::getId)
-          .findFirst().orElse(null)
-        ;
+        if (enWorstJobComponentLogisticView != null && enWorstJobComponentLogisticView.getPrevStatus() != null) {
+          m.prevStatus_id = enWorstJobComponentLogisticView.getPrevStatus().getId();
+        }
         // Если несколько заявок, то они перечисляются с новой строки, сортировка по возрастанию № заявки
-        m.description = leverages
-          .parallelStream()
-          .filter((e) -> StringUtils.isNotBlank(e.getDescription()))
-          .sorted(Comparator.comparing((e) -> e.getLogisticsOrder().getId()))
-          .map((e) -> e.getLogisticsOrder().getCode() + ": " + e.getDescription())
+        m.description = listDescription
+          .stream()
           .collect(Collectors.joining(System.lineSeparator()))
         ;
-        List<LogisticsOrderEntity> orders = leverages.parallelStream()
-          .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull)
-          .collect(Collectors.toList());
-        m.supplier_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getSupplier).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.supplierContract_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getSupplierContract).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.programClassification_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getProgramClassification).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.projectClassification_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getProjectClassification).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.customerorder_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getAnalytics).filter(Objects::nonNull)
-          .map(Analytics::getCustomerorder).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.colList_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getColList).filter(Objects::nonNull)
-          .flatMap(Set::stream)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.deliveryObjective_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getDeliveryObjective).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.goodsOwner_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getGoodsOwner).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.governmentContract_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getGovernmentContract).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.costcenter_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getCostcenter).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.analyticalObject_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getAnalyticalObject).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.cashflowbidgetitem_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getCashflowbidgetitem).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
-        m.fundingSource_ids = orders.parallelStream()
-          .map(LogisticsOrderEntity::getFundingSource).filter(Objects::nonNull)
-          .map(EntityBase::getId).map(Object::toString)
-          .distinct().sorted()
-          .collect(Collectors.joining(LINKED_DELIM))
-        ;
+
+        m.supplier_ids = listSupplierIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.supplierContract_ids = listSupplierContractIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.programClassification_ids = listProgramClassificationIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.projectClassification_ids = listProjectClassificationIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.customerorder_ids = listCustomerorderIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.colList_ids = listColListIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.deliveryObjective_ids = listDeliveryObjectiveIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.goodsOwner_ids = listGoodsOwnerIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.governmentContract_ids = listGovernmentContractIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.costcenter_ids = listCostcenterIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.analyticalObject_ids = listAnalyticalObjectIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.cashflowbidgetitem_ids = listCashflowbidgetitemIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+        m.fundingSource_ids = listFundingSourceIds
+            .parallelStream()
+            .map(Object::toString)
+            .sorted()
+            .collect(Collectors.joining(LINKED_DELIM))
+          ;
+
       }
       if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
@@ -1859,5 +2014,20 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
     return ret;
   }
+
+	@Override
+	public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+		QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+		if (colSearch != null){
+			SearchElement se = colSearch.getSearchElement("logisticsorder_routerevisions");
+			if (se != null) {
+				FieldExpression fldExp = new FieldExpression("lines_jobComponentLogistic_jcLogView_logisticsorder_routerevision_stormSingleString");
+				FilterExpression fltExp = se.filterExpression(this.getClass());
+				fltExp.setFieldExpression(fldExp);
+				meta.attachFilterAnd(fltExp);
+			}
+		}
+		return meta;
+	}
 
 }
