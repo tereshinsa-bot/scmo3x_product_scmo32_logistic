@@ -515,7 +515,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+//  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
   public Long logisticsorder_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -567,6 +567,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long mainContractId;
+
+  /** для создания динамических полей */
+  @StormColumn(useOnTable = false, useOnEdit = false, showOnDetail = false, showOnTable = false)
+  @StormJPA("docView_id")
+  public Long docView_id;
+
+
+
 
 
   public String getColoredStatusDateStart() {
