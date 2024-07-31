@@ -683,6 +683,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       return;
     }
 
+    List<Long> ids = entities.stream().map(e->e.getId()).collect(Collectors.toList());
+
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     SystemParams systemParams = SystemParams.obtainRO();
 
@@ -722,6 +724,12 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
           return topContractId != null ? topContractId : c.id;
         },
         (f, s) -> f));
+    Map<Long, Long> mapDocView = em
+        .createQuery("select e from JobComponentLogisticDocViewEntity e where e.jobcomponent.id in (:pIds)", JobComponentLogisticDocViewEntity.class)
+        .setParameter("pIds", ids)
+        .getResultStream()
+        .collect(Collectors.toMap((e) -> e.getJobcomponent().getId(), (e) -> e.getId()))
+        ;
 
     for (StormEntity model : models) {
       AbstractLeverageLog m = (AbstractLeverageLog) model;
@@ -754,6 +762,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);
       }
+      m.docView_id = mapDocView.get(m.getId());
     }
   }
 
