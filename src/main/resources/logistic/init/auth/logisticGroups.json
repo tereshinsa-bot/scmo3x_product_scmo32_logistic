@@ -610,10 +610,6 @@
         "canView": true
       },
       {
-        "name": "scmo_jm.StatusAllowedJobStepLog",
-        "canView": true
-      },
-      {
         "name": "scmo_mlm.StockNode",
         "canView": true
       }

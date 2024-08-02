@@ -31,7 +31,6 @@ import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
-import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
@@ -111,7 +110,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     Long routeId = findRoute(routeRevision);
     if (routeId != null) {
       // Если маршрут найден, то аннулируем другие ревизии
-      Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowedRouteRevisionLog.class, usr);
+      Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
       if (stoppedStatusId != null) {
         List<RouteRevisionLog> rrList = entityManager
           .createQuery("select e from RouteRevisionEntity e " +
@@ -137,7 +136,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
           .map(i -> dataSource.entity2Model(i, ItemLog.class, null, null, entityManager))
           .orElse(null);
         if (item != null) {
-          item.status_id = stService.getInitStatusId(StatusAllowedItem.class, usr);
+          item.status_id = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_ITEM, usr);
           res = item.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
@@ -788,7 +787,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         throw new ApplicationException(res.getLastMessage());
       }
     }
-    Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowedRouteRevisionLog.class, usr);
+    Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
     boolean isLastRevision = entityManager
       .createQuery("select e.id from RouteRevisionEntity e " +
         "where e.route.id = :routeId and e.id != :id", Long.class)

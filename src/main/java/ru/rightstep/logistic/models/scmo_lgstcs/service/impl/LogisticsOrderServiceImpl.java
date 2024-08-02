@@ -34,12 +34,10 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
-import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -72,6 +70,7 @@ import ru.rightstep.scmo.models.scmo_jm.JobOrderVisible;
 import ru.rightstep.scmo.models.scmo_jm.service.JStepLoadService;
 import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -300,7 +299,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     PrimaryDemandEntity pd = jobComponent.getPrimarydemand();
     Long jbprimarydemand_id = pd.getId();
 
-    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
+    Long jsNewStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     if (jsNewStatusId == null) {
       msg = String.format("Заход: %s %s Маршрут %s",
         LangRU.get(StatusTransition.ERR_STATUS_NEW), jobComponent.getStormSingleString(), routeRevision.getStormSingleString());
@@ -959,7 +958,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
 
     routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id);
-    routeRevision.status_id = stService.getApprovedStatusId(StatusAllowedRouteRevisionLog.class, usr);
+    routeRevision.status_id = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());

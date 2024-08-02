@@ -25,7 +25,6 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
-import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -37,6 +36,7 @@ import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
@@ -170,7 +170,7 @@ public class ObsoleteLogisticObjectsActionImpl extends ServiceCommon implements 
       return;
     }
     StatusEntity toStatus = null;
-    Long toStatusId = stService.getApprovingStatusId(StatusAllowedJobStepLog.class, usr);
+    Long toStatusId = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     if (toStatusId != null) {
       toStatus = entityManager.getReference(StatusEntity.class, toStatusId);
     }

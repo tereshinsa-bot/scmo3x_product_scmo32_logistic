@@ -217,7 +217,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
     ))
   @StormLang(ru = "Статус", en = "Status")
-  @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).endBf")
+  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "').endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("firstJobstep_status_id")
   public Long status_id;
@@ -376,7 +376,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
   ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
-  @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class)
+  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "')")
   public Long prevStatus_id;
 
   @StormColumn(orderNum = 420, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -709,8 +709,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
-        stService.getNewStatusId(StatusAllowedTransportationDocument.class, usr),
-        stService.getApprovedStatusId(StatusAllowedTransportationDocument.class, usr)
+        stService.getNewStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr),
+        stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr)
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 

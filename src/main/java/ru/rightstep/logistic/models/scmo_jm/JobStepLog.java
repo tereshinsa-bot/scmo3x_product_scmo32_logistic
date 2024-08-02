@@ -17,16 +17,17 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import ru.rightstep.scmo.models.scmo_jm.JobStep;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 
 /** Модель для расширения в модуле Логистика */
 public class JobStepLog extends JobStep {
 
-  @Override
-  @JsonIgnore
-  protected Class<? extends StatusAllowed> getStatusAllowedClass() {
-    return StatusAllowedJobStepLog.class;
-  }
+	@Override
+	@JsonIgnore
+	protected String getStatusAllowedClass() {
+		return StatusAllowed.ENTITY_NAME_JOBSTEPLOG;
+	}
 
 }

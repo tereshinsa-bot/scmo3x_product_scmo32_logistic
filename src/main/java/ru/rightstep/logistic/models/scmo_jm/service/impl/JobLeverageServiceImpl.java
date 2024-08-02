@@ -57,6 +57,7 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -166,46 +167,46 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
   }
 
-  private class TrDocSubAggregator extends TrDocAggregator {
-    private Long contractor_id;
-    private Long contract_id;
-
-    public TrDocSubAggregator(TransportationLog leverage) {
-      super(leverage);
-      this.contractor_id = leverage.contractor_id;
-      this.contract_id = leverage.contract_id;
-      if (this.contract_id != null) {
-        ContractEntity contract = entityManager.find(ContractEntity.class, this.contract_id);
-        if (contract != null && contract.getView().getRootContract() != null) {
-          this.contract_id = contract.getView().getRootContract().getId();
-        }
-        if (contract != null && this.contractor_id == null && contract.getContractor() != null) {
-          this.contractor_id = contract.getContractor().getId();
-        }
-      }
-    }
-
-    @Override
-    public String toString() {
-      StringBuilder sb = new StringBuilder();
-      sb.append("sh:").append(this.getShipper_id()).append(";")
-        .append("sa:").append(this.getShipperAddress_id()).append(";")
-        .append("rv:").append(this.getReceiver_id()).append(";")
-        .append("ra:").append(this.getReceiverAddress_id()).append(";")
-        .append("tt:").append(this.getTransportationType_id()).append(";")
-        .append("cr:").append(this.contractor_id).append(";")
-        .append("ct:").append(this.contract_id).append(";")
-      ;
-      return sb.toString();
-    }
-
-    public Long getContractor_id() {
-      return contractor_id;
-    }
-    public Long getContract_id() {
-      return contract_id;
-    }
-  }
+//  private class TrDocSubAggregator extends TrDocAggregator {
+//    private Long contractor_id;
+//    private Long contract_id;
+//
+//    public TrDocSubAggregator(TransportationLog leverage) {
+//      super(leverage);
+//      this.contractor_id = leverage.contractor_id;
+//      this.contract_id = leverage.contract_id;
+//      if (this.contract_id != null) {
+//        ContractEntity contract = entityManager.find(ContractEntity.class, this.contract_id);
+//        if (contract != null && contract.getView().getRootContract() != null) {
+//          this.contract_id = contract.getView().getRootContract().getId();
+//        }
+//        if (contract != null && this.contractor_id == null && contract.getContractor() != null) {
+//          this.contractor_id = contract.getContractor().getId();
+//        }
+//      }
+//    }
+//
+//    @Override
+//    public String toString() {
+//      StringBuilder sb = new StringBuilder();
+//      sb.append("sh:").append(this.getShipper_id()).append(";")
+//        .append("sa:").append(this.getShipperAddress_id()).append(";")
+//        .append("rv:").append(this.getReceiver_id()).append(";")
+//        .append("ra:").append(this.getReceiverAddress_id()).append(";")
+//        .append("tt:").append(this.getTransportationType_id()).append(";")
+//        .append("cr:").append(this.contractor_id).append(";")
+//        .append("ct:").append(this.contract_id).append(";")
+//      ;
+//      return sb.toString();
+//    }
+//
+//    public Long getContractor_id() {
+//      return contractor_id;
+//    }
+//    public Long getContract_id() {
+//      return contract_id;
+//    }
+//  }
 
   private class MhDocAggregator {
     private Long shipper_id;
@@ -767,12 +768,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowedTransportationDocument.class, usr);
+//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr);
     Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
     if (docInitStatusId == null) {
       throw new ApplicationException("Для документов исполнения не настроена матрица допустимых переходов статусов.");
     }
-    Long lvStatusId = stService.getApprovedStatusId(StatusAllowedJobStepLog.class, usr);
+    Long lvStatusId = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     StatusEntity lvStatus = null;
     if (lvStatusId != null) {
       lvStatus = entityManager.find(StatusEntity.class, lvStatusId);
@@ -1042,12 +1043,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowedMultipurposeHaulDocument.class, usr);
+//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_MULTIPURPOSEHAULDOCUMENT, usr);
     Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
     if (docInitStatusId == null) {
       throw new ApplicationException("Для документов исполнения универсального плеча не настроена матрица допустимых переходов статусов.");
     }
-    Long lvStatusId = stService.getApprovedStatusId(StatusAllowedJobStepLog.class, usr);
+    Long lvStatusId = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     StatusEntity lvStatus = null;
     if (lvStatusId != null) {
       lvStatus = entityManager.find(StatusEntity.class, lvStatusId);
@@ -1280,7 +1281,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (models == null || models.isEmpty()) {
       return;
     }
-    Long approvedStatusId = stService.getApprovedStatusId(StatusAllowedJobStepLog.class, usr);
+    Long approvedStatusId = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     if (approvedStatusId == null) {
       throw new ApplicationException("Для логистических заходов не настроена матрица допустимых переходов статусов.");
     }
@@ -1341,7 +1342,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (docInitStatusId == null) {
       throw new ApplicationException("Для документов исполнения хранения не настроена матрица допустимых переходов статусов.");
     }
-    Long lvStatusId = stService.getApprovedStatusId(StatusAllowedJobStepLog.class, usr);
+    Long lvStatusId = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     StatusEntity lvStatus = null;
     if (lvStatusId != null) {
       lvStatus = entityManager.find(StatusEntity.class, lvStatusId);
@@ -1894,7 +1895,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
    * @return созданный компонент
    */
   private JobComponentEntity addLeverageToBom(JobLeverage leverage, Long itemId, UserBase usr) {
-    Long jsNewStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
+    Long jsNewStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     JobComponentEntity parentJc = getParentLeverage(leverage);
     JobStepEntity jobStep;
     if (parentJc.getJobSteps() == null || parentJc.getJobSteps().isEmpty()) {

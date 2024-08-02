@@ -1512,10 +1512,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     return LogisticsOrderEntity.class;
   }
 
-  @Override
-  public Class<? extends StatusAllowed> getStatusAllowedClass() {
-    return super.getStatusAllowedClass(); //TODO
-  }
 
 	@Override
 	public Map<Class<? extends StormEntity>, List<StormEntity>> buildLinkedObjectList() {

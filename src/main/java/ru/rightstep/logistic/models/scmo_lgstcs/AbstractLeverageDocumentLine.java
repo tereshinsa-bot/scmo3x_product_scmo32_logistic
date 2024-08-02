@@ -25,7 +25,6 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
@@ -170,7 +169,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
     ))
   @StormLang(ru = "Статус", en = "Status")
-  @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).endBf")
+  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "').endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_jcLogView_firstJobstep_status_id")
   public Long status_id;
@@ -332,7 +331,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
     ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
-  @StormEntityRef(lazyLinkTo = StatusAllowedJobStepLog.class)
+  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "').endBf")
   @StormJPA("jobComponentLogistic_jcLogView_prevStatus_id")
   public Long prevStatus_id;
 
@@ -596,8 +595,8 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
-        stService.getNewStatusId(StatusAllowedTransportationDocument.class, usr),
-        stService.getApprovedStatusId(StatusAllowedTransportationDocument.class, usr)
+        stService.getNewStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr),
+        stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr)
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 
@@ -694,7 +693,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     StatusTransitionService stService = getStatusTransitionService();
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     if (jobLeverage != null && !ServiceType.LEVERAGE_TYPE.STORING.name().equals(jobLeverage.leverageType)) {
-      jobLeverage.status_id = stService.getApprovingStatusId(StatusAllowedJobStepLog.class, usr);
+      jobLeverage.status_id = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
       jobLeverage.js_date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       jobLeverage.js_date_actual_start = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
       jobLeverage.js_date_actual_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")

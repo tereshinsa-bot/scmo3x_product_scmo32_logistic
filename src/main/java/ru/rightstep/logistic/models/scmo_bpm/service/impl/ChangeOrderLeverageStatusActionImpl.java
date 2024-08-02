@@ -26,7 +26,6 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.models.scmo_jm.ChangeOrderLeverageStatusActionCfg;
-import ru.rightstep.logistic.models.scmo_jm.StatusAllowedJobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -36,6 +35,7 @@ import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -157,7 +157,7 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
     StatusTransitionEntity statusTransition = entityManager.find(StatusTransitionEntity.class, cfg.statusTransition_id);
     StatusEntity fromStatus = statusTransition.getStatusFrom();
     if (fromStatus == null) {
-      Long fromStatusId = stService.getInitStatusId(StatusAllowedJobStepLog.class, usr);
+      Long fromStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
       if (fromStatusId != null) {
         fromStatus = entityManager.find(StatusEntity.class, fromStatusId);
       }

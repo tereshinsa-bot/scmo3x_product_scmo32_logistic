@@ -21,7 +21,6 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
-import ru.rightstep.logistic.models.scmo_mdm.StatusAllowedRouteRevisionLog;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.storm.annotation.StormDefaultOrder;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
@@ -44,8 +43,8 @@ public class RouteRevisionLog extends RouteRevision {
 
 	@Override
 	@JsonIgnore
-	protected Class<? extends StatusAllowed> getStatusAllowedClass() {
-		return StatusAllowedRouteRevisionLog.class;
+	protected String getStatusAllowedClass() {
+		return StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG;
 	}
 
 	@Override
