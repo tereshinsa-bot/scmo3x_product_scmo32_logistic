@@ -70,7 +70,7 @@ public class ShipmentDocument extends LeverageDocument {
 */
 
 
-  @StormColumn(orderNum = 80, showOnTable = false)
+  @StormColumn(orderNum = 80, showOnTable = false, useOnEdit = false)
   @StormLang(en = "Warehouse", ru = "Склад")
   @StormEntityRef(lazyLinkTo = StockNode.class)
   public Long stockNode_id;

@@ -464,7 +464,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("jobComponentLogistic_issueDocuments")
   public Boolean issueDocuments;
 
-  @StormColumn(orderNum = 560, showOnTable = false)
+  @StormColumn(orderNum = 560, showOnTable = false, useOnEdit = false)
   @StormLang(en = "Warehouse", ru = "Склад")
   @StormEntityRef(lazyLinkTo = WarehouseLog.class)
   @StormJPA("jobComponentLogistic_stockNode_id")

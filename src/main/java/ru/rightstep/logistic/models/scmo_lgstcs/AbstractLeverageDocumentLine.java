@@ -402,7 +402,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("jobComponentLogistic_issueDocuments")
   public Boolean issueDocuments;
 
-  @StormColumn(orderNum = 560, showOnTable = false)
+  @StormColumn(orderNum = 560, showOnTable = false, useOnEdit = false)
   @StormLang(en = "Warehouse", ru = "Склад")
   @StormEntityRef(lazyLinkTo = StockNode.class)
   @StormJPA("jobComponentLogistic_stockNode_id")
