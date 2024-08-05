@@ -74,6 +74,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -81,6 +82,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.SERVICES;
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER;
@@ -699,6 +701,39 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = FundingSource.class, isMultiple = true)
   @StormJPA("logisticsorder_fundingSource_id")
   public String fundingSource_ids;
+
+  @StormColumn(orderNum = 705, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Хрупкий", en = "Fragile")
+  public Boolean fragile;
+
+  @StormColumn(orderNum = 710, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
+  public Boolean prone_to_broke;
+
+  @StormColumn(orderNum = 720, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
+  public Boolean do_not_tilt;
+
+  @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Класс опасности", en = "Hazard class")
+  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, forceShortPack = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+  public String hazard_class_ids;
+
+  @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
+  public Integer number_stacking_tiers;
+
+  @StormColumn(orderNum = 750, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
+  public BigDecimal temperature_min;
+
+  @StormColumn(orderNum = 760, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
+  public BigDecimal temperature_max;
+
+  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Количество мест", en = "Number of packages")
+  public BigInteger number_of_packages;
 
   @StormColumn(orderNum = 900, useOnEdit = false, showOnTable = false, isPersisted = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")

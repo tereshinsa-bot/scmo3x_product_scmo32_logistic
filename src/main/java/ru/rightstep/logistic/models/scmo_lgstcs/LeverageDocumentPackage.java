@@ -145,11 +145,18 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
 
+  @StormColumn(orderNum = 130)
+  @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
+  public String containerIdentifier;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long logisticsorderPackage_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public String logisticsOrders_ids;
+
+
+
 
 
   @Override

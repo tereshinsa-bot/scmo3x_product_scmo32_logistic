@@ -61,7 +61,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
-import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -122,47 +121,46 @@ public class TransportationDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public String shipmentNames;
 
-  @StormColumn(orderNum = 705, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Хрупкий", en = "Fragile")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Boolean fragile;
+//  @StormColumn(orderNum = 705, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Хрупкий", en = "Fragile")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public Boolean fragile;
 
-  @StormColumn(orderNum = 710, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Boolean prone_to_broke;
+//  @StormColumn(orderNum = 710, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public Boolean prone_to_broke;
 
-  @StormColumn(orderNum = 720, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Boolean do_not_tilt;
+//  @StormColumn(orderNum = 720, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public Boolean do_not_tilt;
 
-  @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Класс опасности", en = "Hazard class")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, forceShortPack = true,
-    backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
-  public String hazard_class_ids;
+//  @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Класс опасности", en = "Hazard class")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, forceShortPack = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+//  public String hazard_class_ids;
 
-  @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public Integer number_stacking_tiers;
+//  @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public Integer number_stacking_tiers;
 
-  @StormColumn(orderNum = 750, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public BigDecimal temperature_min;
+//  @StormColumn(orderNum = 750, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public BigDecimal temperature_min;
 
-  @StormColumn(orderNum = 760, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public BigDecimal temperature_max;
+//  @StormColumn(orderNum = 760, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public BigDecimal temperature_max;
 
-  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Количество мест", en = "Number of packages")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public BigInteger number_of_packages;
+//  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+//  @StormLang(ru = "Количество мест", en = "Number of packages")
+//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+//  public BigInteger number_of_packages;
 
   @StormColumn(orderNum = 780, useOnEdit = false, isPersisted = false, showOnTable = false, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
@@ -228,13 +226,6 @@ public class TransportationDocument extends LeverageDocument {
       case "documentsReceived":
       case "isClosed":
       case "shipmentNames":
-      case "fragile":
-      case "prone_to_broke":
-      case "do_not_tilt":
-      case "hazard_class_ids":
-      case "number_stacking_tiers":
-      case "temperature_min":
-      case "temperature_max":
       case "note":
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
@@ -244,7 +235,6 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_packages_volum":
       case "logisticsorder_packages_paid_weight":
       case "logisticsorder_packages_total_gross_weight":
-      case "number_of_packages":
       case "waybill":
       case "dateWaybill":
       case "services_total_amount":
@@ -348,6 +338,16 @@ public class TransportationDocument extends LeverageDocument {
       case "cashflowbidgetitem_ids":
       case "fundingSource_ids":
         mef.group_name = FINANCIAL_ANALYSTS;
+        break;
+      case "fragile":
+      case "prone_to_broke":
+      case "do_not_tilt":
+      case "hazard_class_ids":
+      case "number_stacking_tiers":
+      case "temperature_min":
+      case "temperature_max":
+      case "number_of_packages":
+        mef.group_name = SHIPMENT_INFORMATION;
         break;
       default:
         mef.use_on_table = false;

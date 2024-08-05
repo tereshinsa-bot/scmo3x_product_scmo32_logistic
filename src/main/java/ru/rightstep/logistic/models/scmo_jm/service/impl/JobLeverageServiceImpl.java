@@ -1392,6 +1392,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.status_id = docInitStatusId;
         doc.parentDocument_id = fromDocumentId;
+        doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
+        doc.driverPhone = fromDocument.getDriverPhone();
+        doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
@@ -1797,13 +1800,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
 //        doc.driverFullName = fromDocument.getDriverFullName();
-        doc.driverContact_id = (fromDocument.getDriverContact() == null ? null : fromDocument.getDriverContact().getId());
+        doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
         doc.driverPhone = fromDocument.getDriverPhone();
         doc.driverPassportNumber = fromDocument.getDriverPassportNumber();
         doc.driverPassportSeries = fromDocument.getDriverPassportSeries();
         doc.driverPassportData = fromDocument.getDriverPassportData();
 //        doc.vehicleNo = fromDocument.getVehicleNo();
-        doc.transportfleet_id = (fromDocument.getTransportfleet() == null ? null : fromDocument.getTransportfleet().getId());
+        doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
         doc.status_id = docInitStatusId;
         doc.parentDocument_id = fromDocumentId;
         if (workflowId != null) {
@@ -1842,6 +1845,29 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
           docPck.number = null;
+          /**
+           * #16949
+           * При создании ДИ хранения на отгрузку (ShipmentDocument) для тарных мест заполнить Идентификатор тарного места (container_identifier) 
+           * значением для этого же тарного места в объекте ДИ хранения на поставку (StoringDocument).
+           * Беру данные из последнего документа StoringDocument по тарному месту
+           * */
+          List<LeverageDocumentPackageEntity> listLeverageDocumentPackageEntity = entityManager
+              .createQuery(""
+                  + "select"
+                    + " e"
+                  + " from LeverageDocumentPackageEntity e"
+                  + " where e.logisticsorderPackage.id = :pLdpId"
+                    + " and e.document.documentType = :pDocumentType"
+                  + " order by e.document.createDate desc"
+                  , LeverageDocumentPackageEntity.class)
+              .setParameter("pLdpId", loPck.id)
+              .setParameter("pDocumentType", LeverageDocument.DOCUMENT_TYPE.ST)
+              .setMaxResults(1)
+              .getResultList()
+              ;
+          if (!listLeverageDocumentPackageEntity.isEmpty()) {
+            docPck.containerIdentifier = listLeverageDocumentPackageEntity.get(0).getContainerIdentifier();
+          }
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());

@@ -21,7 +21,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
@@ -46,6 +48,10 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -57,6 +63,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 /** Документы исполнения хранения */
 @StormFieldGroupDef(fieldGroupName = RECEIPT, ru = "Приемка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые условия", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
@@ -66,6 +73,7 @@ public class StoringDocument extends LeverageDocument {
 
   public static final String RECEIPT = "Receipt";
   public static final String EXECUTOR = "Executor";
+  public static final String SHIPMENT_INFORMATION = "Special requirements";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
 
@@ -119,6 +127,11 @@ public class StoringDocument extends LeverageDocument {
   public LocalDateTime dateDocumentIssue;
 */
 
+  @StormColumn(orderNum = 790, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Площадь хранения (м2)", en = "Storing area (m2)")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  public BigDecimal storingArea;
+
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -148,9 +161,11 @@ public class StoringDocument extends LeverageDocument {
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
 
-
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long warehouse_site_id;
+
+
+
 
 
   @Override
@@ -173,6 +188,7 @@ public class StoringDocument extends LeverageDocument {
 */
       case "prevStatus_id":
       case "description":
+      case "storingArea":
         break;
       case "str_code":
       	mef.TBDprefix = "'П_'";
@@ -328,6 +344,51 @@ public class StoringDocument extends LeverageDocument {
         mef.is_screen_required = false;
         mef.group_name = EXECUTOR;
         break;
+      case "hazard_class_ids":
+        mef.order_num = 700;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "number_stacking_tiers":
+        mef.order_num = 710;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "fragile":
+        mef.order_num = 720;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "prone_to_broke":
+        mef.order_num = 730;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "do_not_tilt":
+        mef.order_num = 740;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "temperature_min":
+        mef.order_num = 750;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "temperature_max":
+        mef.order_num = 760;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "logisticsorder_packages_volum":
+        mef.order_num = 770;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
+      case "number_of_packages":
+        mef.order_num = 780;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -376,17 +437,110 @@ public class StoringDocument extends LeverageDocument {
       return;
     }
 
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+
     Map<Long, Long> foremanSiteMap = entities.stream()
       .map(e -> (StoringDocumentEntity) e)
       .filter(doc -> doc.getForeman() != null &&
         doc.getForeman().getMlmNode() != null && doc.getForeman().getMlmNode().getSite() != null)
       .collect(Collectors.toMap(EntityBase::getId, doc -> doc.getForeman().getMlmNode().getSite().getId(), (f, s) -> f));
 
+    // Суммовые данные по тарным местам
+    Map<Long, List<Object[]>> mapPackages = em
+      .createQuery("select " +
+        "  e.document.id, " +
+        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
+        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0)) / 1000000), " /* Площадь хранения (м2) */ +
+        "  count(e)" +
+        "from LeverageDocumentPackageEntity e " +
+        "where e.document.id in (:ids) " +
+        "group by e.document.id", Object[].class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy((o) -> (Long) o[0]));
+
     for (Object m : models) {
       StoringDocument model = (StoringDocument) m;
       if (model.contractor_id == null && foremanSiteMap.containsKey(model.id)) {
         model.warehouse_site_id = foremanSiteMap.get(model.id);
       }
+
+      StoringDocumentEntity entity = em.find(StoringDocumentEntity.class, model.id);
+      List<JobComponentLogisticEntity> leverages = entity.getLeverages();
+      if (!entity.getLines().isEmpty()) {
+
+        List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
+            .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
+
+        List<Long> listHazardClassIds = new ArrayList<Long>();
+        Integer numberStackingTiers = null;
+        Boolean hasFragile = false;
+        Boolean proneToBroke = false;
+        Boolean doNotTilt = false;
+        BigDecimal temperatureMin = null;
+        BigDecimal temperatureMax = null;
+
+        for (LogisticsOrderEntity enLogisticsOrder : logisticsOrders) {
+
+          if (enLogisticsOrder.getHazardClass() != null && !listHazardClassIds.contains(enLogisticsOrder.getHazardClass().getId())) {
+            listHazardClassIds.add(enLogisticsOrder.getHazardClass().getId());
+          }
+
+          // Расчет взят из TransportationDocument m.number_stacking_tiers
+          if (enLogisticsOrder.getNumberStackingTiers() != null) {
+            if (numberStackingTiers == null || numberStackingTiers.compareTo(enLogisticsOrder.getNumberStackingTiers()) > 0) {
+              numberStackingTiers = enLogisticsOrder.getNumberStackingTiers();
+            }
+          }
+
+          if (!hasFragile && enLogisticsOrder.getFragile() != null && enLogisticsOrder.getFragile()) {
+            hasFragile = true;
+          }
+
+          if (!proneToBroke && enLogisticsOrder.getProneToBroke() != null && enLogisticsOrder.getProneToBroke()) {
+            proneToBroke = true;
+          }
+
+          if (!doNotTilt && enLogisticsOrder.getDoNotTilt() != null && enLogisticsOrder.getDoNotTilt()) {
+            doNotTilt = true;
+          }
+
+          // Расчет взят из TransportationDocument m.temperature_min
+          if (enLogisticsOrder.getTemperatureMin() != null) {
+            if (temperatureMin == null || enLogisticsOrder.getTemperatureMin().compareTo(temperatureMin) > 0) {
+              temperatureMin = enLogisticsOrder.getTemperatureMin();
+            }
+          }
+
+          // Расчет взят из TransportationDocument m.temperature_max
+          if (enLogisticsOrder.getTemperatureMax() != null) {
+            if (temperatureMax == null || temperatureMax.compareTo(enLogisticsOrder.getTemperatureMax()) > 0) {
+              temperatureMax = enLogisticsOrder.getTemperatureMax();
+            }
+          }
+
+        }
+        model.hazard_class_ids = listHazardClassIds
+            .stream()
+            .map(id -> id.toString())
+            .collect(Collectors.joining(STR_COMMA))
+            ;
+        model.number_stacking_tiers = numberStackingTiers;
+        model.fragile = hasFragile;
+        model.prone_to_broke = proneToBroke;
+        model.do_not_tilt = doNotTilt;
+        model.temperature_min = temperatureMin;
+        model.temperature_max = temperatureMax;
+      }
+
+      model.logisticsorder_packages_volum = BigDecimal.ZERO;
+      if (mapPackages.containsKey(model.id)) {
+        Object[] packageSum = mapPackages.get(model.id).get(0);
+        model.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
+        model.storingArea = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
+        model.number_of_packages = BigInteger.valueOf((Long) packageSum[3]);
+      }
+
     }
   }
 
