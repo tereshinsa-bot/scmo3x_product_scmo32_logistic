@@ -317,7 +317,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     if (map.isEmpty()) {
       return null;
     }
-//    if (map.size() > 1) {
+    if (map.size() > 1) {
     StringBuilder sb = new StringBuilder();
     Map<String, List<Integer>> map2 = new HashMap<>();
     for (Map.Entry<Integer, String> pair : map.entrySet()) {
@@ -342,9 +342,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
 
     return sb.deleteCharAt(sb.length() - 1).toString();
-//    } else {
-//      return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
-//    }
+    } else {
+      return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
+    }
   }
 
   public static String createStringFromIntegerList(List<Integer> list) {
@@ -588,13 +588,13 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     for (LeverageDocumentPackageEntity pack : packs) {
       Long loId = pack.getLogisticsOrder() != null ? pack.getLogisticsOrder().getId() : null;
       Integer numberOfLine = !map.isEmpty() ? map.entrySet().stream().filter(pair -> pair.getValue().equals(loId)).findAny().get().getKey() : 0;
-      String number = numberOfLine.equals(0) ? "" : numberOfLine.toString();
+      String number = numberOfLine.equals(0) || numberOfLine.equals(1) ? "" : numberOfLine + ". ";
       BigDecimal grossWeight = pack.getGrossWeight() != null ? pack.getGrossWeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
       Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
       Container container = Container.findByID(Container.class, containerId);
       row.setDimensions(getDimensions(pack));
-      row.setContainerSSS(container != null ? number + ". " + container.presentAsSingleString() : null);
+      row.setContainerSSS(container != null ? number + container.presentAsSingleString() : null);
       row.setGrossWeight(decimalFormatter.format(grossWeight));
       row.setQtyPackages(pack.getCode());
       row.setNumberOfLine(numberOfLine);
