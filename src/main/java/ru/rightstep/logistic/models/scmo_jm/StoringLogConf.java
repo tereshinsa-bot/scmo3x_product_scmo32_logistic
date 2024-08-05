@@ -63,7 +63,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   public LocalDateTime period_to;
 
   @StormColumn(orderNum = 40, useOnCreate = true)
-  @StormLang(ru = "Исполнитель", en = "Contractor")
+  @StormLang(ru = "Хранитель", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long contractor_id;
 

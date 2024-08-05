@@ -687,6 +687,15 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     }
     this.production_time = this.production_time != null ? this.production_time : BigDecimal.ZERO;
 
+    if (this.isJustCreated) {
+      boolean isStoring = StormEntity.byIDRO(ServiceType.class, this.serviceType_id)
+        .filter(st -> ServiceType.LEVERAGE_TYPE.STORING.name().equals(st.leverageType))
+        .isPresent();
+      if (isStoring && this.contractor_id == null) {
+        this.contractor_id = this.receiver_id;
+      }
+    }
+
     JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
     try {
       if (this.isJustCreated) {
