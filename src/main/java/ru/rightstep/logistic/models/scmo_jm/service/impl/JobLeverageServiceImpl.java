@@ -1285,7 +1285,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (approvedStatusId == null) {
       throw new ApplicationException("Для логистических заходов не настроена матрица допустимых переходов статусов.");
     }
-    models.parallelStream()
+    models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {
