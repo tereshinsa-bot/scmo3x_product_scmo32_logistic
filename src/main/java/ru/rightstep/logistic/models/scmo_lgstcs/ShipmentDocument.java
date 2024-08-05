@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
@@ -25,6 +26,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -68,7 +70,7 @@ public class ShipmentDocument extends LeverageDocument {
 */
 
 
-  @StormColumn(orderNum = 80, showOnTable = false)
+  @StormColumn(orderNum = 80, showOnTable = false, useOnEdit = false)
   @StormLang(en = "Warehouse", ru = "Склад")
   @StormEntityRef(lazyLinkTo = StockNode.class)
   public Long stockNode_id;
@@ -93,17 +95,15 @@ public class ShipmentDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = RECEIPT)
   public LocalDateTime dateDocumentReceipt;
 
-/*TODO Удалить после тестирования #16491
   @StormColumn(orderNum = 190)
   @StormLang(ru = "Акт выдачи, №", en = "Issue document")
-  @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
+  @StormFieldGroup(fieldGroupName = RECEIPT)
   public String documentIssue;
 
   @StormColumn(orderNum = 200)
   @StormLang(ru = "Дата Акта выдачи", en = "Issue document date")
-  @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
+  @StormFieldGroup(fieldGroupName = RECEIPT)
   public LocalDateTime dateDocumentIssue;
-*/
 
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -349,26 +349,24 @@ public class ShipmentDocument extends LeverageDocument {
   @Override
   public void afterSave(LeverageDocumentEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим"). Переделать на сохранение в плечах заявки.
     List<ShipmentDocumentLine> doclines = lstShipmentDocumentLine();
     for (ShipmentDocumentLine line : doclines) {
-      line.stockNode_id = this.stockNode_id;
-      line.receiptDocuments = this.receiptDocuments;
-      line.issueDocuments = this.issueDocuments;
-      line.documentReceipt = this.documentReceipt;
-      line.dateDocumentReceipt = this.dateDocumentReceipt;
-//      line.documentIssue = this.documentIssue; //TODO Удалить после тестирования #16491
-//      line.dateDocumentIssue = this.dateDocumentIssue; //TODO Удалить после тестирования #16491
-      line.foreman_id = this.foreman_id;
-      line.contractor_id = this.contractor_id;
-      line.contract_id = this.contract_id;
-      line.contractorContact_id = this.contractorContact_id;
+      line.documentIssue = this.documentIssue;
+      line.dateDocumentIssue = this.dateDocumentIssue;
+//      line.stockNode_id = this.stockNode_id;
+//      line.receiptDocuments = this.receiptDocuments;
+//      line.issueDocuments = this.issueDocuments;
+//      line.documentReceipt = this.documentReceipt;
+//      line.dateDocumentReceipt = this.dateDocumentReceipt;
+//      line.foreman_id = this.foreman_id;
+//      line.contractor_id = this.contractor_id;
+//      line.contract_id = this.contract_id;
+//      line.contractorContact_id = this.contractorContact_id;
       StormResult res = line.save(usr, false, false, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
     }
-*/
   }
 
   public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {

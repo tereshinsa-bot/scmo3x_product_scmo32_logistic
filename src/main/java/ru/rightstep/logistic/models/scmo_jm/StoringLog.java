@@ -114,7 +114,7 @@ public class StoringLog extends AbstractLeverageLog {
       case "services":
         mef.use_on_table = false;
         break;
-      case "str_code":
+      case "logisticsorder_id":
         mef.order_num = 10;
         mef.show_on_detail = true;
         break;

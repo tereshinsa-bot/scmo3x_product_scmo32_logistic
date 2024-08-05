@@ -22,6 +22,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.CheckLogisticsOrderRouteActionCfg;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -35,6 +36,9 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
 import javax.persistence.EntityManager;
+
+import java.util.List;
+import java.util.Objects;
 
 import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
@@ -114,25 +118,29 @@ public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements
         .getResultStream().findAny().isPresent();
       if (TRUE.equals(lo.getShipmentRF())) {
         if (hasTIR) {
-          throw new ApplicationException("Переход не выполнен, так как присутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
+          throw new ApplicationException("Переход не выполнен, так как присутствует плечо маршрута с Типом услуги = \"Транспортировка м/н\".");
         }
       } else if (!hasTIR) {
-        throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги =\"Транспортировка м/н\".");
+        throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги = \"Транспортировка м/н\".");
       }
 
-      if (TRUE.equals(lo.getStoring())) {
-        boolean hasStoring = entityManager
-          .createQuery("select e.id from TransportationLogViewEntity e " +
-            "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
-            "  and e.jobComponentLogistic.extensionType = :type " +
-            "  and e.itemLogistic.serviceType.leverageType = :leverageType", Long.class)
-          .setParameter("pdId", objectId)
-          .setParameter("type", LEVERAGE)
-          .setParameter("leverageType", ServiceType.LEVERAGE_TYPE.STORING)
-          .getResultStream().findAny().isPresent();
-        if (!hasStoring) {
-          throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги =\"Хранение\".");
-        }
+      List<TransportationLogViewEntity> stLeverages = entityManager
+        .createQuery("select e from TransportationLogViewEntity e " +
+          "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+          "  and e.jobComponentLogistic.extensionType = :type " +
+          "  and e.itemLogistic.serviceType.leverageType = :leverageType", TransportationLogViewEntity.class)
+        .setParameter("pdId", objectId)
+        .setParameter("type", LEVERAGE)
+        .setParameter("leverageType", ServiceType.LEVERAGE_TYPE.STORING)
+        .getResultList();
+      if (TRUE.equals(lo.getStoring()) && stLeverages.isEmpty()) {
+        throw new ApplicationException("Переход не выполнен, так как отсутствует плечо маршрута с Типом услуги = \"Хранение\".");
+      }
+      boolean emptyStockNode = stLeverages.stream()
+        .map(TransportationLogViewEntity::getJobComponentLogistic).filter(Objects::nonNull)
+        .anyMatch(jcl -> jcl.getStockNode() == null);
+      if (emptyStockNode) {
+        throw new ApplicationException("Переход не выполнен, так как не заполнен Склад плеча с Типом услуги = \"Хранение\".");
       }
 
       loService.planningLogisticsOrder(objectId, usr);

@@ -490,6 +490,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
             childJobComponentExt.setContractor(childRevisionExt.getContractor());
             childJobComponentExt.setContract(childRevisionExt.getContract());
             childJobComponentExt.setTransportationType(childRevisionExt.getTransportationType());
+            if (childJobComponentExt.getContractor() == null && childJobComponent.getItem() != null) {
+              ItemLogisticEntity il = entityManager
+                .createQuery("select e from ItemLogisticEntity e where e.item.id = :id", ItemLogisticEntity.class)
+                .setParameter("id", childJobComponent.getItem().getId())
+                .setMaxResults(1).getResultStream().findAny().orElse(null);
+              if (il != null && il.getServiceType() != null && STORING.equals(il.getServiceType().getLeverageType())) {
+                childJobComponentExt.setContractor(il.getReceiver());
+              }
+            }
 
             entityManager.persist(childJobComponentExt);
           }

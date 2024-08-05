@@ -296,11 +296,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     private Long shipper_id;
     private Long shipperAddress_id;
     private Long contractor_id;
+    private Long stockNode_id;
 
     public StDocAggregator(StoringLog leverage) {
       this.shipper_id = leverage.shipper_id;
       this.shipperAddress_id = leverage.shipperAddress_id;
       this.contractor_id = leverage.contractor_id;
+      this.stockNode_id = leverage.stockNode_id;
     }
 
     public StDocAggregator(TransportationLogViewEntity leverage) {
@@ -310,6 +312,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
       if (leverage.getJobComponentLogistic() != null) {
         this.contractor_id = getEntityId(leverage.getJobComponentLogistic().getContractor());
+        this.stockNode_id = getEntityId(leverage.getJobComponentLogistic().getStockNode());
       }
     }
 
@@ -318,6 +321,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
+        .append("sn:").append(this.getStockNode_id()).append(";")
         .append("cr:").append(this.getContractor_id()).append(";")
       ;
       return sb.toString();
@@ -341,6 +345,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     public Long getContractor_id() {
       return contractor_id;
+    }
+    public Long getStockNode_id() {
+      return stockNode_id;
     }
   }
 
@@ -373,6 +380,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
+        .append("sn:").append(this.getStockNode_id()).append(";")
         .append("cr:").append(this.getContract_id()).append(";")
         .append("ct:").append(this.contract_id).append(";")
       ;
@@ -1285,7 +1293,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (approvedStatusId == null) {
       throw new ApplicationException("Для логистических заходов не настроена матрица допустимых переходов статусов.");
     }
-    models.parallelStream()
+    models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {
@@ -1385,6 +1393,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         StoringDocument doc = new StoringDocument();
         doc.shipper_id = subAggregator.getShipper_id();
         doc.shipperAddress_id = subAggregator.getShipperAddress_id();
+        doc.stockNode_id = subAggregator.getStockNode_id();
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
@@ -1796,6 +1805,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.receiver_id = getEntityId(leverage0.getItemLogistic().getReceiver());
         doc.receiverAddress_id = getEntityId(leverage0.getItemLogistic().getReceiverAddress());
         doc.receiverContact_id = getEntityId(leverage0.getJobComponentLogistic().getReceiverContact());
+        doc.stockNode_id = subAggregator.getStockNode_id();
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());

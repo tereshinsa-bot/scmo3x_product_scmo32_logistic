@@ -20,6 +20,7 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.StoringLogConfEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
@@ -61,14 +62,8 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   @StormJPA("periodTo")
   public LocalDateTime period_to;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, widgetType = StormColumn.widget.treeselect)
-  @StormLang(ru = "Программа", en = "Program")
-  @StormEntityRef(lazyLinkTo = Classifier.class,
-    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
-  public Long programClassification_id;
-
   @StormColumn(orderNum = 40, useOnCreate = true)
-  @StormLang(ru = "Исполнитель", en = "Contractor")
+  @StormLang(ru = "Хранитель", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long contractor_id;
 
@@ -84,6 +79,11 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   @StormJPA("statusMode")
   public String status_mode = STATUS_MODE.TO_LAUNCH.name();
 
+  @StormColumn(orderNum = 70, useOnCreate = true)
+  @StormLang(en = "Warehouse", ru = "Склад")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  public Long stockNode_id;
+
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -94,6 +94,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
           backFilterJS = "bf()" +
             ".eqUnq('!contractor_id', O.contractor_id)" +
             ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".eqUnq('!stockNode_id', O.stockNode_id)" +
             ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
@@ -115,6 +116,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
           backFilterJS = "bf()" +
             ".eqUnq('!contractor_id', O.contractor_id)" +
             ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".eqUnq('!stockNode_id', O.stockNode_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
             ".eqUnq('!status_mode', O.status_mode)" +
@@ -135,6 +137,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
           backFilterJS = "bf()" +
             ".eqUnq('!contractor_id', O.contractor_id)" +
             ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".eqUnq('!stockNode_id', O.stockNode_id)" +
             ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
@@ -156,6 +159,7 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
           backFilterJS = "bf()" +
             ".eqUnq('!contractor_id', O.contractor_id)" +
             ".eqUnq('!foreman_id', O.foreman_id)" +
+            ".eqUnq('!stockNode_id', O.stockNode_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
             ".eqUnq('!status_mode', O.status_mode)" +
@@ -165,5 +169,12 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   @StormFieldGroup(fieldGroupName = "ShipmentDocs")
   @StormLang(ru = "Отгрузка с СВХ", en = "Shipment documents")
   public String shipmentDocuments;
+
+  @Deprecated
+  @StormColumn(useOnTable = false, widgetType = StormColumn.widget.treeselect)
+  @StormLang(ru = "Программа", en = "Program")
+  @StormEntityRef(lazyLinkTo = Classifier.class,
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+  public Long programClassification_id;
 
 }

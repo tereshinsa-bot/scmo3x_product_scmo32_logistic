@@ -21,6 +21,7 @@ import ru.rightstep.logistic.models.scmo_jm.StoringLogConf.STATUS_MODE;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
+import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
@@ -53,6 +54,10 @@ public class StoringLogConfEntity extends AbstractMonitoringConfEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(name="status_mode")
 	private STATUS_MODE statusMode = STATUS_MODE.TO_LAUNCH; //Режим отображения плеч
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "stock_node_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+	private StockNodeEntity stockNode; //Склад
 
 
 	public LocalDateTime getPeriodFrom() {
@@ -101,6 +106,14 @@ public class StoringLogConfEntity extends AbstractMonitoringConfEntity {
 
 	public void setStatusMode(STATUS_MODE statusMode) {
 		this.statusMode = statusMode;
+	}
+
+	public StockNodeEntity getStockNode() {
+		return stockNode;
+	}
+
+	public void setStockNode(StockNodeEntity stockNode) {
+		this.stockNode = stockNode;
 	}
 
 }

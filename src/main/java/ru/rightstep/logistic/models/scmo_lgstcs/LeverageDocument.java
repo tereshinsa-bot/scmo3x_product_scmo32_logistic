@@ -171,7 +171,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     widgetParms = @StormWidgetParams(
     contexts = @StormContext(context = @StormContextItem(
       key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
-      value = "logisticsorder_id,status_id,dateReceive"))
+      value = "logisticsorder_id,status_id,dateReceive,supplier_id"))
   ))
   @StormLang(ru = "№ заявки", en = "Order number")
   @StormCrudLookup(

@@ -70,7 +70,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1008, collapsable = false, headerless = true)
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
-  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
+  defaultOrder = @StormDefaultOrder(column = "logisticsorder_id", isDesc = true))
 @StormSmartPack(depthPackShift = 1, shortPackRef = true)
 public class TransportationLog extends AbstractLeverageLog {
 
@@ -343,7 +343,7 @@ public class TransportationLog extends AbstractLeverageLog {
         mef.use_on_edit = false;
         mef.show_on_detail = false;
         break;
-      case "str_code":
+      case "logisticsorder_id":
         mef.order_num = 20;
         mef.use_on_edit = false;
         mef.show_on_detail = false;
