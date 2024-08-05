@@ -22,17 +22,22 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import static java.lang.Boolean.TRUE;
@@ -81,6 +86,18 @@ public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements
       .filter(o -> !TRUE.equals(o))
       .ifPresent(s -> {
         throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
+      });
+
+    document.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(JobComponentEntity::getParentJobComponent).filter(Objects::nonNull)
+      .map(pjc -> entityManager.find(TransportationLogViewEntity.class, pjc.getId())).filter(Objects::nonNull)
+      .filter(v -> v.getJobComponentLogistic() != null && v.getLogisticsorder() != null)
+      .filter(v -> v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null)
+      .filter(v -> ServiceType.LEVERAGE_TYPE.STORING.equals(v.getItemLogistic().getServiceType().getLeverageType()))
+      .filter(v -> v.getFirstJobstep() == null || v.getFirstJobstep().getStatus() == null || !v.getFirstJobstep().getStatus().getIsApproved())
+      .findAny().ifPresent(v -> {
+        throw new ApplicationException("Переход на следующий шаг невозможен, так как существуют несогласованные плечи Хранения.");
       });
 
     jobLeverageService.createStoringDocumentsFromTransportDoc(objectId, usr);
