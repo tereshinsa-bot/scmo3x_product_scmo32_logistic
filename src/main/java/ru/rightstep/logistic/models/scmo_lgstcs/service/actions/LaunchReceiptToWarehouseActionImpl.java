@@ -20,7 +20,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -29,6 +32,10 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.Optional;
+
+import static java.lang.Boolean.TRUE;
 
 @Service(LaunchReceiptToWarehouseActionImpl.NAME)
 public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
@@ -64,6 +71,18 @@ public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null) {
+      return;
+    }
+
+    Optional.ofNullable(document.getTransportationType())
+      .map(TransportationTypeEntity::getRequiredAutoData)
+      .filter(o -> !TRUE.equals(o))
+      .ifPresent(s -> {
+        throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
+      });
+
     jobLeverageService.createStoringDocumentsFromTransportDoc(objectId, usr);
   }
 
