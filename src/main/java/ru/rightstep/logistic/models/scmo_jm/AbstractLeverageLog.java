@@ -82,7 +82,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
-  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
+  defaultOrder = @StormDefaultOrder(column = "logisticsorder_id", isDesc = true))
 public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
 
   public static final String SERVICES = "Services";
@@ -109,10 +109,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("logisticsorder_dateReceive")
   public LocalDateTime dateReceive;
 
-  @StormColumn(orderNum = 30, useOnEdit = false, showOnDetail = false)
-  @StormLang(ru = "№ Заявки", en = "#")
-  @StormJPA("logisticsorder_code")
-  public String str_code;
+  @StormColumn(orderNum = 30, useOnEdit = false)
+  @StormLang(ru = "Заявка", en = "Logistics order")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  public Long logisticsorder_id;
 
   @StormColumn(orderNum = 40, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Вид заявки", en = "Order type")
@@ -512,11 +512,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Integer bomLevel;
-
-  @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormLang(ru = "Заявка", en = "Logistics order")
-//  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
-  public Long logisticsorder_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long jobComponentLogistic_id;
