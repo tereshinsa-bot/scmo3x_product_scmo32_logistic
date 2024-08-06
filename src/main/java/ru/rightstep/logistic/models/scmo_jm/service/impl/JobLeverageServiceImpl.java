@@ -1405,6 +1405,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
         }
+        fillStoringDocumentExtData(doc);
         StormResult res = doc.save(usr, false, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
@@ -1448,6 +1449,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         }
       }
     }
+  }
+
+  /**
+   * Точка расширения для дополнительной логики заполнения модели документа исполнения поступления на СВХ
+   *
+   * @param doc модель ДИ для заполнения
+   */
+  protected void fillStoringDocumentExtData(StoringDocument doc) {
   }
 
   /** {@inheritDoc} */
@@ -1820,6 +1829,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
         }
+        fillShipmentDocumentExtData(doc);
         StormResult res = doc.save(usr, false, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
@@ -1859,6 +1869,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         }
       }
     }
+  }
+
+  /**
+   * Точка расширения для дополнительной логики заполнения модели документа исполнения отгрузки с СВХ
+   *
+   * @param doc модель ДИ для заполнения
+   */
+  protected void fillShipmentDocumentExtData(ShipmentDocument doc) {
   }
 
   /** {@inheritDoc} */
