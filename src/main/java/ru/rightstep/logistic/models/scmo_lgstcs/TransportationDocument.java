@@ -361,8 +361,16 @@ public class TransportationDocument extends LeverageDocument {
     if (ScmoTools.isNotEmptyId(entId)) {
       mefs.forEach(col -> {
         switch (col.field_name) {
+          case "contractor_id":
+          case "contract_id":
+          case "contractorContact_id":
+          case "contractorEmails_ids":
+          case "contractorPhones_ids":
+          case "contractorsignatory_id":
+          case "contractormandate_id":
           case "contractorOrderNumber":
-            col.pseudoScreenRequired = TRUE.equals(this.contractorNotification);
+          case "contractorNotification":
+            col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
             break;
         }
       });
@@ -604,10 +612,22 @@ public class TransportationDocument extends LeverageDocument {
     this.documentType = DOCUMENT_TYPE.TR.name();
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
+    if (TRUE.equals(this.ownTransport)) {
+      this.contractor_id = null;
+      this.contract_id = null;
+      this.contractorContact_id = null;
+      this.contractorsignatory_id = null;
+      this.contractormandate_id = null;
+      this.contractorOrderNumber = null;
+      this.contractorEmails_ids = STR_EMPTY;
+      this.contractorPhones_ids = STR_EMPTY;
+      this.contractorNotification = false;
+    }
     if (!this.isJustCreated) {
       Long oldContractId = entity.getContract() != null ? entity.getContract().getId() : null;
       Long oldContractorId = entity.getContractor() != null ? entity.getContractor().getId() : null;
-      if (!Objects.equals(oldContractId, this.contract_id) || !Objects.equals(oldContractorId, this.contractor_id)) {
+      if (TRUE.equals(this.ownTransport) ||
+        !Objects.equals(oldContractId, this.contract_id) || !Objects.equals(oldContractorId, this.contractor_id)) {
         List<LeverageDocumentService> docServices = this.lstLeverageDocumentService();
         for (LeverageDocumentService service : docServices) {
           StormResult res = service.delete(usr, false, false, context);

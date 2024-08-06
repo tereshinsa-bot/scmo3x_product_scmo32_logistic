@@ -240,6 +240,11 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
         LeverageDocument document = StormEntity.findByIDRO(LeverageDocument.class, documentId);
         if (document != null && document.isClosed != null && document.isClosed) {
           entityConfigMeta.setDisableDelete(true);
+        } else if (document != null && TRUE.equals(document.ownTransport)) {
+          entityConfigMeta.setDisableEdit(true);
+          entityConfigMeta.setDisableSave(true);
+          entityConfigMeta.setDisableCreate(true);
+          entityConfigMeta.setDisableBulkUpdate(true);
         }
       }
     }

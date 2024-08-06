@@ -913,6 +913,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.driverContact_id = null;
         this.driverPhone = null;
         this.transportfleet_id = null;
+        if (TRUE.equals(this.ownTransport)) {
+          this.contractor_id = null;
+          this.contract_id = null;
+          this.contractorContact_id = null;
+          this.contractorsignatory_id = null;
+          this.contractormandate_id = null;
+          this.contractorOrderNumber = null;
+          this.contractorEmails_ids = STR_EMPTY;
+          this.contractorPhones_ids = STR_EMPTY;
+          this.contractorNotification = false;
+        }
         break;
       case "driverContact_id":
         String phone = null;
