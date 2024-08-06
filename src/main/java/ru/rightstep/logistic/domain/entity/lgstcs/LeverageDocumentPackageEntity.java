@@ -77,6 +77,13 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   private String label; //Маркировка
 
+  /** Идентификатор тарного места */
+  @Column(name = "container_identifier")
+  private String containerIdentifier;
+
+
+
+
 
   @Transient
   public BigDecimal getTotalNetWeight() {
@@ -210,6 +217,15 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   public void setLabel(String label) {
     this.label = label;
+  }
+
+  /** Идентификатор тарного места */
+  public String getContainerIdentifier() {
+    return containerIdentifier;
+  }
+  /** Идентификатор тарного места */
+  public void setContainerIdentifier(String containerIdentifier) {
+    this.containerIdentifier = containerIdentifier;
   }
 
 }
