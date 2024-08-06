@@ -129,7 +129,7 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
           backFilterJS = "bf()" +
             ".eqUnq('!supplier_id', O.supplier_id)" +
             ".eqUnq('!foreman_id', O.employee_id)" +
-            ".eqUnq('!shippingStockNode_id', O.shippingStockNode_id)" +
+            ".eqUnq('!stockNode_id', O.shippingStockNode_id)" +
 //            ".eqUnq('!programClassification_id', O.programClassification_id)" +
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +

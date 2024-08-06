@@ -39,6 +39,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
@@ -746,6 +747,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 920, widgetType = textArea)
   @StormLang(ru = "Отчет о проделанной работе", en = "Report on work done")
   public String reportWorkDone;
+
+  @StormColumn(orderNum = 930, showOnTable = false, useOnEdit = false)
+  @StormLang(en = "Warehouse", ru = "Склад")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  public Long stockNode_id;
 
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,

@@ -148,7 +148,6 @@ public class ShipmentDocument extends LeverageDocument {
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
       case "logisticsorder_shipments":
-      case "stockNode_id":
       case "receiptDocuments":
       case "issueDocuments":
       case "prevStatus_id":
@@ -170,7 +169,6 @@ public class ShipmentDocument extends LeverageDocument {
         mef.columnNameRU = "Дата создания";
         break;
       case "shipper_id":
-        mef.order_num = 70;
         mef.show_on_table = false;
         mef.show_on_detail = true;
         mef.use_on_edit = false;
@@ -182,6 +180,9 @@ public class ShipmentDocument extends LeverageDocument {
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Адрес";
+        break;
+      case "stockNode_id":
+        mef.order_num = 80;
         break;
       case "dateStart":
         mef.order_num = 110;

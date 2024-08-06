@@ -113,12 +113,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   protected LogisticsOrderService logisticsOrderService;
 
 
-  private class TrDocAggregator {
+  private static class TrDocAggregator {
     private Long shipper_id;
     private Long shipperAddress_id;
     private Long receiver_id;
     private Long receiverAddress_id;
     private Long transportationType_id;
+    private Long stockNode_id;
 
     public TrDocAggregator(TransportationLog leverage) {
       this.shipper_id = leverage.shipper_id;
@@ -126,6 +127,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       this.receiver_id = leverage.receiver_id;
       this.receiverAddress_id = leverage.receiverAddress_id;
       this.transportationType_id = leverage.transportationType_id;
+      this.stockNode_id = leverage.shippingStockNode_id;
     }
 
     @Override
@@ -136,6 +138,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .append("rv:").append(this.receiver_id).append(";")
         .append("ra:").append(this.receiverAddress_id).append(";")
         .append("tt:").append(this.transportationType_id).append(";")
+        .append("sn:").append(this.stockNode_id).append(";")
       ;
       return sb.toString();
     }
@@ -164,6 +167,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     public Long getTransportationType_id() {
       return transportationType_id;
+    }
+    public Long getStockNode_id() {
+      return stockNode_id;
     }
   }
 
@@ -811,6 +817,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
       TransportationDocument doc = new TransportationDocument();
       doc.transportationType_id = docAggregator.getTransportationType_id();
+      doc.stockNode_id = docAggregator.getStockNode_id();
       doc.shipper_id = docAggregator.getShipper_id();
       doc.shipperAddress_id = docAggregator.getShipperAddress_id();
       doc.shipperContact_id = leverage0.shipperContact_id;
@@ -912,6 +919,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(doc -> Objects.equals(doc.getReceiver(), baseDoc.getReceiver()))
       .filter(doc -> Objects.equals(doc.getReceiverAddress(), baseDoc.getReceiverAddress()))
       .filter(doc -> Objects.equals(doc.getTransportationType(), baseDoc.getTransportationType()))
+      .filter(doc -> Objects.equals(doc.getStockNode(), baseDoc.getStockNode()))
       .collect(Collectors.toList());
     if (docs.isEmpty()) {
       usr.createMessage(UserMessageLevel.WARN,

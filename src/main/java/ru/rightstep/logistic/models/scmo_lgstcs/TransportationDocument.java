@@ -22,9 +22,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.core.meta.query.FieldExpression;
-import ru.rightstep.core.meta.query.FilterExpression;
-import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
@@ -349,6 +346,9 @@ public class TransportationDocument extends LeverageDocument {
       case "number_of_packages":
         mef.group_name = SHIPMENT_INFORMATION;
         break;
+      case "stockNode_id":
+        mef.columnNameRU = "Склад отгрузки";
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -585,26 +585,6 @@ public class TransportationDocument extends LeverageDocument {
       }
     }
     return colSearch;
-  }
-
-  @Override
-  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
-    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
-    if (Search.isNotEmpty(colSearch)) {
-      Long shippingStockNodeId = colSearch.getSearchElementLongValue("!shippingStockNode_id");
-      if (shippingStockNodeId != null) {
-        FilterExpression filter = FilterExpression.free(new FieldExpression(
-          "exists (select 1 from LeverageDocumentLineEntity line " +
-            "join line.jobComponentLogistic jcl " +
-            "join jcl.jcLogView v " +
-            "join v.prevJobComponentLogistic prevjcl " +
-            "where line.document.id = {0} and prevjcl.stockNode.id = :stockNodeId)",
-          "id"));
-        meta.attachFilterAnd(filter);
-        meta.putBindingParms("stockNodeId", shippingStockNodeId);
-      }
-    }
-    return meta;
   }
 
   @Override
