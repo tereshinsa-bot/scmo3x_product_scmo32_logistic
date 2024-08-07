@@ -87,7 +87,7 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
       }
       services.stream().filter(s -> s.getQty() == null || BigDecimal.ZERO.equals(s.getQty()) || s.getCost() == null)
         .findAny().ifPresent(s -> {
-          throw new ApplicationException("Существуют незаполненные Количество и/или Тариф во вкладке \"Детализация\".");
+          throw new ApplicationException("Существуют незаполненный Тариф во вкладке \"Детализация\".");
         });
     }
   }
