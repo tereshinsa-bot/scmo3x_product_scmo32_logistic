@@ -830,11 +830,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
               col.use_on_edit = false;
             }
             break;
-          case "contractorNotification":
-            if (TRUE.equals(this.contractorNotification) && this.isSiteContractor) {
-              col.use_on_edit = false;
-            }
-            break;
           case "contractormandate_id":
             col.use_on_edit = (col.use_on_edit && this.contractorsignatory_id != null);
             break;
@@ -1860,9 +1855,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.contractorContact_id = null;
     }
     this.isSiteContractor = this.contractor_id != null && lstSiteContractors(em).contains(this.contractor_id);
-    if (!TRUE.equals(this.contractorNotification)) {
-      this.contractorNotification = this.isSiteContractor;
-    }
     if (entity.getStatus() != null) {
       if (entity.getStatus().getIsCompleted()) {
         if (!TRUE.equals(this.isClosed)) {

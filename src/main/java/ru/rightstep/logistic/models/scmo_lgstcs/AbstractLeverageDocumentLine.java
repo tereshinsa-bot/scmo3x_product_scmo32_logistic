@@ -174,7 +174,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("jobComponentLogistic_jcLogView_firstJobstep_status_id")
   public Long status_id;
 
-  @StormColumn(orderNum = 160, showOnTable = false)
+  @StormColumn(orderNum = 160, showOnTable = false, useOnEdit = false)
   @StormLang(ru = "Уведомление ТЭК", en = "Contractor notification")
   @StormJPA("jobComponentLogistic_contractorNotification")
   public Boolean contractorNotification;

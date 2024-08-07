@@ -827,7 +827,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       doc.contractor_id = contractors.size() == 1 ? contractors.get(0) : null;
       doc.contract_id = contracts.size() == 1 ? contracts.get(0) : null;
       doc.contractorContact_id = contractorContacts.size() == 1 ? contractorContacts.get(0) : null;
-      doc.contractorNotification = leverage0.contractorNotification;
       doc.foreman_id = leverage0.foreman_id;
       doc.documentsReceived = leverage0.documentsReceived;
       doc.status_id = docInitStatusId;
