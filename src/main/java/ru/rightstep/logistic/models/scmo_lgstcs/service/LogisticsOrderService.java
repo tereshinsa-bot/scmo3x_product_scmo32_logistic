@@ -1,6 +1,5 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service;
 
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -151,4 +150,20 @@ public interface LogisticsOrderService {
 	List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions);
 
 	void saveObjectMessageLink(ObjectMessage objectMessage, Set<LogisticsOrderEntity> setLogisticsOrderEntity);
+
+	/**
+	 * Необходимость проверки Логистической заявки финансовым контролером рабочей группы Заказчика
+	 *
+	 * @param logisticsorderId ID логистической заявки
+	 * @return TRUE - требуется проверка финансовым контролером; FALSE - проверка не требуется
+	 */
+	boolean needControllerReview(Long logisticsorderId);
+
+	/**
+	 * Необходимость проверки Логистической заявки руководителем рабочей группы Заказчика
+	 *
+	 * @param logisticsorderId ID логистической заявки
+	 * @return TRUE - требуется проверка руководителем; FALSE - проверка не требуется
+	 */
+	boolean needLeaderReview(Long logisticsorderId);
 }

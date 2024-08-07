@@ -262,6 +262,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
 
+  @OneToMany(mappedBy = "logisticsOrder")
+  private List<LogisticsOrderPackagesEntity> logOrderPackageList;
+
   @OneToMany(mappedBy = "logisticsorder")
   private List<JobComponentLogisticViewEntity> jcLogViews;
 
@@ -716,6 +719,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setLogOrderInvoiceList(List<LogisticsOrderInvoiceEntity> logOrderInvoiceList) {
     this.logOrderInvoiceList = logOrderInvoiceList;
+  }
+
+  public List<LogisticsOrderPackagesEntity> getLogOrderPackageList() {
+    return logOrderPackageList;
+  }
+
+  public void setLogOrderPackageList(List<LogisticsOrderPackagesEntity> logOrderPackageList) {
+    this.logOrderPackageList = logOrderPackageList;
   }
 
   public List<JobComponentLogisticViewEntity> getJcLogViews() {
