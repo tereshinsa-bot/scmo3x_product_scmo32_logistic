@@ -123,7 +123,7 @@ public class ShipmentDocument extends LeverageDocument {
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(
         context = @StormContextItem(
-          key = LeverageDocumentPackage.CONTEXT_MODE, value = LeverageDocumentPackage.STORING)),
+          key = LeverageDocumentPackage.CONTEXT_MODE, value = LeverageDocumentPackage.SHIPMENT)),
       links = @StormEntityRef(
         lazyLinkTo = LeverageDocumentPackage.class,
         backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
