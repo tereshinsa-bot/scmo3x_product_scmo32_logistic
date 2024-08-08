@@ -36,19 +36,27 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PACKAGES;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PACKAGES_RU;
 import static ru.rightstep.scmo.models.scmo_pdm.Route.ROUTE_TYPE.LOGISTIC_ROUTE;
+import static ru.rightstep.scmo.storm.annotation.StormFieldGroupDef.GroupType.PANE;
 
+@StormFieldGroupDef(fieldGroupName = PACKAGES, ru = PACKAGES_RU, type = PANE, orderNum = 1000)
 @StormLang(ru = "Параметры по умолчанию", en = "Logistic defaults")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableEdit = true, disableDelete = true, disableBulkUpdate = true)
 @StormCachedEntity
 public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
 
   public static Long DEFAULTS_ID;
+
+  public static final String PACKAGES = "Packages";
+  public static final String PACKAGES_RU = " Тарные места";
 
   public static final String ERR_EMPTY_DEFAULTS = "Default settings are not set.";
 
@@ -104,7 +112,39 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   @StormEntityRef(lazyLinkTo = UnitMeasure.class)
   public Long unitmeasureService_id;
 
+  @StormColumn(orderNum = 210)
+  @StormLang(ru = "Макс. стоимость груза", en = "Maximum cost")
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormValidator(valGE = 0)
+  public BigDecimal maxCost = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 220)
+  @StormLang(ru = "Макс. длина тарного места", en = "Maximum length")
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormValidator(valGE = 0)
+  public BigDecimal maxLength = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 230)
+  @StormLang(ru = "Макс. ширина тарного места", en = "Maximum width")
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormValidator(valGE = 0)
+  public BigDecimal maxWidth = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 240)
+  @StormLang(ru = "Макс. высота тарного места", en = "Maximum height")
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormValidator(valGE = 0)
+  public BigDecimal maxHeight = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 250)
+  @StormLang(ru = "Макс. вес тарного места", en = "Maximum weight")
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormValidator(valGE = 0)
+  public BigDecimal maxWeight = BigDecimal.ZERO;
+
+
   private Long oldModel_id;
+
 
   public static LogisticDefaults obtain() {
     return LogisticDefaults.findByID(LogisticDefaults.class, DEFAULTS_ID);

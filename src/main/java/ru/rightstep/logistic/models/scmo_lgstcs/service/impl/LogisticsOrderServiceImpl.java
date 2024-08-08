@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.UserGroupEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.HttpRequestHelper;
@@ -35,6 +36,7 @@ import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -96,7 +98,10 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity.Codes.EMERGENCY;
+import static ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity.Codes.URGENT;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.STORING;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
@@ -1408,5 +1413,105 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 			entityManager.persist(link);
 		}
 	}
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public boolean needControllerReview(Long logisticsorderId) {
+    if (logisticsorderId == null) {
+      return false;
+    }
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    if (me == null) {
+      return false;
+    }
+    List<Long> orderCustomers = self.getOrderCustomer(logisticsorderId);
+    if (orderCustomers.isEmpty()) {
+      return false;
+    }
+    boolean controllerCheck = entityManager
+      .createQuery("select e.id from User2GroupEntity e " +
+        "join e.group g " +
+        "join g.members m " +
+        "where e.user.id = :userId " +
+        "  and g.me.id = :meId " +
+        "  and m.controller = true", Long.class)
+      .setParameter("userId", orderCustomers.get(0))
+      .setParameter("meId", me.id)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    return controllerCheck;
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public boolean needLeaderReview(Long logisticsorderId) {
+    if (logisticsorderId == null) {
+      return false;
+    }
+    LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (logisticsOrder == null) {
+      return false;
+    }
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    if (me == null) {
+      return false;
+    }
+    List<Long> orderCustomers = self.getOrderCustomer(logisticsorderId);
+    if (orderCustomers.isEmpty()) {
+      return false;
+    }
+    List<UserGroupEntity> groups = entityManager
+      .createQuery("select g from User2GroupEntity e " +
+        "join e.group g " +
+        "join g.members m " +
+        "where e.user.id = :userId " +
+        "  and g.me.id = :meId " +
+        "  and m.leader = true", UserGroupEntity.class)
+      .setParameter("userId", orderCustomers.get(0))
+      .setParameter("meId", me.id)
+      .getResultList();
+    boolean leaderCheck = false;
+    if (!groups.isEmpty()) {
+      leaderCheck = groups.stream().anyMatch(g -> TRUE.equals(g.isLeaderControl()));
+
+      leaderCheck = leaderCheck || TRUE.equals(logisticsOrder.getShipmentAbroad());
+      leaderCheck = leaderCheck || TRUE.equals(logisticsOrder.getCostReclaim());
+      leaderCheck = leaderCheck || (logisticsOrder.getLogisticsOrderType() != null &&
+        (EMERGENCY.equals(logisticsOrder.getLogisticsOrderType().getCode()) || URGENT.equals(logisticsOrder.getLogisticsOrderType().getCode())));
+
+      LogisticDefaults defaults = LogisticDefaults.obtainRO();
+      if (!leaderCheck && defaults != null) {
+        if (logisticsOrder.getLogOrderPackageList() != null && !logisticsOrder.getLogOrderPackageList().isEmpty()) {
+          BigDecimal maxLength = ScmoTools.coalesce(defaults.maxLength, BigDecimal.ZERO);
+          BigDecimal maxWidth = ScmoTools.coalesce(defaults.maxWidth, BigDecimal.ZERO);
+          BigDecimal maxHeight = ScmoTools.coalesce(defaults.maxHeight, BigDecimal.ZERO);
+          BigDecimal maxWeight = ScmoTools.coalesce(defaults.maxWeight, BigDecimal.ZERO);
+
+          for (LogisticsOrderPackagesEntity pck : logisticsOrder.getLogOrderPackageList()) {
+            if (isExceedingLimit(pck.getDimLength(), maxLength) ||
+              isExceedingLimit(pck.getDimWidth(), maxWidth) ||
+              isExceedingLimit(pck.getDimHeight(), maxHeight) ||
+              isExceedingLimit(pck.getGrossWeight(), maxWeight)) {
+              leaderCheck = true;
+              break;
+            }
+          }
+        }
+
+        if (!leaderCheck && ScmoTools.coalesce(defaults.maxCost, BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0) {
+          BigDecimal amount = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+              new Search().eqUnquoted("logisticsorder_id", logisticsorderId)).stream()
+            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          leaderCheck = amount.compareTo(defaults.maxCost) > 0;
+        }
+      }
+    }
+    return leaderCheck;
+  }
+
+  private boolean isExceedingLimit(BigDecimal value, BigDecimal limit) {
+    return limit.compareTo(BigDecimal.ZERO) > 0 && value != null && value.compareTo(limit) > 0;
+  }
 
 }

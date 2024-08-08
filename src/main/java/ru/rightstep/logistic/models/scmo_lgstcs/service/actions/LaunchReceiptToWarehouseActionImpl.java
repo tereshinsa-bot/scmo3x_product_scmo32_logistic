@@ -25,7 +25,6 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
@@ -38,7 +37,6 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import static java.lang.Boolean.TRUE;
 
@@ -81,13 +79,12 @@ public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements
       return;
     }
 
-    Optional.ofNullable(document.getTransportationType())
-      .map(TransportationTypeEntity::getRequiredAutoData)
-      .filter(o -> !TRUE.equals(o))
-      .ifPresent(s -> {
-        throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
-      });
-
+    if (document.getTransportationType() == null || !TRUE.equals(document.getTransportationType().getRequiredAutoData())) {
+      throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
+    }
+    if (document.getDriverContact() == null || document.getDriverPhone() == null || document.getTransportfleet() == null) {
+      throw new ApplicationException("Переход на следующий шаг невозможен, так как не заполнены данные водителя и а/м.");
+    }
     document.getLeverages().stream()
       .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
       .map(JobComponentEntity::getParentJobComponent).filter(Objects::nonNull)

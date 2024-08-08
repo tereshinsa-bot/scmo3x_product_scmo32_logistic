@@ -16,14 +16,16 @@ package ru.rightstep.logistic.domain.entity.mdm;
  * #L%
  */
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 
 import javax.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
-@Table(name = "mdm_logistic_defaults")
+  @Table(name = "mdm_logistic_defaults")
 public class LogisticDefaultsEntity extends EntityBase {
 
   @ManyToOne(fetch = FetchType.LAZY)
@@ -54,6 +56,26 @@ public class LogisticDefaultsEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "unitmeasure_service_id")
   private UnitMeasureEntity unitmeasureService; //Единица измерения для расчета услуг
+
+  @Column(name = "max_cost", length = 22, precision = 20, scale = 8)
+  @ColumnDefault("0")
+  private BigDecimal maxCost = BigDecimal.ZERO; //Макс. стоимость груза
+
+  @Column(name = "max_length", length = 22, precision = 20, scale = 8)
+  @ColumnDefault("0")
+  private BigDecimal maxLength = BigDecimal.ZERO; //Макс. длина груза
+
+  @Column(name = "max_width", length = 22, precision = 20, scale = 8)
+  @ColumnDefault("0")
+  private BigDecimal maxWidth = BigDecimal.ZERO; //Макс. ширина груза
+
+  @Column(name = "max_height", length = 22, precision = 20, scale = 8)
+  @ColumnDefault("0")
+  private BigDecimal maxHeight = BigDecimal.ZERO; //Макс. высота груза
+
+  @Column(name = "max_weight", length = 22, precision = 20, scale = 8)
+  @ColumnDefault("0")
+  private BigDecimal maxWeight = BigDecimal.ZERO; //Макс. вес груза
 
 
   public SiteEntity getSite() {
@@ -126,6 +148,46 @@ public class LogisticDefaultsEntity extends EntityBase {
 
   public void setUnitmeasureService(UnitMeasureEntity unitmeasureService) {
     this.unitmeasureService = unitmeasureService;
+  }
+
+  public BigDecimal getMaxCost() {
+    return maxCost;
+  }
+
+  public void setMaxCost(BigDecimal maxCost) {
+    this.maxCost = maxCost;
+  }
+
+  public BigDecimal getMaxLength() {
+    return maxLength;
+  }
+
+  public void setMaxLength(BigDecimal maxLength) {
+    this.maxLength = maxLength;
+  }
+
+  public BigDecimal getMaxWidth() {
+    return maxWidth;
+  }
+
+  public void setMaxWidth(BigDecimal maxWidth) {
+    this.maxWidth = maxWidth;
+  }
+
+  public BigDecimal getMaxHeight() {
+    return maxHeight;
+  }
+
+  public void setMaxHeight(BigDecimal maxHeight) {
+    this.maxHeight = maxHeight;
+  }
+
+  public BigDecimal getMaxWeight() {
+    return maxWeight;
+  }
+
+  public void setMaxWeight(BigDecimal maxWeight) {
+    this.maxWeight = maxWeight;
   }
 
 }

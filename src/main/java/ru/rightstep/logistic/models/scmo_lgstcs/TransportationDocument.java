@@ -22,9 +22,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.core.meta.query.FieldExpression;
-import ru.rightstep.core.meta.query.FilterExpression;
-import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
@@ -349,6 +346,9 @@ public class TransportationDocument extends LeverageDocument {
       case "number_of_packages":
         mef.group_name = SHIPMENT_INFORMATION;
         break;
+      case "stockNode_id":
+        mef.columnNameRU = "Склад отгрузки";
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -361,8 +361,16 @@ public class TransportationDocument extends LeverageDocument {
     if (ScmoTools.isNotEmptyId(entId)) {
       mefs.forEach(col -> {
         switch (col.field_name) {
+          case "contractor_id":
+          case "contract_id":
+          case "contractorContact_id":
+          case "contractorEmails_ids":
+          case "contractorPhones_ids":
+          case "contractorsignatory_id":
+          case "contractormandate_id":
           case "contractorOrderNumber":
-            col.pseudoScreenRequired = TRUE.equals(this.contractorNotification);
+          case "contractorNotification":
+            col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
             break;
         }
       });
@@ -580,34 +588,26 @@ public class TransportationDocument extends LeverageDocument {
   }
 
   @Override
-  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
-    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
-    if (Search.isNotEmpty(colSearch)) {
-      Long shippingStockNodeId = colSearch.getSearchElementLongValue("!shippingStockNode_id");
-      if (shippingStockNodeId != null) {
-        FilterExpression filter = FilterExpression.free(new FieldExpression(
-          "exists (select 1 from LeverageDocumentLineEntity line " +
-            "join line.jobComponentLogistic jcl " +
-            "join jcl.jcLogView v " +
-            "join v.prevJobComponentLogistic prevjcl " +
-            "where line.document.id = {0} and prevjcl.stockNode.id = :stockNodeId)",
-          "id"));
-        meta.attachFilterAnd(filter);
-        meta.putBindingParms("stockNodeId", shippingStockNodeId);
-      }
-    }
-    return meta;
-  }
-
-  @Override
   public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     this.documentType = DOCUMENT_TYPE.TR.name();
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
+    if (TRUE.equals(this.ownTransport)) {
+      this.contractor_id = null;
+      this.contract_id = null;
+      this.contractorContact_id = null;
+      this.contractorsignatory_id = null;
+      this.contractormandate_id = null;
+      this.contractorOrderNumber = null;
+      this.contractorEmails_ids = STR_EMPTY;
+      this.contractorPhones_ids = STR_EMPTY;
+      this.contractorNotification = false;
+    }
     if (!this.isJustCreated) {
       Long oldContractId = entity.getContract() != null ? entity.getContract().getId() : null;
       Long oldContractorId = entity.getContractor() != null ? entity.getContractor().getId() : null;
-      if (!Objects.equals(oldContractId, this.contract_id) || !Objects.equals(oldContractorId, this.contractor_id)) {
+      if (TRUE.equals(this.ownTransport) ||
+        !Objects.equals(oldContractId, this.contract_id) || !Objects.equals(oldContractorId, this.contractor_id)) {
         List<LeverageDocumentService> docServices = this.lstLeverageDocumentService();
         for (LeverageDocumentService service : docServices) {
           StormResult res = service.delete(usr, false, false, context);

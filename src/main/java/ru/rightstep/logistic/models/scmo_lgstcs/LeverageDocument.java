@@ -39,6 +39,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
@@ -747,6 +748,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Отчет о проделанной работе", en = "Report on work done")
   public String reportWorkDone;
 
+  @StormColumn(orderNum = 930, showOnTable = false, useOnEdit = false)
+  @StormLang(en = "Warehouse", ru = "Склад")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  public Long stockNode_id;
+
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -821,11 +827,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           case "contract_id":
           case "contractorContact_id":
             if (ScmoTools.isNotEmptyId(entId) && TRUE.equals(this.inHouseExecution)) {
-              col.use_on_edit = false;
-            }
-            break;
-          case "contractorNotification":
-            if (TRUE.equals(this.contractorNotification) && this.isSiteContractor) {
               col.use_on_edit = false;
             }
             break;
@@ -913,6 +914,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.driverContact_id = null;
         this.driverPhone = null;
         this.transportfleet_id = null;
+        if (TRUE.equals(this.ownTransport)) {
+          this.contractor_id = null;
+          this.contract_id = null;
+          this.contractorContact_id = null;
+          this.contractorsignatory_id = null;
+          this.contractormandate_id = null;
+          this.contractorOrderNumber = null;
+          this.contractorEmails_ids = STR_EMPTY;
+          this.contractorPhones_ids = STR_EMPTY;
+          this.contractorNotification = false;
+        }
         break;
       case "driverContact_id":
         String phone = null;
@@ -1843,9 +1855,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.contractorContact_id = null;
     }
     this.isSiteContractor = this.contractor_id != null && lstSiteContractors(em).contains(this.contractor_id);
-    if (!TRUE.equals(this.contractorNotification)) {
-      this.contractorNotification = this.isSiteContractor;
-    }
     if (entity.getStatus() != null) {
       if (entity.getStatus().getIsCompleted()) {
         if (!TRUE.equals(this.isClosed)) {

@@ -41,6 +41,7 @@ import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -51,7 +52,6 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 
 import static java.math.BigDecimal.ZERO;
-import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места документа исполнения", en = "Document packages")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "document_id"), @StormDefaultOrder(column = "number")})
@@ -59,6 +59,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
 
   public static final String CONTEXT_MODE = "mode";
   public static final String STORING = "storing";
+  public static final String SHIPMENT = "shipment";
 
   @StormColumn(useOnTable = false, useOnEdit = false, useInSingleString = true)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
@@ -163,11 +164,19 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
-    boolean storing = contextWp != null && STORING.equals(contextWp.getString(CONTEXT_MODE));
+    String contextMode = null;
+    if (contextWp != null) {
+      contextMode = contextWp.getString(CONTEXT_MODE);
+    }
+    if (contextMode == null) {
+      contextMode = STR_EMPTY;
+    }
+    boolean storing = STORING.equals(contextMode);
+    boolean shipment = SHIPMENT.equals(contextMode);
     mefs.forEach(mef -> {
       switch (mef.field_name) {
         case "label":
-          if (!storing) {
+          if (!storing && !shipment) {
             mef.use_on_table = false;
           }
           break;
@@ -178,8 +187,13 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         case "gross_weight":
         case "container_id":
           break;
+        case "containerIdentifier":
+          if (shipment) {
+            mef.use_on_edit = false;
+          }
+          break;
         default:
-          if (storing) {
+          if (storing || shipment) {
             mef.use_on_edit = false;
           }
           break;
@@ -302,14 +316,14 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       this.str_code = this.number.toString();
     }
     this.qty = 1;
-    this.net_weight = coalesce(this.net_weight, this.gross_weight);
-    this.gross_weight = coalesce(this.gross_weight, this.net_weight);
-    this.paid_weight = coalesce(this.dim_length, ZERO)
-      .multiply(coalesce(this.dim_width, ZERO))
-      .multiply(coalesce(this.dim_height, ZERO))
+    this.net_weight = ScmoTools.coalesce(this.net_weight, this.gross_weight);
+    this.gross_weight = ScmoTools.coalesce(this.gross_weight, this.net_weight);
+    this.paid_weight = ScmoTools.coalesce(this.dim_length, ZERO)
+      .multiply(ScmoTools.coalesce(this.dim_width, ZERO))
+      .multiply(ScmoTools.coalesce(this.dim_height, ZERO))
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
-      .max(coalesce(this.gross_weight, ZERO))
+      .max(ScmoTools.coalesce(this.gross_weight, ZERO))
       .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
 
     // Добавить/обновить тарное место в заявке
@@ -362,7 +376,15 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
-    boolean storing = contextWp != null && STORING.equals(contextWp.getString(CONTEXT_MODE));
+    String contextMode = null;
+    if (contextWp != null) {
+      contextMode = contextWp.getString(CONTEXT_MODE);
+    }
+    if (contextMode == null) {
+      contextMode = STR_EMPTY;
+    }
+    boolean storing = STORING.equals(contextMode);
+    boolean shipment = SHIPMENT.equals(contextMode);
     // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
     boolean canChange = false;
     if (Search.isNotEmpty(colSearch)) {
@@ -387,7 +409,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       entityConfigMeta.setDisableCopy(true);
       entityConfigMeta.setDisableEdit(true);
       entityConfigMeta.setDisableSave(true);
-    } else if (storing) {
+    } else if (storing || shipment) {
       entityConfigMeta.setDisableCreate(true);
       entityConfigMeta.setDisableDelete(true);
       entityConfigMeta.setDisableCopy(true);

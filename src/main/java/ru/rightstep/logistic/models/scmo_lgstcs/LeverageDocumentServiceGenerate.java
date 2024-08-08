@@ -69,7 +69,7 @@ public class LeverageDocumentServiceGenerate extends LeverageDocumentService {
       case "qty":
         mef.use_on_create = false;
         mef.use_on_copy = false;
-        mef.vld_ge = 0;
+        mef.vld_ge = 1;
         break;
     }
   }
@@ -87,7 +87,7 @@ public class LeverageDocumentServiceGenerate extends LeverageDocumentService {
       LeverageDocumentService service = new LeverageDocumentService();
       service.document_id = this.document_id;
       service.service2Contract_id = service2ContractId;
-      service.qty = BigDecimal.ZERO;
+      service.qty = BigDecimal.ONE;
       StormResult res = service.save(usr, isSilent, disableSec, contextWp);
       if (!res.wasSuccessful()) {
         return res;

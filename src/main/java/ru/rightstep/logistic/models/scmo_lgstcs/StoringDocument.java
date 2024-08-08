@@ -26,7 +26,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
-import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -85,15 +84,6 @@ public class StoringDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
   }
 
-
-  @StormColumn(orderNum = 80, showOnTable = false, useOnEdit = false)
-  @StormLang(en = "Warehouse", ru = "Склад")
-  @StormEntityRef(lazyLinkTo = WarehouseLog.class,
-    backFilterJS = "bf()" +
-      ".eqUnq('!contractor_id', O.contractor_id)" +
-      ".eqUnq('!site_id', O.warehouse_site_id)" +
-      ".endBf")
-  public Long stockNode_id;
 
   @StormColumn(orderNum = 90, showOnTable = false)
   @StormLang(ru = "Документы на хранение", en = "Storage documents")
@@ -181,7 +171,6 @@ public class StoringDocument extends LeverageDocument {
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
       case "logisticsorder_shipments":
-      case "stockNode_id":
       case "receiptDocuments":
 /*TODO Удалить после тестирования #16491
       case "issueDocuments":
@@ -213,11 +202,17 @@ public class StoringDocument extends LeverageDocument {
         mef.columnNameRU = "Хранитель";
         break;
       case "shipperAddress_id":
-        mef.order_num = 75;
         mef.show_on_table = false;
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         mef.columnNameRU = "Адрес";
+        break;
+      case "stockNode_id":
+        mef.order_num = 80;
+        mef.back_filter_js = "bf()" +
+          ".eqUnq('!contractor_id', O.contractor_id)" +
+          ".eqUnq('!site_id', O.warehouse_site_id)" +
+          ".endBf";
         break;
       case "dateStart":
         mef.order_num = 110;
