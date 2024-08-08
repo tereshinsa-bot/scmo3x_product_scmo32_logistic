@@ -4,7 +4,6 @@ alter table if exists lgstcs_logisticsorder drop column if exists shipper_contac
 alter table if exists lgstcs_logisticsorder drop column if exists receiver_contact_id cascade;
 alter table if exists lgstcs_logisticsorder drop column if exists customer_id cascade;
 alter table if exists lgstcs_logisticsorder drop column if exists customerDepartment_str cascade;
-alter table if exists lgstcs_logisticsorder drop column if exists customer_contact_id cascade;
 alter table if exists lgstcs_logisticsorder drop column if exists planner_company_id cascade;
 alter table if exists lgstcs_logisticsorder drop column if exists planner_department_str cascade;
 alter table if exists lgstcs_logisticsorder_packages drop column if exists packageTypeStr cascade;
