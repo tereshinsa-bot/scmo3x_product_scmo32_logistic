@@ -77,6 +77,16 @@ public class CheckOwnTransportNotificationActionImpl extends ServiceCommon imple
 
   @Override
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null) {
+      return;
+    }
+    if (TRUE.equals(document.getOwnTransport())) {
+      document.setOwnTransport(false);
+    }
   }
 
 }

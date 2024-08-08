@@ -36,7 +36,9 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static java.lang.Boolean.TRUE;
 
@@ -79,25 +81,29 @@ public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements
       return;
     }
 
-    if (document.getTransportationType() == null || !TRUE.equals(document.getTransportationType().getRequiredAutoData())) {
-      throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
-    }
-    if (document.getDriverContact() == null || document.getDriverPhone() == null || document.getTransportfleet() == null) {
-      throw new ApplicationException("Переход на следующий шаг невозможен, так как не заполнены данные водителя и а/м.");
-    }
-    document.getLeverages().stream()
+    List<TransportationLogViewEntity> leveragesToStoring = document.getLeverages().stream()
       .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
       .map(JobComponentEntity::getParentJobComponent).filter(Objects::nonNull)
       .map(pjc -> entityManager.find(TransportationLogViewEntity.class, pjc.getId())).filter(Objects::nonNull)
       .filter(v -> v.getJobComponentLogistic() != null && v.getLogisticsorder() != null)
       .filter(v -> v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null)
       .filter(v -> ServiceType.LEVERAGE_TYPE.STORING.equals(v.getItemLogistic().getServiceType().getLeverageType()))
-      .filter(v -> v.getFirstJobstep() == null || v.getFirstJobstep().getStatus() == null || !v.getFirstJobstep().getStatus().getIsApproved())
-      .findAny().ifPresent(v -> {
-        throw new ApplicationException("Переход на следующий шаг невозможен, так как существуют несогласованные плечи Хранения.");
-      });
+      .collect(Collectors.toList());
+    if (!leveragesToStoring.isEmpty()) {
+      if (document.getTransportationType() == null || !TRUE.equals(document.getTransportationType().getRequiredAutoData())) {
+        throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
+      }
+      if (document.getDriverContact() == null || document.getDriverPhone() == null || document.getTransportfleet() == null) {
+        throw new ApplicationException("Переход на следующий шаг невозможен, так как не заполнены данные водителя и а/м.");
+      }
+      leveragesToStoring.stream()
+        .filter(v -> v.getFirstJobstep() == null || v.getFirstJobstep().getStatus() == null || !v.getFirstJobstep().getStatus().getIsApproved())
+        .findAny().ifPresent(v -> {
+          throw new ApplicationException("Переход на следующий шаг невозможен, так как существуют несогласованные плечи Хранения.");
+        });
 
-    jobLeverageService.createStoringDocumentsFromTransportDoc(objectId, usr);
+      jobLeverageService.createStoringDocumentsFromTransportDoc(objectId, usr);
+    }
   }
 
   @Override
