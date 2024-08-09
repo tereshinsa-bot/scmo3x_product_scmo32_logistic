@@ -370,11 +370,6 @@ public class ShipmentDocument extends LeverageDocument {
     }
   }
 
-  public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {
-    return StormEntity.asList(LeverageDocumentPackage.class, null, "",
-      new Search().eqUnquoted("document_id", this.id));
-  }
-
   @Override
   public Stream<ITreeView> streamChildren() {
     Stream<ITreeView> res = lstShipmentDocumentLine()

@@ -2074,4 +2074,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 		return meta;
 	}
 
+  public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {
+    return StormEntity.asList(LeverageDocumentPackage.class, null, "",
+            new Search().eqUnquoted("document_id", this.id));
+  }
 }
