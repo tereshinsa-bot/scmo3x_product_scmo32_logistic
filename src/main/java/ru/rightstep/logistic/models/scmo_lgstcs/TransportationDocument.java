@@ -275,6 +275,8 @@ public class TransportationDocument extends LeverageDocument {
 //      case "vehicleNo":
       case "transportfleet_id":
         mef.group_name = TRANSPORTATION;
+        mef.back_filter_js = TransportFleet.DEFAULT_BACK_FILTER_JS;
+        mef.validate_on_change = "contractor_id";
         break;
       case "dateStart":
       case "dateCalcStart":
