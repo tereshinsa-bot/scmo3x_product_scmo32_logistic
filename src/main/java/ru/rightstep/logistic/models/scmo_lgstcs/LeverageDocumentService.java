@@ -34,6 +34,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -154,6 +155,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormColumn(orderNum = 110)
   @StormLang(ru = "Комментарий", en = "Comment")
   public String comment;
+
+  @StormColumn(orderNum = 120, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Сумма в рублях с НДС", en = "Amount in basic currency with tax")
+  public BigDecimal total_amount_basic_currency;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("service2Contract_priceCorrectionAllowed")
@@ -300,6 +305,9 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   public Map<String, Object> getTableFooterData(UserBase usr, String orderBy, Search colSearch, StormWidgetParamsMeta.Contexts contextWp, List<? extends StormEntity> data) {
     Map<String, Object> res = new HashMap<>();
     BigDecimal sumTotalAmount = BigDecimal.ZERO;
+    BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
+    Long lineCurrencyId = null;
+    boolean calculateSumTotalAmount = true;
     res.put("service_id", "ИТОГО:");
     if (data != null) {
       // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
@@ -307,12 +315,25 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
       // Потому что это может быть оставшийся хвост при пролистывании списка.
       List<LeverageDocumentService> fullData = StormEntity.asList(LeverageDocumentService.class, usr, "", colSearch); //сортировка здесь не имеет значения
       for (LeverageDocumentService model : fullData) {
-        if (model.total_amount != null) {
-          sumTotalAmount = sumTotalAmount.add(model.total_amount);
+        // Если в строках услуг разная валюта, то итого суммы с НДС не считаем
+        if (calculateSumTotalAmount) {
+          if (lineCurrencyId == null || Objects.equals(lineCurrencyId,model.currency_id)) {
+            lineCurrencyId = model.currency_id;
+            if (model.total_amount != null) {
+              sumTotalAmount = sumTotalAmount.add(model.total_amount);
+            }
+          } else {
+            calculateSumTotalAmount = false;
+            sumTotalAmount = null;
+          }
+        }
+        if (model.total_amount_basic_currency != null) {
+          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.total_amount_basic_currency);
         }
       }
     }
     res.put("total_amount", sumTotalAmount);
+    res.put("total_amount_basic_currency", sumTotalAmountBasicCurrency);
     return res;
   }
 
@@ -395,4 +416,20 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
 		super.beforeDelete(request, context, entityManager, appContext, usr);
 	}
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentServiceEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (entities == null || entities.isEmpty()) {
+      return;
+    }
+    SystemParams systemParams = SystemParams.obtainRO();
+    if (ScmoTools.isEmptyId(systemParams.currency_id)) {
+      return;
+    }
+    for (StormEntity m : models) {
+    	LeverageDocumentService model = (LeverageDocumentService) m;
+      model.total_amount_basic_currency = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, model.currency_id, model.total_amount, model.created_at);
+    }
+  }
 }
