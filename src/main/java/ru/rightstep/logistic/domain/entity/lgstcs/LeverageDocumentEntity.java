@@ -321,12 +321,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   }
 
   @Transient
-  public Set<LogisticsOrderEntity> getLogisticsOrders() {
+  public List<LogisticsOrderEntity> getLogisticsOrders() {
     if (this.getLines() == null || this.getLines().isEmpty()) {
-      return new HashSet<>();
+      return new ArrayList<>();
     }
     return this.getLines().stream()
-      .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toSet());
+      .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull)
+      .distinct().sorted(Comparator.comparing(LogisticsOrderEntity::getId))
+      .collect(Collectors.toList());
   }
 
   @Transient

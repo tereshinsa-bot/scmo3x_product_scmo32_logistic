@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -22,7 +23,8 @@ public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsM
 	public void saveLinks(ObjectMessage objectMessage) {
 		LeverageDocumentEntity doc = JPAHelper.getReference(LeverageDocumentEntity.class, objectMessage.objectId, entityManager);
 		if (doc!=null && doc.getLines()!=null) {
-			logisticsOrderService.saveObjectMessageLink(objectMessage,doc.getLogisticsOrders());
+			Set<LogisticsOrderEntity> set = new HashSet<>(doc.getLogisticsOrders());
+			logisticsOrderService.saveObjectMessageLink(objectMessage, set);
 		}
 	}
 

@@ -89,7 +89,7 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
     }
     Locale locale = HttpRequestHelper.getCurrentLocale();
     Long statusStoppedId = StormCache.findIDByStr(Status.class, Status.STOPPED); //statusService.getStoppedStatusId();
-    Set<LogisticsOrderEntity> orders = document.getLogisticsOrders();
+    List<LogisticsOrderEntity> orders = document.getLogisticsOrders();
     for (LogisticsOrderEntity logisticsOrder : orders) {
       Long toStepId = logisticsOrderService.getWorkflowStepId(logisticsOrder.getId(), statusStoppedId);
       if (toStepId == null) {

@@ -45,7 +45,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
@@ -118,7 +117,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (document == null) {
       return;
     }
-    Set<LogisticsOrderEntity> orders = document.getLogisticsOrders();
+    List<LogisticsOrderEntity> orders = document.getLogisticsOrders();
     MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
     for (LogisticsOrderEntity lo : orders) {
       ObjectMessage msg = new ObjectMessage();

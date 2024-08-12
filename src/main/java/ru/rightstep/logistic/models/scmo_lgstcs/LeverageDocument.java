@@ -168,13 +168,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   public Long logisticsordertype_id;
 
-  @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false,
+  @StormColumn(orderNum = 23, useOnEdit = false,
     widgetParms = @StormWidgetParams(
     contexts = @StormContext(context = @StormContextItem(
       key = JobLeverageOrder.CRUD_LOOKUP_SHOW_COLUMNS,
       value = "logisticsorder_id,status_id,dateReceive,supplier_id"))
   ))
   @StormLang(ru = "№ заявки", en = "Order number")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true, forceShortPack = true)
   @StormCrudLookup(
     links = @StormEntityRef(
       lazyLinkTo = JobLeverageOrder.class,
@@ -182,6 +183,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       tabLang = @StormLang(ru = "Логистические заявки", en = "Logistics orders")
     )
   )
+  @StormJPA(value = "logisticsOrders_ids", queryField = "lines_jobComponentLogistic_jcLogView_logisticsorder_ids")
+//  @StormJPA(value = "logisticsOrders_ids", fieldExpression = @StormJPAFunction(
+//    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateStart) from LeverageDocumentLineEntity l where l.document.id = {0})",
+//    fields = "id"))
   public String logisticsorder_numbers;
 
   @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
@@ -1065,7 +1070,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.executionTime = serviceLeverageDocument.calcExecutionTime(model.id);
 
         LogisticsOrderTypeEntity enMinLogisticsOrderTypePriority = null;
-        List<String> listLogisticsorderNumbers = new ArrayList<String>();
+//        List<String> listLogisticsorderNumbers = new ArrayList<String>();
         LocalDateTime maxDateReceive = null;
         List<String> listLogisticsorderShipments = new ArrayList<String>();
         JobComponentLogisticViewEntity enWorstJobComponentLogisticView = null;
@@ -1110,9 +1115,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             enMinLogisticsOrderTypePriority = enLogisticsOrderTypePriority;
           }
 
-          if (!listLogisticsorderNumbers.contains(enLogisticsOrder.getCode())) {
-            listLogisticsorderNumbers.add(enLogisticsOrder.getCode());
-          }
+//          if (!listLogisticsorderNumbers.contains(enLogisticsOrder.getCode())) {
+//            listLogisticsorderNumbers.add(enLogisticsOrder.getCode());
+//          }
 
           // Если несколько заявок, то указывается самая поздняя из дат заявок.
           LocalDateTime dateReceive = enLogisticsOrder.getDateReceive();
@@ -1209,12 +1214,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         if (enMinLogisticsOrderTypePriority != null) {
           m.logisticsordertype_id = enMinLogisticsOrderTypePriority.getId();
         }
-        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
-        m.logisticsorder_numbers = listLogisticsorderNumbers
-          .parallelStream()
-          .sorted()
-          .collect(Collectors.joining(";"))
-        ;
+//        // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
+//        m.logisticsorder_numbers = listLogisticsorderNumbers
+//          .parallelStream()
+//          .sorted()
+//          .collect(Collectors.joining(";"))
+//        ;
         // Если несколько заявок, то указывается самая поздняя из дат заявок.
         m.logisticsorder_datereceive = maxDateReceive;
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
