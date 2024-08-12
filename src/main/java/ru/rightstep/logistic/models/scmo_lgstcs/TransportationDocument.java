@@ -53,6 +53,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -197,6 +198,9 @@ public class TransportationDocument extends LeverageDocument {
   @StormJPA("status_isApproved")
   public Boolean isApproved;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public LocalDateTime now = LocalDateTime.now();
+
   public String getColoredStatusLogisticsorderType() {
     return getDataSource().executeInCommonTransaction((em, l) -> {
       LogisticsOrderTypeEntity loType = null;
@@ -286,12 +290,21 @@ public class TransportationDocument extends LeverageDocument {
         mef.group_name = DATES;
         break;
       case "dateActualStart":
+        mef.group_name = DATES;
+        mef.wdg_pars = new StormWidgetParamsMeta()
+          .assignDateDisplayMode(StormWidgetParams.DateDisplayMode.DATETIME)
+          .assignInitDate(StormWidgetParams.CastToOption.startOf)
+          .toJson();
+        break;
       case "dateActualEnd":
         mef.group_name = DATES;
         mef.wdg_pars = new StormWidgetParamsMeta()
           .assignDateDisplayMode(StormWidgetParams.DateDisplayMode.DATETIME)
           .assignInitDate(StormWidgetParams.CastToOption.startOf)
           .toJson();
+        mef.screen_validator_js = "function (x,o,oo) { return " +
+          "!isNaN(Date.parse(x.dateActualEnd)) && (Date.parse(x.dateActualEnd) > Date.parse(x.now) || !isNaN(Date.parse(x.dateActualStart)) && Date.parse(x.dateActualEnd) < Date.parse(x.dateActualStart))" +
+          " ? \"@{The actual end date cannot be earlier than the actual start date and later than the current date_@@_Фактическая дата завершения не может быть ранее фактической даты начала и позднее текущей даты}@\" : true;}";
         break;
       case "shipper_id":
       case "shipperCountry_id":
