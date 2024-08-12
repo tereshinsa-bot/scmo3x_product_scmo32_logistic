@@ -294,7 +294,7 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     return this.getLeverages().parallelStream()
       .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
       .map(JobComponentEntity::getDateDue).filter(Objects::nonNull)
-      .max(LocalDateTime::compareTo).orElse(null);
+      .min(LocalDateTime::compareTo).orElse(null);
   }
 
   @Transient

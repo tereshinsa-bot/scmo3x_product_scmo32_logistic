@@ -418,7 +418,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
   @StormJPA(value = "dateDue", fieldExpression = @StormJPAFunction(
-    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateDue) from LeverageDocumentLineEntity l where l.document.id = {0})",
+    expression = "(select min(l.jobComponentLogistic.jobcomponent.dateDue) from LeverageDocumentLineEntity l where l.document.id = {0})",
     fields = "id"))
   public LocalDateTime dateDue;
 
