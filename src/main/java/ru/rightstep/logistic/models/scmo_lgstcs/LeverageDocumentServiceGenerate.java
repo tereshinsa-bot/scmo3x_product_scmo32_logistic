@@ -69,7 +69,7 @@ public class LeverageDocumentServiceGenerate extends LeverageDocumentService {
       case "qty":
         mef.use_on_create = false;
         mef.use_on_copy = false;
-        mef.vld_ge = 1;
+        mef.vld_ge = 0;
         break;
     }
   }
