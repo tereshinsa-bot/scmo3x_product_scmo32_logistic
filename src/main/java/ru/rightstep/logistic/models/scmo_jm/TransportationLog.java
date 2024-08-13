@@ -471,13 +471,13 @@ public class TransportationLog extends AbstractLeverageLog {
         mef.show_on_table = false;
         mef.group_name = SHIPPER;
         break;
-      case "shipperEmail":
+      case "shipperEmails_ids":
         mef.order_num = 144;
         mef.use_on_edit = false;
         mef.show_on_table = false;
         mef.group_name = SHIPPER;
         break;
-      case "shipperPhone":
+      case "shipperPhones_ids":
         mef.order_num = 145;
         mef.use_on_edit = false;
         mef.show_on_table = false;
@@ -505,13 +505,13 @@ public class TransportationLog extends AbstractLeverageLog {
         mef.show_on_table = false;
         mef.group_name = RECEIVER;
         break;
-      case "receiverEmail":
+      case "receiverEmails_ids":
         mef.order_num = 154;
         mef.use_on_edit = false;
         mef.show_on_table = false;
         mef.group_name = RECEIVER;
         break;
-      case "receiverPhone":
+      case "receiverPhones_ids":
         mef.order_num = 155;
         mef.use_on_edit = false;
         mef.show_on_table = false;

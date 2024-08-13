@@ -355,6 +355,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public String receiverPhones_ids;
 
   @StormColumn(useOnTable = false)
+  @StormJPA(value = "logisticsorderShipperId", queryField="jcl_jcLogView_logisticsorder_shipper_id")
+  public Long logisticsorderShipper_id;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "logisticsorderReceiverId", queryField="jcl_jcLogView_logisticsorder_receiver_id")
+  public Long logisticsorderReceiver_id;
+
+  @StormColumn(useOnTable = false)
   @StormJPA(value = "documentReceipt", queryField="jcl_documentReceipt")
   public String documentReceipt;
 
@@ -606,7 +614,27 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
       this.transportationType_id = jcLogistic.getTransportationType() != null ? jcLogistic.getTransportationType().getId() : null;
       this.shipperContact_id = jcLogistic.getShipperContact() != null ? jcLogistic.getShipperContact().getId() : null;
+      this.shipperEmails_ids = jcLogistic.getShipperEmails() != null
+        ? jcLogistic.getShipperEmails().parallelStream()
+        .map(EntityBase::getId).map(Object::toString)
+        .sorted().collect(Collectors.joining(LINKED_DELIM))
+        : STR_EMPTY;
+      this.shipperPhones_ids = jcLogistic.getShipperPhones() != null
+        ? jcLogistic.getShipperPhones().parallelStream()
+        .map(EntityBase::getId).map(Object::toString)
+        .sorted().collect(Collectors.joining(LINKED_DELIM))
+        : STR_EMPTY;
       this.receiverContact_id = jcLogistic.getReceiverContact() != null ? jcLogistic.getReceiverContact().getId() : null;
+      this.receiverEmails_ids = jcLogistic.getReceiverEmails() != null
+        ? jcLogistic.getReceiverEmails().parallelStream()
+        .map(EntityBase::getId).map(Object::toString)
+        .sorted().collect(Collectors.joining(LINKED_DELIM))
+        : STR_EMPTY;
+      this.receiverPhones_ids = jcLogistic.getReceiverPhones() != null
+        ? jcLogistic.getReceiverPhones().parallelStream()
+        .map(EntityBase::getId).map(Object::toString)
+        .sorted().collect(Collectors.joining(LINKED_DELIM))
+        : STR_EMPTY;
       this.contractorContact_id = jcLogistic.getContractorContact() != null ? jcLogistic.getContractorContact().getId() : null;
       this.contractorNotification = jcLogistic.getContractorNotification();
       this.stockNode_id = jcLogistic.getStockNode() != null ? jcLogistic.getStockNode().getId() : null;
@@ -618,6 +646,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       this.documentIssue = jcLogistic.getDocumentIssue();
       this.dateDocumentIssue = jcLogistic.getDateDocumentIssue();
       this.description = jcLogistic.getDescription();
+      this.logisticsorderShipper_id = jcLogistic.getLogisticsOrder() != null && jcLogistic.getLogisticsOrder().getShipper() != null
+        ? jcLogistic.getLogisticsOrder().getShipper().getId() : null;
+      this.logisticsorderReceiver_id = jcLogistic.getLogisticsOrder() != null && jcLogistic.getLogisticsOrder().getReceiver() != null
+        ? jcLogistic.getLogisticsOrder().getReceiver().getId() : null;
     }
     if (entity.getJobSteps() != null && !entity.getJobSteps().isEmpty()) {
       this.status_id = entity.getJobSteps().get(0).getStatusId();

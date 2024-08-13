@@ -481,14 +481,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public Long shipperContact_id;
 
   @StormColumn(orderNum = 310, showOnTable = false)
-  @StormLang(ru = "E-mail грузоотправителя", en = "E-mail")
-  @StormJPA("shipperContact_email")
-  public String shipperEmail;
+  @StormLang(ru = "E-mail грузоотправителя", en = "Shipper e-mail")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String shipperEmails_ids;
 
   @StormColumn(orderNum = 320, showOnTable = false)
-  @StormLang(ru = "Телефон грузоотправителя", en = "Phone")
-  @StormJPA("shipperContact_phone")
-  public String shipperPhone;
+  @StormLang(ru = "Телефон грузоотправителя", en = "Shipper phone")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String shipperPhones_ids;
 
 
   /* Грузополучатель */
@@ -520,14 +524,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public Long receiverContact_id;
 
   @StormColumn(orderNum = 370, showOnTable = false)
-  @StormLang(ru = "E-mail грузополучателя", en = "E-mail")
-  @StormJPA("receiverContact_email")
-  public String receiverEmail;
+  @StormLang(ru = "E-mail грузополучателя", en = "Receiver e-mail")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.receiverContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String receiverEmails_ids;
 
   @StormColumn(orderNum = 380, showOnTable = false)
-  @StormLang(ru = "Телефон грузополучателя", en = "Phone")
-  @StormJPA("receiverContact_phone")
-  public String receiverPhone;
+  @StormLang(ru = "Телефон грузополучателя", en = "Receiver phone")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.receiverContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String receiverPhones_ids;
 
 
   /* Исполнитель */
@@ -902,12 +910,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         }
         break;
       case "shipperContact_id":
-        this.shipperEmail = null;
-        this.shipperPhone = null;
+        this.shipperEmails_ids = STR_EMPTY;
+        this.shipperPhones_ids = STR_EMPTY;
         break;
       case "receiverContact_id":
-        this.receiverEmail = null;
-        this.receiverPhone = null;
+        this.receiverEmails_ids = STR_EMPTY;
+        this.receiverPhones_ids = STR_EMPTY;
         break;
       case "ownTransport":
         this.driverContact_id = null;
@@ -1928,6 +1936,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     if (!this.isJustCreated) {
       LeverageDocument dbDoc = StormEntity.findByIDInNewTransRO(LeverageDocument.class, this.id);
+
       if (dbDoc != null) {
         if (!Objects.equals(this.transportationType_id, dbDoc.transportationType_id) ||
           !Objects.equals(this.foreman_id, dbDoc.foreman_id)) {
@@ -1946,21 +1955,43 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           }
         }
       }
-    }
 
-    if (!this.getIsJustCreated()) {
-      // Изменили РД завершения
-      if (!Objects.equals(this.dateCalcEnd, entity.getDatePromisedEnd())) {
-        Set<Long> loIds = new HashSet<>();
-        for (JobComponentLogisticEntity enLeverage : entity.getLeverages()) {
-          JobStepEntity enJs = enLeverage.getFirstJobstep();
-          if (enJs != null) {
-            enJs.setDatePromisedEnd(this.dateCalcEnd);
-            if (enLeverage.getJobcomponent() != null && enLeverage.getJobcomponent().getPrimarydemand() != null) {
-              loIds.add(enLeverage.getJobcomponent().getPrimarydemand().getId());
+      Set<Long> loIds = new HashSet<>();
+      for (JobComponentLogisticEntity enLeverage : entity.getLeverages()) {
+        if (enLeverage.getJobcomponent() == null) {
+          continue;
+        }
+        JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, enLeverage.getJobcomponent().getId());
+        boolean leverageChanged = false;
+        if (jobLeverage != null) {
+          if (!Objects.equals(jobLeverage.logisticsorderShipper_id, jobLeverage.shipper_id)) {
+            jobLeverage.shipperContact_id = this.shipperContact_id;
+            jobLeverage.shipperEmails_ids = this.shipperEmails_ids;
+            jobLeverage.shipperPhones_ids = this.shipperPhones_ids;
+            leverageChanged = true;
+          }
+          if (!Objects.equals(jobLeverage.logisticsorderReceiver_id, jobLeverage.receiver_id)) {
+            jobLeverage.receiverContact_id = this.receiverContact_id;
+            jobLeverage.receiverEmails_ids = this.receiverEmails_ids;
+            jobLeverage.receiverPhones_ids = this.receiverPhones_ids;
+            leverageChanged = true;
+          }
+          if (!Objects.equals(this.dateCalcEnd, dbDoc.dateCalcEnd)) {
+            jobLeverage.js_date_promised_end = this.dateCalcEnd;
+            leverageChanged = true;
+            if (jobLeverage.logisticsorder_id != null) {
+              loIds.add(jobLeverage.logisticsorder_id);
+            }
+          }
+          if (leverageChanged) {
+            StormResult res = jobLeverage.save(usr, false, false, context);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res.getLastMessage());
             }
           }
         }
+      }
+      if (!loIds.isEmpty()) { //изменили РД завершения, надо перепланировать заявки
         LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
         for (Long loId : loIds) {
           loService.planningLogisticsOrder(loId, usr);

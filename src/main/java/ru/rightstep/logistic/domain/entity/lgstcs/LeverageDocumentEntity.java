@@ -67,6 +67,20 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @JoinColumn(name = "shippercontact_id")
   private ContractorContactEntity shipperContact; //Контактное лицо юридического лица-отправителя груза
 
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_shipper_phone",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> shipperPhones;
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_shipper_email",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> shipperEmails;
+
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity receiver; //Грузополучатель
 
@@ -77,6 +91,20 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "receivercontact_id")
   private ContractorContactEntity receiverContact; //Контактное лицо юридического лица-получателя груза
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_receiver_phone",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> receiverPhones;
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_receiver_email",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> receiverEmails;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity contractor;
@@ -413,6 +441,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.shipperContact = shipperContact;
   }
 
+  public Set<ContractorContactPhoneEntity> getShipperPhones() {
+    return shipperPhones;
+  }
+
+  public void setShipperPhones(Set<ContractorContactPhoneEntity> shipperPhones) {
+    this.shipperPhones = shipperPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getShipperEmails() {
+    return shipperEmails;
+  }
+
+  public void setShipperEmails(Set<ContractorContactEmailEntity> shipperEmails) {
+    this.shipperEmails = shipperEmails;
+  }
+
   public ContractorEntity getReceiver() {
     return receiver;
   }
@@ -435,6 +479,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setReceiverContact(ContractorContactEntity receiverContact) {
     this.receiverContact = receiverContact;
+  }
+
+  public Set<ContractorContactPhoneEntity> getReceiverPhones() {
+    return receiverPhones;
+  }
+
+  public void setReceiverPhones(Set<ContractorContactPhoneEntity> receiverPhones) {
+    this.receiverPhones = receiverPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getReceiverEmails() {
+    return receiverEmails;
+  }
+
+  public void setReceiverEmails(Set<ContractorContactEmailEntity> receiverEmails) {
+    this.receiverEmails = receiverEmails;
   }
 
   public ContractorEntity getContractor() {

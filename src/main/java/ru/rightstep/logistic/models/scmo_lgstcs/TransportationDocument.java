@@ -310,14 +310,14 @@ public class TransportationDocument extends LeverageDocument {
       case "shipperCountry_id":
       case "shipperAddress_id":
       case "shipperContact_id":
-      case "shipperEmail":
-      case "shipperPhone":
+      case "shipperEmails_ids":
+      case "shipperPhones_ids":
       case "receiver_id":
       case "receiverCountry_id":
       case "receiverAddress_id":
       case "receiverContact_id":
-      case "receiverEmail":
-      case "receiverPhone":
+      case "receiverEmails_ids":
+      case "receiverPhones_ids":
         mef.group_name = SHIPPER_RECEIVER;
         break;
       case "foreman_id":
