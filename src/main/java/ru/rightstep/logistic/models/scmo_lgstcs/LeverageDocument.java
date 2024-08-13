@@ -480,12 +480,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("shipperContact_id")
   public Long shipperContact_id;
 
-  @StormColumn(orderNum = 310, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 310, showOnTable = false)
   @StormLang(ru = "E-mail грузоотправителя", en = "E-mail")
   @StormJPA("shipperContact_email")
   public String shipperEmail;
 
-  @StormColumn(orderNum = 320, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 320, showOnTable = false)
   @StormLang(ru = "Телефон грузоотправителя", en = "Phone")
   @StormJPA("shipperContact_phone")
   public String shipperPhone;
@@ -519,12 +519,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("receiverContact_id")
   public Long receiverContact_id;
 
-  @StormColumn(orderNum = 370, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 370, showOnTable = false)
   @StormLang(ru = "E-mail грузополучателя", en = "E-mail")
   @StormJPA("receiverContact_email")
   public String receiverEmail;
 
-  @StormColumn(orderNum = 380, useOnEdit = false, showOnTable = false)
+  @StormColumn(orderNum = 380, showOnTable = false)
   @StormLang(ru = "Телефон грузополучателя", en = "Phone")
   @StormJPA("receiverContact_phone")
   public String receiverPhone;

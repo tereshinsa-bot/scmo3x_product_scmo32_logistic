@@ -294,7 +294,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("itemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 270, showOnTable = false, refreshFormOnChange = true)
+  @StormColumn(orderNum = 270, useOnEdit = false, showOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_shipperContact_id")
@@ -332,7 +332,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormJPA("itemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 330, showOnTable = false, refreshFormOnChange = true)
+  @StormColumn(orderNum = 330, useOnEdit = false, showOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA("jobComponentLogistic_receiverContact_id")
