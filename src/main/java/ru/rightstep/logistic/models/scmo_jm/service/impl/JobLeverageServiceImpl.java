@@ -1454,6 +1454,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.parentDocument_id = fromDocumentId;
         doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
         doc.driverPhone = fromDocument.getDriverPhone();
+        doc.driverPhones_ids = fromDocument.getDriverPhones() != null
+          ? fromDocument.getDriverPhones().parallelStream()
+          .map(EntityBase::getId).map(Object::toString)
+          .sorted().collect(Collectors.joining(LINKED_DELIM))
+          : STR_EMPTY;
         doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
@@ -1872,6 +1877,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 //        doc.driverFullName = fromDocument.getDriverFullName();
         doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
         doc.driverPhone = fromDocument.getDriverPhone();
+        doc.driverPhones_ids = fromDocument.getDriverPhones() != null
+          ? fromDocument.getDriverPhones().parallelStream()
+          .map(EntityBase::getId).map(Object::toString)
+          .sorted().collect(Collectors.joining(LINKED_DELIM))
+          : STR_EMPTY;
         doc.driverPassportNumber = fromDocument.getDriverPassportNumber();
         doc.driverPassportSeries = fromDocument.getDriverPassportSeries();
         doc.driverPassportData = fromDocument.getDriverPassportData();

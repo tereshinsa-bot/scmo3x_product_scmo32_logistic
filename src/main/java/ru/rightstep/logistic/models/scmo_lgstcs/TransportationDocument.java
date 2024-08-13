@@ -274,9 +274,11 @@ public class TransportationDocument extends LeverageDocument {
       case "driverPassportSeries":
       case "driverPassportNumber":
       case "driverPassportData":
-      case "driverPhone":
+      case "driverPhones_ids":
       case "vehicleMake":
 //      case "vehicleNo":
+        mef.group_name = TRANSPORTATION;
+        break;
       case "transportfleet_id":
         mef.group_name = TRANSPORTATION;
         mef.back_filter_js = TransportFleet.DEFAULT_BACK_FILTER_JS;

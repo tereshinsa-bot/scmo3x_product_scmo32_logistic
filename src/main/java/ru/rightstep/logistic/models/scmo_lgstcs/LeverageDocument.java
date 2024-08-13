@@ -337,8 +337,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 150)
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
-  @StormValidator(js = JS_DRIVERPHONE)
-  public String driverPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.driverContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  public String driverPhones_ids;
 
   @StormColumn(orderNum = 160)
   @StormLang(ru = "Марка а/м", en = "Vehicle make")
@@ -804,6 +806,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isSiteContractor = false;
 
+  @Deprecated
+  @StormColumn(useOnTable = false)
+  @StormLang(ru = "Телефон водителя", en = "Driver's phone")
+//  @StormValidator(js = JS_DRIVERPHONE)
+  public String driverPhone;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -845,7 +853,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             break;
 //          case "driverFullName":
           case "driverContact_id":
-          case "driverPhone":
+          case "driverPhones_ids":
 //          case "vehicleNo":
           case "transportfleet_id":
               col.pseudoScreenRequired = TRUE.equals(this.requiredAutoData);
@@ -896,6 +904,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.driverPassportNumber = null;
         this.driverPassportData = null;
         this.driverPhone = null;
+        this.driverPhones_ids = STR_EMPTY;
         this.vehicleMake = null;
 //        this.vehicleNo = null;
         this.transportfleet_id = null;
@@ -920,6 +929,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       case "ownTransport":
         this.driverContact_id = null;
         this.driverPhone = null;
+        this.driverPhones_ids = STR_EMPTY;
         this.transportfleet_id = null;
         if (TRUE.equals(this.ownTransport)) {
           this.contractor_id = null;
@@ -935,13 +945,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         break;
       case "driverContact_id":
         String phone = null;
+        String phoneIds = null;
         if (this.driverContact_id != null) {
           ContractorContact mContractorContact = ContractorContact.findByIDRO(ContractorContact.class, this.driverContact_id);
           if (mContractorContact != null) {
             phone = mContractorContact.phone;
+            phoneIds = mContractorContact.phones_ids;
           }
         }
         this.driverPhone = phone;
+        this.driverPhones_ids = phoneIds;
         break;
     }
     int i = 0;

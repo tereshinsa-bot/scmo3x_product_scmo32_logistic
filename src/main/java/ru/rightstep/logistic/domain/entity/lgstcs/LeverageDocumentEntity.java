@@ -168,8 +168,16 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="driver_passport_data", length = 4000)
   private String driverPassportData; //Данные паспорта водителя
 
+  @Deprecated
   @Column(name="driver_phone")
   private String driverPhone; //Телефон водителя
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_leverage_document_driver_phone",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> driverPhones; //Телефон водителя
 
   @Column(name="vehicle_make", length = 4000)
   private String vehicleMake; //Марка а/м
@@ -626,12 +634,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.driverPassportData = driverPassportData;
   }
 
+  @Deprecated
   public String getDriverPhone() {
     return driverPhone;
   }
 
+  @Deprecated
   public void setDriverPhone(String driverPhone) {
     this.driverPhone = driverPhone;
+  }
+
+  public Set<ContractorContactPhoneEntity> getDriverPhones() {
+    return driverPhones;
+  }
+
+  public void setDriverPhones(Set<ContractorContactPhoneEntity> driverPhones) {
+    this.driverPhones = driverPhones;
   }
 
   public String getVehicleMake() {
