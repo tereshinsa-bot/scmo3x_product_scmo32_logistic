@@ -716,6 +716,50 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     jcExt.setDescription(leverage.description);
 
     Set<ContractorContactEmailEntity> emails = new HashSet<>();
+    if (StringUtils.isNotBlank(leverage.shipperEmails_ids)) {
+      for (Long id : ScmoTools.StringToIds(leverage.shipperEmails_ids)) {
+        ContractorContactEmailEntity email = entityManager.getReference(ContractorContactEmailEntity.class, id);
+        if (email != null) {
+          emails.add(email);
+        }
+      }
+    }
+    jcExt.setShipperEmails(emails);
+
+    Set<ContractorContactPhoneEntity> phones = new HashSet<>();
+    if (StringUtils.isNotBlank(leverage.shipperPhones_ids)) {
+      for (Long id : ScmoTools.StringToIds(leverage.shipperPhones_ids)) {
+        ContractorContactPhoneEntity phone = entityManager.getReference(ContractorContactPhoneEntity.class, id);
+        if (phone != null) {
+          phones.add(phone);
+        }
+      }
+    }
+    jcExt.setShipperPhones(phones);
+
+    emails = new HashSet<>();
+    if (StringUtils.isNotBlank(leverage.receiverEmails_ids)) {
+      for (Long id : ScmoTools.StringToIds(leverage.receiverEmails_ids)) {
+        ContractorContactEmailEntity email = entityManager.getReference(ContractorContactEmailEntity.class, id);
+        if (email != null) {
+          emails.add(email);
+        }
+      }
+    }
+    jcExt.setReceiverEmails(emails);
+
+    phones = new HashSet<>();
+    if (StringUtils.isNotBlank(leverage.receiverPhones_ids)) {
+      for (Long id : ScmoTools.StringToIds(leverage.receiverPhones_ids)) {
+        ContractorContactPhoneEntity phone = entityManager.getReference(ContractorContactPhoneEntity.class, id);
+        if (phone != null) {
+          phones.add(phone);
+        }
+      }
+    }
+    jcExt.setReceiverPhones(phones);
+
+    emails = new HashSet<>();
     if (StringUtils.isNotBlank(leverage.contractorEmails_ids)) {
       for (Long id : ScmoTools.StringToIds(leverage.contractorEmails_ids)) {
         ContractorContactEmailEntity email = entityManager.getReference(ContractorContactEmailEntity.class, id);
@@ -726,7 +770,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     jcExt.setContractorEmails(emails);
 
-    Set<ContractorContactPhoneEntity> phones = new HashSet<>();
+    phones = new HashSet<>();
     if (StringUtils.isNotBlank(leverage.contractorPhones_ids)) {
       for (Long id : ScmoTools.StringToIds(leverage.contractorPhones_ids)) {
         ContractorContactPhoneEntity phone = entityManager.getReference(ContractorContactPhoneEntity.class, id);

@@ -79,9 +79,37 @@ public class JobComponentLogisticEntity extends EntityBase {
   @JoinColumn(name = "shippercontact_id")
   private ContractorContactEntity shipperContact;
 
+  @ManyToMany()
+  @JoinTable(name = "jm_jobcomponentlogistic_shipper_phone",
+    joinColumns = @JoinColumn(name = "jobcomponentlogistic_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> shipperPhones;
+
+  @ManyToMany()
+  @JoinTable(name = "jm_jobcomponentlogistic_shipper_email",
+    joinColumns = @JoinColumn(name = "jobcomponentlogistic_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> shipperEmails;
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "receivercontact_id")
   private ContractorContactEntity receiverContact;
+
+  @ManyToMany()
+  @JoinTable(name = "jm_jobcomponentlogistic_receiver_phone",
+    joinColumns = @JoinColumn(name = "jobcomponentlogistic_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> receiverPhones;
+
+  @ManyToMany()
+  @JoinTable(name = "jm_jobcomponentlogistic_receiver_email",
+    joinColumns = @JoinColumn(name = "jobcomponentlogistic_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> receiverEmails;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "contractorcontact_id")
@@ -315,12 +343,44 @@ public class JobComponentLogisticEntity extends EntityBase {
     this.shipperContact = shipperContact;
   }
 
+  public Set<ContractorContactPhoneEntity> getShipperPhones() {
+    return shipperPhones;
+  }
+
+  public void setShipperPhones(Set<ContractorContactPhoneEntity> shipperPhones) {
+    this.shipperPhones = shipperPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getShipperEmails() {
+    return shipperEmails;
+  }
+
+  public void setShipperEmails(Set<ContractorContactEmailEntity> shipperEmails) {
+    this.shipperEmails = shipperEmails;
+  }
+
   public ContractorContactEntity getReceiverContact() {
     return receiverContact;
   }
 
   public void setReceiverContact(ContractorContactEntity receiverContact) {
     this.receiverContact = receiverContact;
+  }
+
+  public Set<ContractorContactPhoneEntity> getReceiverPhones() {
+    return receiverPhones;
+  }
+
+  public void setReceiverPhones(Set<ContractorContactPhoneEntity> receiverPhones) {
+    this.receiverPhones = receiverPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getReceiverEmails() {
+    return receiverEmails;
+  }
+
+  public void setReceiverEmails(Set<ContractorContactEmailEntity> receiverEmails) {
+    this.receiverEmails = receiverEmails;
   }
 
   public ContractorContactEntity getContractorContact() {

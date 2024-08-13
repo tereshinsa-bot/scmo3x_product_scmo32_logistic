@@ -257,13 +257,19 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
   @StormColumn(orderNum = 280, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("jobComponentLogistic_itemLogistic_shipperContact_email")
-  public String shipperEmail;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_shipperEmails_ids")
+  public String shipperEmails_ids;
 
   @StormColumn(orderNum = 290, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("jobComponentLogistic_itemLogistic_shipperContact_phone")
-  public String shipperPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_shipperPhones_ids")
+  public String shipperPhones_ids;
 
 
   /* Грузополучатель */
@@ -295,13 +301,19 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
   @StormColumn(orderNum = 350, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "E-mail", en = "E-mail")
-  @StormJPA("jobComponentLogistic_itemLogistic_receiverContact_email")
-  public String receiverEmail;
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.receiverContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_receiverEmails_ids")
+  public String receiverEmails_ids;
 
   @StormColumn(orderNum = 360, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Телефон", en = "Phone")
-  @StormJPA("jobComponentLogistic_itemLogistic_receiverContact_phone")
-  public String receiverPhone;
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.receiverContact_id).eqUnq('!obsoleted', false).endBf",
+    forceShortPack = true)
+  @StormJPA("jobComponentLogistic_receiverPhones_ids")
+  public String receiverPhones_ids;
 
 
   /* Исполнитель */

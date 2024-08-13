@@ -1439,6 +1439,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         primaryDemandService.setQty(entity, this.getQty(), false); //здесь создается компонент 1-го уровня
         em.flush();
       }
+
+      for (JobLeverage leverage : this.lstJobLeverage()) {
+        boolean changed = false;
+        if (Objects.equals(this.shipper_id, leverage.shipper_id)) {
+          leverage.shipperContact_id = this.shipper_contact_id;
+          leverage.shipperEmails_ids = this.shipper_email_ids;
+          leverage.shipperPhones_ids = this.shipper_phone_ids;
+          changed = true;
+        }
+        if (Objects.equals(this.receiver_id, leverage.receiver_id)) {
+          leverage.receiverContact_id = this.receiver_contact_id;
+          leverage.receiverEmails_ids = this.receiver_email_ids;
+          leverage.receiverPhones_ids = this.receiver_phone_ids;
+          changed = true;
+        }
+        if (changed) {
+          StormResult res = leverage.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+      }
     }
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
   }

@@ -339,6 +339,22 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   public String contractorPhones_ids;
 
   @StormColumn(useOnTable = false)
+  @StormJPA(value = "shipperEmailsIds", queryField="jcl_shipperEmails_ids")
+  public String shipperEmails_ids;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "shipperPhonesIds", queryField="jcl_shipperPhones_ids")
+  public String shipperPhones_ids;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "receiverEmailsIds", queryField="jcl_receiverEmails_ids")
+  public String receiverEmails_ids;
+
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "receiverPhonesIds", queryField="jcl_receiverPhones_ids")
+  public String receiverPhones_ids;
+
+  @StormColumn(useOnTable = false)
   @StormJPA(value = "documentReceipt", queryField="jcl_documentReceipt")
   public String documentReceipt;
 
@@ -621,7 +637,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   }
 
   @Override
-  public Search prepareSearch(UserBase usr, Search colSearch) {
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
     colSearch = colSearch == null ? new Search() : colSearch;
     if (colSearch.getSearchElement("bom_level") == null) {
       colSearch.gt("bom_level", "1");
@@ -629,11 +645,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     if (colSearch.getSearchElement("extensionType") == null) {
       colSearch.eqQuoted("extensionType", "LEVERAGE");
     }
-    return colSearch;
-  }
-
-  @Override
-  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
     QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
     meta.addJoin(ItemLogisticEntity.class, "il", new FieldExpression("il.item.id = {0}", "item_id"), "LEFT");
     meta.addJoin(JobComponentLogisticEntity.class, "jcl", new FieldExpression("jcl.jobcomponent.id = {0}", "id"), "LEFT");
