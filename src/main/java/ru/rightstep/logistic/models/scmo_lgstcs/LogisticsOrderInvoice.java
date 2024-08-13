@@ -287,6 +287,9 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   public static BigDecimal calcAmountBasicCurrency(SystemParams systemParams,
                                                     Long currencyId, BigDecimal amount, LocalDateTime dateDocument) {
     BigDecimal amountBasicCurrency = null;
+    if (amount == null) {
+      return amountBasicCurrency;
+    }
     if (systemParams == null) {
       systemParams = SystemParams.obtainRO();
     }
