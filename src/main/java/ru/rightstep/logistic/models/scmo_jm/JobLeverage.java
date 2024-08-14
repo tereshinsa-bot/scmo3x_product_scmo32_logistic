@@ -125,6 +125,18 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "shipperContactId", queryField="jcl_shipperContact_id")
   public Long shipperContact_id;
 
+  @StormColumn(orderNum = 42, useOnEdit = false)
+  @StormLang(ru = "Телефон грузоотправителя", en = "Shipper phone")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true, forceShortPack = true)
+  @StormJPA(value = "shipperPhonesIds", queryField="jcl_shipperPhones_ids")
+  public String shipperPhones_ids;
+
+  @StormColumn(orderNum = 43, useOnEdit = false)
+  @StormLang(ru = "Телефон грузополучателя", en = "Receiver phone")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true, forceShortPack = true)
+  @StormJPA(value = "receiverPhonesIds", queryField="jcl_receiverPhones_ids")
+  public String receiverPhones_ids;
+
   @StormColumn(orderNum = 50, useOnCreate = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = ContractorLog.class, backFilterJS = "bf().eqUnq('!active', true).endBf")
   @StormLang(ru = "Грузополучатель", en = "Receiver")
@@ -143,6 +155,18 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
   @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
   public Long receiverAddress_id;
+
+  @StormColumn(orderNum = 62, useOnEdit = false)
+  @StormLang(ru = "E-mail грузоотправителя", en = "Shipper e-mail")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true, forceShortPack = true)
+  @StormJPA(value = "shipperEmailsIds", queryField="jcl_shipperEmails_ids")
+  public String shipperEmails_ids;
+
+  @StormColumn(orderNum = 63, useOnEdit = false)
+  @StormLang(ru = "E-mail грузополучателя", en = "Receiver e-mail")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true, forceShortPack = true)
+  @StormJPA(value = "receiverEmailsIds", queryField="jcl_receiverEmails_ids")
+  public String receiverEmails_ids;
 
   @StormColumn(orderNum = 61, useOnEdit = false)
   @StormLang(ru = "Контакт грузополучателя", en = "Contact")
@@ -337,22 +361,6 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormColumn(useOnTable = false)
   @StormJPA(value = "contractorPhonesIds", queryField="jcl_contractorPhones_ids")
   public String contractorPhones_ids;
-
-  @StormColumn(useOnTable = false)
-  @StormJPA(value = "shipperEmailsIds", queryField="jcl_shipperEmails_ids")
-  public String shipperEmails_ids;
-
-  @StormColumn(useOnTable = false)
-  @StormJPA(value = "shipperPhonesIds", queryField="jcl_shipperPhones_ids")
-  public String shipperPhones_ids;
-
-  @StormColumn(useOnTable = false)
-  @StormJPA(value = "receiverEmailsIds", queryField="jcl_receiverEmails_ids")
-  public String receiverEmails_ids;
-
-  @StormColumn(useOnTable = false)
-  @StormJPA(value = "receiverPhonesIds", queryField="jcl_receiverPhones_ids")
-  public String receiverPhones_ids;
 
   @StormColumn(useOnTable = false)
   @StormJPA(value = "logisticsorderShipperId", queryField="jcl_jcLogView_logisticsorder_shipper_id")

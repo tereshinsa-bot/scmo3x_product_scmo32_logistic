@@ -495,13 +495,34 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
             childJobComponentExt.setContractor(childRevisionExt.getContractor());
             childJobComponentExt.setContract(childRevisionExt.getContract());
             childJobComponentExt.setTransportationType(childRevisionExt.getTransportationType());
-            if (childJobComponentExt.getContractor() == null && childJobComponent.getItem() != null) {
+            if (childJobComponent.getItem() != null) {
               ItemLogisticEntity il = entityManager
                 .createQuery("select e from ItemLogisticEntity e where e.item.id = :id", ItemLogisticEntity.class)
                 .setParameter("id", childJobComponent.getItem().getId())
                 .setMaxResults(1).getResultStream().findAny().orElse(null);
-              if (il != null && il.getServiceType() != null && STORING.equals(il.getServiceType().getLeverageType())) {
+              if (childJobComponentExt.getContractor() == null &&
+                il != null && il.getServiceType() != null && STORING.equals(il.getServiceType().getLeverageType())) {
                 childJobComponentExt.setContractor(il.getReceiver());
+              }
+              LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, jbprimarydemand_id);
+              //new HashSet<> из-зи org.hibernate.HibernateException: Found shared references to a collection: ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.receiverEmails
+              if (lo != null && Objects.equals(lo.getShipper(), il.getShipper())) {
+                childJobComponentExt.setShipperContact(lo.getShipperContact());
+                if (lo.getShipperEmails() != null && !lo.getShipperEmails().isEmpty()) {
+                  childJobComponentExt.setShipperEmails(new HashSet<>(lo.getShipperEmails()));
+                }
+                if (lo.getShipperPhones() != null && !lo.getShipperPhones().isEmpty()) {
+                  childJobComponentExt.setShipperPhones(new HashSet<>(lo.getShipperPhones()));
+                }
+              }
+              if (lo != null && Objects.equals(lo.getReceiver(), il.getReceiver())) {
+                childJobComponentExt.setReceiverContact(lo.getReceiverContact());
+                if (lo.getReceiverEmails() != null && !lo.getReceiverEmails().isEmpty()) {
+                  childJobComponentExt.setReceiverEmails(new HashSet<>(lo.getReceiverEmails()));
+                }
+                if (lo.getReceiverPhones() != null && !lo.getReceiverPhones().isEmpty()) {
+                  childJobComponentExt.setReceiverPhones(new HashSet<>(lo.getReceiverPhones()));
+                }
               }
             }
 
@@ -1071,7 +1092,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 							+ " and e.extensionType = :pExtensionType"
 							, Object[].class)
 				.setParameter("pListIds", listLogisticsOrderIds)
-				.setParameter("pExtensionType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+				.setParameter("pExtensionType", LEVERAGE)
 				.getResultStream()
 				.collect(Collectors.groupingBy(
 						(o) -> (Long) o[0],
@@ -1117,7 +1138,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           "  and true not in (s.isApproved, s.isProcessing, s.isCompleted) " +
           "  and jcl.extensionType = :extType", Long.class)
         .setParameter("pdId", logisticsorderId)
-        .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+        .setParameter("extType", LEVERAGE)
         .getResultStream().findAny().isPresent();
       if (toApproving && lo.getStatus().getIsProcessing()) {
         Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING);
