@@ -146,8 +146,14 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setReceiverAddress(findAddress(receiversAddresses));
 
     model.setContractorFullName(docStorm.findContractorContactShortFullName() != null ? docStorm.findContractorContactShortFullName() : TAB);
-    model.setContractorPhone(contractorContact != null ? contractorContact.getPhone() : TAB);
-    model.setContractorEmail(contractorContact != null ? contractorContact.getEmail() : TAB);
+    model.setContractorPhone(contractorContact != null ? contractorContact.getPhones().stream()
+            .map(ContractorContactPhoneEntity::getPhone)
+            .collect(Collectors.joining(", "))
+            : TAB);
+    model.setContractorEmail(contractorContact != null ? contractorContact.getEmails().stream()
+            .map(ContractorContactEmailEntity::getEmail)
+            .collect(Collectors.joining(", "))
+            : TAB);
     model.setContractorPosition(contractorContact != null ? contractorContact.getPosition() : TAB);
     model.setContractorSignatoryPosition(contractorSignatory != null ? contractorSignatory.getPosition() : TAB);
     model.setForemanSignatoryPosition(foremanSignatory != null ? foremanSignatory.getPosition() : TAB);
@@ -274,7 +280,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private String findContactPhone(Map<Integer, ContractorContactEntity> contacts) {
     Map<Integer, String> contactPhones = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
-      String contactPhone = pair.getValue().getPhone();
+      String contactPhone = pair.getValue().getDefaultPhone() != null ? pair.getValue().getDefaultPhone().getPhone() : null;
       if (contactPhone != null) {
         contactPhones.put(pair.getKey(), contactPhone);
       }
@@ -296,7 +302,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private String findContactEmail(Map<Integer, ContractorContactEntity> contacts) {
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
-      String contactEmail = pair.getValue().getEmail();
+      String contactEmail = pair.getValue().getEmails().stream()
+              .map(ContractorContactEmailEntity::getEmail)
+              .collect(Collectors.joining(", "));
       if (contactEmail != null) {
         contactEmails.put(pair.getKey(), contactEmail);
       }
