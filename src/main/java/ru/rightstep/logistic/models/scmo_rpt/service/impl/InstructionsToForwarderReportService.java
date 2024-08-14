@@ -73,8 +73,18 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
     ContractEntity contract = doc.getContract();
-    BigDecimal amountInsurance = getAmountInsurance(docStorm);
-    BigDecimal amountNotInsurance = getAmountNotInsurance(docStorm);
+    List<LeverageDocumentServiceEntity> insuranceServices = getServices(docId, false);
+    Map<String, BigDecimal> totalCurrencyAmountIns = getTotalCurrencyAmount(insuranceServices);
+    String amountInsurance = totalCurrencyAmountIns.entrySet().stream()
+            .map(pair -> String.format("%s %s", decimalFormatter.format(pair.getValue()), pair.getKey()))
+            .collect(Collectors.joining("\n"));
+
+    List<LeverageDocumentServiceEntity> notInsuranceServices = getServices(docId, true);
+    Map<String, BigDecimal> totalCurrencyAmountNotIns = getTotalCurrencyAmount(notInsuranceServices);
+    String amountNotInsurance = totalCurrencyAmountNotIns.entrySet().stream()
+            .map(pair -> String.format("%s %s", decimalFormatter.format(pair.getValue()), pair.getKey()))
+            .collect(Collectors.joining("\n"));
+
 
     //Грузоотправитель
     Map<Integer, ContractorEntity> shippers = findShippers(mapLines);
@@ -111,17 +121,17 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setTable(getTable(docId, mapLines));
-    model.setServices(getNotInsuarenceServices(docId, amountNotInsurance));
+    model.setServices(getNotInsurenceServiceModels(notInsuranceServices, amountNotInsurance));
     model.setComment(docStorm.findShipmentInformation(", \n"));
-    model.setInsuranceAmount(decimalFormatter.format(amountInsurance));
-    model.setNotInsuranceAmount(decimalFormatter.format(amountNotInsurance));
+    model.setInsuranceAmount(amountInsurance);
+    model.setNotInsuranceAmount(amountNotInsurance);
     model.setTotalGrossAmount(findTotalGrossAmount(docStorm, mapLines, decimalFormatter));
     model.setTotalGrossWeight(decimalFormatter.format(docStorm.findTotalGrossWeight().setScale(2, RoundingMode.HALF_UP)));
     model.setQtyPackages(!model.getTable().isEmpty() ? String.valueOf(model.getTable().size()) : null);
     model.setCurrencyNames(findCurrency(docStorm, mapLines));
     model.setCurrencyName(findCurrencyCodeService(docId).getCodeEn());
     model.setShipmentName(findShipmentName(mapLines));
-    model.setHasInsurance(amountInsurance.compareTo(BigDecimal.ZERO) > 0);
+    model.setHasInsurance(!insuranceServices.isEmpty());
     model.setContractName(contract != null ? getContractName(contract, formatter) : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
     model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
@@ -326,30 +336,30 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       return null;
     }
     if (map.size() > 1) {
-    StringBuilder sb = new StringBuilder();
-    Map<String, List<Integer>> map2 = new HashMap<>();
-    for (Map.Entry<Integer, String> pair : map.entrySet()) {
-      List<Integer> numbers;
-      if (!map2.containsKey(pair.getValue())) {
-        numbers = new ArrayList<>();
-      } else {
-        numbers = map2.get(pair.getValue());
+      StringBuilder sb = new StringBuilder();
+      Map<String, List<Integer>> map2 = new HashMap<>();
+      for (Map.Entry<Integer, String> pair : map.entrySet()) {
+        List<Integer> numbers;
+        if (!map2.containsKey(pair.getValue())) {
+          numbers = new ArrayList<>();
+        } else {
+          numbers = map2.get(pair.getValue());
+        }
+        numbers.add(pair.getKey());
+        map2.put(pair.getValue(), numbers);
       }
-      numbers.add(pair.getKey());
-      map2.put(pair.getValue(), numbers);
-    }
 
-    Map<Integer, Map.Entry<String, List<Integer>>> map3 = new TreeMap<>();
-    for (Map.Entry<String, List<Integer>> pair : map2.entrySet()) {
-      map3.put(Collections.min(pair.getValue()), pair);
-    }
+      Map<Integer, Map.Entry<String, List<Integer>>> map3 = new TreeMap<>();
+      for (Map.Entry<String, List<Integer>> pair : map2.entrySet()) {
+        map3.put(Collections.min(pair.getValue()), pair);
+      }
 
-    for (Map.Entry<Integer, Map.Entry<String, List<Integer>>> pair : map3.entrySet()) {
-      String numbers = createStringFromIntegerList(pair.getValue().getValue());
-      sb.append(numbers).append(". ").append(pair.getValue().getKey()).append("\n");
-    }
+      for (Map.Entry<Integer, Map.Entry<String, List<Integer>>> pair : map3.entrySet()) {
+        String numbers = createStringFromIntegerList(pair.getValue().getValue());
+        sb.append(numbers).append(". ").append(pair.getValue().getKey()).append("\n");
+      }
 
-    return sb.deleteCharAt(sb.length() - 1).toString();
+      return sb.deleteCharAt(sb.length() - 1).toString();
     } else {
       return String.format("%s", map.values().stream().filter(Objects::nonNull).findAny().orElse(""));
     }
@@ -634,16 +644,55 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
   }
 
-  private List<InstructionsToForwarderServiceModel> getNotInsuarenceServices(Long docId, BigDecimal amountNotInsurance) {
+  private List<InstructionsToForwarderServiceModel> getNotInsurenceServiceModels(List<LeverageDocumentServiceEntity> services, String amountNotInsurance) {
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderServiceModel> table = new ArrayList<>();
+    int count = 0;
+    for (LeverageDocumentServiceEntity serviceDoc : services) {
+      LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
+      Service2ContractEntity s2c = serviceDoc.getService2Contract();
+      ServiceEntity serviceEnt = s2c != null ? s2c.getService() : null;
+      InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
+      UnitMeasureEntity um = s2c != null ? s2c.getUnitmeasure() : null;
+      CurrencyEntity currency = findCurrency(serviceDoc);
+      TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
+      BigDecimal taxAmount = null;
+      BigDecimal total_amount = null;
+      if (serviceDocStorm != null) {
+        if (tax != null && currency != null) {
+          taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+        }
+        BigDecimal amount = serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO;
+        total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+      }
+
+      Map<String, BigDecimal> currencyTotalAmount = getCurrencyTotalAmount(serviceDoc);
+
+      serviceModel.setServiceName(serviceEnt != null ? serviceEnt.getStormSingleString() : null);
+      serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
+      serviceModel.setQty(decimalFormatter.format(serviceDoc.getQty() != null ? serviceDoc.getQty() : BigDecimal.ZERO));
+      serviceModel.setCurrencyCode(currencyTotalAmount.keySet().stream().findAny().orElse(null));
+      serviceModel.setCost(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost : BigDecimal.ZERO));
+      serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
+      serviceModel.setTotalAmount(decimalFormatter.format(total_amount));
+      serviceModel.setNumber(String.valueOf(++count));
+      serviceModel.setAmountNotInsurance(amountNotInsurance);
+      table.add(serviceModel);
+    }
+    if (table.isEmpty()) {
+      InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
+      table.add(serviceModel);
+    }
+    return table;
+  }
+
+  private List<LeverageDocumentServiceEntity> getServices(Long docId, boolean IsNotInsurance) {
     List<LeverageDocumentServiceEntity> services = entityManager.createQuery("select s from LeverageDocumentServiceEntity s " +
                     "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
             .setParameter("docId", docId)
             .getResultList();
-    int count = 0;
+    List<LeverageDocumentServiceEntity> resultServices = new ArrayList<>();
     for (LeverageDocumentServiceEntity serviceDoc : services) {
-      LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
       Service2ContractEntity s2c = serviceDoc.getService2Contract();
       ServiceEntity serviceEnt = s2c != null ? s2c.getService() : null;
       ru.rightstep.scmo.models.scmo_mdm.Service service = null;
@@ -654,38 +703,58 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       if (service != null && service.externalCols.containsKey("insurance")) {
         isIns = (Boolean) service.externalCols.get("insurance");
       }
-      if (!isIns) {
-        InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
-        UnitMeasureEntity um = s2c != null ? s2c.getUnitmeasure() : null;
-        CurrencyEntity currency = findCurrencyCodeService(docId);
-        TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
-        BigDecimal taxAmount = null;
-        BigDecimal total_amount = null;
-        if (serviceDocStorm != null) {
-          if (tax != null && currency != null) {
-            taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
-          }
-          BigDecimal amount = serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO;
-          total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
-        }
-
-        serviceModel.setServiceName(serviceEnt != null ? serviceEnt.getStormSingleString() : null);
-        serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
-        serviceModel.setQty(decimalFormatter.format(serviceDoc.getQty() != null ? serviceDoc.getQty() : BigDecimal.ZERO));
-        serviceModel.setCurrencyCode(currency != null ? currency.getCodeEn() : null);
-        serviceModel.setCost(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost : BigDecimal.ZERO));
-        serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
-        serviceModel.setTotalAmount(decimalFormatter.format(total_amount));
-        serviceModel.setNumber(String.valueOf(++count));
-        serviceModel.setAmountNotInsurance(decimalFormatter.format(amountNotInsurance));
-        table.add(serviceModel);
+      if (!isIns && IsNotInsurance) {
+        resultServices.add(serviceDoc);
+      }
+      if (isIns && !IsNotInsurance) {
+        resultServices.add(serviceDoc);
       }
     }
-    if (table.isEmpty()) {
-      InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
-      table.add(serviceModel);
+    return resultServices;
+  }
+
+  private Map<String, BigDecimal> getCurrencyTotalAmount(LeverageDocumentServiceEntity service) {
+    Service2ContractEntity s2c = service.getService2Contract();
+    TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
+    BigDecimal taxAmount = null;
+    BigDecimal total_amount = null;
+    CurrencyEntity currency = findCurrency(service);
+    LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, service.getId());
+    if (serviceDocStorm != null) {
+      if (tax != null && currency != null) {
+        taxAmount = FinanceHelper.calcTax(serviceDocStorm.amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+      }
+      BigDecimal amount = serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO;
+      total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
     }
-    return table;
+    Map<String, BigDecimal> map = new HashMap<>();
+    map.put(currency.getCodeEn(), total_amount);
+    return map;
+  }
+
+  private CurrencyEntity findCurrency(LeverageDocumentServiceEntity service) {
+    SystemParams systemParams = SystemParams.obtainRO();
+    Service2ContractEntity s2c = service.getService2Contract();
+    CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
+    if (currency != null) {
+      return currency;
+    }
+    return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
+  }
+
+  private Map<String, BigDecimal> getTotalCurrencyAmount(List<LeverageDocumentServiceEntity> services) {
+    Map<String, BigDecimal> totalCurrencyAmount = new HashMap<>();
+    for (LeverageDocumentServiceEntity service : services) {
+      Map<String, BigDecimal> currencyAmount = getCurrencyTotalAmount(service);
+      String currCode = currencyAmount.keySet().stream().findAny().orElse(null);
+      BigDecimal amount = currencyAmount.values().stream().findAny().orElse(BigDecimal.ZERO);
+      if (!totalCurrencyAmount.containsKey(currCode)) {
+        totalCurrencyAmount.put(currCode, amount);
+      } else {
+        totalCurrencyAmount.put(currCode, totalCurrencyAmount.get(currCode).add(amount));
+      }
+    }
+    return totalCurrencyAmount;
   }
 
   private String findNotes(Map<Integer, TransportationDocumentLine> mapLines) {
