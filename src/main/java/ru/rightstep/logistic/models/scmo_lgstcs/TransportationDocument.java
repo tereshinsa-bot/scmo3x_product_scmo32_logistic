@@ -51,7 +51,6 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -404,23 +403,6 @@ public class TransportationDocument extends LeverageDocument {
 
     ExchangeRatesService exchRatesService = getExchangeRatesService();
 
-    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
-
-    // Суммовые данные по тарным местам
-    Map<Long, List<Object[]>> mapPackages = em
-      .createQuery("select " +
-        "  e.document.id, " +
-        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
-        "  sum(coalesce(e.paidWeight,0)), " /* Платный вес (кг) */ +
-        "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0)), " /* Общий вес БРУТТО (кг) */ +
-        "  count(e)" +
-        "from LeverageDocumentPackageEntity e " +
-        "where e.document.id in (:ids) " +
-        "group by e.document.id", Object[].class)
-      .setParameter("ids", ids)
-      .getResultStream()
-      .collect(Collectors.groupingBy((o) -> (Long) o[0]));
-
     // Инвойсы
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
       .filter(doc -> !doc.getLogisticsOrders().isEmpty())
@@ -564,17 +546,6 @@ public class TransportationDocument extends LeverageDocument {
             }
             m.amount = sumAmount;
           }
-      }
-
-      m.logisticsorder_packages_volum = BigDecimal.ZERO;
-      m.logisticsorder_packages_paid_weight = BigDecimal.ZERO;
-      m.logisticsorder_packages_total_gross_weight = BigDecimal.ZERO;
-      if (mapPackages.containsKey(m.id)) {
-        Object[] packageSum = mapPackages.get(m.id).get(0);
-        m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
-        m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
-        m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
-        m.number_of_packages = BigInteger.valueOf((Long) packageSum[4]);
       }
 
       if (servicesMap.containsKey(m.id)) {

@@ -1061,6 +1061,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+
     List<Long> foremanIds = models.stream()
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
@@ -1078,12 +1080,43 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         },
         (f, s) -> f));
 
+    // Суммовые данные по тарным местам
+    Map<Long, List<Object[]>> mapPackages = em
+      .createQuery("select " +
+        "  e.document.id, " +
+        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
+        "  sum(coalesce(e.paidWeight,0)), " /* Платный вес (кг) */ +
+        "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0)), " /* Общий вес БРУТТО (кг) */ +
+        "  count(e)" +
+        "from LeverageDocumentPackageEntity e " +
+        "where e.document.id in (:ids) " +
+        "group by e.document.id", Object[].class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy((o) -> (Long) o[0]));
+
     Set<Long> siteContractors = lstSiteContractors(em);
 
     for (StormEntity model : models) {
       LeverageDocument m = (LeverageDocument) model;
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
+
       m.isSiteContractor = m.contractor_id != null && siteContractors.contains(m.contractor_id);
+      if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
+        m.mainContractId = contractMap.get(m.contract_id);
+      }
+
+      m.logisticsorder_packages_volum = BigDecimal.ZERO;
+      m.logisticsorder_packages_paid_weight = BigDecimal.ZERO;
+      m.logisticsorder_packages_total_gross_weight = BigDecimal.ZERO;
+      if (mapPackages.containsKey(m.id)) {
+        Object[] packageSum = mapPackages.get(m.id).get(0);
+        m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
+        m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
+        m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
+        m.number_of_packages = BigInteger.valueOf((Long) packageSum[4]);
+      }
+
       if (entity.getLines() != null && !entity.getLines().isEmpty()) {
         m.executionTime = serviceLeverageDocument.calcExecutionTime(model.id);
 
@@ -1329,9 +1362,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         UserEntityBase user = foremanUserMap.get(m.foreman_id);
         m.foremanEmail = user.getEmail();
         m.foremanPhone = user.getPhone();
-      }
-      if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
-        m.mainContractId = contractMap.get(m.contract_id);
       }
     }
 
