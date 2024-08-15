@@ -84,8 +84,8 @@ public class CheckOwnTransportNotificationActionImpl extends ServiceCommon imple
     if (document == null) {
       return;
     }
-    if (TRUE.equals(document.getOwnTransport())) {
-      document.setOwnTransport(false);
+    if (TRUE.equals(document.getContractorNotification())) {
+      document.setContractorNotification(false);
     }
   }
 
