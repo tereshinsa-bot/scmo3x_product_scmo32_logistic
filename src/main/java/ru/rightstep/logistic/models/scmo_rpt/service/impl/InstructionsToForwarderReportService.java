@@ -290,12 +290,18 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private String findContactPhone(Map<Integer, ContractorContactEntity> contacts) {
     Map<Integer, String> contactPhones = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
-      String contactPhone = pair.getValue().getDefaultPhone() != null ? pair.getValue().getDefaultPhone().getPhone() : null;
+      String contactPhone = pair.getValue().getPhones() != null ? getPhoneNumbers(pair.getValue().getPhones()) : null;
       if (contactPhone != null) {
         contactPhones.put(pair.getKey(), contactPhone);
       }
     }
     return listToStringWithCount(contactPhones);
+  }
+
+  private String getPhoneNumbers(Collection<ContractorContactPhoneEntity> phones) {
+    return phones != null ? phones.stream()
+            .map(ContractorContactPhoneEntity::getPhone)
+            .collect(Collectors.joining(", ")) : null;
   }
 
   private String findContactPosition(Map<Integer, ContractorContactEntity> contacts) {
@@ -315,9 +321,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       String contactEmail = pair.getValue().getEmails().stream()
               .map(ContractorContactEmailEntity::getEmail)
               .collect(Collectors.joining(", "));
-      if (contactEmail != null) {
-        contactEmails.put(pair.getKey(), contactEmail);
-      }
+      contactEmails.put(pair.getKey(), contactEmail);
     }
     return listToStringWithCount(contactEmails);
   }
@@ -540,40 +544,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String order = logisticOrders.size() > 1 ? "Заявки" : "Заявка";
     String project = projects.size() > 1 ? "Проекты" : "Проект";
     return String.format("%s:  %s   %s:  %s", order, logisticOrdersSSS, project, projectsSSS);
-  }
-
-  private BigDecimal getAmountInsurance(TransportationDocument docStorm) {
-    List<LeverageDocumentService> services = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
-            new Search().eqUnquoted("document_id", docStorm.id));
-    BigDecimal amount = BigDecimal.ZERO;
-    for (LeverageDocumentService service : services) {
-      ru.rightstep.scmo.models.scmo_mdm.Service serv = ru.rightstep.scmo.models.scmo_mdm.Service.findByID(ru.rightstep.scmo.models.scmo_mdm.Service.class, service.service_id);
-      Boolean isIns = false;
-      if (serv != null && serv.externalCols.containsKey("insurance")) {
-        isIns = (Boolean) serv.externalCols.get("insurance");
-      }
-      if (isIns) {
-        amount = amount.add(service.total_amount != null ? service.total_amount : BigDecimal.ZERO);
-      }
-    }
-    return amount.setScale(2, RoundingMode.HALF_UP);
-  }
-
-  private BigDecimal getAmountNotInsurance(TransportationDocument docStorm) {
-    List<LeverageDocumentService> services = LeverageDocumentService.asList(LeverageDocumentService.class, null, "",
-            new Search().eqUnquoted("document_id", docStorm.id));
-    BigDecimal amount = BigDecimal.ZERO;
-    for (LeverageDocumentService service : services) {
-      ru.rightstep.scmo.models.scmo_mdm.Service serv = ru.rightstep.scmo.models.scmo_mdm.Service.findByID(ru.rightstep.scmo.models.scmo_mdm.Service.class, service.service_id);
-      Boolean isIns = false;
-      if (serv != null && serv.externalCols.containsKey("insurance")) {
-        isIns = (Boolean) serv.externalCols.get("insurance");
-      }
-      if (!isIns) {
-        amount = amount.add(service.total_amount != null ? service.total_amount : BigDecimal.ZERO);
-      }
-    }
-    return amount.setScale(2, RoundingMode.HALF_UP);
   }
 
   private String getDimensions(LeverageDocumentPackageEntity pack) {
