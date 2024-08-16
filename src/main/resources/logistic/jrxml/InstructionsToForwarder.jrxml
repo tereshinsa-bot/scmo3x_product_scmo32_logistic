@@ -2296,7 +2296,7 @@
 								<textElement textAlignment="Center" verticalAlignment="Middle">
 									<font size="9" isBold="true"/>
 								</textElement>
-								<text><![CDATA[Сумма]]></text>
+								<text><![CDATA[Сумма с НДС]]></text>
 							</staticText>
 						</jr:tableHeader>
 						<jr:tableFooter height="30" rowSpan="1">
