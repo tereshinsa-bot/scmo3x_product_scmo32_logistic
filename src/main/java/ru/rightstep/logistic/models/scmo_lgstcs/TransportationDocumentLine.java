@@ -114,6 +114,14 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_customerContact_mlmNode_id")
   public Long customer_mlmnode_id;
 
+  @StormColumn(orderNum = 466, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "E-mail заказчика", en = "Customer e-mail")
+  public String customerEmail;
+
+  @StormColumn(orderNum = 467, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Телефон заказчика", en = "Customer phone")
+  public String customerPhone;
+
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false)
   @StormLang(ru = "Хрупкий", en = "Fragile")
@@ -223,6 +231,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     mef.use_on_edit = false;
     switch (mef.field_name) {
       case "customer_mlmnode_id":
+      case "customerEmail":
+      case "customerPhone":
       case "shipment_abroad":
       case "transportationLog_id":
       case "fragile":
@@ -241,8 +251,6 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "orderReceiverEmail":
       case "orderReceiverPhone":
       case "customerContact_id":
-      case "customerContactEmail":
-      case "customerContactPhone":
       case "programClassification_id":
       case "projectClassification_id":
       case "customerorder_id":
@@ -468,6 +476,13 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
 
+    List<Long> customerIds = entities.parallelStream()
+      .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull)
+      .map(LogisticsOrderEntity::getCustomerContact).filter(Objects::nonNull)
+      .map(EntityBase::getId)
+      .distinct().collect(Collectors.toList());
+    Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
+
     List<? extends StormEntity> sortedModels = models.stream()
             .sorted(Comparator
                     .comparing(m -> ((TransportationDocumentLine) m).logisticsorder_id, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -503,6 +518,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
         UserEntityBase user = plannerUserMap.get(m.plannerContact_id);
         m.plannerEmail = user.getEmail();
         m.plannerPhone = user.getPhone();
+      }
+      if (m.customerContact_id != null && customerUserMap.containsKey(m.customerContact_id)) {
+        UserEntityBase user = customerUserMap.get(m.customerContact_id);
+        m.customerEmail = user.getEmail();
+        m.customerPhone = user.getPhone();
       }
 		}
 	}
