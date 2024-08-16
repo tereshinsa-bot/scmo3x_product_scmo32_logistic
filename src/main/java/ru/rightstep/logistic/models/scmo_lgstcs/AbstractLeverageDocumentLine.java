@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
@@ -367,6 +368,20 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_customerContact_id")
   public Long customerContact_id;
 
+  @StormColumn(orderNum = 465, useOnEdit = false)
+  @StormLang(ru = "Подразделение заказчика", en = "Customer department")
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_customerContact_mlmNode_id")
+  public Long customer_mlmnode_id;
+
+  @StormColumn(orderNum = 466, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "E-mail заказчика", en = "Customer e-mail")
+  public String customerEmail;
+
+  @StormColumn(orderNum = 467, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Телефон заказчика", en = "Customer phone")
+  public String customerPhone;
+
   @StormColumn(orderNum = 470, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Программа", en = "Program")
   @StormEntityRef(lazyLinkTo = Classifier.class)
@@ -612,6 +627,13 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 
+    List<Long> customerIds = entities.parallelStream()
+      .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull)
+      .map(LogisticsOrderEntity::getCustomerContact).filter(Objects::nonNull)
+      .map(EntityBase::getId)
+      .distinct().collect(Collectors.toList());
+    Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
+
     Map<Long, Long> contractMap = models.stream()
       .map(m -> ((AbstractLeverageDocumentLine) m).contract_id).filter(Objects::nonNull).distinct()
       .map(id -> StormEntity.findByIDRO(Contract.class, id)).filter(Objects::nonNull)
@@ -649,6 +671,11 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);
+      }
+      if (m.customerContact_id != null && customerUserMap.containsKey(m.customerContact_id)) {
+        UserEntityBase user = customerUserMap.get(m.customerContact_id);
+        m.customerEmail = user.getEmail();
+        m.customerPhone = user.getPhone();
       }
     }
   }
