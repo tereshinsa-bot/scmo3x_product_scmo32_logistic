@@ -24,10 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
@@ -43,12 +46,10 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
-import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
-import static ru.rightstep.scmo.storm.base.StormEntity.copyEntity;
+import static ru.rightstep.scmo.storm.base.StormEntity.*;
 
 @Service(ServiceLeverageDocument.NAME)
 public class ServiceLeverageDocumentImpl extends ServiceCommon implements ServiceLeverageDocument {
@@ -245,6 +246,63 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     return ret;
   }
 
+  /** {@inheritDoc} */
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  @Override
+  public void updateShipperAndReceiverByLines(Long documentId, UserBase usr) {
+    if (ScmoTools.isEmptyId(documentId)) {
+      return;
+    }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (document == null || document.getLeverages().isEmpty()) {
+      return;
+    }
+    List<JobComponentLogisticEntity> leverages = document.getLeverages();
+
+    long cntShippers = leverages.stream()
+      .map(JobComponentLogisticEntity::getItemLogistic).filter(Objects::nonNull)
+      .map(ItemLogisticEntity::getShipper).filter(Objects::nonNull).distinct().count();
+    long cntShipperAddresses = leverages.stream()
+      .map(JobComponentLogisticEntity::getItemLogistic).filter(Objects::nonNull)
+      .map(ItemLogisticEntity::getShipperAddress).filter(Objects::nonNull).distinct().count();
+    long cntShipperContacts = leverages.stream()
+      .map(jcl -> jcl != null && jcl.getShipperContact() != null ? jcl.getShipperContact().getId() : EMPTY_ID).filter(Objects::nonNull)
+      .distinct().count();
+    long cntShipperEmails = leverages.stream().map(jcl -> toHashSet(jcl.getShipperEmails())).distinct().count();
+    long cntShipperPhones = leverages.stream().map(jcl -> toHashSet(jcl.getShipperPhones())).distinct().count();
+    long cntReceivers = leverages.stream().map(JobComponentLogisticEntity::getItemLogistic).filter(Objects::nonNull)
+      .map(ItemLogisticEntity::getReceiver).filter(Objects::nonNull).distinct().count();
+    long cntReceiverAddresses = leverages.stream().map(JobComponentLogisticEntity::getItemLogistic).filter(Objects::nonNull)
+      .map(ItemLogisticEntity::getReceiverAddress).filter(Objects::nonNull).distinct().count();
+    long cntReceiverContacts = leverages.stream()
+      .map(jcl -> jcl != null && jcl.getReceiverContact() != null ? jcl.getReceiverContact().getId() : EMPTY_ID).filter(Objects::nonNull)
+      .distinct().count();
+    long cntReceiverEmails = leverages.stream().map(jcl -> toHashSet(jcl.getReceiverEmails())).distinct().count();
+    long cntReceiverPhones = leverages.stream().map(jcl -> toHashSet(jcl.getReceiverPhones())).distinct().count();
+
+    Long leverageId = leverages.stream()
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(EntityBase::getId).findAny().orElse(null);
+    JobLeverage leverage = StormEntity.findByIDRO(JobLeverage.class, leverageId);
+    TransportationDocument doc = findByID(TransportationDocument.class, documentId);
+    if (leverage != null && doc != null) {
+      doc.shipper_id = cntShippers == 1 ? leverage.shipper_id : null;
+      doc.shipperAddress_id = cntShipperAddresses == 1 ? leverage.shipperAddress_id : null;
+      doc.shipperContact_id = cntShipperContacts == 1 ? leverage.shipperContact_id : null;
+      doc.shipperEmails_ids = cntShipperEmails == 1 ? leverage.shipperEmails_ids : null;
+      doc.shipperPhones_ids = cntShipperPhones == 1 ? leverage.shipperPhones_ids : null;
+      doc.receiver_id = cntReceivers == 1 ? leverage.receiver_id : null;
+      doc.receiverAddress_id = cntReceiverAddresses == 1 ? leverage.receiverAddress_id : null;
+      doc.receiverContact_id = cntReceiverContacts == 1 ? leverage.receiverContact_id : null;
+      doc.receiverEmails_ids = cntReceiverEmails == 1 ? leverage.receiverEmails_ids : null;
+      doc.receiverPhones_ids = cntReceiverPhones == 1 ? leverage.receiverPhones_ids : null;
+      StormResult res = doc.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+  }
+
   private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
     Class<? extends StormEntity> pubClass;
     if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
@@ -259,6 +317,10 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       pubClass = LeverageDocument.class;
     } //TODO прочие типы документов надо тоже добавить? когда будут для них экраны
     return pubClass;
+  }
+
+  private <T> HashSet<T> toHashSet(Set<T> set) {
+    return set != null ? new HashSet<>(set) : new HashSet<>();
   }
 
 }

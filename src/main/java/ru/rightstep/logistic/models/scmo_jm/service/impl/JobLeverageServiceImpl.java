@@ -854,6 +854,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         throw new ApplicationException("Создание документа исполнения невозможно из-за несовместимых условий температурного контроля в заявках.");
       }
 
+      long cntShipperContacts = leverageList.stream().map(l -> l.shipperContact_id).filter(Objects::nonNull).distinct().count();
+      long cntShipperEmails = leverageList.stream().map(l -> new HashSet<>(ScmoTools.StringToIds(l.shipperEmails_ids))).distinct().count();
+      long cntShipperPhones = leverageList.stream().map(l -> new HashSet<>(ScmoTools.StringToIds(l.shipperPhones_ids))).distinct().count();
+      long cntReceiverContacts = leverageList.stream().map(l -> l.receiverContact_id).filter(Objects::nonNull).distinct().count();
+      long cntReceiverEmails = leverageList.stream().map(l -> new HashSet<>(ScmoTools.StringToIds(l.receiverEmails_ids))).distinct().count();
+      long cntReceiverPhones = leverageList.stream().map(l -> new HashSet<>(ScmoTools.StringToIds(l.receiverPhones_ids))).distinct().count();
       List<Long> contracts = leverageList.stream().map(l -> l.contract_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
       List<Long> contractors = leverageList.stream().map(l -> l.contractor_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
       List<Long> contractorContacts = leverageList.stream().map(l -> l.contractorContact_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
@@ -864,10 +870,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       doc.stockNode_id = docAggregator.getStockNode_id();
       doc.shipper_id = docAggregator.getShipper_id();
       doc.shipperAddress_id = docAggregator.getShipperAddress_id();
-      doc.shipperContact_id = leverage0.shipperContact_id;
+      doc.shipperContact_id = cntShipperContacts == 1 ? leverage0.shipperContact_id : null;
+      doc.shipperEmails_ids = cntShipperEmails == 1 ? leverage0.shipperEmails_ids : null;
+      doc.shipperPhones_ids = cntShipperPhones == 1 ? leverage0.shipperPhones_ids : null;
       doc.receiver_id = docAggregator.getReceiver_id();
       doc.receiverAddress_id = docAggregator.getReceiverAddress_id();
-      doc.receiverContact_id = leverage0.receiverContact_id;
+      doc.receiverContact_id = cntReceiverContacts == 1 ? leverage0.receiverContact_id : null;
+      doc.receiverEmails_ids = cntReceiverEmails == 1 ? leverage0.receiverEmails_ids : null;
+      doc.receiverPhones_ids = cntReceiverPhones == 1 ? leverage0.receiverPhones_ids : null;
       doc.contractor_id = contractors.size() == 1 ? contractors.get(0) : null;
       doc.contract_id = contracts.size() == 1 ? contracts.get(0) : null;
       doc.contractorContact_id = contractorContacts.size() == 1 ? contractorContacts.get(0) : null;
@@ -983,6 +993,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .collect(Collectors.toList());
     StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
     LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
+    boolean resetShipperContact = false;
+    boolean resetShipperEmail = false;
+    boolean resetShipperPhone = false;
+    boolean resetReceiverContact = false;
+    boolean resetReceiverEmail = false;
+    boolean resetReceiverPhone = false;
     for (TransportationDocumentEntity doc : docs) {
       if (doc.getLines() != null) {
         for (LeverageDocumentLineEntity line : doc.getLines()) {
@@ -1004,8 +1020,38 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
                 js.setDatePromisedEnd(datePromisedEnd);
               }
             }
+
+            resetShipperContact = resetShipperContact ||
+              (baseDoc.getShipperContact() != null && !Objects.equals(baseDoc.getShipperContact(), jcl.getShipperContact()));
+            resetShipperEmail = resetShipperEmail || (baseDoc.getShipperEmails() != null && !baseDoc.getShipperEmails().isEmpty() &&
+              !toHashSet(baseDoc.getShipperEmails()).equals(toHashSet(jcl.getShipperEmails())));
+            resetShipperPhone = resetShipperPhone || (baseDoc.getShipperPhones() != null && !baseDoc.getShipperPhones().isEmpty() &&
+              !toHashSet(baseDoc.getShipperPhones()).equals(toHashSet(jcl.getShipperPhones())));
+            resetReceiverContact = resetReceiverContact ||
+              (baseDoc.getReceiverContact() != null && !Objects.equals(baseDoc.getReceiverContact(), jcl.getReceiverContact()));
+            resetReceiverEmail = resetReceiverEmail || (baseDoc.getReceiverEmails() != null && !baseDoc.getReceiverEmails().isEmpty() &&
+              !toHashSet(baseDoc.getReceiverEmails()).equals(toHashSet(jcl.getReceiverEmails())));
+            resetReceiverPhone = resetReceiverPhone || (baseDoc.getReceiverPhones() != null && !baseDoc.getReceiverPhones().isEmpty() &&
+              !toHashSet(baseDoc.getReceiverPhones()).equals(toHashSet(jcl.getReceiverPhones())));
           }
         }
+      }
+    }
+
+    // Обнуление данных грузоотправителя и/или грузополучателя при несовпадении этих данных в плечах
+    boolean updateDoc = resetShipperContact || resetShipperEmail || resetShipperPhone ||
+      resetReceiverContact || resetReceiverEmail || resetReceiverPhone;
+    if (updateDoc) {
+      TransportationDocument doc = findByID(TransportationDocument.class, documentId);
+      doc.shipperContact_id = resetShipperContact ? null : doc.shipperContact_id;
+      doc.shipperEmails_ids = resetShipperEmail ? null : doc.shipperEmails_ids;
+      doc.shipperPhones_ids = resetShipperPhone ? null : doc.shipperPhones_ids;
+      doc.receiverContact_id = resetReceiverContact ? null : doc.receiverContact_id;
+      doc.receiverEmails_ids = resetReceiverEmail ? null : doc.receiverEmails_ids;
+      doc.receiverPhones_ids = resetReceiverPhone ? null : doc.receiverPhones_ids;
+      res = doc.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
       }
     }
 
@@ -2337,6 +2383,10 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
   private static <T extends EntityBase> Long getEntityId(T entity) {
     return entity != null ? entity.getId() : null;
+  }
+
+  protected <T> HashSet<T> toHashSet(Set<T> set) {
+    return set != null ? new HashSet<>(set) : new HashSet<>();
   }
 
 }

@@ -77,4 +77,13 @@ public interface ServiceLeverageDocument {
    */
   Integer calcExecutionTime(Long documentId);
 
+  /**
+   * Пересчет значений атрибутов Грузоотправителя и Грузополучателя в документе исполнения транспортировки.<BR>
+   * Для каждого атрибута проверяется значение этого атрибута во всех плечах ДИ.
+   * Если одинаковые, то проставлется это значение, иначе NULL.
+   *
+   * @param documentId ID Документа исполнения транспортировки
+   * @param usr        пользователь
+   */
+  void updateShipperAndReceiverByLines(Long documentId, UserBase usr);
 }
