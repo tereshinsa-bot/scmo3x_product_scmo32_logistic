@@ -274,6 +274,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
           mef.use_on_edit = false;
         }
         switch (mef.field_name) {
+          case "name":
           case "status_id":
             mef.use_on_edit = true;
             break;
@@ -295,12 +296,12 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   }
 
   private static boolean isStandardRoute(Long routeRevisionId) {
-    return Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-      .createQuery("select e.id from RouteRevisionEntity e " +
-        "where id = :id and e.route.item.itemtype.code = :itemType", Long.class)
-      .setParameter("id", routeRevisionId)
-      .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
-      .setMaxResults(1).getResultStream().findAny().isPresent(), null);
+    return Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> {
+      RouteRevisionEntity rr = em.find(RouteRevisionEntity.class, routeRevisionId);
+      return rr != null && rr.getRoute() != null && rr.getRoute().getItem() != null &&
+        rr.getRoute().getItem().getItemtype() != null &&
+        ItemTypeEntity.Codes.STANDARD_ROUTES.equals(rr.getRoute().getItem().getItemtype().getCode());
+    }, null);
   }
 
   @Override
@@ -394,11 +395,12 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       routeRevision.externalCols.put("logisticClassification_id", classifierId);
     }
 
-    if (routeRevision.isJustCreated && standardRoute && ScmoTools.isEmptyId(routeRevision.route_id)) {
+    if (standardRoute) {
       if (StringUtils.isBlank(routeRevision.name)) {
         throw new ApplicationException("Не заполнено наименование маршрута.");
       }
-      boolean rrExists = em.createQuery("select e.id from RouteRevisionLogisticEntity e " +
+      boolean rrExists = em
+        .createQuery("select e.id from RouteRevisionLogisticEntity e " +
           "join e.revision.route.item i " +
           "where e.revision.name = :name " +
           "  and i.itemtype.code = :itemType", Long.class)
@@ -408,7 +410,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       if (rrExists) {
         throw new ApplicationException(String.format("Не удалось создать маршрут \"%s\". Маршрут с таким наименованием уже существует в системе.", routeRevision.name));
       }
-      routeRevision.route_id = getRevisionService().findOrCreateRoute(routeRevision, usr);
+      if (routeRevision.isJustCreated && ScmoTools.isEmptyId(routeRevision.route_id)) {
+        routeRevision.route_id = getRevisionService().findOrCreateRoute(routeRevision, usr);
+      }
     }
 
     if (!ScmoTools.isEmptyId(routeRevision.route_id)) {
