@@ -21,7 +21,6 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;

@@ -96,7 +96,7 @@
         "canView": true
       },
       {
-        "name": "scmo_lgstcs.TransportationType",
+        "name": "scmo_mdm.TransportationType",
         "canView": true
       },
       {
@@ -124,7 +124,6 @@
       "mElement",
       "mPropertyCodes",
       "mServiceType",
-      "mTransportationType",
       "mShippingReason",
       "mInsurance"
     ],
@@ -228,7 +227,7 @@
         "canExecute": true
       },
       {
-        "name": "scmo_lgstcs.TransportationType",
+        "name": "scmo_mdm.TransportationType",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
@@ -374,7 +373,7 @@
         "canExecute": true
       },
       {
-        "name": "scmo_lgstcs.TransportationType",
+        "name": "scmo_mdm.TransportationType",
         "canView": true
       },
       {

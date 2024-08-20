@@ -87,7 +87,7 @@
               {
                 "code": "mTransportationType",
                 "menu_name": "Вид транспорта",
-                "page_url": "/vue/crud/scmo_lgstcs/TransportationType",
+                "page_url": "/vue/crud/scmo_mdm/TransportationType",
                 "order_num": 180
               },
               {
