@@ -16,10 +16,12 @@ import ru.rightstep.core.domain.entity.DictEntityBase;
 )
 public class DeliveryObjectiveEntity extends DictEntityBase {
 
-
   @Column(name = "default_value", nullable = false)
   @ColumnDefault("false")
   private boolean defaultValue = false; //По умолчанию
+
+  @Column(length = DESCRIPTION_LENGTH)
+  private String description;
 
 
   @Override
@@ -45,6 +47,14 @@ public class DeliveryObjectiveEntity extends DictEntityBase {
 
   public void setDefaultValue(boolean defaultValue) {
     this.defaultValue = defaultValue;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
   }
 
 }

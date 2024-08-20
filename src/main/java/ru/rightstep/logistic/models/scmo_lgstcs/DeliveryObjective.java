@@ -21,6 +21,10 @@ import static java.lang.Boolean.TRUE;
 @StormLang(ru = "Типы потребности", en = "Types of need")
 public class DeliveryObjective extends StormEntityJPADict<DeliveryObjectiveEntity> {
 
+  @StormColumn(orderNum = 30, useOnLookup = true)
+  @StormLang(ru = "Описание", en = "Description")
+  public String description;
+
   @StormColumn(orderNum = 70)
   @StormLang(ru = "По умолчанию", en = "Default value")
   @StormJPA("defaultValue")
@@ -32,7 +36,7 @@ public class DeliveryObjective extends StormEntityJPADict<DeliveryObjectiveEntit
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
     if (TRUE.equals(this.default_value)) {
       List<DeliveryObjectiveEntity> prevDefaultEntities = em
-        .createQuery("select e from DeliveryObjectiveEntity e where e.defaultValue = true and e.id != :id", DeliveryObjectiveEntity.class)
+        .createQuery("select e from DeliveryObjectiveEntity e where e.defaultValue = true and e.id <> :id", DeliveryObjectiveEntity.class)
         .setParameter("id", this.id)
         .getResultList();
       for (DeliveryObjectiveEntity ent : prevDefaultEntities) {

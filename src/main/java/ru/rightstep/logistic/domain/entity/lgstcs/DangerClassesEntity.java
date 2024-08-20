@@ -10,7 +10,7 @@ import javax.persistence.UniqueConstraint;
 @Entity
 @Table(name="lgstcs_danger_classes", uniqueConstraints={
   @UniqueConstraint(name="bk_lgstcs_danger_classes_code_idx", columnNames="str_code"),
-  @UniqueConstraint(name="bk_lgstcs_danger_classes_str_unNumber_idx", columnNames="unNumber")
+  @UniqueConstraint(name="bk_lgstcs_danger_classes_str_unnumber_idx", columnNames="unnumber")
 })
 public class DangerClassesEntity extends DictEntityBase {
 

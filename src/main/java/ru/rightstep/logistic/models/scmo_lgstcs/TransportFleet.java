@@ -27,7 +27,7 @@ public class TransportFleet extends StormEntityJPADict<TransportFleetEntity> {
 
   @StormColumn(orderNum = 40, useOnLookup = true, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "СТС", en = "Vehicle registration certificate")
-  @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvName)
   public String vrc;
 
   @StormColumn(orderNum = 60, useOnCreate = true)

@@ -17,7 +17,7 @@ public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
 
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "UN номер", en = "UN number")
-  @StormValidator(js = "function(x,o,oo) {return scrvDoValidate(x, o, oo, \"unNumber\", \"^UN_[0-9]{4}\", false, scrvNone, null, null, null, null, null, null, null, null, null);}", required = true, screenRequired = true)
+  @StormValidator(js = "function(x,o,oo) {return scrvDoValidate(x, o, oo, \"unNumber\", \"^UN_[0-9]{4}|^$\", false, scrvNone, null, null, null, null, null, null, null, null, null);}")
   public String unNumber;
 
   @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
