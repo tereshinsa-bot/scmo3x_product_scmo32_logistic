@@ -93,7 +93,8 @@ public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements
       if (document.getTransportationType() == null || !TRUE.equals(document.getTransportationType().getRequiredAutoData())) {
         throw new ApplicationException("Переход на следующий шаг невозможен, так как у Вида транспорта в документе исполнения атрибут \"Заполнять реквизиты авто\" не равен ДА.");
       }
-      if (document.getDriverContact() == null || document.getDriverPhone() == null || document.getTransportfleet() == null) {
+      if (document.getDriverContact() == null || document.getTransportfleet() == null ||
+        document.getDriverPhones() == null || document.getDriverPhones().isEmpty()) {
         throw new ApplicationException("Переход на следующий шаг невозможен, так как не заполнены данные водителя и а/м.");
       }
       leveragesToStoring.stream()
