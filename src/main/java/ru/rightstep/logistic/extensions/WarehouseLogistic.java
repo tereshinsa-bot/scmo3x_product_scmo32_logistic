@@ -52,10 +52,6 @@ public class WarehouseLogistic extends AbstractStormExtension<WarehouseLog> {
 //	@StormJPA("contractorAddress_id") //Использование @StormJPA ломает фильтрацию. Система считает, что указанный в @StormJPA атрибут относится к основной сущности, а не расширению.
 	public Long contractorAddress_id;
 
-	@StormColumn(useOnTable = false, isPersisted = false)
-	@StormJPA(value = "warehouse_mlmNode_view_site_id", queryField = "mlmNode_view_site_id") //Система считает, что указанный в @StormJPA.queryField атрибут относится к основной сущности, а не расширению.
-	public Long site_id;
-
 
 	@Override
 	public Class<? extends EntityBase> getJPAEntityClass() {
@@ -98,9 +94,6 @@ public class WarehouseLogistic extends AbstractStormExtension<WarehouseLog> {
 			Warehouse model = (Warehouse) m;
 			if (contractorMap.containsKey(model.getId())) {
 				model.externalCols.put("contractor_id", contractorMap.get(model.getId()));
-			}
-			if (siteMap.containsKey(model.getId())) {
-				model.externalCols.put("site_id", siteMap.get(model.getId()));
 			}
 		}
 	}
