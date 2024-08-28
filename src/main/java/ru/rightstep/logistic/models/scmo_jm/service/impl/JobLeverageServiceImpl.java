@@ -1494,6 +1494,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
+        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.foreman_id = getEntityId(leverage0.getJobComponentLogistic().getForeman());
         doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.status_id = docInitStatusId;
@@ -1920,6 +1921,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
+        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
 //        doc.driverFullName = fromDocument.getDriverFullName();
         doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
         doc.driverPhone = fromDocument.getDriverPhone();
