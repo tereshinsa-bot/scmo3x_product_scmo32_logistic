@@ -351,7 +351,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 170)
   @StormLang(ru = "№ а/м", en = "Vehicle no.")
-  @StormEntityRef(lazyLinkTo = TransportFleet.class, lookupShowColumns = {"name","stateNumber"})
+  @StormEntityRef(lazyLinkTo = TransportFleet.class,
+    backFilterJSGetter = "transportfleetBackFilterJS",
+    lookupShowColumns = {"name","stateNumber"}
+  )
   @StormJPA("transportfleet_id")
   public Long transportfleet_id;
 
@@ -2111,6 +2114,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
     ret = String.format(bf,ret);
     return ret;
+  }
+
+  public String getTransportfleetBackFilterJS() {
+    return STR_EMPTY;
   }
 
   public String fillDriverContact() {
