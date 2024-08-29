@@ -29,6 +29,7 @@ import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
@@ -185,6 +186,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
   public void updateRouteRevision(Long logisticsorderId, Long routerevisionId, UserBase usr) {
     if (ScmoTools.isEmptyId(logisticsorderId)) {
       return;
+    }
+    LogisticsOrderEntity logisticsOrderEn = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (logisticsOrderEn != null && logisticsOrderEn.getJcLogViews() != null) {
+      logisticsOrderEn.getJcLogViews().stream()
+        .map(JobComponentLogisticViewEntity::getJobComponentLogistic).filter(Objects::nonNull)
+        .map(JobComponentLogisticEntity::getDocumentLines).filter(Objects::nonNull)
+        .flatMap(Set::stream).findAny().ifPresent(line -> {
+          throw new ApplicationException("Изменение эталонного маршрута невозможно, так как в Заявке есть Документы исполнения со старым маршрутом.");
+        });
     }
     LogisticsOrder logisticsOrder = StormEntity.findByID(LogisticsOrder.class, logisticsorderId);
     if (logisticsOrder == null) {
