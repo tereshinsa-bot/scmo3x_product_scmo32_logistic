@@ -309,7 +309,7 @@ public class StoringDocument extends LeverageDocument {
         mef.order_num = 260;
         mef.show_on_table = true;
         mef.show_on_detail = true;
-        mef.use_on_edit = true;
+        mef.use_on_edit = false;
         mef.is_screen_required = true;
         mef.columnNameRU = "Договор";
         mef.group_name = EXECUTOR;
