@@ -30,6 +30,7 @@ import ru.rightstep.scmo.domain.entity.sys.ObjectMessageTemplateEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
@@ -184,6 +185,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
         protected ResponseEntity<?> execute(RejectJobLeverageModal model, UserBase usr) {
           JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
           Long statusId = StormCache.findIDByStr(Status.class, Status.REJECTED);
+          User user = StormEntity.findByIDRO(User.class, usr.id);
           try {
             List<Long> leverageIds = obtainParentData(model._parentData, Long.class, usr);
             for (Long leverageId : leverageIds) {
@@ -192,6 +194,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
                 Status status = StormEntity.findByIDRO(Status.class, leverage.status_id);
                 if (status != null && status.is_approving) {
                   leverage.status_id = statusId;
+                  leverage.foreman_id = user.employee_id;
                   jobLeverageService.updateLeverage(leverage, usr);
 
                   createMessage(model, leverage, usr);

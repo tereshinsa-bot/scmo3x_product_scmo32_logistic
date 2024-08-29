@@ -564,7 +564,7 @@ public class StoringDocument extends LeverageDocument {
       line.receiptDocuments = this.receiptDocuments;
       line.documentReceipt = this.documentReceipt;
       line.dateDocumentReceipt = this.dateDocumentReceipt;
-      line.foreman_id = this.foreman_id;
+//      line.foreman_id = this.foreman_id;
       line.contractor_id = this.contractor_id;
       line.contract_id = this.contract_id;
       line.contractorContact_id = this.contractorContact_id;

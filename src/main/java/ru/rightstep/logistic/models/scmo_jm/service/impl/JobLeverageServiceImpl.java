@@ -1390,6 +1390,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (approvedStatusId == null) {
       throw new ApplicationException("Для логистических заходов не настроена матрица допустимых переходов статусов.");
     }
+    User user = StormEntity.findByIDRO(User.class, usr.id);
     models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
       .filter(l -> l.logisticsorder_id != null)
@@ -1404,6 +1405,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       })
       .forEach(l -> {
           l.status_id = approvedStatusId;
+          l.foreman_id = user.employee_id;
           StormResult res = l.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
