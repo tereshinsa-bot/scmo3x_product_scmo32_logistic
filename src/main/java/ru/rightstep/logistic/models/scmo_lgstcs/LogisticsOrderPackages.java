@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
@@ -134,6 +135,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
 
+  @StormColumn(orderNum = 130, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
+  public String containerIdentifier;
+
   public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
   public Long fromDocument_id; //ДИ (источник изменений)
 
@@ -160,6 +165,28 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     LogisticsOrderPackages model = (LogisticsOrderPackages) super.initRecord(copyFromId, usr, locale);
     model.str_code = model.getNextNumber().toString();
     return model;
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LogisticsOrderPackagesEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+    Map<Long, String> containerIdentifierMap = em
+      .createQuery("select e.logisticsorderPackage.id, e.containerIdentifier from LeverageDocumentPackageEntity e " +
+        "join e.document doc " +
+        "where e.logisticsorderPackage.id in (:ids)" +
+        "  and doc.documentType = :docType", Object[].class)
+      .setParameter("ids", ids)
+      .setParameter("docType", LeverageDocument.DOCUMENT_TYPE.ST)
+      .getResultStream()
+      .collect(Collectors.toMap(o -> (Long) o[0], o -> (String) o[1], (f, s) -> f));
+    for (StormEntity model : models) {
+      LogisticsOrderPackages m = (LogisticsOrderPackages) model;
+      m.containerIdentifier = containerIdentifierMap.get(m.id);
+    }
   }
 
   @Override
@@ -269,7 +296,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       List<Long> docIds = em.createQuery("select e.document.id from LeverageDocumentLineEntity e " +
           "join e.jobComponentLogistic jcl " +
           "where jcl.jobcomponent.primarydemand.id = :id " +
-          "  and e.document.id != :exclDocId " +
+          "  and e.document.id <> :exclDocId " +
           "  and e.document.status.isCompleted = false and e.document.status.isClosed = false", Long.class)
         .setParameter("id", this.logisticsorder_id)
         .setParameter("exclDocId", exclDocId)
