@@ -401,8 +401,10 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       boolean rrExists = em
         .createQuery("select e.id from RouteRevisionLogisticEntity e " +
           "join e.revision.route.item i " +
-          "where e.revision.name = :name " +
+          "where e.revision.id <> :id " +
+          "  and e.revision.name = :name " +
           "  and i.itemtype.code = :itemType", Long.class)
+        .setParameter("id", routeRevision.id)
         .setParameter("name", routeRevision.name)
         .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
         .getResultStream().findAny().isPresent();

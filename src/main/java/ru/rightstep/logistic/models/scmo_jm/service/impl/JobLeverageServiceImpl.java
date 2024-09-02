@@ -363,20 +363,23 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     public StDocSubAggregator(StoringLog leverage) {
       super(leverage);
       this.contract_id = leverage.contract_id;
-      if (this.contract_id != null) {
-        ContractEntity contract = entityManager.find(ContractEntity.class, this.contract_id);
-        if (contract != null && contract.getView().getRootContract() != null) {
-          this.contract_id = contract.getView().getRootContract().getId();
-        }
-      }
+//      if (this.contract_id != null) {
+//        ContractEntity contract = entityManager.find(ContractEntity.class, this.contract_id);
+//        if (contract != null && contract.getView().getRootContract() != null) {
+//          this.contract_id = contract.getView().getRootContract().getId();
+//        }
+//      }
     }
 
     public StDocSubAggregator(TransportationLogViewEntity leverage) {
       super(leverage);
       if (leverage.getJobComponentLogistic() != null) {
         ContractEntity contract = leverage.getJobComponentLogistic().getContract();
-        if (contract != null && contract.getView().getRootContract() != null) {
-          this.contract_id = contract.getView().getRootContract().getId();
+//        if (contract != null && contract.getView().getRootContract() != null) {
+//          this.contract_id = contract.getView().getRootContract().getId();
+//        }
+        if (contract != null) {
+          this.contract_id = contract.getId();
         }
       }
     }
@@ -1390,6 +1393,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (approvedStatusId == null) {
       throw new ApplicationException("Для логистических заходов не настроена матрица допустимых переходов статусов.");
     }
+    User user = StormEntity.findByIDRO(User.class, usr.id);
     models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
       .filter(l -> l.logisticsorder_id != null)
@@ -1403,6 +1407,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         return status != null && status.getIsApproving();
       })
       .forEach(l -> {
+          if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(l.leverageType)) {
+            if (l.contract_id == null) {
+              throw new ApplicationException("Необходимо заполнить Договор хранения.");
+            }
+            l.foreman_id = user.employee_id;
+          }
           l.status_id = approvedStatusId;
           StormResult res = l.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
@@ -1483,8 +1493,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             });
         }
 
-        long cntContracts = leverageList.stream()
-          .map(l -> getEntityId(l.getJobComponentLogistic().getContract())).filter(Objects::nonNull).distinct().count();
+//        long cntContracts = leverageList.stream()
+//          .map(l -> getEntityId(l.getJobComponentLogistic().getContract())).filter(Objects::nonNull).distinct().count();
         TransportationLogViewEntity leverage0 = leverageList.get(0);
 
         StoringDocument doc = new StoringDocument();
@@ -1492,8 +1502,10 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.shipperAddress_id = subAggregator.getShipperAddress_id();
         doc.stockNode_id = subAggregator.getStockNode_id();
         doc.contractor_id = subAggregator.getContractor_id();
-        doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
+//        doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
+        doc.contract_id = subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
+        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.foreman_id = getEntityId(leverage0.getJobComponentLogistic().getForeman());
         doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.status_id = docInitStatusId;
@@ -1905,8 +1917,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             });
         }
 
-        long cntContracts = leverageList.stream()
-          .map(l -> getEntityId(l.getJobComponentLogistic().getContract())).filter(Objects::nonNull).distinct().count();
+//        long cntContracts = leverageList.stream()
+//          .map(l -> getEntityId(l.getJobComponentLogistic().getContract())).filter(Objects::nonNull).distinct().count();
         TransportationLogViewEntity leverage0 = leverageList.get(0);
 
         ShipmentDocument doc = new ShipmentDocument();
@@ -1918,8 +1930,10 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.receiverContact_id = getEntityId(leverage0.getJobComponentLogistic().getReceiverContact());
         doc.stockNode_id = subAggregator.getStockNode_id();
         doc.contractor_id = subAggregator.getContractor_id();
-        doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
+//        doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
+        doc.contract_id = subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
+        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
 //        doc.driverFullName = fromDocument.getDriverFullName();
         doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
         doc.driverPhone = fromDocument.getDriverPhone();

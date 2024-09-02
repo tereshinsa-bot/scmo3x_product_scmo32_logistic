@@ -34,7 +34,6 @@ import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormMultiLineAction;
-import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -288,29 +287,6 @@ public class StoringLog extends AbstractLeverageLog {
         .in("status_id", lvStatuses);
     }
     return colSearch;
-  }
-
-  @Override
-  public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
-//    boolean needCreateDoc = false; //необходимо создание ДИ
-//    if (this.firstJobstep_id != null) {
-//      if (!Objects.equals(this.status_id, this.oldStatus_id)) {
-//        Status status = StormEntity.findByIDRO(Status.class, this.status_id);
-//        Status oldStatus = StormEntity.findByIDRO(Status.class, this.oldStatus_id);
-//        needCreateDoc = (oldStatus == null || oldStatus.is_new) &&
-//          status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) <= 0;
-//      }
-//    }
-    StormResult res = super.save(usr, isSilent, disableSec, contextWp);
-//    if (res.wasSuccessful() && needCreateDoc) {
-//      JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
-//      try {
-//        jobLeverageService.createMultipurposeHaulDocuments(Arrays.asList(this), usr);
-//      } catch (Exception e) {
-//        usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
-//      }
-//    }
-    return res;
   }
 
   @Override

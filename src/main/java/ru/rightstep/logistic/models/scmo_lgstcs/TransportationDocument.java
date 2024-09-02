@@ -211,6 +211,21 @@ public class TransportationDocument extends LeverageDocument {
   }
 
   @Override
+  public String getTransportfleetBackFilterJS() {
+    String ret;
+    String bf = "bf().eqUnq('!contractor_id', %s).endBf";
+    if (this.ownTransport != null && this.ownTransport) {
+      // если атрибут ДИ Собственный транспорт = ДА, то № а/м выбирать по Контрагенту = Контрагент Площадки Подразделения отв. исполнителя.
+      ret = "O.foreman_mlmNode_site_contractor_id";
+    } else {
+      // если атрибут ДИ Собственный транспорт = НЕТ, то № а/м выбирать по Контрагенту = ТЭК (исполнитель).
+      ret = "O.contractor_id";
+    }
+    ret = String.format(bf,ret);
+    return ret;
+  }
+
+  @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
       case "stepRoute":
@@ -275,13 +290,9 @@ public class TransportationDocument extends LeverageDocument {
       case "driverPassportData":
       case "driverPhones_ids":
       case "vehicleMake":
+      case "transportfleet_id":
 //      case "vehicleNo":
         mef.group_name = TRANSPORTATION;
-        break;
-      case "transportfleet_id":
-        mef.group_name = TRANSPORTATION;
-        mef.back_filter_js = TransportFleet.DEFAULT_BACK_FILTER_JS;
-        mef.validate_on_change = "contractor_id";
         break;
       case "dateStart":
       case "dateCalcStart":
