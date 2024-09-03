@@ -63,6 +63,9 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = RECEIPT, ru = "Приемка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Особые условия", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, headerless = true, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = INITIAL_DATA, ru = "Исходные данные", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = CONTRACTOR, ru = "Хранитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
@@ -73,6 +76,9 @@ public class StoringDocument extends LeverageDocument {
   public static final String RECEIPT = "Receipt";
   public static final String EXECUTOR = "Executor";
   public static final String SHIPMENT_INFORMATION = "Special requirements";
+  public static final String DATES = "Dates";
+  public static final String INITIAL_DATA = "Initial data";
+  public static final String CONTRACTOR = "Contractor";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
 
