@@ -1,0 +1,20 @@
+drop view if exists leveragedocument_view;
+create view leveragedocument_view as
+select
+  doc.id
+  , line.date_start
+  , line.date_calc_start
+  , line.date_due
+  , line.date_calc_end
+from lgstcs_leverage_document doc
+left join lateral (
+  select
+    max(jc.date_start) as date_start,
+    max(jc.date_calc_start) as date_calc_start,
+    min(jc.date_due) as date_due, -- MIN #16734#note-32
+    max(jc.date_calc_end) as date_calc_end
+  from lgstcs_leverage_documentline line
+  join jm_jobcomponentlogistic jc_ext on jc_ext.id = line.jobcomponentlogistic_id
+  join jm_jobcomponent jc on jc.id = jc_ext.jobcomponent_id
+  where line.document_id = doc.id
+) line on true;

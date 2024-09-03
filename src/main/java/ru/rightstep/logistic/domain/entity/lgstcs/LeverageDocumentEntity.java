@@ -299,6 +299,10 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean issueDocuments = false; //Документы на выдачу
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id", insertable = false, updatable = false)
+  private LeverageDocumentViewEntity view;
+
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -917,4 +921,13 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.issueDocuments = issueDocuments;
   }
 
+  public LeverageDocumentViewEntity getView() {
+    return view;
+  }
+
+  public void setView(LeverageDocumentViewEntity view) {
+    this.view = view;
+  }
+
 }
+

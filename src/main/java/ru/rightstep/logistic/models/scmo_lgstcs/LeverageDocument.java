@@ -395,9 +395,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   /* Даты */
   @StormColumn(orderNum = 210, useOnEdit = false)
   @StormLang(ru = "ПД отгрузки", en = "Start date")
-  @StormJPA(value = "dateStart", fieldExpression = @StormJPAFunction(
-    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateStart) from LeverageDocumentLineEntity l where l.document.id = {0})",
-    fields = "id"))
+  @StormJPA("view_dateStart")
   public LocalDateTime dateStart;
 
   @StormColumn(orderNum = 220, useOnEdit = false,
@@ -405,9 +403,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateStart")
     ))
   @StormLang(ru = "РД отгрузки", en = "Calc start date")
-  @StormJPA(value = "dateCalcStart", fieldExpression = @StormJPAFunction(
-    expression = "(select max(l.jobComponentLogistic.jobcomponent.dateCalcStart) from LeverageDocumentLineEntity l where l.document.id = {0})",
-    fields = "id"))
+  @StormJPA("view_dateCalcStart")
   public LocalDateTime dateCalcStart;
 
   public String getColoredStatusDateStart() {
@@ -427,9 +423,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 240, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
-  @StormJPA(value = "dateDue", fieldExpression = @StormJPAFunction(
-    expression = "(select min(l.jobComponentLogistic.jobcomponent.dateDue) from LeverageDocumentLineEntity l where l.document.id = {0})",
-    fields = "id"))
+  @StormJPA("vie_dateDue")
   public LocalDateTime dateDue;
 
   @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false,
@@ -439,9 +433,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
     ))
   @StormLang(ru = "РД доставки", en = "Calc end date")
-  @StormJPA(value = "datePromisedEnd", fieldExpression = @StormJPAFunction(
-    expression = "(select max(coalesce(lv.firstJobstep.datePromisedEnd, lv.dateCalcEnd)) from TransportationLogViewEntity lv where lv.document.id = {0})",
-    fields = "id"))
+  @StormJPA("view_datePromisedEnd")
   public LocalDateTime dateCalcEnd;
 
   public String getColoredStatusDateEnd() {
