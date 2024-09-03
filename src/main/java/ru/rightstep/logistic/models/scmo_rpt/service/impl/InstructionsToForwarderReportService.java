@@ -157,7 +157,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     model.setContractorFullName(docStorm.findContractorContactShortFullName() != null ? docStorm.findContractorContactShortFullName() : TAB);
     model.setContractorPhone(contractorContact != null ? contractorContact.getPhones().stream()
-            .map(ContractorContactPhoneEntity::getPhone)
+            .map(this::getPhoneNumberWithExtension)
             .collect(Collectors.joining(", "))
             : TAB);
     model.setContractorEmail(contractorContact != null ? contractorContact.getEmails().stream()
@@ -181,6 +181,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     data.add(model);
 
     return data;
+  }
+
+  private String getPhoneNumberWithExtension(ContractorContactPhoneEntity phone) {
+    return String.format("%s%s",phone.getPhone(), phone.getExtention() != null ? " доб. " + phone.getExtention() : "");
   }
 
   private Map<Integer, ContractorEntity> findReceivers(Map<Integer, TransportationDocumentLine> mapLines) {
@@ -300,7 +304,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
   private String getPhoneNumbers(Collection<ContractorContactPhoneEntity> phones) {
     return phones != null ? phones.stream()
-            .map(ContractorContactPhoneEntity::getPhone)
+            .map(this::getPhoneNumberWithExtension)
             .collect(Collectors.joining(", ")) : null;
   }
 
