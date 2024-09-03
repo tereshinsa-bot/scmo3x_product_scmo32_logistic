@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
@@ -415,6 +416,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public LocalDateTime js_date_actual_end;
+
+  /**
+   * Обновить документ исполнения по данным из плеч.<br/>
+   * Для исключения зацикливания, если обновление инициировано из самого документа.
+   */
+  @JsonIgnore
+  public boolean updateDocument = false;
 
 
   public String getColoredStatus() {

@@ -35,6 +35,7 @@ import ru.rightstep.logistic.models.scmo_jm.*;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -80,6 +81,7 @@ import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.*;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.storm.base.StormEntity.*;
 
@@ -111,6 +113,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
   @Autowired
   protected LogisticsOrderService logisticsOrderService;
+
+  @Autowired
+  protected ServiceLeverageDocument serviceLeverageDocument;
 
 
   private static class TrDocAggregator {
@@ -696,6 +701,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
+
+    if (leverage.updateDocument && TRANSPORT.name().equals(leverage.leverageType) &&
+      leverage.document_id != null) {
+      serviceLeverageDocument.updateShipperAndReceiverByLines(leverage.document_id, usr);
+    }
+
     return jobComponentId;
   }
 
@@ -1407,7 +1418,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         return status != null && status.getIsApproving();
       })
       .forEach(l -> {
-          if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(l.leverageType)) {
+          if (STORING.name().equals(l.leverageType)) {
             if (l.contract_id == null) {
               throw new ApplicationException("Необходимо заполнить Договор хранения.");
             }
@@ -1446,7 +1457,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .map(pjc -> entityManager.find(TransportationLogViewEntity.class, pjc.getId())).filter(Objects::nonNull)
       .filter(v -> v.getJobComponentLogistic() != null && v.getLogisticsorder() != null)
       .filter(v -> v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null)
-      .filter(v -> ServiceType.LEVERAGE_TYPE.STORING.equals(v.getItemLogistic().getServiceType().getLeverageType()))
+      .filter(v -> STORING.equals(v.getItemLogistic().getServiceType().getLeverageType()))
       .collect(Collectors.groupingBy(StDocAggregator::new));
     if (aggMap.isEmpty()) {
       return;
@@ -1874,7 +1885,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "  and e.logisticsorder is not null", TransportationLogViewEntity.class)
       .setParameter("jcIds", fromdocJcs)
       .setParameter("jclType", LEVERAGE)
-      .setParameter("sType", ServiceType.LEVERAGE_TYPE.STORING)
+      .setParameter("sType", STORING)
       .getResultStream()
       .collect(Collectors.groupingBy(StDocAggregator::new));
     if (aggMap.isEmpty()) {
@@ -2370,11 +2381,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     Class<? extends StormEntity> pubClass = null;
 
-    if (leverageType.equals(ServiceType.LEVERAGE_TYPE.TRANSPORT)) {
+    if (leverageType.equals(TRANSPORT)) {
       pubClass = TransportationLog.class;
-    } else if (leverageType.equals(ServiceType.LEVERAGE_TYPE.MULTIPURPOSE)) {
+    } else if (leverageType.equals(MULTIPURPOSE)) {
       pubClass = MultipurposeHaulLog.class;
-    } else if (leverageType.equals(ServiceType.LEVERAGE_TYPE.STORING)) {
+    } else if (leverageType.equals(STORING)) {
       pubClass = StoringLog.class;
     } //TODO прочие типы плечей надо тоже добавить, когда будут для них экраны
 

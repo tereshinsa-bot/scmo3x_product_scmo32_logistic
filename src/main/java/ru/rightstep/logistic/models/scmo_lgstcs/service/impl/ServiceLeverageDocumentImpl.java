@@ -29,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -253,7 +254,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (ScmoTools.isEmptyId(documentId)) {
       return;
     }
-    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    TransportationDocumentEntity document = entityManager.find(TransportationDocumentEntity.class, documentId);
     if (document == null || document.getLeverages().isEmpty()) {
       return;
     }

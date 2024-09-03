@@ -1455,6 +1455,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           changed = true;
         }
         if (changed) {
+          leverage.updateDocument = true;
           StormResult res = leverage.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
