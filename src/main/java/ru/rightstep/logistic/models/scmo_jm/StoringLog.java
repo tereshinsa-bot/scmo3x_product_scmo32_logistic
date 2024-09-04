@@ -44,16 +44,21 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static ru.rightstep.logistic.models.scmo_jm.StoringLog.RECEIPT_ISSUE;
-import static ru.rightstep.logistic.models.scmo_jm.StoringLog.EXECUTOR;
+import static ru.rightstep.logistic.models.scmo_jm.StoringLog.*;
 
 @StormFieldGroupDef(fieldGroupName = RECEIPT_ISSUE, ru = "Приемка/Выдача", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = INITIAL_DATA, ru = "Исходные данные", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = CONTRACTOR, ru = "Хранитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false, headerless = true)
 @StormLang(ru = "Журнал Хранения", en = "Storing log")
 public class StoringLog extends AbstractLeverageLog {
 
   public static final String RECEIPT_ISSUE = "Receipt/Issue";
   public static final String EXECUTOR = "Executor";
+  public static final String DATES = "Dates";
+  public static final String INITIAL_DATA = "Initial data";
+  public static final String CONTRACTOR = "Contractor";
 
   public static final String SET_APPROVED_STATUS = "setApprovedStatus";
 
