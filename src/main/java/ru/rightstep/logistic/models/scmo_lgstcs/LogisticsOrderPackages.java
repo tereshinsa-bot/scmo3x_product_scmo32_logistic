@@ -178,6 +178,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .createQuery("select e.logisticsorderPackage.id, e.containerIdentifier from LeverageDocumentPackageEntity e " +
         "join e.document doc " +
         "where e.logisticsorderPackage.id in (:ids)" +
+        "  and e.containerIdentifier is not null " +
         "  and doc.documentType = :docType", Object[].class)
       .setParameter("ids", ids)
       .setParameter("docType", LeverageDocument.DOCUMENT_TYPE.ST)
