@@ -292,7 +292,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       StringBuilder sb = new StringBuilder();
       sb.append("sh:").append(this.getShipper_id()).append(";")
         .append("sa:").append(this.getShipperAddress_id()).append(";")
-        .append("cr:").append(this.getContract_id()).append(";")
+        .append("cr:").append(this.getContractor_id()).append(";")
         .append("ct:").append(this.contract_id).append(";")
       ;
       return sb.toString();
@@ -391,12 +391,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     @Override
     public String toString() {
-      StringBuilder sb = new StringBuilder();
-      sb.append("sh:").append(this.getShipper_id()).append(";")
-        .append("sa:").append(this.getShipperAddress_id()).append(";")
-        .append("sn:").append(this.getStockNode_id()).append(";")
-        .append("cr:").append(this.getContract_id()).append(";")
-        .append("ct:").append(this.contract_id).append(";")
+      StringBuilder sb = new StringBuilder(super.toString());
+      sb.append("ct:").append(this.getContract_id()).append(";")
       ;
       return sb.toString();
     }
@@ -1482,15 +1478,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .collect(Collectors.groupingBy(StDocSubAggregator::new));
       List<StDocSubAggregator> subAggs = aggSubMap.keySet().stream()
         .sorted(Comparator
-          .comparing(agg -> ((StDocSubAggregator) agg).getContractor_id() == null)
-          .thenComparing(agg -> ((StDocSubAggregator) agg).getContract_id() == null)
+          .comparing(agg -> ((StDocSubAggregator) agg).getContractor_id() == null) //сначала не NULL
+          .thenComparing(agg -> ((StDocSubAggregator) agg).getContract_id() == null) //сначала не NULL
           .thenComparing(agg -> aggSubMap.get(agg).stream()
-              .map(s -> s.getDateStart()).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
+              .map(TransportationLogViewEntity::getDateStart).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
             Comparator.nullsLast(Comparator.naturalOrder()))
         )
         .collect(Collectors.toList());
       for (StDocSubAggregator subAggregator : subAggs) {
-        List<TransportationLogViewEntity> leverageList = aggMap.get(aggregator);
+        List<TransportationLogViewEntity> leverageList = aggSubMap.get(subAggregator);
         if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустым атрибутом контракт
           continue;
         }
@@ -1499,9 +1495,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           subAggs.stream()
             .filter(agg -> agg.getContract_id() == null)
             .forEach(agg -> {
-              List<TransportationLogViewEntity> lst = aggSubMap.get(agg);
-              leverageList.addAll(lst);
-              lst.clear();
+//              List<TransportationLogViewEntity> lst = aggSubMap.get(agg);
+//              leverageList.addAll(lst);
+//              lst.clear();
+              leverageList.addAll(aggSubMap.get(agg));
+              aggSubMap.put(agg, new ArrayList<>());
             });
         }
 
@@ -1906,15 +1904,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .collect(Collectors.groupingBy(StDocSubAggregator::new));
       List<StDocSubAggregator> subAggs = aggSubMap.keySet().stream()
         .sorted(Comparator
-          .comparing(agg -> ((StDocSubAggregator) agg).getContractor_id() == null)
-          .thenComparing(agg -> ((StDocSubAggregator) agg).getContract_id() == null)
+          .comparing(agg -> ((StDocSubAggregator) agg).getContractor_id() == null) //сначала не NULL
+          .thenComparing(agg -> ((StDocSubAggregator) agg).getContract_id() == null) //сначала не NULL
           .thenComparing(agg -> aggSubMap.get(agg).stream()
-              .map(s -> s.getDateStart()).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
+              .map(TransportationLogViewEntity::getDateStart).filter(Objects::nonNull).min(LocalDateTime::compareTo).orElse(null),
             Comparator.nullsLast(Comparator.naturalOrder()))
         )
         .collect(Collectors.toList());
       for (StDocSubAggregator subAggregator : subAggs) {
-        List<TransportationLogViewEntity> leverageList = aggMap.get(aggregator);
+        List<TransportationLogViewEntity> leverageList = aggSubMap.get(subAggregator);
         if (leverageList.isEmpty()) { //из этого ДИ уже забрали все плечи с пустым атрибутом контракт
           continue;
         }
@@ -1923,9 +1921,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           subAggs.stream()
             .filter(agg -> agg.getContract_id() == null)
             .forEach(agg -> {
-              List<TransportationLogViewEntity> lst = aggSubMap.get(agg);
-              leverageList.addAll(lst);
-              lst.clear();
+//              List<TransportationLogViewEntity> lst = aggSubMap.get(agg);
+//              leverageList.addAll(lst);
+//              lst.clear();
+              leverageList.addAll(aggSubMap.get(agg));
+              aggSubMap.put(agg, new ArrayList<>());
             });
         }
 
