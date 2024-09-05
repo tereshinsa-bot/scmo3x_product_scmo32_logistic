@@ -194,7 +194,9 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
                 Status status = StormEntity.findByIDRO(Status.class, leverage.status_id);
                 if (status != null && status.is_approving) {
                   leverage.status_id = statusId;
-                  leverage.foreman_id = user.employee_id;
+                  if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(leverage.leverageType)) {
+                    leverage.foreman_id = user.employee_id;
+                  }
                   jobLeverageService.updateLeverage(leverage, usr);
 
                   createMessage(model, leverage, usr);
