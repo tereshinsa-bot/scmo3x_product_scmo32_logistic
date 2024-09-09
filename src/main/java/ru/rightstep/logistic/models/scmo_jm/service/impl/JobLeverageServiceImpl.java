@@ -1564,11 +1564,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           .distinct().collect(Collectors.toList());
         List<LogisticsOrderPackages> pckList = asList(LogisticsOrderPackages.class, null, "",
           new Search().in("!logisticsorder_id", loIds));
+        int lastNumber = 0;
         for (LogisticsOrderPackages loPck : pckList) {
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
-          docPck.number = null;
+          docPck.number = ++lastNumber;
+          docPck.containerIdentifier = String.format("%s/%s - %s", docPck.number, docPck.qty, loPck.logisticsorder_id);
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
