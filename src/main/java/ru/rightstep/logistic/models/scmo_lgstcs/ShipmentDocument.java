@@ -236,6 +236,7 @@ public class ShipmentDocument extends LeverageDocument {
         mef.show_on_table = false;
         mef.show_on_detail = true;
         mef.use_on_edit = false;
+        mef.refreshFormOnChange = true;
         mef.columnNameRU = "Дата отгрузки (факт)";
         mef.group_name = RECEIPT;
         break;
@@ -320,6 +321,17 @@ public class ShipmentDocument extends LeverageDocument {
         mef.use_on_table = false;
         break;
     }
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    switch (fieldName) {
+      case "dateActualEnd":
+        this.dateActualStart = this.dateActualEnd;
+        break;
+    }
+    return cols;
   }
 
   @Override
