@@ -51,6 +51,10 @@ import static ru.rightstep.logistic.models.scmo_jm.StoringLog.*;
 @StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = INITIAL_DATA, ru = "Исходные данные", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CONTRACTOR, ru = "Хранитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1008, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP3, ru = "Группа3", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1009, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP4, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1010, collapsable = false, headerless = true)
 @StormLang(ru = "Журнал Хранения", en = "Storing log")
 public class StoringLog extends AbstractLeverageLog {
 
@@ -59,6 +63,10 @@ public class StoringLog extends AbstractLeverageLog {
   public static final String DATES = "Dates";
   public static final String INITIAL_DATA = "Initial data";
   public static final String CONTRACTOR = "Contractor";
+  public static final String GROUP1 = "Group1";
+  public static final String GROUP2 = "Group2";
+  public static final String GROUP3 = "Group3";
+  public static final String GROUP4 = "Group4";
 
   public static final String SET_APPROVED_STATUS = "setApprovedStatus";
 

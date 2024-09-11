@@ -50,6 +50,10 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = DATES, ru = "Даты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = INITIAL_DATA, ru = "Исходные данные", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CONTRACTOR, ru = "Хранитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1008, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP3, ru = "Группа3", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1009, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP4, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1010, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
@@ -64,6 +68,10 @@ public class ShipmentDocument extends LeverageDocument {
   public static final String CONTRACTOR = "Contractor";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
+  public static final String GROUP1 = "Group1";
+  public static final String GROUP2 = "Group2";
+  public static final String GROUP3 = "Group3";
+  public static final String GROUP4 = "Group4";
 
 /*
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
