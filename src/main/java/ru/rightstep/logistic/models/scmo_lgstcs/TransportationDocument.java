@@ -386,6 +386,11 @@ public class TransportationDocument extends LeverageDocument {
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
     if (ScmoTools.isNotEmptyId(entId)) {
+      List<DOCUMENT_TYPE> docTypes = getDataSource().executeInCommonTransaction((em, l) -> em
+        .createQuery("select e.documentType from LeverageDocumentEntity e " +
+          "where e.parentDocument.id = :id and e.documentType is not null", DOCUMENT_TYPE.class)
+        .setParameter("id", this.id)
+        .getResultList(), null);
       mefs.forEach(col -> {
         switch (col.field_name) {
           case "contractor_id":
@@ -398,6 +403,12 @@ public class TransportationDocument extends LeverageDocument {
           case "contractorOrderNumber":
           case "contractorNotification":
             col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            break;
+          case "dateActualStart":
+            col.use_on_edit = !docTypes.contains(DOCUMENT_TYPE.SH);
+            break;
+          case "dateActualEnd":
+            col.use_on_edit = !docTypes.contains(DOCUMENT_TYPE.ST);
             break;
         }
       });

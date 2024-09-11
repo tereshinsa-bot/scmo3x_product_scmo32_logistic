@@ -582,6 +582,10 @@ public class StoringDocument extends LeverageDocument {
         throw new ApplicationException(res);
       }
     }
+    LeverageDocumentEntity parentDoc = entity.getParentDocument();
+    if (parentDoc != null) {
+      parentDoc.setDateActualEnd(this.dateActualStart);
+    }
   }
 
   @Override

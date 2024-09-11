@@ -386,6 +386,10 @@ public class ShipmentDocument extends LeverageDocument {
         throw new ApplicationException(res);
       }
     }
+    LeverageDocumentEntity parentDoc = entity.getParentDocument();
+    if (parentDoc != null) {
+      parentDoc.setDateActualStart(this.dateActualEnd);
+    }
   }
 
   @Override
