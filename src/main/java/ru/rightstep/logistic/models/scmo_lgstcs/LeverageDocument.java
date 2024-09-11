@@ -423,7 +423,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 240, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ПД доставки", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
-  @StormJPA("vie_dateDue")
+  @StormJPA("view_dateDue")
   public LocalDateTime dateDue;
 
   @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false,
