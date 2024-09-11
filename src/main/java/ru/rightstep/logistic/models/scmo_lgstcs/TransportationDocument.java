@@ -198,6 +198,9 @@ public class TransportationDocument extends LeverageDocument {
   public Boolean isApproved;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  public Boolean transportationType_selfdelivery;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   public LocalDateTime now = LocalDateTime.now();
 
   public String getColoredStatusLogisticsorderType() {
@@ -208,6 +211,15 @@ public class TransportationDocument extends LeverageDocument {
       }
       return loType != null && LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loType.getCode()) ? ColorClass.base_red.getCode() : "";
     }, null);
+  }
+
+  @Override
+  public String getContractorBackFilterJS() {
+    if (TRUE.equals(this.transportationType_selfdelivery)) {
+      return super.getContractorBackFilterJS();
+    } else {
+      return "bf().eqUnq('!active', true).eqUnq('!is_logistic', true).endBf";
+    }
   }
 
   @Override
@@ -393,15 +405,25 @@ public class TransportationDocument extends LeverageDocument {
         .getResultList(), null);
       mefs.forEach(col -> {
         switch (col.field_name) {
-          case "contractor_id":
+          case "ownTransport":
+            col.use_on_edit = !TRUE.equals(this.transportationType_selfdelivery) && col.use_on_edit;
+            break;
+          case "waybill":
+          case "dateWaybill":
+            col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
+            break;
           case "contract_id":
+          case "contractorNotification":
+          case "contractorOrderNumber":
+            col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
+            break;
+          case "contractor_id":
           case "contractorContact_id":
           case "contractorEmails_ids":
           case "contractorPhones_ids":
           case "contractorsignatory_id":
           case "contractormandate_id":
-          case "contractorOrderNumber":
-          case "contractorNotification":
             col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
             break;
           case "dateActualStart":
@@ -626,6 +648,9 @@ public class TransportationDocument extends LeverageDocument {
           }
         }
       }
+    }
+    if (TRUE.equals(this.transportationType_selfdelivery)) {
+      this.ownTransport = false;
     }
   }
 

@@ -71,6 +71,11 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
     if (document == null) {
       return;
     }
+    // Если у ДИ транспортировки Вид транспортировки имеет Тип транспортировки с Самовывоз = Да, то не проверять Детализацию (и артрибуты ТЭК?)
+    if (LeverageDocument.DOCUMENT_TYPE.TR.equals(document.getDocumentType()) &&
+      document.getTransportationType() != null && TRUE.equals(document.getTransportationType().getSelfdelivery())) {
+      return;
+    }
     if (!TRUE.equals(document.getOwnTransport())) {
       if (document.getContractor() == null ||
         document.getContract() == null ||

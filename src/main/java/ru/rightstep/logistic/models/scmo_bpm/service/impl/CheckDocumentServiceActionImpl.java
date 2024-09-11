@@ -73,6 +73,11 @@ public class CheckDocumentServiceActionImpl extends ServiceCommon implements IWo
     if (document == null) {
       return;
     }
+    // Если у ДИ транспортировки Вид транспортировки имеет Тип транспортировки с Самовывоз = Да, то не проверять наличия хотя бы одной записи по вкладке Детализация
+    if (LeverageDocument.DOCUMENT_TYPE.TR.equals(document.getDocumentType()) &&
+      document.getTransportationType() != null && TRUE.equals(document.getTransportationType().getSelfdelivery())) {
+      return;
+    }
     List<LeverageDocumentServiceEntity> services = document.getLeverageDocumentServices();
     if (services != null && !services.isEmpty()) {
       services.stream().filter(s -> s.getQty() == null || BigDecimal.ZERO.equals(s.getQty()) || s.getCost() == null)

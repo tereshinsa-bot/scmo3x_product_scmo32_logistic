@@ -230,7 +230,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 31, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true,
-    backFilterJS = "bf().eqUnq('!active', true).endBf")
+  backFilterJSGetter = "contractorBackFilterJS")
   @StormValidator(screenRequired = true)
   public Long contractor_id;
 
@@ -2093,7 +2093,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
     return ret;
   }
-  
+
+  public String getContractorBackFilterJS() {
+    return "bf().eqUnq('!active', true).endBf";
+  }
+
   public String getDriverContactBackFilterJS() {
     String ret;
     String bf = "bf().eqUnq('!contractor_id', %s || 0).eqUnq('!driver', true).eqUnq('!obsoleted', false).endBf";
