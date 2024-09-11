@@ -1567,11 +1567,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           new Search().in("!logisticsorder_id", loIds));
         int lastNumber = 0;
         for (LogisticsOrderPackages loPck : pckList) {
+          String loCode = Optional.ofNullable(entityManager.find(LogisticsOrderEntity.class, loPck.logisticsorder_id))
+            .map(LogisticsOrderEntity::getCode).orElse(STR_EMPTY);
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
           docPck.number = ++lastNumber;
-          docPck.containerIdentifier = String.format("%s/%s - %s", docPck.number, docPck.qty, loPck.logisticsorder_id);
+          docPck.containerIdentifier = String.format("%s/%s - %s", docPck.number, pckList.size(), loCode);
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
@@ -2249,7 +2251,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     List<JobComponentEntity> jcs = entityManager
       .createQuery("select jc from JobComponentLogisticEntity e " +
         "join e.jobcomponent jc " +
-        "where jc.jobstep.id = :jsId and jc.id != :exclJcId " +
+        "where jc.jobstep.id = :jsId and jc.id <> :exclJcId " +
         "  and e.extensionType = :extType", JobComponentEntity.class)
       .setParameter("jsId", oldJobStepId)
       .setParameter("exclJcId", exclJobCompId)
