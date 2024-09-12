@@ -450,10 +450,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         if (childJobComponent.getOffsetTime() != null && childJobComponent.getOffsetTime().compareTo(BigDecimal.ZERO) != 0) {
           MlmNode mlmNode = MlmNode.findByIDRO(MlmNode.class, mlmNodeId);
           Long calendarId = mlmNode.getJobCalendarIdRO();
-          long tmpSec = jobCalendarService.toSec(arrivalDate, calendarId, null);
+          long tmpSec = jobCalendarService.toSec(arrivalDate, calendarId, null, mlmNode.id);
           tmpSec = tmpSec +
             (childJobComponent.calcOffset(qty_required).multiply(SECONDS_IN_HOUR)).longValue();
-          childJobComponent.setDateDue(jobCalendarService.fromSecFwd(tmpSec, calendarId, null));
+          childJobComponent.setDateDue(jobCalendarService.fromSecFwd(tmpSec, calendarId, null, mlmNode.id));
           if (childJobComponent.getDateDue() == null) {
             msg = String.format("Ошибка сохранения компонента %s Маршрут %s ошибка вычисления времени смещения компонента",
               childJobComponent.getStormSingleString(), routeRevision.getStormSingleString());
@@ -668,7 +668,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       long jobSec; // Счетчик рабочих секунд
       LocalDateTime tmpDate;
 
-      jobSec = jobCalendarService.toSec(date_due, calendar_id, null) + (jobStep.calcOffset(jobStep.getQtyProduction()).multiply(SECONDS_IN_HOUR)).longValue();
+      jobSec = jobCalendarService.toSec(date_due, calendar_id, null, mlmNode.id) + (jobStep.calcOffset(jobStep.getQtyProduction()).multiply(SECONDS_IN_HOUR)).longValue();
       if (jobSec <= 0L) {
         String strDate;
         if (date_due == null) {
@@ -690,7 +690,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
       }
  */
-      tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+      tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
       if (jobStep.getDateDue() == null || !jobStep.getDateDue().equals(tmpDate)) {
         jobStep.setDateDue(tmpDate);
       }
@@ -705,7 +705,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateMoved() == null || !jobStep.getDateMoved().equals(tmpDate)) {
         jobStep.setDateMoved(tmpDate);
@@ -720,7 +720,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateEnd() == null || !jobStep.getDateEnd().equals(tmpDate)) {
         jobStep.setDateEnd(tmpDate);
@@ -735,7 +735,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
         jobStep.setDateManEnd(tmpDate);
@@ -752,7 +752,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         SCMOLog.logsToDB(usr);
         return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
       }
-      tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+      tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null, mlmNode.id);
       if (jobStep.getDateProcessing() == null || !jobStep.getDateProcessing().equals(tmpDate)) {
         jobStep.setDateProcessing(tmpDate);
       }
@@ -766,7 +766,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateManStart() == null || !jobStep.getDateManStart().equals(tmpDate)) {
         jobStep.setDateManStart(tmpDate);
@@ -782,7 +782,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateStart() == null || !jobStep.getDateStart().equals(tmpDate)) {
         jobStep.setDateStart(tmpDate);
@@ -798,7 +798,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null);
+        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateArrival() == null || !jobStep.getDateArrival().equals(tmpDate)) {
         jobStep.setDateArrival(tmpDate);
