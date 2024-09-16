@@ -2166,7 +2166,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .getResultList(), null) : null;
   }
 
-  private String separatePhoneNumbersByDelimeter(Collection<ContractorContactPhoneEntity> phones, String delimeter) {
+  public String separatePhoneNumbersByDelimeter(Collection<ContractorContactPhoneEntity> phones, String delimeter) {
     return phones != null ? phones.stream()
             .map(ContractorContactPhoneEntity::getPhone)
             .collect(Collectors.joining(delimeter)) : null;
