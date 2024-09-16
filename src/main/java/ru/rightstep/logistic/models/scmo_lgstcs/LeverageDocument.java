@@ -2146,4 +2146,29 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return StormEntity.asList(LeverageDocumentPackage.class, null, "",
             new Search().eqUnquoted("document_id", this.id));
   }
+
+  public String findReceiverPhoneNumbersSeparatedByComma() {
+    return separatePhoneNumbersByDelimeter(findContractorContactPhoneNumbers(this.receiverContact_id), STR_COMMA_SPACE);
+  }
+
+  public String findShipperPhoneNumbersSeparatedByComma() {
+    return separatePhoneNumbersByDelimeter(findContractorContactPhoneNumbers(this.shipperContact_id), STR_COMMA_SPACE);
+  }
+
+  public String findDriverPhoneNumbersSeparatedByComma() {
+    return separatePhoneNumbersByDelimeter(findContractorContactPhoneNumbers(this.driverContact_id), STR_COMMA_SPACE);
+  }
+
+  public Collection<ContractorContactPhoneEntity> findContractorContactPhoneNumbers(Long contractorContactId) {
+    return contractorContactId != null ? Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+            entityManager.createQuery("select cc from ContractorContactPhoneEntity cc where cc.contractorContact.id =: ccId ", ContractorContactPhoneEntity.class)
+            .setParameter("ccId", contractorContactId)
+            .getResultList(), null) : null;
+  }
+
+  private String separatePhoneNumbersByDelimeter(Collection<ContractorContactPhoneEntity> phones, String delimeter) {
+    return phones != null ? phones.stream()
+            .map(ContractorContactPhoneEntity::getPhone)
+            .collect(Collectors.joining(delimeter)) : null;
+  }
 }
