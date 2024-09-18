@@ -78,6 +78,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
@@ -1565,19 +1566,34 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           .distinct().collect(Collectors.toList());
         List<LogisticsOrderPackages> pckList = asList(LogisticsOrderPackages.class, null, "",
           new Search().in("!logisticsorder_id", loIds));
+        // Map<ID заявки, List<Порядковый номер тарного места в заявке>>
+        Map<Long, List<Long>> pckIdxMap = IntStream.range(0, pckList.size()).boxed()
+          .collect(Collectors.groupingBy(
+            i -> pckList.get(i).logisticsorder_id,
+            Collectors.mapping(i -> {
+              Long loId = pckList.get(i).logisticsorder_id;
+              // Порядковый номер для текущей заявки
+              return pckList.subList(0, i + 1).stream().filter(loPck -> loPck.logisticsorder_id.equals(loId)).count();
+            }, Collectors.toList())
+          ));
+        // Map<ID заявки, Кол-во тарных мест в заявке>
+        Map<Long, Integer> pckSizeMap = pckIdxMap.entrySet().stream()
+          .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().size()));
         int lastNumber = 0;
         for (LogisticsOrderPackages loPck : pckList) {
           String loCode = Optional.ofNullable(entityManager.find(LogisticsOrderEntity.class, loPck.logisticsorder_id))
             .map(LogisticsOrderEntity::getCode).orElse(STR_EMPTY);
+          List<Long> pckIdxs = pckIdxMap.get(loPck.logisticsorder_id);
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
           docPck.number = ++lastNumber;
-          docPck.containerIdentifier = String.format("%s/%s - %s", docPck.number, pckList.size(), loCode);
+          docPck.containerIdentifier = String.format("%s/%s - %s", pckIdxs.get(0), pckSizeMap.get(loPck.logisticsorder_id), loCode);
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
           }
+          pckIdxs.remove(0);
         }
       }
     }
