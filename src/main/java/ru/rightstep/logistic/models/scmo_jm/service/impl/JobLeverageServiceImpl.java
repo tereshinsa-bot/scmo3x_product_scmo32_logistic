@@ -1416,8 +1416,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       })
       .forEach(l -> {
           if (STORING.name().equals(l.leverageType)) {
-            if (l.contract_id == null) {
-              throw new ApplicationException("Необходимо заполнить Договор хранения.");
+            if (l.foreman_id == null || l.contract_id == null || l.contractorContact_id == null) {
+              throw new ApplicationException("Необходимо заполнить значение атрибутов Ответственный исполнитель, Договор хранения, Контакт хранителя.");
             }
             l.foreman_id = user.employee_id;
           }
