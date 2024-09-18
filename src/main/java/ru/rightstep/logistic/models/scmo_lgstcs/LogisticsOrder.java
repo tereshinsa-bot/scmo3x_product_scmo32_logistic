@@ -670,6 +670,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Выполнено, %", en = "Completed, %")
   public BigDecimal completion_rate;
 
+  @StormColumn(orderNum = 990, useOnEdit = false)
+  @StormLang(ru = "Экономист", en = "Economist")
+  @StormJPA("economist_personRole_stormSingleString")
+  public String economist;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean hasLeverages;
 
@@ -1349,7 +1354,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     if (this.customerorder_id != null && StringUtils.isNotBlank(this.colList_ids)) {
       Boolean mismatch = em
         .createQuery("select e.id from CustomerOrderLineEntity e " +
-          "where e.customerorder.id != :coId " +
+          "where e.customerorder.id <> :coId " +
           "  and e.id in (:ids)", Long.class)
         .setParameter("coId", this.customerorder_id)
         .setParameter("ids", ScmoTools.StringToIds(this.colList_ids))

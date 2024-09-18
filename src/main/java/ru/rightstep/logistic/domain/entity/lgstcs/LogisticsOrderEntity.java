@@ -20,6 +20,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Type;
 import ru.rightstep.core.annotations.ReferenceSearchIgnored;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
@@ -258,6 +259,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "customer_contact_id")
   private EmployeeEntity customerContact; //Заказчик
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private UserEntityBase economist; //Экономист
 
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
@@ -707,6 +711,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public EmployeeEntity getCustomerContact() {
     return customerContact;
+  }
+
+  public UserEntityBase getEconomist() {
+    return economist;
+  }
+
+  public void setEconomist(UserEntityBase economist) {
+    this.economist = economist;
   }
 
   public void setCustomerContact(EmployeeEntity customerContact) {
