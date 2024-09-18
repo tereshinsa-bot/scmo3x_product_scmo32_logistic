@@ -113,6 +113,7 @@ public class StoringLog extends AbstractLeverageLog {
       case "description":
       case "storingDocument_id":
       case "shipmentDocument_id":
+      case "customer_mlmnode_id":
         break;
       case "storingDocument_workflowStep_id":
       	workflowService.storeObjectClassToContext(mef, StoringDocument.class);

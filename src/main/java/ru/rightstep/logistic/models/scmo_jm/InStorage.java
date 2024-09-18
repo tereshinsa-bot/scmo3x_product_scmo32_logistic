@@ -101,6 +101,7 @@ public class InStorage extends AbstractLeverageLog {
       case "storingDocument_workflowStep_id":
       case "shipmentDocument_id":
       case "shipmentDocument_workflowStep_id":
+      case "customer_mlmnode_id":
         break;
       case "services":
         mef.use_on_table = false;

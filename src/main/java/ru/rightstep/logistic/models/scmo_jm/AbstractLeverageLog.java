@@ -419,6 +419,12 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   @StormLang(ru = "Телефон заказчика", en = "Customer phone")
   public String customerContactPhone;
 
+  @StormColumn(orderNum = 465, useOnEdit = false)
+  @StormLang(ru = "Подразделение заказчика", en = "Customer department")
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("logisticsorder_customerContact_mlmNode_id")
+  public Long customer_mlmnode_id;
+
   @StormColumn(orderNum = 470, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Программа", en = "Program")
   @StormEntityRef(lazyLinkTo = Classifier.class)
