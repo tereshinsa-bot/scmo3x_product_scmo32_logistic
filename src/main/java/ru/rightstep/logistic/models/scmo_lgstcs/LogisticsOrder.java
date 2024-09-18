@@ -190,7 +190,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     "\"@{Ready to ship date must be greater than or equal to the current date and less than due date_@@_Дата готовности груза не может быть меньше текущей даты и больше требуемой дата доставки}@\";}")
   public LocalDateTime date_ready_to_ship;
 
-  @StormColumn(orderNum = 35, refreshFormOnChange = true,
+  @StormColumn(orderNum = 35,
     widgetType = StormColumn.widget.datepicker,
     widgetParms = @StormWidgetParams(initDate = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Требуемая дата доставки", en = "Requested date")
@@ -917,11 +917,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     switch (fieldName) {
-      case "requested_date":
-        if (this.requested_date != null) {
-          this.date_due = this.requested_date;
-        }
-        break;
       case "customer_contact_id":
         this.customer_email = null;
         this.customer_phone = null;
@@ -1281,9 +1276,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     LogisticDefaults defaults = LogisticDefaults.obtainRO();
 
     if (this.isJustCreated) {
-      if (this.date_due == null) {
-        this.date_due = this.requested_date;
-      }
       if (this.customer_contact_id == null && usr != null) {
         UserEntity user = em.find(UserEntity.class, usr.id);
         if (user != null && user.getEmployee() != null) {
