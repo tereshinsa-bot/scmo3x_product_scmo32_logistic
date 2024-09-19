@@ -1516,9 +1516,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 //        doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contract_id = subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
-        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.foreman_id = getEntityId(leverage0.getJobComponentLogistic().getForeman());
-        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
         doc.status_id = docInitStatusId;
         doc.parentDocument_id = fromDocumentId;
         doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
@@ -1529,6 +1527,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           .sorted().collect(Collectors.joining(LINKED_DELIM))
           : STR_EMPTY;
         doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
+        doc.waybill = fromDocument.getStormSingleString();
         doc.contractorOrderNumber = fromDocument.getStormSingleString();
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
@@ -1966,7 +1965,6 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 //        doc.contract_id = cntContracts == 1 ? getEntityId(leverage0.getJobComponentLogistic().getContract()) : subAggregator.getContract_id();
         doc.contract_id = subAggregator.getContract_id();
         doc.contractorContact_id = getEntityId(leverage0.getJobComponentLogistic().getContractorContact());
-        doc.contractorOrderNumber = fromDocument.getContractorOrderNumber();
 //        doc.driverFullName = fromDocument.getDriverFullName();
         doc.driverContact_id = getEntityId(fromDocument.getDriverContact());
         doc.driverPhone = fromDocument.getDriverPhone();
@@ -1982,6 +1980,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
         doc.status_id = docInitStatusId;
         doc.parentDocument_id = fromDocumentId;
+        doc.waybill = fromDocument.getStormSingleString();
         doc.contractorOrderNumber = fromDocument.getStormSingleString();
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
