@@ -381,10 +381,8 @@ public class ShipmentDocument extends LeverageDocument {
 
     for (Object m : models) {
       ShipmentDocument model = (ShipmentDocument) m;
-      List<ShipmentDocumentLine> doclines = lstShipmentDocumentLine();
-      if (doclines == null || doclines.isEmpty()) {
-        model.amount_basic_currency = doclines.stream().map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
-      }
+      model.amount_basic_currency = model.lstShipmentDocumentLine().stream()
+        .map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
   }
 

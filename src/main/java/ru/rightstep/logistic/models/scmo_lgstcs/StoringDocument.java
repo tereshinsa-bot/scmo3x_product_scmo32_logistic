@@ -483,10 +483,8 @@ public class StoringDocument extends LeverageDocument {
       List<JobComponentLogisticEntity> leverages = entity.getLeverages();
       if (!entity.getLines().isEmpty()) {
 
-        List<StoringDocumentLine> doclines = lstStoringDocumentLine();
-        if (doclines == null || doclines.isEmpty()) {
-          model.amount_basic_currency = doclines.stream().map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
+        model.amount_basic_currency = model.lstStoringDocumentLine().stream()
+          .map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
             .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
