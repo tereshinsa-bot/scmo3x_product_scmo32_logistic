@@ -55,37 +55,37 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
 
   @StormColumn(orderNum = 90, useOnEdit = false)
   @StormLang(ru = "Хрупкий", en = "Fragile")
-  @StormJPA("logisticsorder_fragile")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_fragile")
   public Boolean fragile;
 
   @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
-  @StormJPA("logisticsorder_proneToBroke")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_proneToBroke")
   public Boolean prone_to_broke;
 
   @StormColumn(orderNum = 110, useOnEdit = false)
   @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
-  @StormJPA("logisticsorder_doNotTilt")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_doNotTilt")
   public Boolean do_not_tilt;
 
   @StormColumn(orderNum = 120, useOnEdit = false)
   @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
-  @StormJPA("logisticsorder_numberStackingTiers")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_numberStackingTiers")
   public Integer number_stacking_tiers;
 
   @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
-  @StormJPA("logisticsorder_temperatureMin")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_temperatureMin")
   public BigDecimal temperature_min;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
   @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
-  @StormJPA("logisticsorder_temperatureMax")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_temperatureMax")
   public BigDecimal temperature_max;
 
   @StormColumn(orderNum = 150, useOnEdit = false, showOnTable = false, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
-  @StormJPA("logisticsorder_note")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_note")
   public String note;
 
 
