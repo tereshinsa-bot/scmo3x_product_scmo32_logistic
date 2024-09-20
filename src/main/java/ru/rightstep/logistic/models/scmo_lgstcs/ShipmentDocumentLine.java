@@ -90,7 +90,7 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
   @StormColumn(orderNum = 1000, useOnEdit = false, showOnDetail = false, isPersisted = false, disableFilter = true, disableSort = true)
   @StormLang(ru = "Вложения", en = "View attachments")
   @StormCrudLookup(
-    hasRecordGetter = "hasRecordViewAttachments",
+    hasRecord = true,
     titleGetter = "titleViewAttachments",
     links = @StormEntityRef(
       lazyLinkTo = FileToEntitySummary.class,
