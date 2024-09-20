@@ -44,13 +44,11 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.storm.ScmoDataType;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -379,11 +377,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
 
-    // Удалить из ДИ тарные места относящиеся к строке
-    Search colSearchForDeletePackage = new Search()
-      .eqUnquoted("document_id", this.document_id)
-      .eqUnquoted("logisticsorder_id", this.logisticsorder_id);
     if (!this.getParentContext()) {
+      // Удалить из ДИ тарные места относящиеся к строке
+      Search colSearchForDeletePackage = new Search()
+        .eqUnquoted("document_id", this.document_id)
+        .eqUnquoted("logisticsorder_id", this.logisticsorder_id);
       List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null, colSearchForDeletePackage);
       if (!listDocPck.isEmpty()) {
         for (LeverageDocumentPackage docPck : listDocPck) {
@@ -393,8 +391,24 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
           }
         }
       }
-    }
 
+      // Удалить плечи из дочернего ДИ отгрузки с СВХ
+      Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
+      List<ShipmentDocument> shDocs = StormEntity.asList(ShipmentDocument.class, usr, "",
+        new Search()
+          .eqUnquoted("parentDocument_id", this.document_id)
+          .eqUnquoted("status_id", statusProcessingId));
+      for (ShipmentDocument doc : shDocs) {
+        doc.lstShipmentDocumentLine().stream()
+          .filter(line -> this.jobcomponent_id.equals(line.parentJobComponent_id))
+          .forEach(line -> {
+            StormResult res = line.delete(usr, true, false, context);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res.getLastMessage());
+            }
+          });
+      }
+    }
   }
 
   @Override

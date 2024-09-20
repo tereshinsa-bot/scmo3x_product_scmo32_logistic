@@ -44,6 +44,7 @@ import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -1402,7 +1403,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (approvedStatusId == null) {
       throw new ApplicationException("Для логистических заходов не настроена матрица допустимых переходов статусов.");
     }
-    User user = StormEntity.findByIDRO(User.class, usr.id);
+    User user = findByIDRO(User.class, usr.id);
     models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
       .filter(l -> l.logisticsorder_id != null)
@@ -1911,13 +1912,22 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
 
-//TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowedShipmentDocument.class, usr);
-    Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
-    if (docInitStatusId == null) {
-      throw new ApplicationException("Для документов исполнения отгрузки с СВХ не настроена матрица допустимых переходов статусов.");
-    }
-
     Long workflowId = wfService.getDefaultWorkflow(ShipmentDocument.class);
+    Long docInitStatusId = null;
+    Long workflowStepId = null;
+    if (workflowId != null) {
+      workflowStepId = wfService.getFirstStep(workflowId);
+      docInitStatusId = Optional.ofNullable(entityManager.find(WorkflowStepEntity.class, workflowStepId))
+        .map(WorkflowStepEntity::getChangeStatusTo).filter(Objects::nonNull)
+        .map(EntityBase::getId).orElse(null);
+    }
+    if (docInitStatusId == null) {
+      //TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowedShipmentDocument.class, usr);
+      docInitStatusId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
+      if (docInitStatusId == null) {
+        throw new ApplicationException("Для документов исполнения отгрузки с СВХ не настроена матрица допустимых переходов статусов.");
+      }
+    }
 
     for (StDocAggregator aggregator : aggMap.keySet()) {
       Map<StDocSubAggregator, List<TransportationLogViewEntity>> aggSubMap = aggMap.get(aggregator).stream()
@@ -1984,7 +1994,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contractorOrderNumber = fromDocument.getStormSingleString();
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
-          doc.workflowStep_id = wfService.getFirstStep(workflowId);
+          doc.workflowStep_id = workflowStepId;
         }
         fillShipmentDocumentExtData(doc);
         StormResult res = doc.save(usr, false, false, null);
@@ -2026,19 +2036,18 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
            * Беру данные из последнего документа StoringDocument по тарному месту
            * */
           List<LeverageDocumentPackageEntity> listLeverageDocumentPackageEntity = entityManager
-              .createQuery(""
-                  + "select"
-                    + " e"
-                  + " from LeverageDocumentPackageEntity e"
-                  + " where e.logisticsorderPackage.id = :pLdpId"
-                    + " and e.document.documentType = :pDocumentType"
-                  + " order by e.document.createDate desc"
-                  , LeverageDocumentPackageEntity.class)
-              .setParameter("pLdpId", loPck.id)
-              .setParameter("pDocumentType", LeverageDocument.DOCUMENT_TYPE.ST)
-              .setMaxResults(1)
-              .getResultList()
-              ;
+            .createQuery(""
+                + "select"
+                + " e"
+                + " from LeverageDocumentPackageEntity e"
+                + " where e.logisticsorderPackage.id = :pLdpId"
+                + " and e.document.documentType = :pDocumentType"
+                + " order by e.document.createDate desc"
+              , LeverageDocumentPackageEntity.class)
+            .setParameter("pLdpId", loPck.id)
+            .setParameter("pDocumentType", LeverageDocument.DOCUMENT_TYPE.ST)
+            .setMaxResults(1)
+            .getResultList();
           if (!listLeverageDocumentPackageEntity.isEmpty()) {
             docPck.containerIdentifier = listLeverageDocumentPackageEntity.get(0).getContainerIdentifier();
           }
@@ -2270,7 +2279,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "  and e.extensionType = :extType", JobComponentEntity.class)
       .setParameter("jsId", oldJobStepId)
       .setParameter("exclJcId", exclJobCompId)
-      .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+      .setParameter("extType", LEVERAGE)
       .getResultList();
     if (inclJobCompId != null) {
       jcs = jcs.stream().filter(jc -> jc.getId().equals(inclJobCompId)).collect(Collectors.toList());
@@ -2386,7 +2395,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
       leverageType = leverage.getItemLogistic().getServiceType().getLeverageType().name();
     }
-    ServiceType.LEVERAGE_TYPE type = ServiceType.LEVERAGE_TYPE.valueOf(leverageType);
+    ServiceType.LEVERAGE_TYPE type = valueOf(leverageType);
     MetaEntityRef ref = self.getPublicator(type, leverageId);
     if (ref != null) {
       refs.add(ref);

@@ -102,6 +102,12 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
   public String viewAttachments;
 
 
+  /** Служебные поля */
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("jobcomponent_parentJobComponent_id")
+  public Long parentJobComponent_id;
+
+
   @Override
   public Search prepareSearch(UserBase usr, Search colSearch) {
     if (Search.isNotEmpty(colSearch)) {
