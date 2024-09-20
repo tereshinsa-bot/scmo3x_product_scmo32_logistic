@@ -19,13 +19,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
-import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -43,7 +41,6 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -136,32 +133,10 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
 
     SystemParams systemParams = SystemParams.obtainRO();
 
-    ExchangeRatesService exchRatesService = getExchangeRatesService();
-
     for (StormEntity model : models) {
       ShipmentDocumentLine m = (ShipmentDocumentLine) model;
-      if (m.currency_id != null) {
-        BigDecimal amountBasicCurrency = m.amount;
-        if (!Objects.equals(m.currency_id, systemParams.currency_id)) {
-          ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(m.currency_id, m.dateStart);
-          if (exchangeRate != null) {
-            BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
-            BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
-            if (exchangeRateValue != null) {
-              int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
-                ? exchangeRate.getCurrencybase().getPlacesStore()
-                : 2;
-              amountBasicCurrency = amountBasicCurrency.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
-            }
-          }
-        }
-        m.amount_basic_currency = amountBasicCurrency;
-      }
+      m.amount_basic_currency = m.findAmountBasicCurrency(systemParams);
     }
-  }
-
-  private static ExchangeRatesService getExchangeRatesService() {
-    return Storm.getBean(ExchangeRatesService.class);
   }
 
   @Override

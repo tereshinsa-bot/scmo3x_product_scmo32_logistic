@@ -398,6 +398,11 @@ public class StoringDocument extends LeverageDocument {
         mef.group_name = SHIPMENT_INFORMATION;
         mef.use_on_edit = false;
         break;
+      case "amount_basic_currency":
+        mef.show_on_table = true;
+        mef.show_on_detail = true;
+        mef.use_on_edit = false;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -458,8 +463,8 @@ public class StoringDocument extends LeverageDocument {
     Map<Long, List<Object[]>> mapPackages = em
       .createQuery("select " +
         "  e.document.id, " +
-        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
-        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0)) / 1000000), " /* Площадь хранения (м2) */ +
+        "  sum(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
+        "  sum(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) / 1000000), " /* Площадь хранения (м2) */ +
         "  count(e)" +
         "from LeverageDocumentPackageEntity e " +
         "where e.document.id in (:ids) " +
@@ -477,6 +482,11 @@ public class StoringDocument extends LeverageDocument {
       StoringDocumentEntity entity = em.find(StoringDocumentEntity.class, model.id);
       List<JobComponentLogisticEntity> leverages = entity.getLeverages();
       if (!entity.getLines().isEmpty()) {
+
+        List<StoringDocumentLine> doclines = lstStoringDocumentLine();
+        if (doclines == null || doclines.isEmpty()) {
+          model.amount_basic_currency = doclines.stream().map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
 
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
             .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());

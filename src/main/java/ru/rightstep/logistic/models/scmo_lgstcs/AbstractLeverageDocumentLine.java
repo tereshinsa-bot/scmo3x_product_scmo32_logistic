@@ -32,6 +32,7 @@ import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
@@ -41,6 +42,7 @@ import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
@@ -567,7 +569,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
           if (this.document_id != null) {
             Long ststusId = getDataSource().executeInCommonTransaction((em, l) -> em
               .createQuery("select e.status.id from LeverageDocumentEntity e " +
-                "where e.status != null and e.id = :id", Long.class)
+                "where e.status is not null and e.id = :id", Long.class)
               .setParameter("id", this.document_id)
               .getResultStream().findAny().orElse(null), null);
             Status status = StormEntity.findByIDRO(Status.class, ststusId);
@@ -772,6 +774,38 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       return true;
     }
     return false;
+  }
+
+  /**
+   * Расчет стоимости груза в рублях по курсу на дату отгрузки.
+   * @param systemParams системные параметры (опционально)
+   * @return Стоимость груза в рублях по курсу на дату отгрузки
+   */
+  protected BigDecimal findAmountBasicCurrency(SystemParams systemParams) {
+    if (this.currency_id == null) {
+      return null;
+    }
+    ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
+
+    if (systemParams == null) {
+      systemParams = SystemParams.obtainRO();
+    }
+
+    BigDecimal amountBasicCurrency = this.amount;
+    if (!Objects.equals(this.currency_id, systemParams.currency_id)) {
+      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(this.currency_id, this.dateStart);
+      if (exchangeRate != null) {
+        BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
+        BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+        if (exchangeRateValue != null) {
+          int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+            ? exchangeRate.getCurrencybase().getPlacesStore()
+            : 2;
+          amountBasicCurrency = amountBasicCurrency.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
+        }
+      }
+    }
+    return amountBasicCurrency;
   }
 
 }

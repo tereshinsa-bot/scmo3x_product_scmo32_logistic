@@ -35,6 +35,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -325,6 +326,11 @@ public class ShipmentDocument extends LeverageDocument {
         mef.is_screen_required = false;
         mef.group_name = EXECUTOR;
         break;
+      case "amount_basic_currency":
+        mef.show_on_table = true;
+        mef.show_on_detail = true;
+        mef.use_on_edit = false;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -366,7 +372,23 @@ public class ShipmentDocument extends LeverageDocument {
     return lstShipmentDocumentLine(this.id);
   }
 
-	@Override
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+
+    for (Object m : models) {
+      ShipmentDocument model = (ShipmentDocument) m;
+      List<ShipmentDocumentLine> doclines = lstShipmentDocumentLine();
+      if (doclines == null || doclines.isEmpty()) {
+        model.amount_basic_currency = doclines.stream().map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
+      }
+    }
+  }
+
+  @Override
 	public void validateBeforeSave(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
 		this.documentType = DOCUMENT_TYPE.SH.name();
 
