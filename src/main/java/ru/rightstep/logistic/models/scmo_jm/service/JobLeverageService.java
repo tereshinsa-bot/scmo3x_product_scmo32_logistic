@@ -20,7 +20,9 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.StoringLog;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
+import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocumentLine;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
@@ -74,6 +76,14 @@ public interface JobLeverageService {
   void consolidateTransportationDocuments(Long documentId, List<Long> documentIds, UserBase usr);
 
   /**
+   * Перенести строки документов исполнения (ДИ) транспортировки в новый ДИ
+   *
+   * @param lines список строк документов исполнения (ДИ) транспортировки
+   * @param usr   пользователь
+   */
+  void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr);
+
+  /**
    * Создание документов исполнения универсальных плеч
    *
    * @param models список моделей (Журнал универсальных плеч)
@@ -89,6 +99,14 @@ public interface JobLeverageService {
    * @param usr         пользователь
    */
   void consolidateMultipurposeHaulDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Перенести строки документов исполнения (ДИ) универсальных плеч в новый ДИ
+   *
+   * @param lines список строк документов исполнения (ДИ) универсальных плеч
+   * @param usr   пользователь
+   */
+  void moveMultipurposeHaulDocumentLinesToNewDoc(List<MultipurposeHaulDocumentLine> lines, UserBase usr);
 
   /**
    * Перевод плеч хранения в статус "Утвержден"

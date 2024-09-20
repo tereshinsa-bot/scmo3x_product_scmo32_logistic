@@ -54,6 +54,7 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
@@ -1133,6 +1134,26 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr) {
+    if (lines == null || lines.isEmpty()) {
+      return;
+    }
+    List<Long> ids = lines.stream().map(line -> line.jobcomponent_id).collect(Collectors.toList());
+    for (TransportationDocumentLine line : lines) {
+      StormResult res = line.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    appContext.publishEvent(new TransactionAfterCommitEvent(()->{
+      List<TransportationLog> leverages = asList(TransportationLog.class, usr, "", new Search().in("id", ids));
+      self.createTransportationDocuments(leverages, usr);
+    }));
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void createMultipurposeHaulDocuments(List<MultipurposeHaulLog> models, UserBase usr) {
     if (models == null || models.isEmpty()) {
       return;
@@ -1390,6 +1411,26 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
     msg = String.format("Документы %s не подпадают под правила консолидации.", docCodes);
     usr.createMessage(UserMessageLevel.WARN, msg);
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void moveMultipurposeHaulDocumentLinesToNewDoc(List<MultipurposeHaulDocumentLine> lines, UserBase usr) {
+    if (lines == null || lines.isEmpty()) {
+      return;
+    }
+    List<Long> ids = lines.stream().map(line -> line.jobcomponent_id).collect(Collectors.toList());
+    for (MultipurposeHaulDocumentLine line : lines) {
+      StormResult res = line.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    appContext.publishEvent(new TransactionAfterCommitEvent(()->{
+      List<MultipurposeHaulLog> leverages = asList(MultipurposeHaulLog.class, usr, "", new Search().in("id", ids));
+      self.createMultipurposeHaulDocuments(leverages, usr);
+    }));
   }
 
   /** {@inheritDoc} */

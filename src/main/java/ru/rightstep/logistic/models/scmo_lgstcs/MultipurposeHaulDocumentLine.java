@@ -16,15 +16,23 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
@@ -34,7 +42,9 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
+import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
@@ -43,6 +53,14 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Консолидация в ДИ", en = "Multipurpose haul document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
 public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView {
+
+  private static final String MOVE_LINES_ACTION = "moveLines";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ", "Move to a new document");
+  }
 
   @StormColumn(orderNum = 370, useOnEdit = false)
   @StormLang(ru = "Собственное исполнение", en = "In-house execution")
@@ -190,6 +208,28 @@ public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine i
         throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
       }
     }
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    return Lists.newArrayList(
+      new StormMultiLineAction<MultipurposeHaulDocumentLine>(MOVE_LINES_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION))) {
+
+        @Override
+        protected ResponseEntity<?> execute(List<MultipurposeHaulDocumentLine> model, UserBase usr) {
+          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.moveMultipurposeHaulDocumentLinesToNewDoc(model, usr);
+            return BaseController.ok();
+          } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), e);
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
+    );
   }
 
   @Override

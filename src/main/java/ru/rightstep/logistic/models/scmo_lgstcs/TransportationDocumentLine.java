@@ -16,8 +16,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -25,7 +28,9 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
@@ -84,6 +89,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   public final static String ERR_CONTRACT = "Contract does not correspond to the document.";
 
 
+  private static final String MOVE_LINES_ACTION = "moveLines";
+
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
@@ -94,6 +101,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     LangRU.put(ERR_TRANSPORTATION_TYPE, "Вид транспорта не соответствует документу.");
     LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ", "Move to a new document");
   }
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
@@ -422,7 +430,24 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    return Collections.emptyList();
+    return Lists.newArrayList(
+      new StormMultiLineAction<TransportationDocumentLine>(MOVE_LINES_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION))) {
+
+        @Override
+        protected ResponseEntity<?> execute(List<TransportationDocumentLine> model, UserBase usr) {
+          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.moveTransportationDocumentLinesToNewDoc(model, usr);
+            return BaseController.ok();
+          } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), e);
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
+    );
   }
 
   @Override
