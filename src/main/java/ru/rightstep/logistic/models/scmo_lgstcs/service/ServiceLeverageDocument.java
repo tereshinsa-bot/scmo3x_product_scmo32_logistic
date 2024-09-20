@@ -86,4 +86,14 @@ public interface ServiceLeverageDocument {
    * @param usr        пользователь
    */
   void updateShipperAndReceiverByLines(Long documentId, UserBase usr);
+
+  /**
+   * Получение ID шага рабочего процесса по ID статуса, который будет установлен
+   *
+   * @param documentId ID логистической заявки
+   * @param toStatusId ID устанавливаемого статуса
+   * @return ID шага рабочего процесса документа исполнения
+   */
+  Long getWorkflowStepId(Long documentId, Long toStatusId);
+
 }

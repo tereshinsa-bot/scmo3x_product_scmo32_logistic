@@ -34,6 +34,9 @@ import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.domain.entity.bpm.AbstractWorkflowEntity;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
@@ -302,6 +305,40 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
         throw new ApplicationException(res.getLastMessage());
       }
     }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public Long getWorkflowStepId(Long documentId, Long toStatusId) {
+    Long ret = null;
+    if (ScmoTools.isEmptyId(documentId) || ScmoTools.isEmptyId(toStatusId)) {
+      return ret;
+    }
+    LeverageDocumentEntity leverageDocument = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (leverageDocument == null) {
+      return ret;
+    }
+    WorkflowStepEntity enWorkflowStep = leverageDocument.getWorkflowStep();
+    if (enWorkflowStep == null) {
+      return ret;
+    }
+    AbstractWorkflowEntity enWorkflow = enWorkflowStep.getWorkflow();
+    if (enWorkflow == null) {
+      return ret;
+    }
+    List<WorkflowStepEntity> listWorkflowStepEntity = enWorkflow.getSteps();
+    if (listWorkflowStepEntity == null || listWorkflowStepEntity.isEmpty()) {
+      return ret;
+    }
+    WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream().filter((e) -> e.getChangeStatusTo() != null && Objects.equals(e.getChangeStatusTo().getId(), toStatusId)).findAny().orElse(null);
+    if (enWorkflowStepEntity == null) {
+      StatusEntity enStatus = entityManager.find(StatusEntity.class, toStatusId);
+      String msg = String.format("Шаг с переходом на статус \"%s\" не найден в рабочем процессе \"%s\".", enStatus.getName(), enWorkflow.getName());
+      log.warn(msg);
+      return ret;
+    }
+    ret = enWorkflowStepEntity.getId();
+    return ret;
   }
 
   private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
