@@ -23,15 +23,14 @@ import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_attachment.FileToEntitySummary;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
-import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
-import ru.rightstep.scmo.storm.annotation.StormJPA;
-import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.RowInfo;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
@@ -87,6 +86,20 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
   @StormLang(ru = "Особые отметки", en = "Special notes")
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_note")
   public String note;
+
+  @StormColumn(orderNum = 1000, useOnEdit = false, showOnDetail = false, isPersisted = false, disableFilter = true, disableSort = true)
+  @StormLang(ru = "Вложения", en = "View attachments")
+  @StormCrudLookup(
+    hasRecordGetter = "hasRecordViewAttachments",
+    titleGetter = "titleViewAttachments",
+    links = @StormEntityRef(
+      lazyLinkTo = FileToEntitySummary.class,
+      backFilterJS = "bf().eqUnq('!entity_id', O.logisticsorder_id).endBf",
+      tabLang = @StormLang(ru = "Вложения", en = "Attachments")
+    ),
+    onCloseAction = RowInfo.PostSaveAction.DoNothing
+  )
+  public String viewAttachments;
 
 
   @Override
