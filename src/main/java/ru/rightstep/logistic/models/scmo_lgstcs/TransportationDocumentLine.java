@@ -45,6 +45,7 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
@@ -209,6 +210,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormColumn(orderNum = 890, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Телефон планировщика", en = "Planner phone")
   public String plannerPhone;
+
+  @StormColumn(orderNum = 900, useOnEdit = false)
+  @StormLang(ru = "№ ВС", en = "Customer order line")
+  @StormEntityRef(lazyLinkTo = CustomerOrderLine.class, isMultiple = true)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_colList_ids")
+  public String colList_ids;
 
 
   /** Служебные поля */
