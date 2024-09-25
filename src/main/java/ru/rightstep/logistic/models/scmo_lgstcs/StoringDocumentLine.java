@@ -21,6 +21,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_attachment.FileToEntitySummary;
@@ -40,6 +41,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -94,12 +96,18 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
     titleGetter = "titleViewAttachments",
     links = @StormEntityRef(
       lazyLinkTo = FileToEntitySummary.class,
-      backFilterJS = "bf().eqUnq('!entity_id', O.logisticsorder_id).endBf",
+      backFilterJS = "bf().eqUnq('!me_id', O.logisticsorderMeId).eqUnq('!entity_id', O.logisticsorder_id).endBf",
       tabLang = @StormLang(ru = "Вложения", en = "Attachments")
     ),
     onCloseAction = RowInfo.PostSaveAction.DoNothing
   )
   public String viewAttachments;
+
+
+  /** Служебные поля */
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long logisticsorderMeId = Optional.ofNullable(MetaEntity.getForEntityClass(LogisticsOrder.class)).map(StormEntity::getId).orElse(null);
+
 
 
   @Override
