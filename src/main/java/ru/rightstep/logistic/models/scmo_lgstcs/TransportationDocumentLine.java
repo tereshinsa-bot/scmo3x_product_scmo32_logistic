@@ -422,10 +422,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
-    recalcLineNumbers(usr, entityManager);
-    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
-    Storm.getInstance().getApplicationContext()
-      .publishEvent(new TransactionAfterCommitEvent(() -> serviceLeverageDocument.updateShipperAndReceiverByLines(this.document_id, usr)));
+    if (!this.getParentContext()) {
+      recalcLineNumbers(usr, entityManager);
+      ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
+      Storm.getInstance().getApplicationContext()
+        .publishEvent(new TransactionAfterCommitEvent(() -> serviceLeverageDocument.updateShipperAndReceiverByLines(this.document_id, usr)));
+    }
   }
 
   @Override

@@ -57,6 +57,7 @@ import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.ClassifierAttrEntityValueComplex;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
@@ -119,6 +120,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
   @Autowired
   protected ServiceLeverageDocument serviceLeverageDocument;
+
+  @Autowired
+  protected PrimaryDemandService primaryDemandService;
 
 
   private static class TrDocAggregator {
@@ -560,19 +564,41 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     // Перевесить дочерние плечи на родительское плечо
     moveLeverages(jsId, newJsId, null, null);
-    // Исключение плеча из маршрута логистической заявки
-    for (JobStepEntity js : jc.getJobSteps()) {
-      entityManager.remove(js);
+
+    if (needObsoleteLeverage(leverage.id)) {
+      // Перенос плеча в аннулированную дочернюю логистическую заявку
+      LogisticsOrderEntity logisticsOrder = findOrCreateObsoleteLogisticsOrder(leverage.primarydemand_id, usr);
+      Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
+      StatusEntity status = JPAHelper.getReference(StatusEntity.class, statusObsoleteId, entityManager);
+      JobComponentEntity parentJc = entityManager
+        .createQuery("select e from JobComponentEntity e " +
+          "where e.primarydemand.id = :primarydemandId " +
+          "  and e.bomLevel = 1", JobComponentEntity.class)
+        .setParameter("primarydemandId", leverage.primarydemand_id)
+        .getResultStream().findAny().orElse(null);
+      jc.setPrimarydemand(logisticsOrder);
+      jc.setRootJobComponent(parentJc);
+      jc.setParentJobComponent(parentJc);
+      jc.setJobstep(parentJc.getJobSteps().get(0));
+      jc.setBomLevel(2);
+      if (jc.getJobSteps() != null) {
+        jc.getJobSteps().forEach(js -> js.setStatus(status));
+      }
+    } else {
+      // Исключение плеча из маршрута логистической заявки
+      for (JobStepEntity js : jc.getJobSteps()) {
+        entityManager.remove(js);
+      }
+      // Удалить расширение модели
+      List<JobComponentLogisticEntity> jcExtList = entityManager
+        .createQuery("select e from JobComponentLogisticEntity e where e.jobcomponent.id = :id", JobComponentLogisticEntity.class)
+        .setParameter("id", leverage.id)
+        .getResultList();
+      for (JobComponentLogisticEntity jcExt : jcExtList) {
+        entityManager.remove(jcExt);
+      }
+      entityManager.remove(jc);
     }
-    // Удалить расширение модели
-    List<JobComponentLogisticEntity> jcExtList = entityManager
-      .createQuery("select e from JobComponentLogisticEntity e where e.jobcomponent.id = :id", JobComponentLogisticEntity.class)
-      .setParameter("id", leverage.id)
-      .getResultList();
-    for (JobComponentLogisticEntity jcExt : jcExtList) {
-      entityManager.remove(jcExt);
-    }
-    entityManager.remove(jc);
     // В логистической заявке при удалении всех плеч убрать значение атрибута Маршрут
     boolean leverageExists = entityManager
       .createQuery("select e.id from JobComponentEntity e " +
@@ -583,7 +609,106 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       pd.setRoute(null);
       pd.setRouterevision(null);
     }
+  }
 
+  /**
+   * Проверка необходимости аннулирования плеча логистической заявки вместо удаления
+   *
+   * @param leverageId ID плеча заявки (JobComponent)
+   * @return TRUE - плечо требуется аннулировать, FALSE - плечо можно удалить
+   */
+  private boolean needObsoleteLeverage(Long leverageId) {
+    // Есть сообщения
+    boolean toObsolete = entityManager
+      .createQuery("select e.id from ObjectMessageEntity e where e.objectId = :objectId", Long.class)
+      .setParameter("objectId", leverageId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    // Есть вложения
+    toObsolete = toObsolete || entityManager
+      .createQuery("select e.id from FileToEntityBaseEntity e where e.entityId = :entityId", Long.class)
+      .setParameter("entityId", leverageId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    return toObsolete;
+  }
+
+  /**
+   * Поиск первой попавшейся аннулированной дочерней заявки. Создать, если не найдена.
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  private LogisticsOrderEntity findOrCreateObsoleteLogisticsOrder(Long logisticsorderId, UserBase usr) {
+    LogisticsOrderEntity obsoleteLogisticsOrder = entityManager
+      .createQuery("select e from LogisticsOrderEntity  e " +
+        "where e.parentPrimaryDemand.id = :parentPDId " +
+        "  and e.status.isObsolete = true", LogisticsOrderEntity.class)
+      .setParameter("parentPDId", logisticsorderId)
+      .setMaxResults(1).getResultStream().findAny().orElse(null);
+    if (obsoleteLogisticsOrder == null) {
+      LogisticsOrderEntity parentLogisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+      assert parentLogisticsOrder != null;
+      Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
+      Long stepId = logisticsOrderService.getWorkflowStepId(logisticsorderId, statusObsoleteId);
+      if (stepId == null) {
+        StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+        String msg = String.format("Не удалось определить шаг логистической заявки с изменением статуса на \"%s\".", status.getName());
+        throw new ApplicationException(msg);
+      }
+      // Создать новую пустую дочернюю заявку с компонентом верхнего уровня
+      LogisticsOrder logisticsOrder = new LogisticsOrder();
+      logisticsOrder.parent_primarydemand_id = logisticsorderId;
+      logisticsOrder.str_code = parentLogisticsOrder.getCode() + "А";
+      logisticsOrder.workflowStep_id = stepId;
+      logisticsOrder.status_id = statusObsoleteId;
+      logisticsOrder.isArchive = true;
+      StormResult res = logisticsOrder.save(usr, true, true, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+      obsoleteLogisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsOrder.id);
+      primaryDemandService.setQty(obsoleteLogisticsOrder, logisticsOrder.getQty(), false); //здесь создается компонент 1-го уровня
+      JobComponentEntity jc = entityManager
+        .createQuery("select e from JobComponentEntity e " +
+          "where e.primarydemand.id = :primarydemandId " +
+          "  and e.bomLevel = 1", JobComponentEntity.class)
+        .setParameter("primarydemandId", logisticsOrder.id)
+        .getResultStream().findAny().orElse(null);
+      if (jc.getDateDue() == null) { //такое возможно если создаем ПСИ в непланируемом статусе
+        jc.setDateDue(LocalDateTime.now().withNano(0));
+      }
+      if (jc.getJobSteps() == null || jc.getJobSteps().isEmpty()) {
+        JobStepEntity jobStep = new JobStepEntity();
+        jobStep.setJobcomponent(jc);
+        jobStep.setQtyProduction(jc.getQtyProduction());
+        jobStep.setNumber(10);
+        jobStep.setStatus(entityManager.getReference(StatusEntity.class, stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr)));
+        jobStep.setMlmNode(routeRevisionServiceLogistic.getLogisticSite());
+        jobStep.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
+        jobStep.setControlIssue(Site.CONTROL_ISSUE.NOT);
+        jobStep.setProductionTime(BigDecimal.ZERO);
+        jobStep.setIsProductionTimeFixed(false);
+        jobStep.setDateArrival(LocalDateTime.now());
+        jobStep.setDatePromisedEnd(LocalDateTime.now());
+        jobStep.setDateActualStart(LocalDateTime.now());
+        jobStep.setDateActualEnd(LocalDateTime.now());
+        String jsSS = jc.getItem().getName() + ": " + jobStep.getNumber();
+        jobStep.setStormSingleString(jsSS);
+        entityManager.persist(jobStep);
+      }
+//      // Перевести заявку на шаг со статусом Аннулирован
+//      Locale locale = HttpRequestHelper.getCurrentLocale();
+//      Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
+//      Long stepId = logisticsOrderService.getWorkflowStepId(logisticsorderId, statusObsoleteId);
+//      if (stepId == null) {
+//        StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+//        String msg = String.format("Не удалось определить шаг логистической заявки с изменением статуса на \"%s\".", status.getName());
+//        throw new ApplicationException(msg);
+//      }
+//      appContext.publishEvent(new TransactionAfterCommitEvent(() ->
+//        wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, stepId, null, null, false, locale)
+//      ));
+    }
+    return obsoleteLogisticsOrder;
   }
 
   /** {@inheritDoc} */

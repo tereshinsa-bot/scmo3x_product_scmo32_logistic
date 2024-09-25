@@ -22,6 +22,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
@@ -29,6 +30,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
@@ -75,6 +77,14 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
  */
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<LeverageDocumentLineEntity> implements IOverrideMetaEntityRefs {
+
+  public static final String ERR_DELETE_NEED_DOC_OBSOLETE = "You cannot delete the only line from the document with comments. Use obsolete of the document.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_DELETE_NEED_DOC_OBSOLETE, "Удалить единственное плечо из Документа исполнения с комментариями нельзя. Используйте аннулирование ДИ.");
+  }
 
   @StormColumn(orderNum = 10, useOnEdit = false, showOnTable = false, isPersisted = false)
   @StormLang(ru = "№ плеча", en = "#")
@@ -730,6 +740,16 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @Override
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
+
+    if (this.document_id != null) {
+      LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, this.document_id);
+      if (document != null && document.getLines().size() == 1) {
+        if (LeverageDocument.needObsoleteDocument(this.document_id, entityManager)) {
+          throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+            ERR_DELETE_NEED_DOC_OBSOLETE, null));
+        }
+      }
+    }
     // Изменение статуса плеча заявки
     StatusTransitionService stService = getStatusTransitionService();
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);

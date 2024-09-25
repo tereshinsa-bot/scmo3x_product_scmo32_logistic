@@ -139,6 +139,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
   public static final String CREATE_ROUTE_ACTION = "createRoute";
 
+  public static final String ERR_DELETE_ARCHIVE = "You cannot delete the archive logistics order.";
+
   //Условие-предикат для определения полей для создания объектов на основе донора
   public final static Predicate<MetaEntityField> COPY_FILTER_WITHOUT_USEONCOPY_CONDITION = mef -> {
     if (mef == null || Stream
@@ -155,6 +157,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
+    LangRU.put(ERR_DELETE_ARCHIVE, "Нельзя удалять вспомогательную заявку.");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION), "Создать Эталонный маршрут", "Create Standard Route");
@@ -753,6 +756,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isMyDivision;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Boolean isArchive = false;  //Архивная заявка
+
   private Long old_item_id;
 
   public boolean hasCost = false; //TRUE если стоимость груза без НДС > 0
@@ -872,37 +878,38 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     if (ScmoTools.isNotEmptyId(entId)) {
       mefs.forEach(mef -> {
-        switch (mef.field_name) {
-          case "funding_source_other":
-            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && isEditableFSO());
-            break;
-          case "shipper_address_id":
-          case "shipper_contact_id":
-            mef.use_on_edit = (mef.use_on_edit && this.shipper_id != null);
-            break;
-          case "receiver_address_id":
-          case "receiver_contact_id":
-            mef.use_on_edit = (mef.use_on_edit && this.receiver_id != null);
-            break;
-          case "hazard_class_id":
-            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.hazardous != null && this.hazardous);
-            break;
-          case "number_stacking_tiers":
-            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.stacking_control != null && this.stacking_control);
-            break;
-          case "temperature_min":
-          case "temperature_max":
-            mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.temperature_control != null && this.temperature_control);
-            break;
-          case "insurance_id":
-            mef.use_on_edit = (mef.use_on_edit && this.hasCost);
-            if (this.hasCost) {
-              mef.pseudoScreenRequired = true;
-            }
-            break;
-//          case "customerorder_id":
-//            mef.use_on_edit = (mef.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));
-//            break;
+        if (TRUE.equals(this.isArchive)) {
+          mef.use_on_edit = false;
+        } else {
+          switch (mef.field_name) {
+            case "funding_source_other":
+              mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && isEditableFSO());
+              break;
+            case "shipper_address_id":
+            case "shipper_contact_id":
+              mef.use_on_edit = (mef.use_on_edit && this.shipper_id != null);
+              break;
+            case "receiver_address_id":
+            case "receiver_contact_id":
+              mef.use_on_edit = (mef.use_on_edit && this.receiver_id != null);
+              break;
+            case "hazard_class_id":
+              mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.hazardous != null && this.hazardous);
+              break;
+            case "number_stacking_tiers":
+              mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.stacking_control != null && this.stacking_control);
+              break;
+            case "temperature_min":
+            case "temperature_max":
+              mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.temperature_control != null && this.temperature_control);
+              break;
+            case "insurance_id":
+              mef.use_on_edit = (mef.use_on_edit && this.hasCost);
+              if (this.hasCost) {
+                mef.pseudoScreenRequired = true;
+              }
+              break;
+          }
         }
       });
     }
@@ -1100,6 +1107,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           colSearch.eqUnquoted("!isMyDivision", true);
           break;
       }
+    }
+    if (colSearch.getSearchElement("!isArchive") == null) {
+      colSearch.eqUnquoted("!isArchive", false);
     }
     return colSearch;
   }
@@ -1399,6 +1409,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
 
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  }
+
+  @Override
+  public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
+    if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+        ERR_DELETE_ARCHIVE, null));
+    }
   }
 
   private void setCustomerOrderId(IDataSource ds) {

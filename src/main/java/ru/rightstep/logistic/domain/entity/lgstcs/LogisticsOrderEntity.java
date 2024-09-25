@@ -263,6 +263,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ManyToOne(fetch = FetchType.LAZY)
   private UserEntityBase economist; //Экономист
 
+  @ColumnDefault("false")
+  private boolean isArchive = false; //Архивная заявка
+
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
 
@@ -713,6 +716,10 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     return customerContact;
   }
 
+  public void setCustomerContact(EmployeeEntity customerContact) {
+    this.customerContact = customerContact;
+  }
+
   public UserEntityBase getEconomist() {
     return economist;
   }
@@ -721,8 +728,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.economist = economist;
   }
 
-  public void setCustomerContact(EmployeeEntity customerContact) {
-    this.customerContact = customerContact;
+  public boolean isArchive() {
+    return isArchive;
+  }
+
+  public void setArchive(boolean archive) {
+    isArchive = archive;
   }
 
   public List<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {
