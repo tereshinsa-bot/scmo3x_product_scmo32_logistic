@@ -71,7 +71,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-    LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
     ContractEntity contract = doc.getContract();
     List<LeverageDocumentServiceEntity> insuranceServices = getServices(docId, false);
     Map<String, BigDecimal> totalCurrencyAmountIns = getTotalCurrencyAmount(insuranceServices);
@@ -114,7 +113,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDocDate(LocalDateTime.now().format(formatter));
     model.setDocNumber(doc.getContractorOrderNumber() != null ? doc.getContractorOrderNumber() : TAB);
     model.setDateCalcStart(findDateCalcStart(docStorm, formatter));
-    model.setDateCalcEnd(dateCalcEnd != null ? dateCalcEnd.format(formatter) : TAB);
+    model.setDateCalcEnd(findDateCalcEnd(docStorm, formatter));
     model.setNote(findNotes(mapLines));
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
     model.setDeliveryTime(findDeliveryTime(docStorm) + " д.");
@@ -625,6 +624,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     for (LeverageDocumentServiceEntity serviceDoc : services) {
       LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
       Service2ContractEntity s2c = serviceDoc.getService2Contract();
+      LeverageDocumentService serviceStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
+      SystemParams systemParams = SystemParams.obtainRO();
       ServiceEntity serviceEnt = s2c != null ? s2c.getService() : null;
       InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
       UnitMeasureEntity um = s2c != null ? s2c.getUnitmeasure() : null;
@@ -638,6 +639,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         }
         BigDecimal amount = serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO;
         total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+      }
+      if (currency != null && currency.getId().equals(systemParams.currency_id)) {
+        total_amount = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, serviceStorm.currency_id, serviceStorm.total_amount, serviceStorm.created_at);
       }
 
       Map<String, BigDecimal> currencyTotalAmount = getCurrencyTotalAmount(serviceDoc);
@@ -689,6 +693,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
   private Map<String, BigDecimal> getCurrencyTotalAmount(LeverageDocumentServiceEntity service) {
     Service2ContractEntity s2c = service.getService2Contract();
+    LeverageDocumentService serviceStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, service.getId());
+    SystemParams systemParams = SystemParams.obtainRO();
     TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
     BigDecimal taxAmount = null;
     BigDecimal total_amount = null;
@@ -700,6 +706,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       }
       BigDecimal amount = serviceDocStorm.amount != null ? serviceDocStorm.amount : BigDecimal.ZERO;
       total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
+    }
+    if (currency != null && currency.getId().equals(systemParams.currency_id)) {
+      total_amount = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, serviceStorm.currency_id, serviceStorm.total_amount, serviceStorm.created_at);
     }
     Map<String, BigDecimal> map = new HashMap<>();
     map.put(currency.getCodeEn(), total_amount);
@@ -753,6 +762,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   protected String findDateCalcStart(TransportationDocument docStorm, DateTimeFormatter formatter) {
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     return dateCalcStart != null ? dateCalcStart.format(formatter) : null;
+  }
+
+  protected String findDateCalcEnd(TransportationDocument docStorm, DateTimeFormatter formatter) {
+    LocalDateTime dateCalcEnd = docStorm.findDateCalcEnd();
+    return dateCalcEnd != null ? dateCalcEnd.format(formatter) : null;
   }
 
   @Override
