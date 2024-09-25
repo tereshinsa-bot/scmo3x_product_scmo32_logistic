@@ -41,6 +41,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -97,6 +98,16 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView {
 
   public static final String SERVICES = "Services";
+
+  public static final String ERR_DELETE_STATUS = "You cannot delete the document, since it is processed or obsolete.";
+  public static final String ERR_DELETE_NEED_OBSOLETE = "You cannot delete the document, since it has attachments or comments. Use obsolete.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_DELETE_STATUS, "Удалить Документ исполнения нельзя, так как он Выполняется или Аннулирован.");
+    LangRU.put(ERR_DELETE_NEED_OBSOLETE, "Удалить Документ исполнения нельзя, так как у него есть Вложения или Комментарии. Используйте аннулирование ДИ.");
+  }
 
   public static List<Class<? extends LeverageDocument>> getSubClasses() {
     return ClassFindUtils.getInstance().getNonAbstractClasses(LeverageDocument.class).stream()
@@ -2041,8 +2052,48 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
   }
 
+  @Override
+  public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
+
+    if (this.status_id != null) {
+      StatusEntity status = entityManager.find(StatusEntity.class, this.status_id);
+      if (status != null && (status.getIsProcessing() || status.getIsCompleted() || status.getIsObsolete())) {
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+          ERR_DELETE_STATUS, null));
+      }
+    }
+    if (needObsoleteDocument(this.id, entityManager)) {
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+        ERR_DELETE_NEED_OBSOLETE, null));
+    }
+  }
+
+  /**
+   * Проверка необходимости аннулирования ДИ вместо удаления
+   *
+   * @param documentId ID документа исполнения
+   * @param entityManager
+   * @return TRUE - ДИ необходимо аннулировать, FALSE - ДИ можно удалить
+   */
+  public static boolean needObsoleteDocument(Long documentId, EntityManager entityManager) {
+    // Есть сообщения
+    boolean toObsolete = entityManager
+      .createQuery("select e.id from ObjectMessageEntity e where e.objectId = :objectId", Long.class)
+      .setParameter("objectId", documentId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    // Есть вложения
+    toObsolete = toObsolete || entityManager
+      .createQuery("select e.id from FileToEntityBaseEntity e where e.entityId = :entityId", Long.class)
+      .setParameter("entityId", documentId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    return toObsolete;
+
+  }
+
   protected static PowerOfAttorneyService getPowerOfAttorneyService() {
     return Storm.getBean(PowerOfAttorneyService.class);
+    //TODO
   }
 
   public String fillForemanContact() {

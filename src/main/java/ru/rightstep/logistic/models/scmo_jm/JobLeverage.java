@@ -38,6 +38,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
@@ -64,6 +65,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -84,6 +86,15 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
 @StormLang(ru = "Маршрут", en = "Order route")
 @StormSmartPack(shortPackRef = true, depthPackShift = 1)
 public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IOverrideMetaEntityRefs {
+
+  public static final String ERR_DELETE_DOCUMENT_EXISTS = "You cannot delete the leverage, as it is used in the document.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_DELETE_DOCUMENT_EXISTS, "Удалить плечо маршута нельзя, так как оно используется в ДИ.");
+  }
+
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("primarydemand_id")
@@ -769,6 +780,19 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
     }
     return stormResult;
+  }
+
+  @Override
+  public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
+    // Плечо входит в ДИ
+    if (this.jobComponentLogistic_id != null) {
+      JobComponentLogisticEntity jcl = entityManager.find(JobComponentLogisticEntity.class, this.jobComponentLogistic_id);
+      if (jcl != null && jcl.getDocumentLines() != null && !jcl.getDocumentLines().isEmpty()) {
+        throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+          ERR_DELETE_DOCUMENT_EXISTS, null));
+      }
+    }
   }
 
   @Override
