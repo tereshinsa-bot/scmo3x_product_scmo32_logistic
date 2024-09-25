@@ -882,10 +882,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         this.contractormandate_id = null;
         break;
       case "foreman_id":
-        this.foreman_mlmNode_id = null;
         if (this.foreman_id == null) {
           this.foremanEmail = null;
           this.foremanPhone = null;
+          this.foreman_mlmNode_id = null;
         } else {
           IEmployeeService empService = Storm.getBean(IEmployeeService.class);
           Long foremanUserId = empService.getUserByEmployee(this.foreman_id);
@@ -894,6 +894,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             this.foremanEmail = user.getEmail();
             this.foremanPhone = user.getPhone();
           }
+          this.foreman_mlmNode_id = ds.executeInCommonTransaction((em, l) ->
+            Optional.ofNullable(em.find(EmployeeEntity.class, this.foreman_id))
+              .map(EmployeeEntity::getMlmNode).filter(Objects::nonNull)
+              .map(EntityBase::getId).orElse(null), null);
         }
         break;
       case "foremansignatory_id":
