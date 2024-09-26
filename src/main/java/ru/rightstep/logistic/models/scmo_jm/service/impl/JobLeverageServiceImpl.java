@@ -660,6 +660,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       logisticsOrder.str_code = parentLogisticsOrder.getCode() + "А";
       logisticsOrder.workflowStep_id = stepId;
       logisticsOrder.status_id = statusObsoleteId;
+      logisticsOrder.date_due = parentLogisticsOrder.getDateDue();
       logisticsOrder.isArchive = true;
       StormResult res = logisticsOrder.save(usr, true, true, null);
       if (!res.wasSuccessful()) {
