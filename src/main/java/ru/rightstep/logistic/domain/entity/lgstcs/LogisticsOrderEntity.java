@@ -732,7 +732,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     return isArchive;
   }
 
-  public void setArchive(boolean archive) {
+  public void setIsArchive(boolean archive) {
     isArchive = archive;
   }
 

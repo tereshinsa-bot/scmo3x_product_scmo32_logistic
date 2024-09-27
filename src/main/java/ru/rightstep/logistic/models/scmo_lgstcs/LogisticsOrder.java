@@ -734,6 +734,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 2040, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
       links = @StormEntityRef(
         lazyLinkTo = LogisticsOrderChildren.class,
         backFilterJS = "bf().eqUnq('!parent_primarydemand_id', O.id).endBf"
@@ -1135,7 +1136,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           break;
       }
     }
-    if (colSearch.getSearchElement("!isArchive") == null) {
+    if (colSearch.getSearchElementLongValue("!parent_primarydemand_id") == null) {
       colSearch.eqUnquoted("!isArchive", false);
     }
     return colSearch;
