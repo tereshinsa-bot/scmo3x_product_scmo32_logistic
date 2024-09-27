@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.storm.Storm;
@@ -34,9 +35,12 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+
+import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.*;
 
 @StormLang(ru = "Консолидировать документы исполнения транспортировки", en = "Consolidate transportation documents")
 public class ConsolidateTransportationDocumentsModal extends StormEntityModal<Long> {
@@ -68,8 +72,18 @@ public class ConsolidateTransportationDocumentsModal extends StormEntityModal<Lo
   @Override
   public StormEntity initModalRecord(List<? extends StormEntity> parentRecords, UserBase usr, Locale locale) {
     ConsolidateTransportationDocumentsModal model = (ConsolidateTransportationDocumentsModal) super.initModalRecord(parentRecords, usr, locale);
-    if (parentRecords != null) {
-      model.document_ids = ScmoTools.IdsToString(parentRecords.stream().map(StormEntity::getId).collect(Collectors.toList()));
+    if (!parentRecords.isEmpty()) {
+      List<Long> parentIds = parentRecords.stream().map(StormEntity::getId).collect(Collectors.toList());
+      List<Long> docIds = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
+          .createQuery("select distinct e.id from LeverageDocumentEntity e " +
+            "join e.childDocuments ch " +
+            "where e.id in (:ids) " +
+            "  and ch.documentType = :docType", Long.class)
+          .setParameter("ids", parentIds)
+          .setParameter("docType", DOCUMENT_TYPE.SH)
+          .getResultList()
+        , null);
+      model.document_ids = ScmoTools.IdsToString(docIds.isEmpty() ? parentIds : docIds);
     }
     return model;
   }

@@ -303,6 +303,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @JoinColumn(name = "id", insertable = false, updatable = false)
   private LeverageDocumentViewEntity view;
 
+  @OneToMany(mappedBy = "parentDocument")
+  private Set<LeverageDocumentEntity> childDocuments;
+
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -927,6 +930,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setView(LeverageDocumentViewEntity view) {
     this.view = view;
+  }
+
+  public Set<LeverageDocumentEntity> getChildDocuments() {
+    return childDocuments;
+  }
+
+  public void setChildDocuments(Set<LeverageDocumentEntity> childDocuments) {
+    this.childDocuments = childDocuments;
   }
 
 }

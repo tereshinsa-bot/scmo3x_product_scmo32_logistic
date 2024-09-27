@@ -150,6 +150,15 @@ public interface JobLeverageService {
   void createShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
   /**
+   * Консолидация документов исполнения отгрузки
+   *
+   * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
+   * @param documentIds список ID документов исполнения отгрузки для консолидации
+   * @param usr         пользователь
+   */
+  void consolidateShipmentDocuments(Long documentId, List<Long> documentIds, UserBase usr);
+
+  /**
    * Удаление документов исполнения отгрузки с СВХ связанных с ДИ транспортировки
    *
    * @param fromDocumentId ID документа исполнения транспортировки
