@@ -26,6 +26,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -83,12 +84,18 @@ public class RevertCheckOrderLeverageStatusActionImpl extends ServiceCommon impl
     }
     logisticsOrder.getJcLogViews().stream()
       .filter(v
-        -> v.getFirstJobstep() != null && v.getFirstJobstep().getStatus() != null &&
-        !TRUE.equals(v.getFirstJobstep().getStatus().getIsCompleted()) &&
-        !TRUE.equals(v.getFirstJobstep().getStatus().getIsClosed()))
+        -> v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null
+        && ServiceType.LEVERAGE_TYPE.STORING.equals(v.getItemLogistic().getServiceType().getLeverageType()))
+      .filter(v
+        -> v.getFirstJobstep() != null && v.getFirstJobstep().getStatus() != null
+        && !TRUE.equals(v.getFirstJobstep().getStatus().getIsCompleted())
+        && !TRUE.equals(v.getFirstJobstep().getStatus().getIsClosed()))
       .map(JobComponentLogisticViewEntity::getJobComponentLogistic)
-      .map(JobComponentLogisticEntity::getDocumentLines).filter(Objects::nonNull)
-      .flatMap(Set::stream).findAny().ifPresent(o -> {
+      .map(JobComponentLogisticEntity::getDocuments).filter(Objects::nonNull).flatMap(Set::stream)
+      .filter(doc
+        -> doc.getStatus() != null
+        && (TRUE.equals(doc.getStatus().getIsCompleted()) || TRUE.equals(doc.getStatus().getIsClosed())))
+      .findAny().ifPresent(o -> {
         throw new ApplicationException(
           "Откат логистической заявки на шаг Выбор маршрута невозможен из-за незакрытых Документов исполнения хранения. " +
           "Отмените ДИ хранения через откат шагов Документов исполнения транспортировки.");
