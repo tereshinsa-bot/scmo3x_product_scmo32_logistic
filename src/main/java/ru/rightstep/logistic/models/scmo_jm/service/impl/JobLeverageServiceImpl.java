@@ -567,7 +567,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     if (needObsoleteLeverage(leverage.id)) {
       // Перенос плеча в аннулированную дочернюю логистическую заявку
-      LogisticsOrderEntity logisticsOrder = findOrCreateObsoleteLogisticsOrder(leverage.primarydemand_id, usr);
+      LogisticsOrderEntity logisticsOrder = findOrCreateArchiveLogisticsOrder(leverage.primarydemand_id, usr);
       Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
       StatusEntity status = JPAHelper.getReference(StatusEntity.class, statusObsoleteId, entityManager);
       JobComponentEntity parentJc = entityManager
@@ -637,7 +637,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
    * @param logisticsorderId ID логистической заявки
    * @param usr              пользователь
    */
-  private LogisticsOrderEntity findOrCreateObsoleteLogisticsOrder(Long logisticsorderId, UserBase usr) {
+  private LogisticsOrderEntity findOrCreateArchiveLogisticsOrder(Long logisticsorderId, UserBase usr) {
     LogisticsOrderEntity obsoleteLogisticsOrder = entityManager
       .createQuery("select e from LogisticsOrderEntity  e " +
         "where e.parentPrimaryDemand.id = :parentPDId " +
