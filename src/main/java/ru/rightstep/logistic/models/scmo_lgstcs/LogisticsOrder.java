@@ -1136,9 +1136,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           break;
       }
     }
-    if (colSearch.getSearchElementLongValue("!parent_primarydemand_id") == null) {
-      colSearch.eqUnquoted("!isArchive", false);
-    }
     return colSearch;
   }
 
