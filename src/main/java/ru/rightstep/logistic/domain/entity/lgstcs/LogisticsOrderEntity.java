@@ -728,12 +728,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.economist = economist;
   }
 
-  public boolean isArchive() {
+  public boolean getIsArchive() {
     return isArchive;
   }
 
-  public void setIsArchive(boolean archive) {
-    isArchive = archive;
+  public void setIsArchive(boolean isArchive) {
+    this.isArchive = isArchive;
   }
 
   public List<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {
