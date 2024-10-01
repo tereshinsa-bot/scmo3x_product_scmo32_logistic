@@ -741,7 +741,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
 
-    if (this.document_id != null) {
+    if (this.isFromCRUD && this.document_id != null) {
       LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, this.document_id);
       if (document != null && document.getLines().size() == 1) {
         if (LeverageDocument.needObsoleteDocument(this.document_id, entityManager)) {
