@@ -115,6 +115,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setDateCalcStart(findDateCalcStart(docStorm, formatter));
     model.setDateCalcEnd(findDateCalcEnd(docStorm, formatter));
     model.setNote(findNotes(mapLines));
+    model.setReportWorkDone(docStorm.reportWorkDone);
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
     model.setDeliveryTime(findDeliveryTime(docStorm) + " д.");
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());

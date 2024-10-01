@@ -96,6 +96,7 @@
 	<field name="docNumber" class="java.lang.String"/>
 	<field name="qtyPackages" class="java.lang.String"/>
 	<field name="note" class="java.lang.String"/>
+	<field name="reportWorkDone" class="java.lang.String"/>
 	<field name="currencyNames" class="java.lang.String"/>
 	<field name="currencyName" class="java.lang.String"/>
 	<field name="invoicesName" class="java.lang.String"/>
@@ -2052,7 +2053,57 @@
 				</staticText>
 			</frame>
 		</band>
-		<band height="110" splitType="Stretch">
+		<band height="25" splitType="Stretch">
+			<frame>
+				<reportElement stretchType="ElementGroupBottom" x="5" y="0" width="550" height="25" uuid="8a7d879c-88fe-47f5-aefb-23fa23eb8c92"/>
+				<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+					<reportElement stretchType="ElementGroupHeight" x="200" y="0" width="350" height="25" uuid="6d773d13-d748-4498-9ca3-1a68db89e9c8">
+						<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+						<property name="com.jaspersoft.studio.unit.rightIndent" value="px"/>
+						<property name="com.jaspersoft.studio.unit.spacingBefore" value="px"/>
+						<property name="com.jaspersoft.studio.unit.spacingAfter" value="px"/>
+					</reportElement>
+					<box>
+						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					</box>
+					<textElement textAlignment="Left" verticalAlignment="Middle">
+						<font size="9"/>
+						<paragraph leftIndent="4" rightIndent="4" spacingBefore="10" spacingAfter="10"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{reportWorkDone}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="0" y="0" width="20" height="25" uuid="94257101-4c76-4e66-9603-02020d71a6b8"/>
+					<box>
+						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					</box>
+					<textElement textAlignment="Center" verticalAlignment="Middle">
+						<font size="9" isBold="true"/>
+					</textElement>
+					<text><![CDATA[]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="20" y="0" width="180" height="25" uuid="216e6be1-f784-40dc-ac45-0c4027902c3e"/>
+					<box>
+						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<rightPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
+					</box>
+					<textElement textAlignment="Center" verticalAlignment="Middle">
+						<font size="9" isBold="true"/>
+					</textElement>
+					<text><![CDATA[]]></text>
+				</staticText>
+			</frame>
+		</band>
+		<band height="131" splitType="Stretch">
 			<frame>
 				<reportElement stretchType="ElementGroupBottom" x="5" y="0" width="550" height="90" uuid="69afa8a6-d291-489b-8864-ebf93c69f7f2"/>
 				<textField textAdjust="StretchHeight" isBlankWhenNull="true">
@@ -2076,7 +2127,7 @@
 					<textFieldExpression><![CDATA["*Настоящее поручение распространяет свое действие на отношения сторон, возникшие до его подписания, но не ранее " + $F{docDate} + "."]]></textFieldExpression>
 				</textField>
 				<staticText>
-					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="20" y="0" width="180" height="90" uuid="09cd0a0b-aae4-494d-8c45-25814c6d4e2b"/>
+					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="20" y="0" width="180" height="110" uuid="09cd0a0b-aae4-494d-8c45-25814c6d4e2b"/>
 					<box>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
@@ -2089,7 +2140,7 @@
 					<text><![CDATA[Примечания]]></text>
 				</staticText>
 				<staticText>
-					<reportElement stretchType="ElementGroupBottom" x="200" y="30" width="350" height="60" uuid="d76429fc-cf94-4b28-9c20-92ae214862e9">
+					<reportElement stretchType="ElementGroupBottom" x="200" y="30" width="350" height="80" uuid="d76429fc-cf94-4b28-9c20-92ae214862e9">
 						<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
 						<property name="com.jaspersoft.studio.unit.rightIndent" value="px"/>
 						<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -2105,7 +2156,8 @@
 						<paragraph leftIndent="4" rightIndent="4"/>
 					</textElement>
 					<text><![CDATA[При авиаперевозке вес указан до взвешивания в аэропорту отправления.
-Окончательный расчет стоимости перевозки осуществлен согласно платному весу. Платный вес определен на основании авианакладной, по результатам измерения и взвешивания груза при передаче авиаперевозчику.]]></text>
+Окончательный расчет стоимости перевозки осуществлен согласно платному весу. Платный вес определен на основании авианакладной, по результатам измерения и взвешивания груза при передаче авиаперевозчику.Вес и габариты указаны предварительно, окончательный вес и габариты определяются согласно транспортным документам.
+Водитель должен быть гражданином РФ.]]></text>
 				</staticText>
 				<staticText>
 					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="0" y="0" width="20" height="30" uuid="113c19b5-86af-4f05-9ff1-4e392b984968"/>
@@ -2121,7 +2173,7 @@
 					<text><![CDATA[23]]></text>
 				</staticText>
 				<staticText>
-					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="0" y="30" width="20" height="60" uuid="56f0d713-3bd7-47dd-be51-effea9472875"/>
+					<reportElement style="Table 1_TH" stretchType="ElementGroupBottom" x="0" y="30" width="20" height="80" uuid="56f0d713-3bd7-47dd-be51-effea9472875"/>
 					<box>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.5" lineStyle="Solid" lineColor="#000000"/>
@@ -2135,7 +2187,7 @@
 				</staticText>
 			</frame>
 			<staticText>
-				<reportElement x="5" y="90" width="550" height="20" uuid="01e33cf1-8e58-484f-9fc5-987081a325e9"/>
+				<reportElement x="5" y="111" width="550" height="20" uuid="01e33cf1-8e58-484f-9fc5-987081a325e9"/>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
