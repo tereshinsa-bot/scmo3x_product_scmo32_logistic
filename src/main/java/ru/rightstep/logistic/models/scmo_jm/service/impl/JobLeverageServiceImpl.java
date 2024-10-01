@@ -641,7 +641,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     LogisticsOrderEntity obsoleteLogisticsOrder = entityManager
       .createQuery("select e from LogisticsOrderEntity  e " +
         "where e.parentPrimaryDemand.id = :parentPDId " +
-        "  and e.status.isObsolete = true", LogisticsOrderEntity.class)
+        "  and e.isArchive = true", LogisticsOrderEntity.class)
       .setParameter("parentPDId", logisticsorderId)
       .setMaxResults(1).getResultStream().findAny().orElse(null);
     if (obsoleteLogisticsOrder == null) {
