@@ -237,21 +237,33 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
     // Закрывать логистические заявки
     if (cfg.complete_logisticsorder) {
-      // При откате сразу устанавливаем статус, без всяких проверок
+      // Откат изменяет статус Заявки только, если Заявка в статусе Выполнен.
+      // Статус Заявки Выполнен определяется наличием статуса Выполнен во всех плечах.
       List<Long> listLogisticsOrderIds = logisticsOrderService.getListLogisticsOrderIdsByLeverageDocumentId(objectId);
       if (!listLogisticsOrderIds.isEmpty()) {
-//        String workflowStepName = "Исполнение";
-        Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-        Locale locale = HttpRequestHelper.getCurrentLocale();
         for (Long logisticsOrderId : listLogisticsOrderIds) {
-          Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusProcessingId);
-          if (newStepId == null) {
-            StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
-            String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
-//            String msg = String.format("Не получилось определить шаг с наименованием \"%s\".", workflowStepName);
-            throw new ApplicationException(msg);
+          LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsOrderId);
+          boolean notComplete = false; //флаг, что есть незакрытые плечи
+          if (lo != null && lo.getJcLogViews() != null) {
+            Set<Long> leverageIds = document.getLeverages().parallelStream().map(EntityBase::getId).collect(Collectors.toSet());
+            notComplete = lo.getJcLogViews().stream()
+              .filter(v -> !leverageIds.contains(v.getId())) //плечи из ДИ не учитываем, т.к. их статус уже изменен
+              .anyMatch(v
+              -> v.getFirstJobstep() == null
+              || v.getFirstJobstep().getStatus() == null
+              || !v.getFirstJobstep().getStatus().getIsCompleted());
           }
-          workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+          if (!notComplete) {
+            Locale locale = HttpRequestHelper.getCurrentLocale();
+            Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+            Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusProcessingId);
+            if (newStepId == null) {
+              StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
+              String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+              throw new ApplicationException(msg);
+            }
+            workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+          }
         }
       }
     }
