@@ -2275,7 +2275,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       return;
     }
     ShipmentDocumentEntity baseDoc = entityManager.find(ShipmentDocumentEntity.class, documentId);
-    if (baseDoc == null || baseDoc.getStatus() == null || !baseDoc.getStatus().getIsProcessing()) {
+    if (baseDoc == null || baseDoc.getStatus() == null || (!baseDoc.getStatus().getIsApproved() && !baseDoc.getStatus().getIsProcessing())) {
       throw new ApplicationException(String.format("Статус %s выбранного документа %s не соответствует правилам консолидации.",
         baseDoc != null && baseDoc.getStatus() != null ? baseDoc.getStatus().getStormSingleString() : STR_EMPTY,
         baseDoc != null ? baseDoc.getCode() : STR_EMPTY));
