@@ -1131,7 +1131,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
         .filter(doc -> LeverageDocument.DOCUMENT_TYPE.SH.equals(doc.getDocumentType()))
         .collect(Collectors.toList());
-      err = !err && allChildDocs.stream().anyMatch(doc -> !doc.getStatus().getIsProcessing());
+      err = !err && allChildDocs.stream()
+        .anyMatch(doc -> doc.getStatus() == null || (!doc.getStatus().getIsApproved() && !doc.getStatus().getIsProcessing()));
       if (err) {
         usr.createMessage(UserMessageLevel.WARN,
           "Консолидация не проведена. Для консолидации ДИ транспортировки должны иметь статус \"Ожидание этапа\" или \"Отгрузка\", ДИ хранения не должны быть выполнены.");
@@ -2294,7 +2295,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     docs = docs.stream()
       .filter(doc -> !documentId.equals(doc.getId()))
-      .filter(doc -> doc.getStatus() != null && doc.getStatus().getIsProcessing())
+      .filter(doc -> doc.getStatus() != null && (doc.getStatus().getIsApproved() || doc.getStatus().getIsProcessing()))
       .collect(Collectors.toList());
     if (docs.isEmpty()) {
       usr.createMessage(UserMessageLevel.WARN,
