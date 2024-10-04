@@ -427,10 +427,11 @@ public class TransportationDocument extends LeverageDocument {
             col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
             break;
           case "dateActualStart":
-            col.use_on_edit = !docTypes.contains(DOCUMENT_TYPE.SH);
+            col.use_on_edit = col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.SH);
             break;
           case "dateActualEnd":
-            col.use_on_edit = !docTypes.contains(DOCUMENT_TYPE.ST);
+            col.use_on_edit = col.use_on_edit &&
+              !docTypes.contains(DOCUMENT_TYPE.ST);
             break;
         }
       });
