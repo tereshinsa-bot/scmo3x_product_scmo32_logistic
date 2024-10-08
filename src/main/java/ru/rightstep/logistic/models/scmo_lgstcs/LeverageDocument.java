@@ -39,6 +39,8 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
+import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -327,10 +329,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 //  @StormColumn(orderNum = 110)
 //  @StormLang(ru = "ФИО водителя", en = "Driver's full name")
 //  public String driverFullName;
-  @StormColumn(orderNum = 110, refreshFormOnChange = true)
+  @StormColumn(orderNum = 110, refreshFormOnChange = true,
+    widgetParms = @StormWidgetParams(create = true))
   @StormLang(ru = "ФИО водителя", en = "Driver's full name")
   @StormEntityRef(
-      lazyLinkTo = ContractorContact.class,
+      lazyLinkTo = ContractorContactLookup.class,
       backFilterJSGetter = "driverContactBackFilterJS",
       forceShortPack = true,
       validateOnChange = "ownTransport"
@@ -349,10 +352,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Данные паспорта водителя", en = "Driver's passport data")
   public String driverPassportData;
 
-  @StormColumn(orderNum = 150)
+  @StormColumn(orderNum = 150,
+    widgetParms = @StormWidgetParams(create = true))
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
-  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
-    backFilterJS = "bf().eqUnq('!contractorContact_id', O.driverContact_id).eqUnq('!obsoleted', false).endBf",
+  @StormEntityRef(lazyLinkTo = ContractorContactPhoneLookup.class, isMultiple = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.driverContact_id || 0).eqUnq('!obsoleted', false).endBf",
     forceShortPack = true)
   public String driverPhones_ids;
 
@@ -360,7 +364,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Марка а/м", en = "Vehicle make")
   public String vehicleMake;
 
-  @StormColumn(orderNum = 170)
+  @StormColumn(orderNum = 170,
+    widgetParms = @StormWidgetParams(create = true))
   @StormLang(ru = "№ а/м", en = "Vehicle no.")
   @StormEntityRef(lazyLinkTo = TransportFleet.class,
     backFilterJSGetter = "transportfleetBackFilterJS",

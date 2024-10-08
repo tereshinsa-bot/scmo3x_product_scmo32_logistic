@@ -381,6 +381,10 @@
         "canView": true
       },
       {
+        "name": "scmo_mdm.ContractorContactLookup",
+        "canView": true
+      },
+      {
         "name": "scmo_mdm.ContractorLog",
         "canView": true
       },

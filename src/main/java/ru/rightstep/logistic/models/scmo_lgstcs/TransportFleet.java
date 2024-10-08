@@ -1,6 +1,8 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportFleetEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormEntityRef;
@@ -8,6 +10,10 @@ import ru.rightstep.scmo.storm.annotation.StormJPA;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.annotation.StormValidator;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+
+import java.util.List;
 
 @StormLang(ru = "Транспорт", en = "Transport fleet")
 public class TransportFleet extends StormEntityJPADict<TransportFleetEntity> {
@@ -35,5 +41,22 @@ public class TransportFleet extends StormEntityJPADict<TransportFleetEntity> {
   @StormEntityRef(lazyLinkTo = Contractor.class, forceShortPack = true, backFilterJS = Contractor.BACK_FILTER_JS_ACTIVE)
   @StormValidator(screenRequired = true)
   public Long contractor_id;
+
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    boolean isLookupContext = contextWp != null && contextWp.getLookupMef() != null;
+
+    for (MetaEntityField mef:mefs) {
+      switch(mef.field_name) {
+        case "contractor_id":
+          mef.use_on_create = mef.use_on_create && !isLookupContext;
+          break;
+      }
+    }
+    return mefs;
+  }
 
 }

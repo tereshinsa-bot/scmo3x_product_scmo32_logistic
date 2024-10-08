@@ -160,6 +160,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormLang(ru = "Сумма в рублях с НДС", en = "Amount in basic currency with tax")
   public BigDecimal total_amount_basic_currency;
 
+  @StormColumn(orderNum = 130)
+  @StormLang(ru = "Ставка согласована", en = "Price confirmed")
+  public Boolean priceconfirmed = false;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("service2Contract_priceCorrectionAllowed")
   public Boolean priceCorrectionAllowed;

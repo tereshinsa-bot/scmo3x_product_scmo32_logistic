@@ -16,6 +16,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  * #L%
  */
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
@@ -58,6 +59,9 @@ public class LeverageDocumentServiceEntity extends EntityBase implements IParent
 
   @Column(length = 4000)
   private String comment; //Комментарий
+
+  @ColumnDefault("false")
+  private Boolean priceconfirmed = false; //Ставка согласована
 
 
 
@@ -124,6 +128,14 @@ public class LeverageDocumentServiceEntity extends EntityBase implements IParent
 
   public void setComment(String comment) {
     this.comment = comment;
+  }
+
+  public Boolean getPriceconfirmed() {
+    return priceconfirmed;
+  }
+
+  public void setPriceconfirmed(Boolean priceconfirmed) {
+    this.priceconfirmed = priceconfirmed;
   }
 
 }
