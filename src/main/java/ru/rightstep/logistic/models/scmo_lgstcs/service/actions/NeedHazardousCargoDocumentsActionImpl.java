@@ -83,6 +83,10 @@ public class NeedHazardousCargoDocumentsActionImpl extends ServiceCommon impleme
 
       Classifier classifier = Classifier.findByID(Classifier.class, cfg.classifier_id);
 
+      if (ids.isEmpty()) {
+        throw new ApplicationException(String.format("Не приложен %s на опасный груз.", classifier.name));
+      }
+
       boolean isDocumentExist = entityManager.createQuery("select a from FileToEntityBaseEntity a " +
                       "where a.id in (:ids)", FileToEntityBaseEntity.class)
               .setParameter("ids", ids)
