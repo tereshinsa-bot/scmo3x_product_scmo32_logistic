@@ -376,15 +376,6 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
-    String contextMode = null;
-    if (contextWp != null) {
-      contextMode = contextWp.getString(CONTEXT_MODE);
-    }
-    if (contextMode == null) {
-      contextMode = STR_EMPTY;
-    }
-    boolean storing = STORING.equals(contextMode);
-    boolean shipment = SHIPMENT.equals(contextMode);
     // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
     boolean canChange = false;
     if (Search.isNotEmpty(colSearch)) {
@@ -404,15 +395,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       }
     }
     if (!canChange) {
-      entityConfigMeta.setDisableCreate(true);
-      entityConfigMeta.setDisableDelete(true);
-      entityConfigMeta.setDisableCopy(true);
-      entityConfigMeta.setDisableEdit(true);
-      entityConfigMeta.setDisableSave(true);
-    } else if (storing || shipment) {
-      entityConfigMeta.setDisableCreate(true);
-      entityConfigMeta.setDisableDelete(true);
-      entityConfigMeta.setDisableCopy(true);
+      entityConfigMeta.setReadOnly();
     }
   }
 
