@@ -320,6 +320,16 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "description", queryField="jcl_description")
   public String description;
 
+  @StormColumn(orderNum = 210, useOnEdit = false)
+  @StormLang(ru = "Комментарий адреса грузоотправителя", en = "Shipper address comment")
+  @StormJPA(value = "shipperAddressComment", queryField="il_shipperAddress_comment")
+  public String shipperAddressComment;
+
+  @StormColumn(orderNum = 220, useOnEdit = false)
+  @StormLang(ru = "Комментарий адреса грузополучателя", en = "Receiver address comment")
+  @StormJPA(value = "receiverAddressComment", queryField="il_receiverAddress_comment")
+  public String receiverAddressComment;
+
   @StormColumn(orderNum = 600, refreshFormOnChange = true)
   @StormLang(en = "Warehouse", ru = "Склад")
   @StormEntityRef(lazyLinkTo = WarehouseLog.class,
@@ -613,8 +623,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         this.leverageType = itemLogistic.getServiceType() != null ? itemLogistic.getServiceType().getLeverageType().name() : null;
         this.shipper_id = itemLogistic.getShipper() != null ? itemLogistic.getShipper().getId() : null;
         this.shipperAddress_id = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getId() : null;
+        this.shipperAddressComment = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getComment() : null;
         this.receiver_id = itemLogistic.getReceiver() != null ? itemLogistic.getReceiver().getId() : null;
         this.receiverAddress_id = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getId() : null;
+        this.receiverAddressComment = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getComment() : null;
       }
     }
     JobComponentLogisticEntity jcLogistic = em
