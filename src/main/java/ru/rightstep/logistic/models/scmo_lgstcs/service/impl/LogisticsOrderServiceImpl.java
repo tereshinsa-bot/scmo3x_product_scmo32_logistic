@@ -854,10 +854,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         "join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " +
         "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
         "  and e.jobComponentLogistic.extensionType = :type " +
-        "  and (e.bomLevel = :maxLevel and (il.shipper.id != :shipperId or il.shipperAddress.id != :shipperAddressId) " +
-        "    or e.bomLevel = 2 and (il.receiver.id != :receiverId or il.receiverAddress.id != :receiverAddressId) " +
-        "    or e.bomLevel > 2 and (il.receiver != pil.shipper or il.receiverAddress != pil.shipperAddress) " +
-        "    or il.serviceType.leverageType != :transport and (il.receiver != il.shipper or il.receiverAddress != il.shipperAddress) " +
+        "  and (e.bomLevel = :maxLevel and (il.shipper.id <> :shipperId or il.shipperAddress.id <> :shipperAddressId) " +
+        "    or e.bomLevel = 2 and (il.receiver.id <> :receiverId or il.receiverAddress.id <> :receiverAddressId) " +
+        "    or e.bomLevel > 2 and (il.receiver <> pil.shipper or il.receiverAddress <> pil.shipperAddress) " +
+        "    or il.serviceType.leverageType <> :transport and (il.receiver <> il.shipper or il.receiverAddress <> il.shipperAddress) " +
         "    or il.serviceType.leverageType = :transport and il.receiver = il.shipper and il.receiverAddress = il.shipperAddress) " +
         "order by e.bomLevel desc", TransportationLogViewEntity.class)
       .setParameter("pdId", logisticsorderId)
@@ -919,8 +919,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         "  and e.jobComponentLogistic.extensionType = :type " +
         "  and il.serviceType.leverageType = :storing " +
         "  and (e.bomLevel = 2 " +
-        "   or pst.leverageType != :transport " +
-        "   or chil is null or chst.leverageType != :transport)", TransportationLogViewEntity.class)
+        "   or pst.leverageType <> :transport " +
+        "   or chil is null or chst.leverageType <> :transport)", TransportationLogViewEntity.class)
       .setParameter("pdId", logisticsorderId)
       .setParameter("type", LEVERAGE)
       .setParameter("storing", STORING)
@@ -996,6 +996,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       logisticLeverage.contract_id = jobLeverage.contract_id;
       logisticLeverage.foreman_id = jobLeverage.foreman_id;
       logisticLeverage.production_time_edit = jobLeverage.production_time_edit;
+      logisticLeverage.stockNode_id = jobLeverage.stockNode_id;
       res = logisticLeverage.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());

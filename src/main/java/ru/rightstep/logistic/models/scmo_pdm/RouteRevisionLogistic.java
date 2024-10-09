@@ -16,7 +16,6 @@ package ru.rightstep.logistic.models.scmo_pdm;
  * #L%
  */
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -123,6 +122,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     expression = "(select il.receiverAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiverAddress_id;
 
+  @Deprecated
   @StormColumn(useOnTable = false, showOnTable = false, showOnDetail = false, useOnEdit = false,
     widgetType = StormColumn.widget.treeselect,
     widgetParms = @StormWidgetParams(
@@ -145,6 +145,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   @StormLang(ru = "Конфигуратор логистических маршрутов", en = "Logistic route conf")
   public Long logisticClassification_id;
 
+  @Deprecated
   public boolean getHasLogisticClassificationAttributes() {
     if (this.id == null) {
       return false;
@@ -152,6 +153,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     return hasClassifierAttributes(this.logisticClassification_id);
   }
 
+  @Deprecated
   private boolean hasClassifierAttributes(Long classifierId) {
     if (classifierId == null) return false;
 
@@ -347,7 +349,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       throw new ApplicationException(res.getLastMessage());
     }
     try {
-      getRevisionService().deleteLeverages(model.id, usr);
+      getRevisionLogisticService().deleteLeverages(model.id, usr);
     } catch (Exception ex) {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
@@ -377,6 +379,8 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public void preValidateBeforeSave(StormEntity model, EntityBase entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.preValidateBeforeSave(model, entity, locale, context, em, appContext, usr);
     RouteRevisionLog routeRevision = (RouteRevisionLog) model;
+    IRouteRevisionServiceLogistic revisionLogisticService = getRevisionLogisticService();
+
     boolean standardRoute = ScmoTools.isEmptyId(routeRevision.route_id) || isStandardRoute(model.id); //для эталонных маршрутов route_id изначально не известен
 
     routeRevision.copyBOM = false;
@@ -395,24 +399,9 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     }
 
     if (standardRoute) {
-      if (StringUtils.isBlank(routeRevision.name)) {
-        throw new ApplicationException("Не заполнено наименование маршрута.");
-      }
-      boolean rrExists = em
-        .createQuery("select e.id from RouteRevisionLogisticEntity e " +
-          "join e.revision.route.item i " +
-          "where e.revision.id <> :id " +
-          "  and e.revision.name = :name " +
-          "  and i.itemtype.code = :itemType", Long.class)
-        .setParameter("id", routeRevision.id)
-        .setParameter("name", routeRevision.name)
-        .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
-        .getResultStream().findAny().isPresent();
-      if (rrExists) {
-        throw new ApplicationException(String.format("Не удалось создать маршрут \"%s\". Маршрут с таким наименованием уже существует в системе.", routeRevision.name));
-      }
+      revisionLogisticService.validateStandardRoute(routeRevision);
       if (routeRevision.isJustCreated && ScmoTools.isEmptyId(routeRevision.route_id)) {
-        routeRevision.route_id = getRevisionService().findOrCreateRoute(routeRevision, usr);
+        routeRevision.route_id = revisionLogisticService.findOrCreateRoute(routeRevision, usr);
       }
     }
 
@@ -463,10 +452,10 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
               "join e.componentItemLogistic cil " +
               "join ItemLogisticEntity il on il.item = e.item " +
               "where e.topRevision.id = :id " +
-              "  and (e.number = 1 and (cil.shipper.id != :shipperId or cil.shipperAddress.id != :shipperAddressId) " +
-              "    or e.bomLevel = 1 and (cil.receiver.id != :receiverId or cil.receiverAddress.id != :receiverAddressId) " +
-              "    or e.bomLevel > 1 and (cil.receiver != il.shipper or cil.receiverAddress != il.shipperAddress) " +
-              "    or cil.serviceType.leverageType != :transport and (cil.receiver != cil.shipper or cil.receiverAddress != cil.shipperAddress) " +
+              "  and (e.number = 1 and (cil.shipper.id <> :shipperId or cil.shipperAddress.id <> :shipperAddressId) " +
+              "    or e.bomLevel = 1 and (cil.receiver.id <> :receiverId or cil.receiverAddress.id <> :receiverAddressId) " +
+              "    or e.bomLevel > 1 and (cil.receiver <> il.shipper or cil.receiverAddress <> il.shipperAddress) " +
+              "    or cil.serviceType.leverageType <> :transport and (cil.receiver <> cil.shipper or cil.receiverAddress <> cil.shipperAddress) " +
               "    or cil.serviceType.leverageType = :transport and cil.receiver = cil.shipper and cil.receiverAddress = cil.shipperAddress) " +
               "order by e.number", LogisticLeverageEntity.class)
             .setParameter("id", routeRevision.id)
@@ -512,16 +501,16 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public void afterSave(StormEntity model, EntityBase entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(model, entity, httpRequest, context, em, appContext, usr);
     RouteRevisionLog routeRevision = (RouteRevisionLog) model;
-    IRouteRevisionServiceLogistic revisionService = getRevisionService();
-    revisionService.createStepAndRestriction(routeRevision, usr);
+    IRouteRevisionServiceLogistic revisionLogisticService = getRevisionLogisticService();
+    revisionLogisticService.createStepAndRestriction(routeRevision, usr);
     if (routeRevision.isJustCreated && ScmoTools.isNotEmptyId(routeRevision.copyFrom_id)) {
       if (isStandardRoute(routeRevision.id)) {
-        revisionService.copyLeverages(routeRevision.copyFrom_id, routeRevision.id, usr);
+        revisionLogisticService.copyLeverages(routeRevision.copyFrom_id, routeRevision.id, usr);
       }
     }
   }
 
-  private static IRouteRevisionServiceLogistic getRevisionService() {
+  private static IRouteRevisionServiceLogistic getRevisionLogisticService() {
     return Storm.getBean(IRouteRevisionServiceLogistic.class);
   }
 

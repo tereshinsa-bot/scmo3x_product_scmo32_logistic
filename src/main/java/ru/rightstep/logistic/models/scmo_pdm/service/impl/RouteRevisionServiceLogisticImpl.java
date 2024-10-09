@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.rightstep.core.annotations.OverrideBean;
+import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
@@ -54,7 +54,7 @@ import ru.rightstep.scmo.models.scmo_mdm.service.IItemBOMService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_pdm.*;
-import ru.rightstep.scmo.models.scmo_pdm.service.impl.RouteRevisionServiceImpl;
+import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -72,10 +72,12 @@ import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_D
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 
 @Service(RouteRevisionServiceLogisticImpl.BEAN_NAME)
-@OverrideBean(RouteRevisionServiceImpl.BEAN_NAME)
-public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl implements IRouteRevisionServiceLogistic {
+public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements IRouteRevisionServiceLogistic {
 
   public final static String BEAN_NAME = "RouteRevisionServiceLogisticImpl";
+
+  @Autowired
+  private IRouteRevisionService routeRevisionService;
 
   @Autowired
   private IRouteRevisionServiceLogistic self;
@@ -188,6 +190,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
 
   /** Заполнение значений атрибутов классификатора.<br>
    *  <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevisionLog !!!</b> */
+  @Deprecated
   private void setClassifierAttrValues(RouteRevisionLog routeRevision, Long logisticClassificationId, Long entityId) {
     if (logisticClassificationId != null && entityId != null &&
       routeRevision.externalCols != null && !routeRevision.externalCols.isEmpty()) {
@@ -211,6 +214,39 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
         log.error(ex.getLocalizedMessage(), ex);
         throw new ApplicationException(ex.getLocalizedMessage());
       }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void validateStandardRoute(RouteRevisionLog routeRevision) {
+    if (routeRevision == null) {
+      return;
+    }
+    if (StringUtils.isBlank(routeRevision.name)) {
+      throw new ApplicationException("Не заполнено наименование маршрута.");
+    }
+    if (routeRevision.externalCols.get("logisticOrderType_id") == null ||
+      routeRevision.externalCols.get("shipper_id") == null ||
+      routeRevision.externalCols.get("shipperAddress_id") == null ||
+      routeRevision.externalCols.get("receiver_id") == null ||
+      routeRevision.externalCols.get("receiverAddress_id") == null) {
+      throw new ApplicationException("Не заполнены обязательные атрибуты: Вид заявки, Грузоотправитель, Адрес отгрузки, Грузополучатель, Адрес доставки.");
+    }
+    boolean rrExists = entityManager
+      .createQuery("select e.id from RouteRevisionLogisticEntity e " +
+        "join e.revision.route.item i " +
+        "where e.revision.id <> :id " +
+        "  and e.revision.name = :name " +
+        "  and i.itemtype.code = :itemType", Long.class)
+      .setParameter("id", routeRevision.id)
+      .setParameter("name", routeRevision.name)
+      .setParameter("itemType", ItemTypeEntity.Codes.STANDARD_ROUTES)
+      .getResultStream().findAny().isPresent();
+    if (rrExists) {
+      throw new ApplicationException(String.format("Не удалось создать или изменить маршрут \"%s\". " +
+        "Маршрут с таким наименованием уже существует в системе.", routeRevision.name));
     }
   }
 
@@ -464,7 +500,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     // Ревизия (плечо маршрута)
     RouteRevisionLog routeRevision = new RouteRevisionLog();
     routeRevision.route_id = route.id;
-    routeRevision.name = nextRevisionName(route);
+    routeRevision.name = routeRevisionService.nextRevisionName(route);
     routeRevision.description = leverage.leverage_name;
     routeRevision.routerevision_version = 0L;
     routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
@@ -714,7 +750,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     }
     List<ComponentEntity> lst = entityManager
       .createQuery("select e from ComponentEntity e " +
-        "where e.step.id = :stepId and e.id != :exclCompId", ComponentEntity.class)
+        "where e.step.id = :stepId and e.id <> :exclCompId", ComponentEntity.class)
       .setParameter("stepId", oldStepId)
       .setParameter("exclCompId", exclCompId)
       .getResultList();
@@ -790,7 +826,7 @@ public class RouteRevisionServiceLogisticImpl extends RouteRevisionServiceImpl i
     Long obsoleteStatusId = stService.getObsoleteStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
     boolean isLastRevision = entityManager
       .createQuery("select e.id from RouteRevisionEntity e " +
-        "where e.route.id = :routeId and e.id != :id", Long.class)
+        "where e.route.id = :routeId and e.id <> :id", Long.class)
       .setParameter("routeId", routeRevision.route_id)
       .setParameter("id", routeRevision.id)
       .getResultList().isEmpty();

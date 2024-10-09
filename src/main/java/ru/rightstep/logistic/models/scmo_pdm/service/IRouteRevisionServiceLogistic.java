@@ -36,6 +36,13 @@ public interface IRouteRevisionServiceLogistic {
   Long findOrCreateRoute(RouteRevisionLog routeRevision, UserBase usr);
 
   /**
+   * Валидация эталонного маршрута
+   *
+   * @param routeRevision модель эталонного маршрута
+   */
+  void validateStandardRoute(RouteRevisionLog routeRevision);
+
+  /**
    * Получение логистической площадки по умолчанию
    *
    * @return сущность Площадки
