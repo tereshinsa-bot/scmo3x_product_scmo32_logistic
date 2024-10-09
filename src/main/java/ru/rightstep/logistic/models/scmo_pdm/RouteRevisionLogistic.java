@@ -19,8 +19,6 @@ package ru.rightstep.logistic.models.scmo_pdm;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
-import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
@@ -56,10 +54,8 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
-import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.LEVERAGES;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
@@ -405,7 +401,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       }
     }
 
-    if (!ScmoTools.isEmptyId(routeRevision.route_id)) {
+    if (ScmoTools.isNotEmptyId(routeRevision.route_id)) {
       RouteEntity routeEn = em.find(RouteEntity.class, routeRevision.route_id);
       if (routeEn != null &&
         Route.ROUTE_TYPE.LOGISTIC_ROUTE.equals(routeEn.getRouteType()) &&
@@ -414,86 +410,8 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       }
     }
 
-    if (standardRoute) {
-      RouteRevisionEntity rrEn = (RouteRevisionEntity) entity;
-      Long oldStatusId = rrEn.getStatus() != null ? rrEn.getStatus() .getId() : null;
-      Status status = StormEntity.findByIDRO(Status.class, routeRevision.status_id);
-      boolean statusIsNew = status != null && status.is_new;
-      boolean statusIsApproved = status != null && status.is_approved;
-      boolean statusChanged = !Objects.equals(oldStatusId, routeRevision.status_id);
-      if (!routeRevision.isJustCreated) {
-        if (statusChanged && statusIsNew) {
-          boolean logisticsOrderExists = em
-            .createQuery("select e from LogisticsOrderEntity e " +
-              "where e.routerevision.id = :id")
-            .setParameter("id", routeRevision.id)
-            .setMaxResults(1).getResultStream().findAny().isPresent();
-          if (logisticsOrderExists) {
-            throw new ApplicationException("Перевод в статус \"Новый\" запрещен. Существуют заявки с данным эталонным маршрутом.");
-          }
-        }
-        if (statusChanged && statusIsApproved) {
-          Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
-          Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
-          Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
-          Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
-          boolean hasLeverages = em
-            .createQuery("select e from LogisticLeverageEntity e " +
-              "join e.componentItemLogistic cil " +
-              "join ItemLogisticEntity il on il.item = e.item " +
-              "where e.topRevision.id = :id ", LogisticLeverageEntity.class)
-            .setParameter("id", routeRevision.id)
-            .getResultStream().findAny().isPresent();
-          if (!hasLeverages) {
-            throw new ApplicationException("Перевод в статус \"Утвержден\" запрещен. У эталонного маршрута нет плеч.");
-          }
-          LogisticLeverageEntity wrongLeverage = em
-            .createQuery("select e from LogisticLeverageEntity e " +
-              "join e.componentItemLogistic cil " +
-              "join ItemLogisticEntity il on il.item = e.item " +
-              "where e.topRevision.id = :id " +
-              "  and (e.number = 1 and (cil.shipper.id <> :shipperId or cil.shipperAddress.id <> :shipperAddressId) " +
-              "    or e.bomLevel = 1 and (cil.receiver.id <> :receiverId or cil.receiverAddress.id <> :receiverAddressId) " +
-              "    or e.bomLevel > 1 and (cil.receiver <> il.shipper or cil.receiverAddress <> il.shipperAddress) " +
-              "    or cil.serviceType.leverageType <> :transport and (cil.receiver <> cil.shipper or cil.receiverAddress <> cil.shipperAddress) " +
-              "    or cil.serviceType.leverageType = :transport and cil.receiver = cil.shipper and cil.receiverAddress = cil.shipperAddress) " +
-              "order by e.number", LogisticLeverageEntity.class)
-            .setParameter("id", routeRevision.id)
-            .setParameter("shipperId", shipperId)
-            .setParameter("shipperAddressId", shipperAddressId)
-            .setParameter("receiverId", receiverId)
-            .setParameter("receiverAddressId", receiverAddressId)
-            .setParameter("transport", TRANSPORT)
-            .getResultStream().findFirst().orElse(null);
-          if (wrongLeverage != null) {
-            String msg = "Не соблюдается правило:";
-            ItemLogisticEntity itemLogistic = wrongLeverage.getComponentItemLogistic();
-            Long wlShipperId = itemLogistic.getShipper().getId();
-            Long wlShipperAddressId = itemLogistic.getShipperAddress().getId();
-            Long wlReceiverId = itemLogistic.getReceiver().getId();
-            Long wlReceiverAddressId = itemLogistic.getReceiverAddress().getId();
-            if (wrongLeverage.getNumber() == 1 && (!Objects.equals(wlShipperId, shipperId) || !Objects.equals(wlShipperAddressId, shipperAddressId))) {
-              throw new ApplicationException(String.format(
-                "%s Грузоотправитель и его адрес в плече с номером 1 не равны Грузоотправителю и его адресу в эталонном маршруте.",
-                msg));
-            } else if (wrongLeverage.getBomLevel() == 1 && (!Objects.equals(wlReceiverId, receiverId) || !Objects.equals(wlReceiverAddressId, receiverAddressId))) {
-              throw new ApplicationException(String.format(
-                "%s Грузополучатель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в эталонном маршруте.",
-                msg, wrongLeverage.getNumber()));
-            } else if (!TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) && (!Objects.equals(wlReceiverId, wlShipperId) || !Objects.equals(wlReceiverAddressId, wlShipperAddressId))) {
-              throw new ApplicationException(String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес не равны Грузополучателю и его адресу.",
-                msg, wrongLeverage.getNumber(), itemLogistic.getServiceType().getStormSingleString()));
-            } else if (TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) && Objects.equals(wlReceiverId, wlShipperId) && Objects.equals(wlReceiverAddressId, wlShipperAddressId)) {
-              throw new ApplicationException(String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес равны Грузополучателю и его адресу.",
-                msg, wrongLeverage.getNumber(), itemLogistic.getServiceType().getStormSingleString()));
-            } else {
-              throw new ApplicationException(String.format(
-                "%s Грузоотправитель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в плече с номером %s.",
-                msg, wrongLeverage.getNumber() + 1, wrongLeverage.getNumber()));
-            }
-          }
-        }
-      }
+    if (standardRoute && !routeRevision.isJustCreated) {
+      revisionLogisticService.validateStandardRouteLeverages(routeRevision);
     }
   }
 

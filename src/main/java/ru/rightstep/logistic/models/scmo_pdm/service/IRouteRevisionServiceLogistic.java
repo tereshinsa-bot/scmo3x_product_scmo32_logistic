@@ -43,6 +43,13 @@ public interface IRouteRevisionServiceLogistic {
   void validateStandardRoute(RouteRevisionLog routeRevision);
 
   /**
+   * Валидация плеч эталонного маршрута
+   *
+   * @param routeRevision модель эталонного маршрута
+   */
+  void validateStandardRouteLeverages(RouteRevisionLog routeRevision);
+
+  /**
    * Получение логистической площадки по умолчанию
    *
    * @return сущность Площадки
