@@ -568,19 +568,23 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     if (needObsoleteLeverage(leverage.id)) {
       // Перенос плеча в аннулированную дочернюю логистическую заявку
-      LogisticsOrderEntity logisticsOrder = findOrCreateArchiveLogisticsOrder(leverage.primarydemand_id, usr);
+      LogisticsOrderEntity loArchive = findOrCreateArchiveLogisticsOrder(leverage.primarydemand_id, usr);
       Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
       StatusEntity status = JPAHelper.getReference(StatusEntity.class, statusObsoleteId, entityManager);
-      JobComponentEntity parentJc = entityManager
+      JobComponentEntity parentJcArchive = entityManager
         .createQuery("select e from JobComponentEntity e " +
           "where e.primarydemand.id = :primarydemandId " +
           "  and e.bomLevel = 1", JobComponentEntity.class)
-        .setParameter("primarydemandId", leverage.primarydemand_id)
+        .setParameter("primarydemandId", loArchive.getId())
         .getResultStream().findAny().orElse(null);
-      jc.setPrimarydemand(logisticsOrder);
-      jc.setRootJobComponent(parentJc);
-      jc.setParentJobComponent(parentJc);
-      jc.setJobstep(parentJc.getJobSteps().get(0));
+      JobStepEntity jsArchive = entityManager
+        .createQuery("select e from JobStepEntity e where e.jobcomponent.id = :jcId", JobStepEntity.class)
+        .setParameter("jcId", parentJcArchive.getId())
+        .getResultStream().findAny().orElse(null);
+      jc.setPrimarydemand(loArchive);
+      jc.setRootJobComponent(parentJcArchive);
+      jc.setParentJobComponent(parentJcArchive);
+      jc.setJobstep(jsArchive);
       jc.setBomLevel(2);
       if (jc.getJobSteps() != null) {
         jc.getJobSteps().forEach(js -> js.setStatus(status));
