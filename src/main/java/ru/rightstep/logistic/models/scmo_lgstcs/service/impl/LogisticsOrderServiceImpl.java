@@ -1005,6 +1005,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
     routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id);
     routeRevision.status_id = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
+    // Костыль: поля ниже нужны для валидации, берутся из viewLeverage и поэтому до закрытия транзакции при перечитывании записи не подтянутся
+    routeRevision.externalCols.put("shipper_id", logisticsOrder.shipper_id);
+    routeRevision.externalCols.put("shipperAddress_id", logisticsOrder.shipper_address_id);
+    routeRevision.externalCols.put("receiver_id", logisticsOrder.receiver_id);
+    routeRevision.externalCols.put("receiverAddress_id", logisticsOrder.receiver_address_id);
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
