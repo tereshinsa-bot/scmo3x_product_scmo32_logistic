@@ -19,9 +19,12 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.MultipurposeHaulDocumentEntity;
+import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -39,6 +42,7 @@ import javax.persistence.EntityManager;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument.*;
@@ -67,6 +71,11 @@ public class MultipurposeHaulDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
   }
 
+
+  @StormColumn(orderNum = 950, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Тип услуги", en = "Service type")
+  @StormEntityRef(lazyLinkTo = ServiceType.class, isMultiple = true)
+  public String serviceTypes_ids;
 
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -114,6 +123,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
       case "supplierContract_ids":
       case "description":
       case "reportWorkDone":
+      case "serviceTypes_ids":
         break;
       case "str_code":
       	mef.TBDprefix = "'У_'";
@@ -325,6 +335,27 @@ public class MultipurposeHaulDocument extends LeverageDocument {
 
   public List<MultipurposeHaulDocumentLine> lstMultipurposeHaulDocumentLine() {
     return lstMultipurposeHaulDocumentLine(this.id);
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+
+    for (StormEntity model : models) {
+      MultipurposeHaulDocument m = (MultipurposeHaulDocument) model;
+      LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
+      if (entity.getLines() != null) {
+        m.serviceTypes_ids = entity.getLines().parallelStream()
+          .map(LeverageDocumentLineEntity::getItemLogistic).filter(Objects::nonNull)
+          .map(ItemLogisticEntity::getServiceType).filter(Objects::nonNull)
+          .map(EntityBase::getId).filter(Objects::nonNull)
+          .distinct().map(Objects::toString)
+          .collect(Collectors.joining(LINKED_DELIM));
+      }
+    }
   }
 
   @Override

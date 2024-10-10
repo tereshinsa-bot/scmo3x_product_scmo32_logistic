@@ -93,6 +93,7 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
       case "comments":
       case "inHouseExecution":
       case "reportWorkDone":
+      case "serviceType_id":
       case "description":
         break;
       case "services":

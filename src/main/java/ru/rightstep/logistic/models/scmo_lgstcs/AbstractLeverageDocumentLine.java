@@ -447,6 +447,12 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("jobComponentLogistic_stockNode_id")
   public Long stockNode_id;
 
+  @StormColumn(orderNum = 570, showOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Тип услуги", en = "Service type")
+  @StormEntityRef(lazyLinkTo = ServiceType.class)
+  @StormJPA("jobComponentLogistic_itemLogistic_serviceType_id")
+  public Long serviceType_id;
+
   @StormColumn(orderNum = 900, showOnTable = false, useOnEdit = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
   @StormJPA("jobComponentLogistic_description")
