@@ -3,7 +3,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -11,6 +10,7 @@ import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
@@ -40,12 +40,21 @@ public class NotificationOversizeCargoImpl extends ServiceCommon implements IWor
             .setParameter("loId", objectId)
             .getResultList();
     LogisticDefaults defaults = LogisticDefaults.obtainRO();
-    boolean isOversized = packages.stream().anyMatch(pack -> (
-            defaults.maxHeight != null && !defaults.maxHeight.equals(BigDecimal.ZERO) && defaults.maxHeight.compareTo(pack.getDimHeight()) < 0)
-            || (defaults.maxLength != null && !defaults.maxLength.equals(BigDecimal.ZERO) && defaults.maxLength.compareTo(pack.getDimLength()) < 0)
-            || (defaults.maxWidth != null && !defaults.maxWidth.equals(BigDecimal.ZERO) && defaults.maxWidth.compareTo(pack.getDimWidth()) < 0));
+    boolean isOversized = false;
+    boolean isDefaultMaxHeightNotNull = defaults.maxHeight != null && !defaults.maxHeight.equals(BigDecimal.ZERO);
+    boolean isDefaultMaxLengthNotNull = defaults.maxLength != null && !defaults.maxLength.equals(BigDecimal.ZERO);
+    boolean isDefaultMaxWidthNotNull = defaults.maxWidth != null && !defaults.maxWidth.equals(BigDecimal.ZERO);
+    for (LogisticsOrderPackagesEntity pack : packages) {
+      isOversized = isDefaultMaxHeightNotNull && defaults.maxHeight.compareTo(pack.getDimHeight()) < 0 ||
+              isDefaultMaxLengthNotNull && defaults.maxLength.compareTo(pack.getDimLength()) < 0 ||
+              isDefaultMaxWidthNotNull && defaults.maxWidth.compareTo(pack.getDimWidth()) < 0;
+      if (isOversized) {
+        break;
+      }
+    }
     if (isOversized) {
-      throw new ApplicationException("Негабаритный груз. Необходимо проверить маршрут исполнения заявки в соответствии со сроками и требованиями по перевозке негабаритных грузов.");
+      usr.createMessage(UserMessageLevel.WARN,"Негабаритный груз. " +
+              "Необходимо проверить маршрут исполнения заявки в соответствии со сроками и требованиями по перевозке негабаритных грузов.");
     }
   }
 
