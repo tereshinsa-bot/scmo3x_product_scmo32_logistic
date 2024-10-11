@@ -1876,7 +1876,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .findAny().ifPresent(s -> {
         throw new ApplicationException("Нельзя откатить документ исполнения Получения, пока существует документ исполнения Отгрузки.");
       });
-    docs.stream()
+    List<StoringDocumentEntity> wrongStepDocs = docs.stream()
       .filter(doc -> {
         if (doc.getWorkflowStep() == null || doc.getWorkflowStep().getWorkflow() == null) {
           return false;
@@ -1884,9 +1884,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         Long wfFirstStepId = wfService.getFirstStep(doc.getWorkflowStep().getWorkflow().getId());
         return !Objects.equals(wfFirstStepId, doc.getWorkflowStep().getId());
       })
-      .findAny().ifPresent(s -> {
-        throw new ApplicationException("Необходимо перевести связанные Документы Исполнения Хранения на первый шаг Рабочего процесса.");
-      });
+      .collect(Collectors.toList());
+    if (!wrongStepDocs.isEmpty()) {
+      String docCodes = wrongStepDocs.stream()
+        .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+        .distinct().sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+      throw new ApplicationException(String.format(
+        "Необходимо перевести связанные Документы Исполнения Хранения %s на первый шаг Рабочего процесса.", docCodes));
+    }
     for (StoringDocumentEntity doc : docs) {
       StoringDocument storingDocument = dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager);
       StormResult res = storingDocument.delete(usr, false, false, null);
@@ -2495,14 +2500,19 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (docs.isEmpty()) {
       return;
     }
-    docs.stream()
+    List<ShipmentDocument> wrongStepDocs = docs.stream()
       .filter(doc -> {
         Long wfFirstStepId = wfService.getFirstStep(doc.getWorkflow_id());
         return !Objects.equals(wfFirstStepId, doc.workflowStep_id);
       })
-      .findAny().ifPresent(s -> {
-        throw new ApplicationException("Необходимо перевести связанные Документы Исполнения Хранения на первый шаг Рабочего процесса.");
-      });
+      .collect(Collectors.toList());
+    if (!wrongStepDocs.isEmpty()) {
+      String docCodes = wrongStepDocs.stream()
+        .map(doc -> doc.str_code).filter(StringUtils::isNotBlank)
+        .distinct().sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+      throw new ApplicationException(String.format(
+        "Необходимо перевести связанные Документы Исполнения Хранения %s на первый шаг Рабочего процесса.", docCodes));
+    }
     for (ShipmentDocument doc : docs) {
       StormResult res = doc.delete(usr, false, false, null);
       if (!res.wasSuccessful()) {
