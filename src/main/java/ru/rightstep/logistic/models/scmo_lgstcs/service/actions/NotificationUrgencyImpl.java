@@ -10,6 +10,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
@@ -37,7 +38,7 @@ public class NotificationUrgencyImpl extends ServiceCommon implements IWorkflowA
     LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, objectId);
     boolean isEmergencyOrUrgent = EMERGENCY.equals(lo.getLogisticsOrderType().getCode()) || URGENT.equals(lo.getLogisticsOrderType().getCode());
     if (isEmergencyOrUrgent) {
-      throw new ApplicationException("Заявка срочная. Необходимо проверить маршрут исполнения заявки на соответствии ГВХ с выбранным видом транспорта.");
+      usr.createMessage(UserMessageLevel.WARN,"Заявка срочная. Необходимо проверить маршрут исполнения заявки на соответствии ГВХ с выбранным видом транспорта.");
     }
   }
 
