@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.springframework.context.ApplicationContext;
+import org.springframework.data.util.Pair;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
@@ -24,6 +25,7 @@ import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.storm.StormResult;
@@ -39,6 +41,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -120,6 +124,15 @@ public class ShipmentDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = RECEIPT)
   public LocalDateTime dateDocumentIssue;
 
+  @StormColumn(orderNum = 950, useOnEdit = false)
+  @StormLang(ru = "ТЭК", en = "Parent contractor")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
+  @StormJPA(value = "parentContractor_id",
+    fieldExpression = @StormJPAFunction(
+      expression = "coalesce({0}, {1})",
+      fields = {"parentDocument_contractor_id", "parentDocument_foreman_mlmNode_view_site_contractor_id"}))
+  public Long parentContractor_id;
+
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -167,6 +180,7 @@ public class ShipmentDocument extends LeverageDocument {
       case "issueDocuments":
       case "prevStatus_id":
       case "description":
+      case "parentContractor_id":
         break;
       case "str_code":
       	mef.TBDprefix = "'О_'";
@@ -379,10 +393,27 @@ public class ShipmentDocument extends LeverageDocument {
       return;
     }
 
+    Map<Long, Long> parentContractorMap = entities.stream()
+      .map(LeverageDocumentEntity::getParentDocument).filter(Objects::nonNull)
+      .distinct()
+      .map(doc -> {
+        if (doc.getContractor() != null) {
+          return Pair.of(doc.getId(), doc.getContractor().getId());
+        } else if (doc.getForeman() != null && doc.getForeman().getMlmNode() != null &&
+          doc.getForeman().getMlmNode().getSite() != null && doc.getForeman().getMlmNode().getSite().getContractor() != null) {
+          return Pair.of(doc.getId(), doc.getForeman().getMlmNode().getSite().getContractor().getId());
+        }
+        return null;
+      }).filter(Objects::nonNull)
+      .collect(Collectors.toMap(Pair::getFirst, Pair::getSecond, (f, s) -> f));
+
     for (Object m : models) {
       ShipmentDocument model = (ShipmentDocument) m;
       model.amount_basic_currency = model.lstShipmentDocumentLine().stream()
         .map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
+      if (model.parentDocument_id != null) {
+        model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);
+      }
     }
   }
 

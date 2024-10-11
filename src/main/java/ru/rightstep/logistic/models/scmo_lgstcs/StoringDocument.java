@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.data.util.Pair;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
@@ -33,6 +34,7 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
@@ -136,6 +138,15 @@ public class StoringDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public BigDecimal storingArea;
 
+  @StormColumn(orderNum = 950, useOnEdit = false)
+  @StormLang(ru = "ТЭК", en = "Parent contractor")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
+  @StormJPA(value = "parentContractor_id",
+    fieldExpression = @StormJPAFunction(
+      expression = "coalesce({0}, {1})",
+      fields = {"parentDocument_contractor_id", "parentDocument_foreman_mlmNode_view_site_contractor_id"}))
+  public Long parentContractor_id;
+
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -192,6 +203,7 @@ public class StoringDocument extends LeverageDocument {
       case "prevStatus_id":
       case "description":
       case "storingArea":
+      case "parentContractor_id":
         break;
       case "str_code":
       	mef.TBDprefix = "'П_'";
@@ -459,6 +471,20 @@ public class StoringDocument extends LeverageDocument {
         doc.getForeman().getMlmNode() != null && doc.getForeman().getMlmNode().getSite() != null)
       .collect(Collectors.toMap(EntityBase::getId, doc -> doc.getForeman().getMlmNode().getSite().getId(), (f, s) -> f));
 
+    Map<Long, Long> parentContractorMap = entities.stream()
+      .map(LeverageDocumentEntity::getParentDocument).filter(Objects::nonNull)
+      .distinct()
+      .map(doc -> {
+        if (doc.getContractor() != null) {
+          return Pair.of(doc.getId(), doc.getContractor().getId());
+        } else if (doc.getForeman() != null && doc.getForeman().getMlmNode() != null &&
+          doc.getForeman().getMlmNode().getSite() != null && doc.getForeman().getMlmNode().getSite().getContractor() != null) {
+          return Pair.of(doc.getId(), doc.getForeman().getMlmNode().getSite().getContractor().getId());
+        }
+        return null;
+      }).filter(Objects::nonNull)
+      .collect(Collectors.toMap(Pair::getFirst, Pair::getSecond, (f, s) -> f));
+
     // Суммовые данные по тарным местам
     Map<Long, List<Object[]>> mapPackages = em
       .createQuery("select " +
@@ -485,6 +511,9 @@ public class StoringDocument extends LeverageDocument {
 
         model.amount_basic_currency = model.lstStoringDocumentLine().stream()
           .map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (model.parentDocument_id != null) {
+          model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);
+        }
 
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
             .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
