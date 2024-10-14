@@ -89,6 +89,10 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_note")
   public String note;
 
+  @StormColumn(orderNum = 160, useOnEdit = false)
+  @StormLang(ru = "№", en = "Number")
+  public Integer number;
+
   @StormColumn(orderNum = 1000, useOnEdit = false, showOnDetail = false, isPersisted = false, disableFilter = true, disableSort = true)
   @StormLang(ru = "Вложения", en = "View attachments")
   @StormCrudLookup(
@@ -156,10 +160,11 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
     super.afterFillModelList(em, entities, models, search);
 
     SystemParams systemParams = SystemParams.obtainRO();
-
+    int num = 0;
     for (StormEntity model : models) {
       ShipmentDocumentLine m = (ShipmentDocumentLine) model;
       m.amount_basic_currency = m.findAmountBasicCurrency(systemParams);
+      m.number = ++num;
     }
   }
 

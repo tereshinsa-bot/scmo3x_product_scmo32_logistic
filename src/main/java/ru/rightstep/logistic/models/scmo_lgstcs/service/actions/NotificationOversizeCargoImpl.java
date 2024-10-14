@@ -41,13 +41,13 @@ public class NotificationOversizeCargoImpl extends ServiceCommon implements IWor
             .getResultList();
     LogisticDefaults defaults = LogisticDefaults.obtainRO();
     boolean isOversized = false;
-    boolean isDefaultMaxHeightNotNull = defaults.maxHeight != null && !defaults.maxHeight.equals(BigDecimal.ZERO);
-    boolean isDefaultMaxLengthNotNull = defaults.maxLength != null && !defaults.maxLength.equals(BigDecimal.ZERO);
-    boolean isDefaultMaxWidthNotNull = defaults.maxWidth != null && !defaults.maxWidth.equals(BigDecimal.ZERO);
+    boolean isDefaultMaxHeightNull = defaults.maxHeight == null || defaults.maxHeight.compareTo(BigDecimal.ZERO) == 0;
+    boolean isDefaultMaxLengthNull = defaults.maxLength == null || defaults.maxLength.compareTo(BigDecimal.ZERO) == 0;
+    boolean isDefaultMaxWidthNull = defaults.maxWidth == null || defaults.maxWidth.compareTo(BigDecimal.ZERO) == 0;
     for (LogisticsOrderPackagesEntity pack : packages) {
-      isOversized = isDefaultMaxHeightNotNull && defaults.maxHeight.compareTo(pack.getDimHeight()) < 0 ||
-              isDefaultMaxLengthNotNull && defaults.maxLength.compareTo(pack.getDimLength()) < 0 ||
-              isDefaultMaxWidthNotNull && defaults.maxWidth.compareTo(pack.getDimWidth()) < 0;
+      isOversized = !isDefaultMaxHeightNull && defaults.maxHeight.compareTo(pack.getDimHeight()) < 0 ||
+              !isDefaultMaxLengthNull && defaults.maxLength.compareTo(pack.getDimLength()) < 0 ||
+              !isDefaultMaxWidthNull && defaults.maxWidth.compareTo(pack.getDimWidth()) < 0;
       if (isOversized) {
         break;
       }
