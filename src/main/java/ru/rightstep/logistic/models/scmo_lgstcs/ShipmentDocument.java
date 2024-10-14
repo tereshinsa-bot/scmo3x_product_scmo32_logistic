@@ -98,6 +98,16 @@ public class ShipmentDocument extends LeverageDocument {
   @StormLang(ru = "Документы на хранение", en = "Storage documents")
   public Boolean receiptDocuments;
 
+  @StormColumn(orderNum = 95, useOnEdit = false)
+  @StormLang(ru = "Номер поручения экспедитора", en = "Contractor order number")
+  @StormJPA("parentDocument_contractorOrderNumber")
+  public String parentContractorOrderNumber;
+
+  @StormColumn(orderNum = 96, useOnEdit = false)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  @StormJPA("parentDocument_waybill")
+  public String parentWaybill;
+
 /*TODO Удалить после тестирования #16491
   @StormColumn(orderNum = 100, showOnTable = false)
   @StormLang(ru = "Документы на выдачу", en = "Issue documents")

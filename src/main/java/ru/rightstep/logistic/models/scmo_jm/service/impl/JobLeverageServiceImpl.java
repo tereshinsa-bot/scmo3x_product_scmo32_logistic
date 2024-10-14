@@ -1776,8 +1776,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           .sorted().collect(Collectors.joining(LINKED_DELIM))
           : STR_EMPTY;
         doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
-        doc.waybill = fromDocument.getStormSingleString();
-        doc.contractorOrderNumber = fromDocument.getStormSingleString();
+//        doc.waybill = fromDocument.getStormSingleString();
+//        doc.contractorOrderNumber = fromDocument.getStormSingleString();
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = wfService.getFirstStep(workflowId);
@@ -2261,8 +2261,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.transportfleet_id = getEntityId(fromDocument.getTransportfleet());
         doc.status_id = docInitStatusId;
         doc.parentDocument_id = fromDocumentId;
-        doc.waybill = fromDocument.getStormSingleString();
-        doc.contractorOrderNumber = fromDocument.getStormSingleString();
+//        doc.waybill = fromDocument.getStormSingleString();
+//        doc.contractorOrderNumber = fromDocument.getStormSingleString();
         if (workflowId != null) {
           doc.workflowStep_workflow_id = workflowId;
           doc.workflowStep_id = workflowStepId;
