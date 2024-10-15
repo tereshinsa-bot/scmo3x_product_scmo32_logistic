@@ -22,12 +22,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
+import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
@@ -67,9 +69,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
-import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.*;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 
@@ -95,6 +98,54 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
 
   @Autowired
   private IItemBOMService itemBOMService;
+
+
+  private static class LeverageKey {
+    private Integer number; //№ п/п
+    private Long serviceType_id; //Тип услуги
+    private Long transportationType_id; //Вид транспорта
+    private Long shipper_id; //Грузоотправитель
+    private Long shipperAddress_id; //Адрес грузоотправителя
+    private Long receiver_id; //Грузополучатель
+    private Long receiverAddress_id; //Адрес грузополучателя
+    private Long stockNode_id; //Склад
+
+    public LeverageKey(LogisticLeverageEntity leverage) {
+      this.number = leverage.getNumber();
+      ItemLogisticEntity il = leverage.getComponentItemLogistic() != null ? leverage.getComponentItemLogistic() : null;
+      if (il != null) {
+        this.serviceType_id = il.getServiceType() != null ? il.getServiceType().getId() : null;
+        this.shipper_id = il.getShipper() != null ? il.getShipper().getId() : null;
+        this.shipperAddress_id = il.getShipperAddress() != null ? il.getShipperAddress().getId() : null;
+        this.receiver_id = il.getReceiver() != null ? il.getReceiver().getId() : null;
+        this.receiverAddress_id = il.getReceiverAddress() != null ? il.getReceiverAddress().getId() : null;
+      }
+      RouteRevisionLogisticEntity rrl = leverage.getComponentRevisionLogistic() != null ? leverage.getComponentRevisionLogistic() : null;
+      if (rrl != null) {
+        this.transportationType_id = rrl.getTransportationType() != null ? rrl.getTransportationType().getId() : null;
+        this.stockNode_id = rrl.getStockNode() != null ? rrl.getStockNode().getId() : null;
+      }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (this == o) return true;
+      if (!(o instanceof LeverageKey)) return false;
+      LeverageKey that = (LeverageKey) o;
+      return Objects.equals(number, that.number) &&
+        Objects.equals(serviceType_id, that.serviceType_id) &&
+        Objects.equals(transportationType_id, that.transportationType_id) &&
+        Objects.equals(shipper_id, that.shipper_id) && Objects.equals(shipperAddress_id, that.shipperAddress_id) &&
+        Objects.equals(receiver_id, that.receiver_id) && Objects.equals(receiverAddress_id, that.receiverAddress_id) &&
+        Objects.equals(stockNode_id, that.stockNode_id);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(number, serviceType_id, transportationType_id, shipper_id, shipperAddress_id,
+        receiver_id, receiverAddress_id, stockNode_id);
+    }
+  }
 
 
   /** {@inheritDoc} */
@@ -274,6 +325,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       return;
     }
 
+    Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
     Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
     Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
     Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
@@ -339,6 +391,69 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
           throw new ApplicationException(String.format(
             "%s Грузоотправитель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в плече с номером %s.",
             msg, wrongLeverage.getNumber() + 1, wrongLeverage.getNumber()));
+        }
+      }
+
+      boolean wrongStoring = entityManager
+        .createQuery("select e from LogisticLeverageEntity e " +
+          "join e.componentItemLogistic il " +
+          "left join e.itemLogistic pil " + //следующее плечо
+          "left join pil.serviceType pst " +
+          "left join LogisticLeverageEntity chlv on chlv.routerevision = e " + //предыдущее плечо
+          "left join chlv.componentItemLogistic chil " +
+          "left join chil.serviceType chst " +
+          "where e.topRevision.id = :id " +
+          "  and il.serviceType.leverageType = :storing " +
+          "  and (e.bomLevel = 1 " +
+          "   or pst.leverageType <> :transport " +
+          "   or chil is null or chst.leverageType <> :transport)", LogisticLeverageEntity.class)
+        .setParameter("id", routeRevision.id)
+        .setParameter("storing", STORING)
+        .setParameter("transport", TRANSPORT)
+        .getResultStream().findFirst().isPresent();
+      if (wrongStoring) {
+        String msg = "Не соблюдается правило: Плечо Хранение может быть только промежуточным между плечами с типом Транспортировка.";
+        throw new ApplicationException(msg);
+      }
+
+      List<RouteRevisionEntity> otherRevisions = entityManager
+        .createQuery("select e.revision from RouteRevisionLogisticEntity e " +
+            "join e.viewLeverage v " +
+            "where e.revision.id <> :id " +
+            "  and e.logisticOrderType.id = :loTypeId " +
+            "  and v.shipper.id = :shipperId " +
+            "  and v.shipperAddress.id = :shipperAddressId " +
+            "  and v.receiver.id = :receiverId " +
+            "  and v.receiverAddress.id = :receiverAddressId"
+          , RouteRevisionEntity.class)
+        .setParameter("id", routeRevision.id)
+        .setParameter("loTypeId", logisticOrderTypeId)
+        .setParameter("shipperId", shipperId)
+        .setParameter("shipperAddressId", shipperAddressId)
+        .setParameter("receiverId", receiverId)
+        .setParameter("receiverAddressId", receiverAddressId)
+        .getResultList();
+      if (!otherRevisions.isEmpty()) {
+        List<Long> rrIds = otherRevisions.stream().map(EntityBase::getId).collect(Collectors.toList());
+        rrIds.add(routeRevision.id);
+        Map<Long, List<LogisticLeverageEntity>> map = entityManager
+          .createQuery("select e from LogisticLeverageEntity e " +
+            "where e.topRevision.id in (:topRevisionIds)", LogisticLeverageEntity.class)
+          .setParameter("topRevisionIds", rrIds)
+          .getResultStream().collect(Collectors.groupingBy(l -> l.getTopRevision().getId()));
+        if (map.containsKey(routeRevision.id)) {
+          Set<LeverageKey> rrLeverages = map.get(routeRevision.id).stream().map(LeverageKey::new).collect(Collectors.toSet());
+          if (!rrLeverages.isEmpty()) {
+            map.remove(routeRevision.id);
+            for (List<LogisticLeverageEntity> lst : map.values()) {
+              Set<LeverageKey> otherRrLeverages = lst.stream().map(LeverageKey::new).collect(Collectors.toSet());
+              if (rrLeverages.size() == otherRrLeverages.size() && rrLeverages.containsAll(otherRrLeverages)) {
+                String otherRevisionName = lst.get(0).getTopRevision().getName();
+                throw new ApplicationException(String.format("Маршрут \"%s\" не сохранен, так как он совпадает с маршрутом \"%s\".",
+                  routeRevision.name, otherRevisionName));
+              }
+            }
+          }
         }
       }
     }
