@@ -430,7 +430,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 230,
     widgetType = StormColumn.widget.datepicker,
     widgetParms = @StormWidgetParams(
-      castTo = StormWidgetParams.CastToOption.startOf,
+      initDate = StormWidgetParams.CastToOption.startOf,
       dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME
     ))
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
