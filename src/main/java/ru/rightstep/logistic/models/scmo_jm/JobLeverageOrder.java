@@ -88,10 +88,10 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
   public Long prevDocument_id;
 
   @StormColumn(orderNum = 80)
-  @StormLang(ru = "Статус ДИ предыдущего плеча", en = "Previous leverage document status")
+  @StormLang(ru = "Шаг ДИ предыдущего плеча", en = "Previous leverage document step")
   @StormEntityRef(lazyLinkTo = Status.class)
-  @StormJPA(value = "prevJobComponentLogistic_lastDocument_status_id", queryField = "prevDocView_lastDocument_status_id")
-  public Long prevDocumentStatus_id;
+  @StormJPA(value = "prevJobComponentLogistic_lastDocument_workflowStep_id", queryField = "prevDocView_lastDocument_workflowStep_id")
+  public Long prevDocument_workflowStep_id;
 
 
   @StormColumn(useOnTable = false)
