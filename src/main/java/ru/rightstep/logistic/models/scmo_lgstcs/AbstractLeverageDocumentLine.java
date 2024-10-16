@@ -21,6 +21,9 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
@@ -453,6 +456,18 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("jobComponentLogistic_itemLogistic_serviceType_id")
   public Long serviceType_id;
 
+  @StormColumn(orderNum = 580)
+  @StormLang(ru = "ДИ предыдущего плеча", en = "Previous leverage document")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormJPA(value = "prevJobComponentLogistic_lastDocument_id", queryField = "prevDocView_lastDocument_id")
+  public Long prevDocument_id;
+
+  @StormColumn(orderNum = 590)
+  @StormLang(ru = "Статус ДИ предыдущего плеча", en = "Previous leverage document status")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormJPA(value = "prevJobComponentLogistic_lastDocument_status_id", queryField = "prevDocView_lastDocument_status_id")
+  public Long prevDocumentStatus_id;
+
   @StormColumn(orderNum = 900, showOnTable = false, useOnEdit = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
   @StormJPA("jobComponentLogistic_description")
@@ -522,6 +537,15 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long mainContractId;
+
+//  @StormColumn(useOnTable = false)
+//  @StormJPA("prevJobComponentLogistic_jobcomponent_id")
+//  public String prevJobComponent_id;
+//
+//  /** для создания динамических полей */
+//  @StormColumn(useOnTable = false)
+//  @StormJPA("prevDocView_id")
+//  public Long prevDocView_id;
 
 
   public String getColoredStatusDateStart() {
@@ -663,6 +687,20 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         },
         (f, s) -> f));
 
+/*
+    List<Long> prevIds = entities.stream()
+      .map(LeverageDocumentLineEntity::getPrevJobComponentLogistic).filter(Objects::nonNull)
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(EntityBase::getId)
+      .collect(Collectors.toList());
+    Map<Long, Long> mapPrevDocView = em
+      .createQuery("select e from JobComponentLogisticDocViewEntity e where e.jobcomponent.id in (:ids)",
+        JobComponentLogisticDocViewEntity.class)
+      .setParameter("ids", prevIds)
+      .getResultStream()
+      .collect(Collectors.toMap((e) -> e.getJobcomponent().getId(), EntityBase::getId));
+*/
+
     for (StormEntity model : models) {
       AbstractLeverageDocumentLine m = (AbstractLeverageDocumentLine) model;
       m.docStatusIds = documentStatusIds;
@@ -695,6 +733,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         m.customerEmail = user.getEmail();
         m.customerPhone = user.getPhone();
       }
+//      m.prevDocView_id = mapPrevDocView.get(m.prevJobComponent_id);
     }
   }
 
@@ -787,6 +826,17 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         }
       }
     }
+  }
+
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "prevDocView",
+      new FieldExpression(
+        "prevDocView.jobcomponent.id = {0}",
+        "jobComponentLogistic_jcLogView_prevJobComponentLogistic_jobcomponent_id"),
+      "LEFT");
+    return meta;
   }
 
   @Override

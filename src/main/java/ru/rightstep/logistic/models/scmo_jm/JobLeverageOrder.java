@@ -20,7 +20,9 @@ import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.FilterExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -79,6 +81,18 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
   @StormJPA("logisticsorder_supplierContract_id")
   public Long supplierContract_id;
 
+  @StormColumn(orderNum = 70)
+  @StormLang(ru = "ДИ предыдущего плеча", en = "Previous leverage document")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormJPA(value = "prevJobComponentLogistic_lastDocument_id", queryField = "prevDocView_lastDocument_id")
+  public Long prevDocument_id;
+
+  @StormColumn(orderNum = 80)
+  @StormLang(ru = "Статус ДИ предыдущего плеча", en = "Previous leverage document status")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormJPA(value = "prevJobComponentLogistic_lastDocument_status_id", queryField = "prevDocView_lastDocument_status_id")
+  public Long prevDocumentStatus_id;
+
 
   @StormColumn(useOnTable = false)
   public Integer bomLevel;
@@ -86,6 +100,15 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
   @StormColumn(useOnTable = false)
   @StormJPA("jobComponentLogistic_extensionType")
   public String extensionType;
+
+//  @StormColumn(useOnTable = false)
+//  @StormJPA("prevJobComponentLogistic_jobcomponent_id")
+//  public String prevJobComponent_id;
+//
+//  /** для создания динамических полей */
+//  @StormColumn(useOnTable = false)
+//  @StormJPA("prevDocView_id")
+//  public Long prevDocView_id;
 
 
   @Override
@@ -114,9 +137,36 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
     return cols;
   }
 
+/*
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+
+    List<Long> prevIds = entities.stream()
+      .map(TransportationLogViewEntity::getPrevJobComponentLogistic).filter(Objects::nonNull)
+      .map(JobComponentLogisticEntity::getJobcomponent).filter(Objects::nonNull)
+      .map(EntityBase::getId)
+      .collect(Collectors.toList());
+    Map<Long, Long> mapPrevDocView = em
+      .createQuery("select e from JobComponentLogisticDocViewEntity e where e.jobcomponent.id in (:ids)",
+        JobComponentLogisticDocViewEntity.class)
+      .setParameter("ids", prevIds)
+      .getResultStream()
+      .collect(Collectors.toMap((e) -> e.getJobcomponent().getId(), EntityBase::getId));
+
+    for (StormEntity model : models) {
+      JobLeverageOrder m = (JobLeverageOrder) model;
+      m.prevDocView_id = mapPrevDocView.get(m.prevJobComponent_id);
+    }
+  }
+*/
+
   @Override
   public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
     QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "prevDocView",
+      new FieldExpression("prevDocView.jobcomponent.id = {0}", "prevJobComponentLogistic_jobcomponent_id"),
+      "LEFT");
     if (Search.isNotEmpty(colSearch)) {
       Long docId = colSearch.getSearchElementLongValue("!document_id");
       if (docId != null) {
