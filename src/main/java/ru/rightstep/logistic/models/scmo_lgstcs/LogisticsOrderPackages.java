@@ -46,6 +46,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -139,6 +140,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
   public String containerIdentifier;
 
+  @StormColumn(orderNum = 300, isPersisted = false, useOnEdit = false)
+  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  public BigDecimal volume = BigDecimal.ZERO;
+
   public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
   public Long fromDocument_id; //ДИ (источник изменений)
 
@@ -187,6 +192,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     for (StormEntity model : models) {
       LogisticsOrderPackages m = (LogisticsOrderPackages) model;
       m.containerIdentifier = containerIdentifierMap.get(m.id);
+      BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
+      BigDecimal widthMetre = m.dim_width != null ? m.dim_width : BigDecimal.ZERO;
+      BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;
+      m.volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
     }
   }
 

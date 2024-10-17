@@ -44,6 +44,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -149,6 +150,10 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormColumn(orderNum = 130)
   @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
   public String containerIdentifier;
+
+  @StormColumn(orderNum = 300, isPersisted = false, useOnEdit = false)
+  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  public BigDecimal volume = BigDecimal.ZERO;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long logisticsorderPackage_id;
@@ -396,6 +401,22 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     }
     if (!canChange) {
       entityConfigMeta.setReadOnly();
+    }
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentPackageEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+
+    for (StormEntity model : models) {
+      LeverageDocumentPackage m = (LeverageDocumentPackage) model;
+      BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
+      BigDecimal widthMetre = m.dim_width != null ? m.dim_width : BigDecimal.ZERO;
+      BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;
+      m.volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
     }
   }
 

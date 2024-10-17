@@ -1,0 +1,106 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+import com.google.common.collect.Lists;
+import org.springframework.http.ResponseEntity;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityModal;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IMasterModel;
+import ru.rightstep.scmo.storm.meta.StormMasterStepMeta;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@StormLang(ru = "Запуск в работу с консолидацией", en = "Create and consolidate transportation documents")
+public class CreateTransportationDocumentModal extends StormEntityModal<Long> implements IMasterModel {
+
+  private static final String EXECUTE_ACTION = "execute";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION), "Консолидировать", "Consolidate");
+  }
+
+  @Override
+  protected Long convertParentData(StormEntity parentRec) {
+    TransportationLog transportationLog = (TransportationLog) parentRec;
+    return transportationLog.id;
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(UserBase usr) {
+    return Lists.newArrayList(new StormAction<CreateTransportationDocumentModal>("Execute", "Выполнить") {
+                                @Override
+                                protected ResponseEntity<?> execute(CreateTransportationDocumentModal model, UserBase usr) {
+                                  JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+                                  try {
+                                    List<Long> documentIds = obtainParentData(model._parentData, Long.class, usr);
+                                    List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "", new Search().in("!id", documentIds));
+                                    jobLeverageService.createTransportationDocuments(models, usr);
+                                    return BaseController.ok();
+                                  } catch (Exception e) {
+                                    log.error(e.getLocalizedMessage(), e);
+                                    ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+                                    return BaseController.internalServerError(usr, false, aex);
+                                  }
+                                }
+                              }
+    );
+  }
+
+  @Override
+  public List<StormMasterStepMeta> getStepConfig() {
+    List<StormMasterStepMeta> steps = new ArrayList<>();
+
+    String description = "Подтверждение";
+
+    JobLeverageService leverageService = Storm.getBean(JobLeverageService.class);
+    List<Long> leverageIds = obtainParentData(this._parentData, Long.class, null);
+    List<TransportationLog> tls = leverageIds.stream()
+            .map(id -> TransportationLog.findByID(TransportationLog.class, id))
+            .collect(Collectors.toList());
+    List<Long> loIds = tls.stream()
+            .map(transportationLog -> transportationLog.logisticsorder_id)
+            .collect(Collectors.toList());
+    List<LeverageDocumentPackageEntity> packs = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+            entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
+                            "where p.logisticsOrder.id in (:ids) ", LeverageDocumentPackageEntity.class)
+                    .setParameter("ids", loIds)
+                    .getResultList(), null);
+    BigDecimal packsVolume = packs.stream()
+            .map(LeverageDocumentPackageEntity::getVolume)
+            .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
+    BigDecimal packsGrossWeight = packs.stream()
+            .map(LeverageDocumentPackageEntity::getGrossWeight)
+            .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
+    List<Long> transportationTypes = tls.stream()
+            .map(tl -> tl.transportationType_id)
+            .filter(Objects::nonNull).distinct()
+            .collect(Collectors.toList());
+    TransportationTypeEntity transportationType = transportationTypes.size() == 1 ? Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+            entityManager.find(TransportationTypeEntity.class, transportationTypes.get(0)), null) : null;
+
+    String msg = leverageService.checkVolumeAndGrossWeightExceed(transportationType, packsVolume, packsGrossWeight);
+    description = msg.equals("") ? description : msg;
+
+    steps.add(new StormMasterStepMeta("step1", "Шаг 1", description));
+
+    return steps;
+  }
+}
