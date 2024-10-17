@@ -1615,6 +1615,17 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         .map(doc -> ds.entity2Model(doc, LeverageDocument.class, null, null, em))
         .collect(Collectors.groupingBy(doc -> ((LeverageDocument) doc).documentType))
       , null);
+    Map<String, List<StormEntity>> archDocMap = ds.executeInCommonTransaction((em, l) -> em
+        .createQuery("select distinct e.document from LeverageDocumentLineArchiveEntity e " +
+          "join e.jobComponentLogistic jcl " +
+          "join jcl.jobcomponent jc " +
+          "where e.document is not null and jc.primarydemand.id = :id", LeverageDocumentEntity.class)
+        .setParameter("id", this.getId())
+        .getResultStream()
+        .map(doc -> ds.entity2Model(doc, LeverageDocument.class, null, null, em))
+        .collect(Collectors.groupingBy(doc -> ((LeverageDocument) doc).documentType))
+      , null);
+    docMap.putAll(archDocMap);
     docMap.keySet().forEach(dt -> {
       switch (dt) {
         case LeverageDocument.DOCUMENT_TYPE.CONST.TR:
