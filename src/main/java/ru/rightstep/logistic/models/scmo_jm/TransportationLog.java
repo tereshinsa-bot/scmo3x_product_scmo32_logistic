@@ -19,7 +19,6 @@ package ru.rightstep.logistic.models.scmo_jm;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -30,7 +29,6 @@ import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
-import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -40,7 +38,10 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_mdm.*;
-import ru.rightstep.scmo.storm.*;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormModalAction;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -751,30 +752,17 @@ public class TransportationLog extends AbstractLeverageLog {
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
     return Lists.newArrayList(
-      // Запустить в работу
-      new StormMultiLineAction<TransportationLog>(
-        CREATE_DOCUMENTS_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(List<TransportationLog> model, UserBase usr) {
-          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
-          try {
-            jobLeverageService.createTransportationDocuments(model, usr);
-          } catch (Exception e) {
-            log.error(e.getLocalizedMessage(), e);
-            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
-            return BaseController.internalServerError(usr, false, aex);
-          }
-          return BaseController.ok();
-        }
-      },
-
-      new StormModalAction(
-        AbstractLeverageLog.REJECT_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION)),
-        RejectJobLeverageModal.class)
+            // Запустить в работу
+            new StormModalAction(
+                    CREATE_DOCUMENTS_ACTION,
+                    new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION)),
+                    CreateTransportationDocumentModal.class
+            ),
+            new StormModalAction(
+                    AbstractLeverageLog.REJECT_ACTION,
+                    new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION)),
+                    RejectJobLeverageModal.class)
     );
   }
 

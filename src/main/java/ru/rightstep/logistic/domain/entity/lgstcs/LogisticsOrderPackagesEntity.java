@@ -21,6 +21,7 @@ import ru.rightstep.core.interfaces.IParent;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /** Тарное место */
 @Entity
@@ -176,4 +177,10 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
     this.paidWeight = paidWeight;
   }
 
+  public BigDecimal getVolume() {
+    BigDecimal lengthMetre = getDimLength() != null ? getDimLength() : BigDecimal.ZERO;
+    BigDecimal widthMetre = getDimWidth() != null ? getDimWidth() : BigDecimal.ZERO;
+    BigDecimal heightMetre = getDimHeight() != null ? getDimHeight() : BigDecimal.ZERO;
+    return lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
+  }
 }

@@ -23,9 +23,11 @@ import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocumentLine;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
+import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface JobLeverageService {
@@ -185,4 +187,12 @@ public interface JobLeverageService {
    */
   void findAndAddMetaEntityRef(Long leverageId, String leverageType, List<MetaEntityRef> refs, String fromClassName);
 
+  /**
+   * Проверка превышения установленных для Вида транспорта показателей объема или веса
+   *
+   * @param transportationType  проверяемый Вид транспорта
+   * @param packsVolume         суммарный показатель объема тарных мест
+   * @param packsGrossWeight    суммарный показатель веса тарных мест
+   */
+  String checkVolumeAndGrossWeightExceed(TransportationTypeEntity transportationType, BigDecimal packsVolume, BigDecimal packsGrossWeight);
 }

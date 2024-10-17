@@ -78,6 +78,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -2853,6 +2854,24 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
 
     return null;
+  }
+
+  @Override
+  public String checkVolumeAndGrossWeightExceed(TransportationTypeEntity transportationType, BigDecimal packsVolume, BigDecimal packsGrossWeight) {
+    if (transportationType == null || transportationType.getVolume() == null || transportationType.getGrossWeight() == null) {
+      return String.format("Не определены показатели Объем (м3)/Вес (кг) для Вида транспорта %s", transportationType != null ? transportationType.getStormSingleString() : "");
+    }
+    BigDecimal transportVolume = transportationType.getVolume();
+    BigDecimal transportGrossWeight = transportationType.getGrossWeight();
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
+    boolean isVolumeExceed = packsVolume.compareTo(transportVolume) >= 0;
+    boolean isGrossWeightExceed = packsGrossWeight.compareTo(transportGrossWeight) >= 0;
+    if (isVolumeExceed || isGrossWeightExceed) {
+      return String.format("Суммарные показатели (Объем = %s м3, вес = %s кг) тарных мест превышают установленные показатели для " +
+                      "Вида транспорта %s (Объем = %s м3, вес = %s кг).", decimalFormatter.format(packsVolume), decimalFormatter.format(packsGrossWeight),
+              transportationType.getStormSingleString(), decimalFormatter.format(transportVolume), decimalFormatter.format(transportGrossWeight));
+    }
+    return "";
   }
 
   private static <T extends EntityBase> Long getEntityId(T entity) {
