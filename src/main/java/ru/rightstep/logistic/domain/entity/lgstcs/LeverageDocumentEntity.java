@@ -279,6 +279,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @JoinColumn(name = "stock_node_id")
   private StockNodeEntity stockNode; //Склад
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipping_stock_node_id")
+  private StockNodeEntity shippingStockNode; //Склад отгрузки
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "storing_stock_node_id")
+  private StockNodeEntity storingStockNode; //Склад поставки
+
   @Column(name="document_receipt")
   private String documentReceipt; //Акт приема, №
 
@@ -874,6 +882,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setStockNode(StockNodeEntity stockNode) {
     this.stockNode = stockNode;
+  }
+
+  public StockNodeEntity getShippingStockNode() {
+    return shippingStockNode;
+  }
+
+  public void setShippingStockNode(StockNodeEntity shippingStockNode) {
+    this.shippingStockNode = shippingStockNode;
+  }
+
+  public StockNodeEntity getStoringStockNode() {
+    return storingStockNode;
+  }
+
+  public void setStoringStockNode(StockNodeEntity storingStockNode) {
+    this.storingStockNode = storingStockNode;
   }
 
   public String getDocumentReceipt() {

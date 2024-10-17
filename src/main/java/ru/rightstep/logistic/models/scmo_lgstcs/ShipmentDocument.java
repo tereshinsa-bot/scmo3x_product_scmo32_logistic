@@ -27,7 +27,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -78,21 +77,6 @@ public class ShipmentDocument extends LeverageDocument {
   public static final String GROUP3 = "Group3";
   public static final String GROUP4 = "Group4";
 
-/*
-  public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
-
-  @Override
-  public void checkEntityStructure() {
-    super.checkEntityStructure();
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
-  }
-*/
-
-
-  @StormColumn(orderNum = 80, showOnTable = false, useOnEdit = false)
-  @StormLang(en = "Warehouse", ru = "Склад")
-  @StormEntityRef(lazyLinkTo = StockNode.class)
-  public Long stockNode_id;
 
   @StormColumn(orderNum = 90, showOnTable = false)
   @StormLang(ru = "Документы на хранение", en = "Storage documents")
@@ -474,18 +458,5 @@ public class ShipmentDocument extends LeverageDocument {
   public Class<? extends LeverageDocumentEntity> getJPAEntityClass() {
     return ShipmentDocumentEntity.class;
   }
-
-/*
-  @Override
-  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    return Lists.newArrayList(
-      new StormModalAction(
-        CONSOLIDATE_DOCUMENTS_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION)),
-        ConsolidateShipmentDocumentsModal.class
-      )
-    );
-  }
-*/
 
 }

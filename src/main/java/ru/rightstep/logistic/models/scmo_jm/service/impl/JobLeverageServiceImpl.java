@@ -132,7 +132,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     private Long receiver_id;
     private Long receiverAddress_id;
     private Long transportationType_id;
-    private Long stockNode_id;
+    private Long shippingStockNode_id;
+    private Long storingStockNode_id;
 
     public TrDocAggregator(TransportationLog leverage) {
       this.shipper_id = leverage.shipper_id;
@@ -140,7 +141,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       this.receiver_id = leverage.receiver_id;
       this.receiverAddress_id = leverage.receiverAddress_id;
       this.transportationType_id = leverage.transportationType_id;
-      this.stockNode_id = leverage.shippingStockNode_id;
+      this.shippingStockNode_id = leverage.shippingStockNode_id;
+      this.storingStockNode_id = leverage.storingStockNode_id;
     }
 
     @Override
@@ -151,7 +153,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .append("rv:").append(this.receiver_id).append(";")
         .append("ra:").append(this.receiverAddress_id).append(";")
         .append("tt:").append(this.transportationType_id).append(";")
-        .append("sn:").append(this.stockNode_id).append(";")
+        .append("shsn:").append(this.shippingStockNode_id).append(";")
+        .append("stsn:").append(this.storingStockNode_id).append(";")
       ;
       return sb.toString();
     }
@@ -181,8 +184,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     public Long getTransportationType_id() {
       return transportationType_id;
     }
-    public Long getStockNode_id() {
-      return stockNode_id;
+    public Long getShippingStockNode_id() {
+      return shippingStockNode_id;
+    }
+    public Long getStoringStockNode_id() {
+      return storingStockNode_id;
     }
   }
 
@@ -1011,7 +1017,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
       TransportationDocument doc = new TransportationDocument();
       doc.transportationType_id = docAggregator.getTransportationType_id();
-      doc.stockNode_id = docAggregator.getStockNode_id();
+      doc.shippingStockNode_id = docAggregator.getShippingStockNode_id();
+      doc.storingStockNode_id = docAggregator.getStoringStockNode_id();
       doc.shipper_id = docAggregator.getShipper_id();
       doc.shipperAddress_id = docAggregator.getShipperAddress_id();
       doc.shipperContact_id = cntShipperContacts == 1 ? leverage0.shipperContact_id : null;
@@ -1117,18 +1124,19 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(doc -> Objects.equals(doc.getReceiver(), baseDoc.getReceiver()))
       .filter(doc -> Objects.equals(doc.getReceiverAddress(), baseDoc.getReceiverAddress()))
       .filter(doc -> Objects.equals(doc.getTransportationType(), baseDoc.getTransportationType()))
-      .filter(doc -> Objects.equals(doc.getStockNode(), baseDoc.getStockNode()))
+      .filter(doc -> Objects.equals(doc.getShippingStockNode(), baseDoc.getShippingStockNode()))
+      .filter(doc -> Objects.equals(doc.getStoringStockNode(), baseDoc.getStoringStockNode()))
       .collect(Collectors.toList());
     if (docs.isEmpty()) {
       usr.createMessage(UserMessageLevel.WARN,
         "Консолидация не проведена, нет ни одного документа исполнения, подпадающего под правила консолидации.");
       return;
     }
-    // Постановка: Разрешить консолидацию нескольких ДИ транспортировки с одинаковым складом отгрузки с дочерними ДИ
+    // Постановка: Разрешить консолидацию нескольких ДИ транспортировки с одинаковым складами отгрузки и поставки с дочерними ДИ
     //   хранения отгрузки или без них (на шагах Ожидание этапа и Отгрузка (в статусе Утвержден) у ДИ Транспортировка
     //   и в статусе Выполняется у дочерних ДИ хранения отгрузки). При невыполнении условия по статусам не выполнять консолидацию.
     // Видимо проверка нужна только если заполнен склад отгрузки.
-    if (baseDoc.getStockNode() != null) {
+    if (baseDoc.getShippingStockNode() != null) {
       List<TransportationDocumentEntity> allDocs = new ArrayList<>(docs);
       allDocs.add(baseDoc);
       boolean err = allDocs.stream().anyMatch(doc -> !doc.getStatus().getIsApproved());

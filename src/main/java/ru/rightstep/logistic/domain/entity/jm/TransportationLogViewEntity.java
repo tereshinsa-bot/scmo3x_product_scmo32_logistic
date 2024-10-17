@@ -58,6 +58,10 @@ public class TransportationLogViewEntity extends EntityBase {
   private JobStepEntity firstJobstep; //Первый заход плеча
 
   @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "next_jobcomponentlogistic_id")
+  private JobComponentLogisticEntity nextJobComponentLogistic; //следующее плечо
+
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "prev_jobcomponentlogistic_id")
   private JobComponentLogisticEntity prevJobComponentLogistic; //предыдущее плечо
 
@@ -167,6 +171,14 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setFirstJobstep(JobStepEntity firstJobstep) {
     this.firstJobstep = firstJobstep;
+  }
+
+  public JobComponentLogisticEntity getNextJobComponentLogistic() {
+    return nextJobComponentLogistic;
+  }
+
+  public void setNextJobComponentLogistic(JobComponentLogisticEntity nextJobComponentLogistic) {
+    this.nextJobComponentLogistic = nextJobComponentLogistic;
   }
 
   public JobComponentLogisticEntity getPrevJobComponentLogistic() {

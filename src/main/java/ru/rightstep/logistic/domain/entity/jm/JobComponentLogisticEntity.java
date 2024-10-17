@@ -268,6 +268,14 @@ public class JobComponentLogisticEntity extends EntityBase {
   }
 
   @Transient
+  public JobComponentLogisticEntity getNextJobComponentLogistic() {
+    if (this.getJcLogView() == null) {
+      return null;
+    }
+    return this.getJcLogView().getNextJobComponentLogistic();
+  }
+
+  @Transient
   public JobComponentLogisticEntity getPrevJobComponentLogistic() {
     if (this.getJcLogView() == null) {
       return null;

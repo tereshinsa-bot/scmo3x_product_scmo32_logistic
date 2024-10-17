@@ -385,8 +385,9 @@ public class TransportationDocument extends LeverageDocument {
       case "number_of_packages":
         mef.group_name = SHIPMENT_INFORMATION;
         break;
-      case "stockNode_id":
-        mef.columnNameRU = "Склад отгрузки";
+      case "shippingStockNode_id":
+      case "storingStockNode_id":
+        mef.show_on_table = true;
         break;
       default:
         mef.use_on_table = false;

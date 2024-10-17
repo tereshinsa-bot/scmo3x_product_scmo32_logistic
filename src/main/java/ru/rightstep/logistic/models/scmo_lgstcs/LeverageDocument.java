@@ -776,6 +776,16 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = WarehouseLog.class)
   public Long stockNode_id;
 
+  @StormColumn(orderNum = 940, showOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Склад отгрузки", en = "Shipping warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  public Long shippingStockNode_id;
+
+  @StormColumn(orderNum = 950, showOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Склад поставки", en = "Storing warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  public Long storingStockNode_id;
+
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,

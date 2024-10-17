@@ -268,6 +268,12 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormJPA("prevJobComponentLogistic_stockNode_id")
   public Long shippingStockNode_id;
 
+  @StormColumn(orderNum = 610, useOnEdit = false)
+  @StormLang(ru = "Склад поставки", en = "Storing warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  @StormJPA("nextJobComponentLogistic_stockNode_id")
+  public Long storingStockNode_id;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -320,6 +326,7 @@ public class TransportationLog extends AbstractLeverageLog {
       case "temperature_max":
       case "note":
       case "shippingStockNode_id":
+      case "storingStockNode_id":
         break;
       case "auditlog":
         mef.order_num = 1040;
