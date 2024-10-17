@@ -1132,9 +1132,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "Консолидация не проведена, нет ни одного документа исполнения, подпадающего под правила консолидации.");
       return;
     }
-    // Постановка: Разрешить консолидацию нескольких ДИ транспортировки с одинаковым складами отгрузки и поставки с дочерними ДИ
+    // Постановка: Разрешить консолидацию нескольких ДИ транспортировки с одинаковым складом отгрузки с дочерними ДИ
     //   хранения отгрузки или без них (на шагах Ожидание этапа и Отгрузка (в статусе Утвержден) у ДИ Транспортировка
-    //   и в статусе Выполняется у дочерних ДИ хранения отгрузки). При невыполнении условия по статусам не выполнять консолидацию.
+    //   и в статусе Утвержден или Выполняется у дочерних ДИ хранения отгрузки). При невыполнении условия по статусам не выполнять консолидацию.
     // Видимо проверка нужна только если заполнен склад отгрузки.
     if (baseDoc.getShippingStockNode() != null) {
       List<TransportationDocumentEntity> allDocs = new ArrayList<>(docs);
@@ -1148,19 +1148,51 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         .anyMatch(doc -> doc.getStatus() == null || (!doc.getStatus().getIsApproved() && !doc.getStatus().getIsProcessing()));
       if (err) {
         usr.createMessage(UserMessageLevel.WARN,
-          "Консолидация не проведена. Для консолидации ДИ транспортировки должны иметь статус \"Ожидание этапа\" или \"Отгрузка\", ДИ хранения не должны быть выполнены.");
+          "Консолидация не проведена. " +
+            "Для консолидации ДИ транспортировки должны иметь статус \"Ожидание этапа\" или \"Отгрузка\", " +
+            "ДИ хранения не должны быть выполнены.");
         return;
       }
       err = !allChildDocs.isEmpty() && allChildDocs.stream().noneMatch(doc -> doc.getParentDocument().getId().equals(documentId));
       if (err) {
         usr.createMessage(UserMessageLevel.WARN,
-          "Консолидация не проведена. Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
+          "Консолидация не проведена. " +
+            "Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
+        return;
+      }
+    }
+    // Постановка: Разрешить консолидацию нескольких ДИ транспортировки с одинаковым складом поставки с дочерними ДИ
+    //   хранения поставки или без них (на шагах Ожидание этапа и Отгрузка (в статусе Утвержден) у ДИ Транспортировка
+    //   и в статусе Утвержден у дочерних ДИ хранения поставки). При невыполнении условия по статусам не выполнять консолидацию.
+    // Видимо проверка нужна только если заполнен склад поставки.
+    if (baseDoc.getStoringStockNode() != null) {
+      List<TransportationDocumentEntity> allDocs = new ArrayList<>(docs);
+      allDocs.add(baseDoc);
+      boolean err = allDocs.stream().anyMatch(doc -> !doc.getStatus().getIsApproved());
+      List<LeverageDocumentEntity> allChildDocs = allDocs.stream()
+        .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
+        .filter(doc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(doc.getDocumentType()))
+        .collect(Collectors.toList());
+      err = !err && allChildDocs.stream()
+        .anyMatch(doc -> doc.getStatus() == null || !doc.getStatus().getIsApproved());
+      if (err) {
+        usr.createMessage(UserMessageLevel.WARN,
+          "Консолидация не проведена. " +
+            "Для консолидации ДИ транспортировки должны иметь статус \"Ожидание этапа\" или \"Отгрузка\", " +
+            "ДИ хранения не должны быть выполнены или в работе.");
+        return;
+      }
+      err = !allChildDocs.isEmpty() && allChildDocs.stream().noneMatch(doc -> doc.getParentDocument().getId().equals(documentId));
+      if (err) {
+        usr.createMessage(UserMessageLevel.WARN,
+          "Консолидация не проведена. " +
+            "Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
         return;
       }
     }
 
     // Перенос строк в базовый документ
-    List<Long> docIds = docs.stream().map(TransportationDocumentEntity::getId).distinct().collect(Collectors.toList());
+    List<Long> docIds = docs.stream().map(EntityBase::getId).distinct().collect(Collectors.toList());
     List<Long> unprocessedDocIds = new ArrayList<>(documentIds);
     unprocessedDocIds.removeAll(docIds);
     unprocessedDocIds.remove(documentId);
@@ -1236,6 +1268,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
     // Консолидация дочерних документов хранения в дочерний для базового ДИ
     if (baseDoc.getChildDocuments() != null) {
+      // Дочерние ДИ хранения отгрузки
       Long baseChildDocId = baseDoc.getChildDocuments().stream()
         .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.SH.equals(chdoc.getDocumentType()))
         .map(EntityBase::getId).findAny().orElse(null);
@@ -1246,30 +1279,21 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           .map(EntityBase::getId).collect(Collectors.toList());
         self.consolidateShipmentDocuments(baseChildDocId, childDocsIds, usr);
       }
+      // Дочерние ДИ хранения поставки
+      baseChildDocId = baseDoc.getChildDocuments().stream()
+        .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(chdoc.getDocumentType()))
+        .map(EntityBase::getId).findAny().orElse(null);
+      if (baseChildDocId != null) {
+        List<Long> childDocsIds = docs.stream()
+          .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
+          .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(chdoc.getDocumentType()))
+          .map(EntityBase::getId).collect(Collectors.toList());
+        self.consolidateStoringDocuments(baseChildDocId, childDocsIds, usr);
+      }
     }
 
     // Перенос услуг
-    Map<Service2ContractEntity, LeverageDocumentServiceEntity> existingServices = entityManager
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :id", LeverageDocumentServiceEntity.class)
-      .setParameter("id", documentId)
-      .getResultStream().collect(Collectors.toMap(LeverageDocumentServiceEntity::getService2Contract, Function.identity(), (f, s) -> f));
-    List<LeverageDocumentServiceEntity> services = entityManager
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
-      .setParameter("ids", docIds)
-      .getResultList();
-    for (LeverageDocumentServiceEntity service : services) {
-      if (existingServices.containsKey(service.getService2Contract())) {
-        entityManager.remove(service);
-      } else {
-        service.setDocument(baseDoc);
-        LogisticDefaults defaults = LogisticDefaults.obtainRO();
-        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
-          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
-          service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
-        }
-        existingServices.put(service.getService2Contract(), service);
-      }
-    }
+    moveDocServicesToDoc(documentId, docIds);
 
     // Удаление документов c переносом тары
     int lastNumber = 1;
@@ -1517,7 +1541,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     StormResult res;
 
     // Перенос строк в базовый документ
-    List<Long> docIds = docs.stream().map(MultipurposeHaulDocumentEntity::getId).distinct().collect(Collectors.toList());
+    List<Long> docIds = docs.stream().map(EntityBase::getId).distinct().collect(Collectors.toList());
     List<Long> unprocessedDocIds = new ArrayList<>(documentIds);
     unprocessedDocIds.removeAll(docIds);
     unprocessedDocIds.remove(documentId);
@@ -1560,27 +1584,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
 
     // Перенос услуг
-    Map<Service2ContractEntity, LeverageDocumentServiceEntity> existingServices = entityManager
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :id", LeverageDocumentServiceEntity.class)
-      .setParameter("id", documentId)
-      .getResultStream().collect(Collectors.toMap(LeverageDocumentServiceEntity::getService2Contract, Function.identity(), (f, s) -> f));
-    List<LeverageDocumentServiceEntity> services = entityManager
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
-      .setParameter("ids", docIds)
-      .getResultList();
-    for (LeverageDocumentServiceEntity service : services) {
-      if (existingServices.containsKey(service.getService2Contract())) {
-        entityManager.remove(service);
-      } else {
-        service.setDocument(baseDoc);
-        LogisticDefaults defaults = LogisticDefaults.obtainRO();
-        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
-          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
-          service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
-        }
-        existingServices.put(service.getService2Contract(), service);
-      }
-    }
+    moveDocServicesToDoc(documentId, docIds);
 
     // Удаление документов
     for (Long docId : docIds) {
@@ -1912,8 +1916,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  //TODO код не рабочий, починить !!! Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
   public void consolidateStoringDocuments(Long documentId, List<Long> documentIds, UserBase usr) {
+/*
+  //TODO код не рабочий, починить !!! Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
     if (ScmoTools.isEmptyId(documentId) || documentIds == null) {
       return;
     }
@@ -2148,6 +2153,154 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
     msg = String.format("Документы %s не подпадают под правила консолидации.", docCodes);
     usr.createMessage(UserMessageLevel.WARN, msg);
+*/
+    if (ScmoTools.isEmptyId(documentId) || documentIds == null) {
+      return;
+    }
+    StoringDocumentEntity baseDoc = entityManager.find(StoringDocumentEntity.class, documentId);
+    if (baseDoc == null || baseDoc.getStatus() == null || !baseDoc.getStatus().getIsApproved()) {
+      throw new ApplicationException(String.format("Статус %s выбранного документа %s не соответствует правилам консолидации.",
+        baseDoc != null && baseDoc.getStatus() != null ? baseDoc.getStatus().getStormSingleString() : STR_EMPTY,
+        baseDoc != null ? baseDoc.getCode() : STR_EMPTY));
+    }
+    Map<Long, StoringDocumentEntity> allDocsMap = entityManager
+      .createQuery("select e from StoringDocumentEntity e where e.id in (:ids)", StoringDocumentEntity.class)
+      .setParameter("ids", documentIds)
+      .getResultStream().collect(Collectors.toMap(StoringDocumentEntity::getId, Function.identity()));
+    List<StoringDocumentEntity> docs = allDocsMap.values().stream()
+      .filter(doc -> !documentId.equals(doc.getId()))
+      .filter(doc -> Objects.equals(doc.getStockNode(), baseDoc.getStockNode()))
+      .collect(Collectors.toList());
+    if (docs.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN,
+        "Консолидация не выполнена, так как отличаются склады документов исполнения.");
+      return;
+    }
+    docs = docs.stream()
+      .filter(doc -> !documentId.equals(doc.getId()))
+      .filter(doc -> doc.getStatus() != null && doc.getStatus().getIsApproved())
+      .collect(Collectors.toList());
+    if (docs.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN,
+        "Консолидация не выполнена, так как выбраны Документы исполнения, которые выполнены или в работе.");
+      return;
+    }
+
+    StormResult res;
+
+    // Перенос строк в базовый документ
+    List<Long> docIds = docs.stream().map(EntityBase::getId).distinct().collect(Collectors.toList());
+    List<Long> unprocessedDocIds = new ArrayList<>(documentIds);
+    unprocessedDocIds.removeAll(docIds);
+    unprocessedDocIds.remove(documentId);
+    // Определим требуемый статус плеча по существующим плечам базового документа
+    // TODO использовать более надежный способ определения статуса плеч через шаг документа,
+    //  либо менять статусы плеч через откат-накат шагов документа
+    List<JobStepEntity> jsOldList = baseDoc.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
+      .collect(Collectors.toList());
+    StatusEntity toStatus = jsOldList.stream().map(JobStepEntity::getStatus).filter(Objects::nonNull).findAny().orElse(null);
+    LocalDateTime datePromisedEnd = jsOldList.stream().map(JobStepEntity::getDatePromisedEnd).filter(Objects::nonNull).findAny().orElse(null);
+    for (StoringDocumentEntity doc : docs) {
+      if (doc.getLines() != null) {
+        for (LeverageDocumentLineEntity line : doc.getLines()) {
+          line.setDocument(baseDoc);
+
+          JobComponentLogisticEntity leverage = line.getJobComponentLogistic();
+          if (leverage != null) {
+            // Привести статус плеч в соответствие с шагом документа
+            if (leverage.getFirstJobstep() != null) {
+              JobStepEntity js = leverage.getFirstJobstep();
+              if (toStatus != null) {
+                js.setStatus(toStatus);
+              }
+              if (!Objects.equals(js.getDatePromisedEnd(), datePromisedEnd)) {
+                js.setDatePromisedEnd(datePromisedEnd);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Перенос услуг
+    moveDocServicesToDoc(documentId, docIds);
+
+    // Удаление документов
+    for (Long docId : docIds) {
+      if (LeverageDocument.needObsoleteDocument(docId, entityManager)) {
+        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
+        Long toStepId = serviceLeverageDocument.getWorkflowStepId(docId, statusObsoleteId);
+        if (toStepId == null) {
+          StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+          String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", status.getName());
+          throw new ApplicationException(msg);
+        }
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+          try {
+            wfService.changeStep(StoringDocumentEntity.class, docId, toStepId, null, null, false, locale);
+          } catch (Exception e) {
+            usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+          }
+        }));
+      } else {
+        StormCache.remove(StoringDocument.class, docId);
+        StoringDocument doc = findByID(StoringDocument.class, docId);
+        res = doc.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+
+    if (unprocessedDocIds.isEmpty()) {
+      usr.createMessage(UserMessageLevel.INFO, "Консолидация прошла успешно");
+      return;
+    }
+    String docCodes = docs.stream()
+      .map(allDocsMap::get).filter(Objects::nonNull)
+      .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+      .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+    String msg = String.format("Документы %s были консолидированы.", docCodes);
+    usr.createMessage(UserMessageLevel.INFO, msg);
+    docCodes = unprocessedDocIds.stream()
+      .map(allDocsMap::get).filter(Objects::nonNull)
+      .map(LeverageDocumentEntity::getCode).filter(StringUtils::isNotBlank)
+      .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+    msg = String.format("Документы %s не подпадают под правила консолидации.", docCodes);
+    usr.createMessage(UserMessageLevel.WARN, msg);
+  }
+
+  /**
+   * Перенос услуг из документов исполнения в другой документ
+   *
+   * @param documentId ID целевого документа исполнения, куда будут перенесены услуги
+   * @param docIds     список ID документов исполнения для консолидации
+   */
+  protected void moveDocServicesToDoc(Long documentId, List<Long> docIds) {
+    Map<Service2ContractEntity, LeverageDocumentServiceEntity> existingServices = entityManager
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :id", LeverageDocumentServiceEntity.class)
+      .setParameter("id", documentId)
+      .getResultStream().collect(Collectors.toMap(LeverageDocumentServiceEntity::getService2Contract, Function.identity(), (f, s) -> f));
+    List<LeverageDocumentServiceEntity> services = entityManager
+      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
+      .setParameter("ids", docIds)
+      .getResultList();
+    for (LeverageDocumentServiceEntity service : services) {
+      if (existingServices.containsKey(service.getService2Contract())) {
+        entityManager.remove(service);
+      } else {
+        LeverageDocumentEntity doc = entityManager.find(LeverageDocumentEntity.class, documentId);
+        service.setDocument(doc);
+        LogisticDefaults defaults = LogisticDefaults.obtainRO();
+        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
+          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
+          service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
+        }
+        existingServices.put(service.getService2Contract(), service);
+      }
+    }
   }
 
   /** {@inheritDoc} */
@@ -2378,7 +2531,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     StormResult res;
 
     // Перенос строк в базовый документ
-    List<Long> docIds = docs.stream().map(ShipmentDocumentEntity::getId).distinct().collect(Collectors.toList());
+    List<Long> docIds = docs.stream().map(EntityBase::getId).distinct().collect(Collectors.toList());
     List<Long> unprocessedDocIds = new ArrayList<>(documentIds);
     unprocessedDocIds.removeAll(docIds);
     unprocessedDocIds.remove(documentId);
@@ -2413,27 +2566,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
 
     // Перенос услуг
-    Map<Service2ContractEntity, LeverageDocumentServiceEntity> existingServices = entityManager
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id = :id", LeverageDocumentServiceEntity.class)
-      .setParameter("id", documentId)
-      .getResultStream().collect(Collectors.toMap(LeverageDocumentServiceEntity::getService2Contract, Function.identity(), (f, s) -> f));
-    List<LeverageDocumentServiceEntity> services = entityManager
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
-      .setParameter("ids", docIds)
-      .getResultList();
-    for (LeverageDocumentServiceEntity service : services) {
-      if (existingServices.containsKey(service.getService2Contract())) {
-        entityManager.remove(service);
-      } else {
-        service.setDocument(baseDoc);
-        LogisticDefaults defaults = LogisticDefaults.obtainRO();
-        if (defaults != null && service.getService2Contract().getUnitmeasure() != null &&
-          service.getService2Contract().getUnitmeasure().getId().equals(defaults.unitmeasureService_id)) {
-          service.setQty(LeverageDocumentService.calcQty(documentId, entityManager));
-        }
-        existingServices.put(service.getService2Contract(), service);
-      }
-    }
+    moveDocServicesToDoc(documentId, docIds);
 
     // Удаление документов
     for (Long docId : docIds) {

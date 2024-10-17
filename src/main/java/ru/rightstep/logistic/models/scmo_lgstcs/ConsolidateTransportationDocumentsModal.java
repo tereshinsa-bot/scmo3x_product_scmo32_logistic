@@ -78,9 +78,9 @@ public class ConsolidateTransportationDocumentsModal extends StormEntityModal<Lo
           .createQuery("select distinct e.id from LeverageDocumentEntity e " +
             "join e.childDocuments ch " +
             "where e.id in (:ids) " +
-            "  and ch.documentType = :docType", Long.class)
+            "  and ch.documentType in (:docTypes)", Long.class)
           .setParameter("ids", parentIds)
-          .setParameter("docType", DOCUMENT_TYPE.SH)
+          .setParameter("docTypes", Arrays.asList(DOCUMENT_TYPE.SH, DOCUMENT_TYPE.ST))
           .getResultList()
         , null);
       model.document_ids = ScmoTools.IdsToString(docIds.isEmpty() ? parentIds : docIds);
