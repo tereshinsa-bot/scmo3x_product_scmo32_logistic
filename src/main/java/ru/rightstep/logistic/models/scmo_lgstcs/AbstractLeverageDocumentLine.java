@@ -464,7 +464,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
   @StormColumn(orderNum = 590)
   @StormLang(ru = "Шаг ДИ предыдущего плеча", en = "Previous leverage document step")
-  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   @StormJPA(value = "prevJobComponentLogistic_lastDocument_workflowStep_id", queryField = "prevDocView_lastDocument_workflowStep_id")
   public Long prevDocument_workflowStep_id;
 

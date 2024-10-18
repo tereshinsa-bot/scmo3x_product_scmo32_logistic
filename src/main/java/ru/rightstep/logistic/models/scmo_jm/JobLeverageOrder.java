@@ -26,6 +26,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
@@ -89,7 +90,7 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
 
   @StormColumn(orderNum = 80)
   @StormLang(ru = "Шаг ДИ предыдущего плеча", en = "Previous leverage document step")
-  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
   @StormJPA(value = "prevJobComponentLogistic_lastDocument_workflowStep_id", queryField = "prevDocView_lastDocument_workflowStep_id")
   public Long prevDocument_workflowStep_id;
 
