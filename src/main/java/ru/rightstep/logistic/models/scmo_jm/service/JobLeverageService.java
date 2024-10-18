@@ -135,6 +135,15 @@ public interface JobLeverageService {
   void deleteStoringDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
 
   /**
+   * Консолидация дочерних документов исполнения хранения
+   *
+   * @param parentDocumentId ID базового родительского документа исполнения. В его дочерние ДИ хранения будут сконсолидированы другие дочерние документы.
+   * @param parentDocIds     список ID родительских по отношению к ДИ хранения документов исполнения. Консолидация будет выполняться для их дочерних документов хранения.
+   * @param usr              пользователь
+   */
+  void consolidateChildStoringDocuments(Long parentDocumentId, List<Long> parentDocIds, UserBase usr);
+
+  /**
    * Консолидация документов исполнения хранения
    *
    * @param documentId  ID базового документа исполнения, на основе которого будет выполнена консолидация
@@ -150,6 +159,15 @@ public interface JobLeverageService {
    * @param usr            пользователь
    */
   void createShipmentDocumentsFromTransportDoc(Long fromDocumentId, UserBase usr);
+
+  /**
+   * Консолидация дочерних документов исполнения отгрузки
+   *
+   * @param parentDocumentId ID базового родительского документа исполнения. В его дочерние ДИ отгрузки будут сконсолидированы другие дочерние документы.
+   * @param parentDocIds     список ID родительских по отношению к ДИ отгрузки документов исполнения. Консолидация будет выполняться для их дочерних документов отгрузки.
+   * @param usr              пользователь
+   */
+  void consolidateChildShipmentDocuments(Long parentDocumentId, List<Long> parentDocIds, UserBase usr);
 
   /**
    * Консолидация документов исполнения отгрузки

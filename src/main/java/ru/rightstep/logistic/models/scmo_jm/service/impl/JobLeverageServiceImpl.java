@@ -342,6 +342,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       }
     }
 
+    public StDocAggregator(LeverageDocumentEntity document) {
+      this.shipper_id = getEntityId(document.getShipper());
+      this.shipperAddress_id = getEntityId(document.getShipperAddress());
+      this.contractor_id = getEntityId(document.getContractor());
+      this.stockNode_id = getEntityId(document.getStockNode());
+    }
+
     @Override
     public String toString() {
       StringBuilder sb = new StringBuilder();
@@ -402,6 +409,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           this.contract_id = contract.getId();
         }
       }
+    }
+
+    public StDocSubAggregator(LeverageDocumentEntity document) {
+      super(document);
+      this.contract_id = getEntityId(document.getContract());
     }
 
     @Override
@@ -1140,11 +1152,21 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (baseDoc.getShippingStockNode() != null) {
       List<TransportationDocumentEntity> allDocs = new ArrayList<>(docs);
       allDocs.add(baseDoc);
-      boolean err = allDocs.stream().anyMatch(doc -> !doc.getStatus().getIsApproved());
       List<LeverageDocumentEntity> allChildDocs = allDocs.stream()
         .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
         .filter(doc -> LeverageDocument.DOCUMENT_TYPE.SH.equals(doc.getDocumentType()))
         .collect(Collectors.toList());
+      if (!allChildDocs.isEmpty()) {
+        Set<Long> allChildDocParentIds = allChildDocs.stream().map(doc -> doc.getParentDocument().getId()).collect(Collectors.toSet());
+        if (allDocs.size() != allChildDocParentIds.size()) {
+          usr.createMessage(UserMessageLevel.WARN,
+            "Консолидация не проведена. " +
+              "У всех ДИ транспортировки должны быть созданы ДИ хранения или " +
+              "у всех ДИ транспортировки должны отсутствовать ДИ хранения.");
+          return;
+        }
+      }
+      boolean err = allDocs.stream().anyMatch(doc -> !doc.getStatus().getIsApproved());
       err = !err && allChildDocs.stream()
         .anyMatch(doc -> doc.getStatus() == null || (!doc.getStatus().getIsApproved() && !doc.getStatus().getIsProcessing()));
       if (err) {
@@ -1154,13 +1176,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             "ДИ хранения не должны быть выполнены.");
         return;
       }
-      err = !allChildDocs.isEmpty() && allChildDocs.stream().noneMatch(doc -> doc.getParentDocument().getId().equals(documentId));
-      if (err) {
-        usr.createMessage(UserMessageLevel.WARN,
-          "Консолидация не проведена. " +
-            "Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
-        return;
-      }
+//      err = !allChildDocs.isEmpty() && allChildDocs.stream().noneMatch(doc -> doc.getParentDocument().getId().equals(documentId));
+//      if (err) {
+//        usr.createMessage(UserMessageLevel.WARN,
+//          "Консолидация не проведена. " +
+//            "Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
+//        return;
+//      }
     }
     // Постановка: Разрешить консолидацию нескольких ДИ транспортировки с одинаковым складом поставки с дочерними ДИ
     //   хранения поставки или без них (на шагах Ожидание этапа и Отгрузка (в статусе Утвержден) у ДИ Транспортировка
@@ -1169,11 +1191,21 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (baseDoc.getStoringStockNode() != null) {
       List<TransportationDocumentEntity> allDocs = new ArrayList<>(docs);
       allDocs.add(baseDoc);
-      boolean err = allDocs.stream().anyMatch(doc -> !doc.getStatus().getIsApproved());
       List<LeverageDocumentEntity> allChildDocs = allDocs.stream()
         .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
         .filter(doc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(doc.getDocumentType()))
         .collect(Collectors.toList());
+      if (!allChildDocs.isEmpty()) {
+        Set<Long> allChildDocParentIds = allChildDocs.stream().map(doc -> doc.getParentDocument().getId()).collect(Collectors.toSet());
+        if (allDocs.size() != allChildDocParentIds.size()) {
+          usr.createMessage(UserMessageLevel.WARN,
+            "Консолидация не проведена. " +
+              "У всех ДИ транспортировки должны быть созданы ДИ хранения или " +
+              "у всех ДИ транспортировки должны отсутствовать ДИ хранения.");
+          return;
+        }
+      }
+      boolean err = allDocs.stream().anyMatch(doc -> !doc.getStatus().getIsApproved());
       err = !err && allChildDocs.stream()
         .anyMatch(doc -> doc.getStatus() == null || !doc.getStatus().getIsApproved());
       if (err) {
@@ -1183,13 +1215,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             "ДИ хранения не должны быть выполнены или в работе.");
         return;
       }
-      err = !allChildDocs.isEmpty() && allChildDocs.stream().noneMatch(doc -> doc.getParentDocument().getId().equals(documentId));
-      if (err) {
-        usr.createMessage(UserMessageLevel.WARN,
-          "Консолидация не проведена. " +
-            "Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
-        return;
-      }
+//      err = !allChildDocs.isEmpty() && allChildDocs.stream().noneMatch(doc -> doc.getParentDocument().getId().equals(documentId));
+//      if (err) {
+//        usr.createMessage(UserMessageLevel.WARN,
+//          "Консолидация не проведена. " +
+//            "Для консолидируемых ДИ существуют дочерние ДИ хранения, а у базового нет дочерних ДИ.");
+//        return;
+//      }
     }
 
     // Перенос строк в базовый документ
@@ -1268,29 +1300,11 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
 
     // Консолидация дочерних документов хранения в дочерний для базового ДИ
-    if (baseDoc.getChildDocuments() != null) {
+    if (baseDoc.getChildDocuments() != null && !baseDoc.getChildDocuments().isEmpty()) {
       // Дочерние ДИ хранения отгрузки
-      Long baseChildDocId = baseDoc.getChildDocuments().stream()
-        .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.SH.equals(chdoc.getDocumentType()))
-        .map(EntityBase::getId).findAny().orElse(null);
-      if (baseChildDocId != null) {
-        List<Long> childDocsIds = docs.stream()
-          .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
-          .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.SH.equals(chdoc.getDocumentType()))
-          .map(EntityBase::getId).collect(Collectors.toList());
-        self.consolidateShipmentDocuments(baseChildDocId, childDocsIds, usr);
-      }
+      self.consolidateChildShipmentDocuments(documentId, docIds, usr);
       // Дочерние ДИ хранения поставки
-      baseChildDocId = baseDoc.getChildDocuments().stream()
-        .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(chdoc.getDocumentType()))
-        .map(EntityBase::getId).findAny().orElse(null);
-      if (baseChildDocId != null) {
-        List<Long> childDocsIds = docs.stream()
-          .map(LeverageDocumentEntity::getChildDocuments).filter(Objects::nonNull).flatMap(Set::stream)
-          .filter(chdoc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(chdoc.getDocumentType()))
-          .map(EntityBase::getId).collect(Collectors.toList());
-        self.consolidateStoringDocuments(baseChildDocId, childDocsIds, usr);
-      }
+      self.consolidateChildStoringDocuments(documentId, docIds, usr);
     }
 
     // Перенос услуг
@@ -1917,6 +1931,50 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void consolidateChildStoringDocuments(Long parentDocumentId, List<Long> parentDocIds, UserBase usr) {
+    if (ScmoTools.isEmptyId(parentDocumentId) || parentDocIds == null || parentDocIds.isEmpty()) {
+      return;
+    }
+    TransportationDocumentEntity document = entityManager.find(TransportationDocumentEntity.class, parentDocumentId);
+    if (document == null) {
+      return;
+    }
+    List<Long> allParentDocIds = new ArrayList<>(parentDocIds);
+    allParentDocIds.add(parentDocumentId);
+    List<StoringDocumentEntity> allDocs = entityManager
+      .createQuery("select e from StoringDocumentEntity e where e.parentDocument.id in (:ids)", StoringDocumentEntity.class)
+      .setParameter("ids", allParentDocIds)
+      .getResultList();
+    if (allDocs.isEmpty()) {
+      return;
+    }
+    Map<StDocSubAggregator, List<StoringDocumentEntity>> allDocsMap = allDocs.stream().collect(Collectors.groupingBy(StDocSubAggregator::new));
+    for (StDocSubAggregator subAggregator : allDocsMap.keySet()) {
+      List<StoringDocumentEntity> docs = allDocsMap.get(subAggregator);
+      List<Long> childDocsIds = docs.stream().map(EntityBase::getId).collect(Collectors.toList());
+      Long baseChildDocId = docs.stream()
+        .filter(doc -> parentDocumentId.equals(doc.getParentDocument().getId()))
+        .map(EntityBase::getId)
+        .findAny().orElse(null);
+      if (baseChildDocId != null) {
+        if (docs.size() == 1) {
+          continue; //под данные правила консолидации попадает только базовый дочерний ДИ, значит консолидировать нечего
+        }
+        // Если в родительском ДИ есть подходящий дочерний, то консолидируем другие дочерние в него
+        self.consolidateStoringDocuments(baseChildDocId, childDocsIds, usr);
+      } else {
+        // Если в родительском ДИ нет подходящего дочернего, то берем первый попавшийся и консолидируем в него
+        StoringDocumentEntity baseChildDoc = docs.get(0);
+        baseChildDocId = baseChildDoc.getId();
+        baseChildDoc.setParentDocument(document);
+        self.consolidateStoringDocuments(baseChildDocId, childDocsIds, usr);
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void consolidateStoringDocuments(Long documentId, List<Long> documentIds, UserBase usr) {
 /*
   //TODO код не рабочий, починить !!! Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
@@ -2489,6 +2547,50 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
             throw new ApplicationException(res.getLastMessage());
           }
         }
+      }
+    }
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void consolidateChildShipmentDocuments(Long parentDocumentId, List<Long> parentDocIds, UserBase usr) {
+    if (ScmoTools.isEmptyId(parentDocumentId) || parentDocIds == null || parentDocIds.isEmpty()) {
+      return;
+    }
+    TransportationDocumentEntity document = entityManager.find(TransportationDocumentEntity.class, parentDocumentId);
+    if (document == null) {
+      return;
+    }
+    List<Long> allParentDocIds = new ArrayList<>(parentDocIds);
+    allParentDocIds.add(parentDocumentId);
+    List<ShipmentDocumentEntity> allDocs = entityManager
+      .createQuery("select e from ShipmentDocumentEntity e where e.parentDocument.id in (:ids)", ShipmentDocumentEntity.class)
+      .setParameter("ids", allParentDocIds)
+      .getResultList();
+    if (allDocs.isEmpty()) {
+      return;
+    }
+    Map<StDocSubAggregator, List<ShipmentDocumentEntity>> allDocsMap = allDocs.stream().collect(Collectors.groupingBy(StDocSubAggregator::new));
+    for (StDocSubAggregator subAggregator : allDocsMap.keySet()) {
+      List<ShipmentDocumentEntity> docs = allDocsMap.get(subAggregator);
+      List<Long> childDocsIds = docs.stream().map(EntityBase::getId).collect(Collectors.toList());
+      Long baseChildDocId = docs.stream()
+        .filter(doc -> parentDocumentId.equals(doc.getParentDocument().getId()))
+        .map(EntityBase::getId)
+        .findAny().orElse(null);
+      if (baseChildDocId != null) {
+        if (docs.size() == 1) {
+          continue; //под данные правила консолидации попадает только базовый дочерний ДИ, значит консолидировать нечего
+        }
+        // Если в родительском ДИ есть подходящий дочерний, то консолидируем другие дочерние в него
+        self.consolidateStoringDocuments(baseChildDocId, childDocsIds, usr);
+      } else {
+        // Если в родительском ДИ нет подходящего дочернего, то берем первый попавшийся и консолидируем в него
+        ShipmentDocumentEntity baseChildDoc = docs.get(0);
+        baseChildDocId = baseChildDoc.getId();
+        baseChildDoc.setParentDocument(document);
+        self.consolidateStoringDocuments(baseChildDocId, childDocsIds, usr);
       }
     }
   }
