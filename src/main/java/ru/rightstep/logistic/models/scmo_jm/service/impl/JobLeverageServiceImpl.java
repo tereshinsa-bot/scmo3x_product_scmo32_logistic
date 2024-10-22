@@ -2387,7 +2387,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (fromdocJcs.isEmpty()) {
       return;
     }
-    Map<StDocAggregator, List<TransportationLogViewEntity>> aggMap = entityManager
+    List<TransportationLogViewEntity> storingLeverages = entityManager
       .createQuery("select e from TransportationLogViewEntity e " +
         "join e.itemLogistic il " +
         "where e.parentJobComponent.id in (:jcIds) " +
@@ -2397,11 +2397,19 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .setParameter("jcIds", fromdocJcs)
       .setParameter("jclType", LEVERAGE)
       .setParameter("sType", STORING)
-      .getResultStream()
-      .collect(Collectors.groupingBy(StDocAggregator::new));
-    if (aggMap.isEmpty()) {
+      .getResultList();
+    if (storingLeverages.isEmpty()) {
       return;
     }
+    storingLeverages.stream()
+      .filter(l
+        -> l.getDocuments() == null || l.getDocuments().isEmpty()
+        || l.getDocuments().stream().noneMatch(d -> LeverageDocument.DOCUMENT_TYPE.ST.equals(d.getDocumentType())))
+      .findAny().ifPresent(l -> {
+        throw new ApplicationException("На предыдущем плече Хранения должно существовать ДИ поступления.");
+      });
+
+    Map<StDocAggregator, List<TransportationLogViewEntity>> aggMap = storingLeverages.stream().collect(Collectors.groupingBy(StDocAggregator::new));
 
     Long workflowId = wfService.getDefaultWorkflow(ShipmentDocument.class);
     Long docInitStatusId = null;
