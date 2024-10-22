@@ -22,29 +22,31 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -343,6 +345,32 @@ public class ShipmentDocument extends LeverageDocument {
         mef.use_on_table = false;
         break;
     }
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    IDataSource ds = Storm.getBean(IDataSource.class);
+
+    if (ScmoTools.isNotEmptyId(entId)) {
+      mefs.forEach(col -> {
+        switch (col.field_name) {
+          case "driverContact_id":
+          case "transportfleet_id":
+            if (this.transportationType_id != null) {
+              Boolean selfdelivery = ds.executeInCommonTransaction((em, l) -> Optional
+                .ofNullable(em.find(TransportationTypeEntity.class, this.transportationType_id))
+                .filter(tt -> TRUE.equals(tt.getSelfdelivery())).isPresent(), null);
+              if (selfdelivery) {
+                col.use_on_edit = col.use_on_edit && TRUE.equals(this.requiredAutoData);
+              }
+            }
+            break;
+        }
+      });
+    }
+    return mefs;
   }
 
   @Override
