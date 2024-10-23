@@ -24,16 +24,20 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import java.time.LocalDateTime;
@@ -45,7 +49,7 @@ import java.util.stream.Stream;
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true, disableEdit = true, disableSave = true, disableBulkUpdate = true,
   defaultOrder = @StormDefaultOrder(column = "logisticsorder_id"))
 @StormSmartPack(depthPackShift = 1, shortPackRef = true)
-public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity> {
+public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
 
   public static final String CRUD_LOOKUP_SHOW_COLUMNS = "CrudLookupShowColumns";
 
@@ -179,6 +183,19 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
       }
     }
     return meta;
+  }
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+    if (mef.field_name.equals("prevDocument_id")) {
+      documentService.findAndAddMetaEntityRef(this.prevDocument_id, null, refs);
+      return true;
+    }
+    return false;
   }
 
 }
