@@ -23,7 +23,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
 import ru.rightstep.scmo.components.services.IDataSource;
-import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -357,14 +356,15 @@ public class ShipmentDocument extends LeverageDocument {
       mefs.forEach(col -> {
         switch (col.field_name) {
           case "driverContact_id":
+          case "driverPhones_ids":
           case "transportfleet_id":
-            if (this.transportationType_id != null) {
+            if (this.id != null && this.contractor_id != null) {
               Boolean selfdelivery = ds.executeInCommonTransaction((em, l) -> Optional
-                .ofNullable(em.find(TransportationTypeEntity.class, this.transportationType_id))
+                .ofNullable(em.find(LeverageDocumentEntity.class, this.id))
+                .map(LeverageDocumentEntity::getParentDocument).filter(Objects::nonNull)
+                .map(LeverageDocumentEntity::getTransportationType).filter(Objects::nonNull)
                 .filter(tt -> TRUE.equals(tt.getSelfdelivery())).isPresent(), null);
-              if (selfdelivery) {
-                col.use_on_edit = col.use_on_edit && TRUE.equals(this.requiredAutoData);
-              }
+              col.use_on_edit = col.use_on_edit && selfdelivery;
             }
             break;
         }
