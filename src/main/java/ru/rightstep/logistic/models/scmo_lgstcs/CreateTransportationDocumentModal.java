@@ -68,7 +68,7 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
   public List<StormMasterStepMeta> getStepConfig() {
     List<StormMasterStepMeta> steps = new ArrayList<>();
 
-    String description = "Подтверждение";
+    String description = "Проверка по суммарным показателям тарных мест по объему и весу выполнена.";
 
     JobLeverageService leverageService = Storm.getBean(JobLeverageService.class);
     List<Long> leverageIds = obtainParentData(this._parentData, Long.class, null);

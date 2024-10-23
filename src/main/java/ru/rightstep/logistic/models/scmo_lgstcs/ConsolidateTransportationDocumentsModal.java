@@ -95,7 +95,7 @@ public class ConsolidateTransportationDocumentsModal extends StormEntityModal<Lo
     List<StormMasterStepMeta> steps = new ArrayList<>();
     steps.add(new StormMasterStepMeta("step1", "Шаг 1", ""));
 
-    String description = "Подтверждение";
+    String description = "Проверка по суммарным показателям тарных мест по объему и весу выполнена.";
     if (this.curStep != null && curStep.equals("step1")) {
       JobLeverageService leverageService = Storm.getBean(JobLeverageService.class);
       TransportationTypeEntity transportationType = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
