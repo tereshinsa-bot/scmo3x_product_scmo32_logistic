@@ -195,7 +195,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
       BigDecimal widthMetre = m.dim_width != null ? m.dim_width : BigDecimal.ZERO;
       BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;
-      m.volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
+      BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
+      m.volume = volume.setScale(2, RoundingMode.UP);
     }
   }
 
@@ -222,6 +223,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     BigDecimal sumTotalNetWeight = ZERO;
     BigDecimal sumTotalGrossWeight = ZERO;
     BigDecimal sumPaidWeight = ZERO;
+    BigDecimal sumVolume = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
       // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
@@ -248,6 +250,9 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         if (model.paid_weight != null) {
           sumPaidWeight = sumPaidWeight.add(model.paid_weight);
         }
+        if (model.volume != null) {
+          sumVolume = sumVolume.add(model.volume);
+        }
       }
     }
     res.put("qty", sumQty);
@@ -256,6 +261,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     res.put("total_net_weight", sumTotalNetWeight);
     res.put("total_gross_weight", sumTotalGrossWeight);
     res.put("paid_weight", sumPaidWeight);
+    res.put("volume", sumVolume);
     res.put("number", String.format("Итого тарных мест %s", count));
     return res;
   }
