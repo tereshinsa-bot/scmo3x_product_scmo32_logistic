@@ -21,6 +21,7 @@ import ru.rightstep.scmo.storm.iface.IMasterModel;
 import ru.rightstep.scmo.storm.meta.StormMasterStepMeta;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -85,6 +86,7 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
                     .getResultList(), null);
     BigDecimal packsVolume = packs.stream()
             .map(LeverageDocumentPackageEntity::getVolume)
+            .map(volume -> volume.setScale(2, RoundingMode.UP))
             .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
     BigDecimal packsGrossWeight = packs.stream()
             .map(LeverageDocumentPackageEntity::getGrossWeight)
