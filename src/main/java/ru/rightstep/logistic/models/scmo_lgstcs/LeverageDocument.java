@@ -875,13 +875,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           case "foremanmandate_id":
             col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
             break;
-//          case "driverFullName":
-          case "driverContact_id":
-          case "driverPhones_ids":
-//          case "vehicleNo":
-          case "transportfleet_id":
-              col.pseudoScreenRequired = TRUE.equals(this.requiredAutoData);
-            break;
         }
       });
     }
