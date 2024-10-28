@@ -22,11 +22,14 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorContactPhoneEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -674,6 +677,24 @@ public class TransportationDocument extends LeverageDocument {
       StormResult res = line.save(usr, false, false, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
+      }
+    }
+    if (!this.isJustCreated && entity.getChildDocuments() != null && !entity.getChildDocuments().isEmpty()) {
+      TransportationDocument dbDoc = StormEntity.findByIDInNewTransRO(TransportationDocument.class, this.id);
+      if (dbDoc != null) {
+        Set<Long> driverPhones = new HashSet<>(ScmoTools.StringToIds(this.driverPhones_ids));
+        Set<Long> dbDriverPhones = new HashSet<>(ScmoTools.StringToIds(dbDoc.driverPhones_ids));
+        if (Objects.equals(this.driverContact_id, dbDoc.driverContact_id) ||
+          Objects.equals(this.transportfleet_id, dbDoc.transportfleet_id) ||
+          driverPhones.size() != dbDriverPhones.size() || !driverPhones.containsAll(dbDriverPhones)) {
+          entity.getChildDocuments().stream()
+            .filter(doc -> Arrays.asList(DOCUMENT_TYPE.ST, DOCUMENT_TYPE.SH).contains(doc.getDocumentType()))
+            .forEach(doc -> {
+              doc.setDriverContact(entity.getDriverContact());
+              doc.setTransportfleet(entity.getTransportfleet());
+              doc.setDriverPhones(new HashSet<>(entity.getDriverPhones()));
+            });
+        }
       }
     }
   }
