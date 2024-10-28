@@ -437,7 +437,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       boolean duplicate = ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select e.id from LogisticLeverageEntity e " +
           "join e.componentItemLogistic cil " +
-          "where e.id != :id and e.topRevision.id = :topRevisionId " +
+          "where e.id <> :id and e.topRevision.id = :topRevisionId " +
           "  and cil.serviceType.id = :serviceTypeId " +
           "  and cil.shipper.id = :shipperId " +
           "  and cil.shipperAddress.id = :shipperAddressId " +
@@ -524,13 +524,18 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     if (ScmoTools.isEmptyId(topRevisionId) && Search.isNotEmpty(colSearch)) {
       topRevisionId = colSearch.getSearchElementLongValue("!top_revision_id");
     }
-    boolean isNew = StormEntity.byIDRO(RouteRevisionLog.class, topRevisionId)
-      .map(rr -> StormEntity.findByIDRO(Status.class, rr.status_id)).filter(Objects::nonNull)
-      .map(s -> s.is_new).orElse(false);
+    Status status = StormEntity.byIDRO(RouteRevisionLog.class, topRevisionId)
+      .map(rr -> StormEntity.findByIDRO(Status.class, rr.status_id)).orElse(null);
+    boolean isNew = status != null && status.is_new;
+    boolean isApproved = status != null && status.is_approved;
     cols.forEach(mef -> {
         switch (mef.field_name) {
           case "stockNode_id":
             mef.use_on_edit = isNew && LEVERAGE_TYPE.STORING.name().equals(this.leverageType);
+            break;
+          case "foreman_id":
+          case "production_time_edit":
+            mef.use_on_edit = isNew || isApproved;
             break;
           default:
             if (!isNew) {
@@ -552,15 +557,18 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
       if (usr != null) {
         Long topRevisionId = colSearch.getSearchElementLongValue("!top_revision_id");
         if (!NumbersHelper.isEmptyId(topRevisionId)) {
-          RouteRevisionLog routeRevision = StormEntity.findByIDRO(RouteRevisionLog.class, topRevisionId);
-          Boolean isNew = routeRevision != null &&
-            StormEntity.byIDRO(Status.class, routeRevision.status_id).map(s -> s.is_new).orElse(false);
+          Status status = StormEntity.byIDRO(RouteRevisionLog.class, topRevisionId)
+            .map(rr -> StormEntity.findByIDRO(Status.class, rr.status_id)).orElse(null);
+          boolean isNew = status != null && status.is_new;
+          boolean isApproved = status != null && status.is_approved;
           if (!isNew) {
             entityConfigMeta.setDisableCreate(true);
-            entityConfigMeta.setDisableEdit(true);
-            entityConfigMeta.setDisableSave(true);
             entityConfigMeta.setDisableDelete(true);
             entityConfigMeta.setDisableCopy(true);
+          }
+          if (!isNew && !isApproved) {
+            entityConfigMeta.setDisableEdit(true);
+            entityConfigMeta.setDisableSave(true);
           }
         }
       }
