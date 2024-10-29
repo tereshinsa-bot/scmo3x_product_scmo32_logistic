@@ -27,7 +27,6 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
-import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -156,10 +155,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) super.initRecord(copyFromId, usr, locale);
     invoice.currency_id = SystemParams.obtainRO().currency_id;
     if (copyFromId == null) {
-      invoice.tax_id = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
-        .createQuery("select e.id from TaxEntity e where e.code = :code", Long.class)
-        .setParameter("code", TaxEntity.Codes.TAX_20)
-        .setMaxResults(1).getResultStream().findAny().orElse(null), null);
+      invoice.tax_id = null;
     }
     return invoice;
   }

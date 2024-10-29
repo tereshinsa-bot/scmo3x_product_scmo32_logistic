@@ -266,6 +266,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private boolean isArchive = false; //Архивная заявка
 
+  @Column(name = "delivery_by_supplier")
+  @ColumnDefault("false")
+  private Boolean deliveryBySupplier = false; //Доставка силами поставщика
+
+  @Column(name = "shipment_by_supplier")
+  @ColumnDefault("false")
+  private Boolean shipmentBySupplier = false; //Отгрузка со склада силами поставщика
+
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
 
@@ -734,6 +742,22 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setIsArchive(boolean isArchive) {
     this.isArchive = isArchive;
+  }
+
+  public Boolean getDeliveryBySupplier() {
+    return deliveryBySupplier;
+  }
+
+  public void setDeliveryBySupplier(Boolean deliveryBySupplier) {
+    this.deliveryBySupplier = deliveryBySupplier;
+  }
+
+  public Boolean getShipmentBySupplier() {
+    return shipmentBySupplier;
+  }
+
+  public void setShipmentBySupplier(Boolean shipmentBySupplier) {
+    this.shipmentBySupplier = shipmentBySupplier;
   }
 
   public List<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {

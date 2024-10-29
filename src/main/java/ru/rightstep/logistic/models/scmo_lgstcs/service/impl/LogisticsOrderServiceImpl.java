@@ -931,6 +931,62 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       String msg = "Не соблюдается правило: Плечо Хранение может быть только промежуточным между плечами с типом Транспортировка";
       return StormResult.processError(StormResult.Action.EXEC, usr, false, msg);
     }
+
+    if (TRUE.equals(lo.getDeliveryBySupplier())) {
+      boolean isOk = entityManager
+        .createQuery("select e.id from TransportationLogViewEntity e " +
+          "join e.itemLogistic il " +
+          "join e.jobComponentLogistic jcl " +
+          "join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
+          "left join e.prevJobComponentLogistic prevjc " +
+          "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+          "  and e.jobComponentLogistic.extensionType = :type " +
+          "  and il.serviceType.leverageType = :transport " +
+          "  and jcl.transportationType.selfdelivery = true" +
+          "  and pil.serviceType.leverageType = :storing " +
+          "  and prevjc is null", Long.class)
+        .setParameter("pdId", logisticsorderId)
+        .setParameter("type", LEVERAGE)
+        .setParameter("transport", TRANSPORT)
+        .setParameter("storing", STORING)
+        .getResultStream().findAny().isPresent();
+      if (!isOk) {
+        return StormResult.processError(StormResult.Action.EXEC, usr, false,
+          "Первое плечо маршрута должно иметь тип услуги Транспортировка м/н или Транспортировка РФ, " +
+            "и вид транспорта этого плеча должен быть со значением атрибута Самовывоз = Да. " +
+            "Второе плечо маршрута должно иметь тип услуги Хранение."
+        );
+      }
+    }
+
+    if (TRUE.equals(lo.getShipmentBySupplier())) {
+      boolean isOk = entityManager
+        .createQuery("select e.id from TransportationLogViewEntity e " +
+          "join e.jobComponentLogistic.jobcomponent jc " +
+          "join e.itemLogistic il " +
+          "join e.jobComponentLogistic jcl " +
+          "join JobComponentEntity chjc on chjc.parentJobComponent = jc " + //предыдущее плечо
+          "join TransportationLogViewEntity chv on chv.id = chjc.id " +
+          "join chv.itemLogistic chil " +
+          "where e.bomLevel = 2 and e.logisticsorder.id = :pdId " +
+          "  and e.jobComponentLogistic.extensionType = :type " +
+          "  and il.serviceType.leverageType = :transport " +
+          "  and jcl.transportationType.selfdelivery = true " +
+          "  and chil.serviceType.leverageType = :storing", Long.class)
+        .setParameter("pdId", logisticsorderId)
+        .setParameter("type", LEVERAGE)
+        .setParameter("transport", TRANSPORT)
+        .setParameter("storing", STORING)
+        .getResultStream().findAny().isPresent();
+      if (!isOk) {
+        return StormResult.processError(StormResult.Action.EXEC, usr, false,
+          "Последнее плечо маршрута должно иметь тип услуги Транспортировка м/н или Транспортировка РФ, " +
+            "и вид транспорта этого плеча должен быть со значением атрибута Самовывоз = Да. " +
+            "Предпоследнее плечо маршрута должно иметь тип услуги Хранение."
+        );
+      }
+    }
+
     return StormResult.emptySuccess();
   }
 

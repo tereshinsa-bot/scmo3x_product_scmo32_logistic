@@ -702,6 +702,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormFieldGroup(fieldGroupName = COMPTROLLER)
   public String economist_phone;
 
+  @StormColumn(orderNum = 1010)
+  @StormLang(ru = "Доставка силами поставщика", en = "Delivery by supplier")
+  public Boolean deliveryBySupplier = false;
+
+  @StormColumn(orderNum = 1020)
+  @StormLang(ru = "Отгрузка со склада силами поставщика", en = "Shipment by supplier")
+  public Boolean shipmentBySupplier = false;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean hasLeverages;
 
