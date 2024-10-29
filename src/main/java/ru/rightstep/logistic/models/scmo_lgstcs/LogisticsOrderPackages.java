@@ -136,7 +136,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("paidWeight")
   public BigDecimal paid_weight;
 
-  @StormColumn(orderNum = 130, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 130, useOnEdit = false)
   @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
   public String containerIdentifier;
 
@@ -179,19 +179,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       return;
     }
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
-    Map<Long, String> containerIdentifierMap = em
-      .createQuery("select e.logisticsorderPackage.id, e.containerIdentifier from LeverageDocumentPackageEntity e " +
-        "join e.document doc " +
-        "where e.logisticsorderPackage.id in (:ids)" +
-        "  and e.containerIdentifier is not null " +
-        "  and doc.documentType = :docType", Object[].class)
-      .setParameter("ids", ids)
-      .setParameter("docType", LeverageDocument.DOCUMENT_TYPE.ST)
-      .getResultStream()
-      .collect(Collectors.toMap(o -> (Long) o[0], o -> (String) o[1], (f, s) -> f));
     for (StormEntity model : models) {
       LogisticsOrderPackages m = (LogisticsOrderPackages) model;
-      m.containerIdentifier = containerIdentifierMap.get(m.id);
       BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
       BigDecimal widthMetre = m.dim_width != null ? m.dim_width : BigDecimal.ZERO;
       BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;

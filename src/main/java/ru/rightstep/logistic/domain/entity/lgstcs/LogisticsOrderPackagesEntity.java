@@ -67,6 +67,10 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
   @Column(name="paid_weight", length=22, precision=20, scale=8)
   private BigDecimal paidWeight; //Платный вес (кг)
 
+  /** Идентификатор тарного места */
+  @Column(name = "container_identifier")
+  private String containerIdentifier;
+
 
   @Transient
   public BigDecimal getTotalNetWeight() {
@@ -175,6 +179,15 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
 
   public void setPaidWeight(BigDecimal paidWeight) {
     this.paidWeight = paidWeight;
+  }
+
+  /** Идентификатор тарного места */
+  public String getContainerIdentifier() {
+    return containerIdentifier;
+  }
+  /** Идентификатор тарного места */
+  public void setContainerIdentifier(String containerIdentifier) {
+    this.containerIdentifier = containerIdentifier;
   }
 
   public BigDecimal getVolume() {
