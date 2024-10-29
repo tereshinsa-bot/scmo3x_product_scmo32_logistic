@@ -34,10 +34,10 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.List;
 
-@Service(SetLogisticsOrderPackageCodesActionImpl.NAME)
-public class SetLogisticsOrderPackageCodesActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
+@Service(SetLogOrderPackageContainerIdentifiersActionImpl.NAME)
+public class SetLogOrderPackageContainerIdentifiersActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
-  protected static final String NAME = "SetLogisticsOrderPackageCodesActionImpl";
+  protected static final String NAME = "SetLogOrderPackageContainerIdentifiersActionImpl";
 
   @Autowired
   private LogisticsOrderService logisticsOrderService;
@@ -50,7 +50,7 @@ public class SetLogisticsOrderPackageCodesActionImpl extends ServiceCommon imple
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(SetLogisticsOrderPackageCodesActionImpl.class.getSimpleName().hashCode()).longValue();
+    return Integer.valueOf(SetLogOrderPackageContainerIdentifiersActionImpl.class.getSimpleName().hashCode()).longValue();
   }
 
   @Override
