@@ -24,6 +24,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -83,7 +84,7 @@ public class SetDocPackageContainerIdentifiersActionImpl extends ServiceCommon i
       .collect(Collectors.groupingBy(pck -> pck.getLogisticsOrder().getId()));
     for (Long loId : docPckMap.keySet()) {
       List<LeverageDocumentPackageEntity> pcks = docPckMap.get(loId).stream()
-        .sorted(Comparator.comparing(pck -> pck.getNumber())).collect(Collectors.toList());
+        .sorted(Comparator.comparing(LeverageDocumentPackageEntity::getNumber)).collect(Collectors.toList());
       String[] lastIdentifier = document.getLeverageDocumentPackages().stream()
         .filter(pck -> pck.getLogisticsOrder() != null && pck.getLogisticsOrder().getId().equals(loId))
         .map(LeverageDocumentPackageEntity::getContainerIdentifier).filter(StringUtils::isNotBlank)
@@ -103,7 +104,6 @@ public class SetDocPackageContainerIdentifiersActionImpl extends ServiceCommon i
         try {
           idx = Long.parseLong(lastIdentifier[0]);
         } catch (NumberFormatException e) {
-          idx = 0L;
         }
         tail = lastIdentifier[1];
       } else {
@@ -111,6 +111,10 @@ public class SetDocPackageContainerIdentifiersActionImpl extends ServiceCommon i
       }
       for (LeverageDocumentPackageEntity pck : pcks) {
         pck.setContainerIdentifier(String.format("%s/%s", ++idx, tail));
+        LogisticsOrderPackagesEntity loPck = pck.getLogisticsorderPackage();
+        if (loPck != null) {
+          loPck.setContainerIdentifier(pck.getContainerIdentifier());
+        }
       }
     }
   }
