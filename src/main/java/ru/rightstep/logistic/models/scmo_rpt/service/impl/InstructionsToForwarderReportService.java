@@ -585,7 +585,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       InstructionsToForwarderTableModel row = new InstructionsToForwarderTableModel();
       Long containerId = pack.getContainer() != null ? pack.getContainer().getId() : null;
       Container container = Container.findByID(Container.class, containerId);
-      row.setDimensions(getDimensions(pack));
+      row.setContainerIdentifier(pack.getContainerIdentifier());
+      row.setHeight(pack.getDimHeight() != null ? pack.getDimHeight().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+      row.setWidth(pack.getDimWidth() != null ? pack.getDimWidth().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+      row.setLength(pack.getDimLength() != null ? pack.getDimLength().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
       row.setContainerSSS(container != null ? number + container.presentAsSingleString() : null);
       row.setGrossWeight(decimalFormatter.format(grossWeight));
       row.setQtyPackages(pack.getCode());
