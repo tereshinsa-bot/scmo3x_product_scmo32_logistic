@@ -1,12 +1,15 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.models;
 
-import ru.rightstep.scmo.storm.columnsearch.operations.In;
+import java.math.BigDecimal;
 
 public class InstructionsToForwarderTableModel {
 
   private String containerSSS;
   private String qtyPackages;
-  private String dimensions;
+  private String containerIdentifier;
+  private BigDecimal length;
+  private BigDecimal width;
+  private BigDecimal height;
   private String grossWeight;
 
   private Integer numberOfLine;
@@ -35,12 +38,36 @@ public class InstructionsToForwarderTableModel {
     this.qtyPackages = qtyPackages;
   }
 
-  public String getDimensions() {
-    return dimensions;
+  public String getContainerIdentifier() {
+    return containerIdentifier;
   }
 
-  public void setDimensions(String dimensions) {
-    this.dimensions = dimensions;
+  public void setContainerIdentifier(String containerIdentifier) {
+    this.containerIdentifier = containerIdentifier;
+  }
+
+  public BigDecimal getLength() {
+    return length;
+  }
+
+  public void setLength(BigDecimal length) {
+    this.length = length;
+  }
+
+  public BigDecimal getWidth() {
+    return width;
+  }
+
+  public void setWidth(BigDecimal width) {
+    this.width = width;
+  }
+
+  public BigDecimal getHeight() {
+    return height;
+  }
+
+  public void setHeight(BigDecimal height) {
+    this.height = height;
   }
 
   public String getGrossWeight() {
