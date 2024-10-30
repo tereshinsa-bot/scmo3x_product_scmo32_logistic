@@ -156,15 +156,23 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           if (!listJobLeverage.isEmpty()) {
             // Флаг, что есть незакрытые плечи
             boolean notComplete = listJobLeverage
-                .parallelStream()
-                /**
-                 * Если есть плечи без документов
-                 * Или если есть плечи не в статусе "Выполнен", которые относятся к другим документам исполнения
-                 * */
-                .anyMatch((e)
-                  -> e.getDocuments() == null || e.getDocuments().isEmpty()
-                  || e.getDocuments().stream().anyMatch(doc -> !Objects.equals(doc.getId(), objectId) && !doc.getStatus().getIsCompleted()))
-                ;
+              .parallelStream()
+              // Проверяем только плечи заявки без документов или плечи, которые относятся к другим документам исполнения
+              .filter((e)
+                -> e.getDocuments() == null || e.getDocuments().isEmpty()
+                || e.getDocuments().stream().anyMatch(doc -> !Objects.equals(doc.getId(), objectId)))
+              // Плечи не в статусе "Выполнен"
+              .anyMatch((e)
+                -> e.getFirstJobstep() == null || e.getFirstJobstep().getStatus() == null
+                || !e.getFirstJobstep().getStatus().getIsCompleted());
+//                /**
+//                 * Если есть плечи без документов
+//                 * Или если есть плечи не в статусе "Выполнен", которые относятся к другим документам исполнения
+//                 * */
+//                .anyMatch((e)
+//                  -> e.getDocuments() == null || e.getDocuments().isEmpty()
+//                  || e.getDocuments().stream().anyMatch(doc -> !Objects.equals(doc.getId(), objectId) && !doc.getStatus().getIsCompleted()))
+//                ;
             if (!notComplete) {
               // Все плечи закрыты - закрываем заявку
               Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId,statusCompletedId);
