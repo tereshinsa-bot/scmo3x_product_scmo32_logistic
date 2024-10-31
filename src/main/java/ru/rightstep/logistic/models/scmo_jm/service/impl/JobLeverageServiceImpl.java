@@ -3099,8 +3099,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     boolean isVolumeExceed = packsVolume.compareTo(transportVolume) >= 0;
     boolean isGrossWeightExceed = packsGrossWeight.compareTo(transportGrossWeight) >= 0;
     if (isVolumeExceed || isGrossWeightExceed) {
-      return String.format("Суммарные показатели (Объем = %s м3, вес = %s кг) тарных мест превышают установленные показатели для " +
-                      "Вида транспорта %s (Объем = %s м3, вес = %s кг).", decimalFormatter.format(packsVolume), decimalFormatter.format(packsGrossWeight),
+      return String.format("Суммарные показатели (Объем = %s м³, вес = %s кг) тарных мест превышают установленные показатели для " +
+                      "Вида транспорта %s (Объем = %s м³, вес = %s кг).", decimalFormatter.format(packsVolume), decimalFormatter.format(packsGrossWeight),
               transportationType.getStormSingleString(), decimalFormatter.format(transportVolume), decimalFormatter.format(transportGrossWeight));
     }
     return "";
