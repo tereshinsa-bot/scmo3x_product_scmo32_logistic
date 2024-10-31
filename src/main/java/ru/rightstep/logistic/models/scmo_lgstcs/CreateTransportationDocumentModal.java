@@ -4,6 +4,7 @@ import com.google.common.collect.Lists;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.scmo.components.base.BaseController;
@@ -79,17 +80,17 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
     List<Long> loIds = tls.stream()
             .map(transportationLog -> transportationLog.logisticsorder_id)
             .collect(Collectors.toList());
-    List<LeverageDocumentPackageEntity> packs = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
-            entityManager.createQuery("select p from LeverageDocumentPackageEntity p " +
-                            "where p.logisticsOrder.id in (:ids) ", LeverageDocumentPackageEntity.class)
+    List<LogisticsOrderPackagesEntity> packs = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
+            entityManager.createQuery("select l from LogisticsOrderPackagesEntity l " +
+                            "where l.logisticsOrder.id in (:ids) ", LogisticsOrderPackagesEntity.class)
                     .setParameter("ids", loIds)
                     .getResultList(), null);
     BigDecimal packsVolume = packs.stream()
-            .map(LeverageDocumentPackageEntity::getVolume)
+            .map(LogisticsOrderPackagesEntity::getVolume)
             .map(volume -> volume.setScale(2, RoundingMode.UP))
             .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
     BigDecimal packsGrossWeight = packs.stream()
-            .map(LeverageDocumentPackageEntity::getGrossWeight)
+            .map(LogisticsOrderPackagesEntity::getGrossWeight)
             .reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
     List<Long> transportationTypes = tls.stream()
             .map(tl -> tl.transportationType_id)
