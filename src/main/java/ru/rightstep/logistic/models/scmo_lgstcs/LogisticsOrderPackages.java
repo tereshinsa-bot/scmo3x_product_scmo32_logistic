@@ -141,7 +141,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   public String containerIdentifier;
 
   @StormColumn(orderNum = 300, isPersisted = false, useOnEdit = false)
-  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  @StormLang(ru = "Объем (м³)", en = "Volume (m³)")
   public BigDecimal volume = BigDecimal.ZERO;
 
   public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
