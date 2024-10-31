@@ -327,6 +327,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         docPck.net_weight = this.net_weight;
         docPck.gross_weight = this.gross_weight;
         docPck.paid_weight = this.paid_weight;
+        docPck.containerIdentifier = this.containerIdentifier;
         docPck.qty = this.qty;
         res = docPck.save(usr, true, false, null);
         if (!res.wasSuccessful()) {

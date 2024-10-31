@@ -21,16 +21,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -111,9 +113,15 @@ public class SetDocPackageContainerIdentifiersActionImpl extends ServiceCommon i
       }
       for (LeverageDocumentPackageEntity pck : pcks) {
         pck.setContainerIdentifier(String.format("%s/%s", ++idx, tail));
-        LogisticsOrderPackagesEntity loPck = pck.getLogisticsorderPackage();
-        if (loPck != null) {
-          loPck.setContainerIdentifier(pck.getContainerIdentifier());
+        if (pck.getLogisticsorderPackage() != null) {
+          LogisticsOrderPackages loPck = StormEntity.findByID(LogisticsOrderPackages.class, pck.getLogisticsorderPackage().getId());
+          if (loPck != null) {
+            loPck.containerIdentifier = pck.getContainerIdentifier();
+            StormResult res = loPck.save(usr, true, true, null);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res.getLastMessage());
+            }
+          }
         }
       }
     }
