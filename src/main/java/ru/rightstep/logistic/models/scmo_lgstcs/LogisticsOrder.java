@@ -665,8 +665,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 980)
   @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
-  @StormEntityRef(lazyLinkTo = GovernmentContract.class)
-  public Long governmentContract_id;
+  @StormEntityRef(lazyLinkTo = GovernmentContract.class, isMultiple = true)
+  public String governmentContracts_ids;
 
   @StormColumn(orderNum = 985, useOnEdit = false, isPersisted = false)
   @StormCrudLookup(
@@ -1006,7 +1006,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             if (this.supplier_id == null) {
               this.supplier_id = contract.contractor_id;
             }
-            this.governmentContract_id = contract.government_contract_id.getVal(contract).val;
+            this.governmentContracts_ids = contract.government_contract_id.getVal(contract).val.toString();
           }
         }
         break;

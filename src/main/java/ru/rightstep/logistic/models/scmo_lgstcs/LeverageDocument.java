@@ -1154,7 +1154,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         List<Long> listColListIds = new ArrayList<Long>();
         List<Long> listDeliveryObjectiveIds = new ArrayList<Long>();
         List<Long> listGoodsOwnerIds = new ArrayList<Long>();
-        List<Long> listGovernmentContractIds = new ArrayList<Long>();
+        Set<Long> setGovernmentContractIds = new HashSet<>();
         List<Long> listCostcenterIds = new ArrayList<Long>();
         List<Long> listAnalyticalObjectIds = new ArrayList<Long>();
         List<Long> listCashflowbidgetitemIds = new ArrayList<Long>();
@@ -1259,8 +1259,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           if (enLogisticsOrder.getDeliveryObjective() != null && !listDeliveryObjectiveIds.contains(enLogisticsOrder.getDeliveryObjective().getId())) {
             listDeliveryObjectiveIds.add(enLogisticsOrder.getDeliveryObjective().getId());
           }
-          if (enLogisticsOrder.getGovernmentContract() != null && !listGovernmentContractIds.contains(enLogisticsOrder.getGovernmentContract().getId())) {
-            listGovernmentContractIds.add(enLogisticsOrder.getGovernmentContract().getId());
+          if (enLogisticsOrder.getGovernmentContracts() != null) {
+            setGovernmentContractIds.addAll(enLogisticsOrder.getGovernmentContracts().stream().map(EntityBase::getId).collect(Collectors.toList()));
           }
           if (enLogisticsOrder.getCostcenter() != null && !listCostcenterIds.contains(enLogisticsOrder.getCostcenter().getId())) {
             listCostcenterIds.add(enLogisticsOrder.getCostcenter().getId());
@@ -1347,7 +1347,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
-        m.governmentContract_ids = listGovernmentContractIds
+        m.governmentContract_ids = setGovernmentContractIds
             .parallelStream()
             .map(Object::toString)
             .sorted()

@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -15,7 +16,6 @@ import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
-import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -32,6 +32,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
 
 @Service(InstructionsToForwarderReportService.RPT_CODE)
 public class InstructionsToForwarderReportService extends AbstractReportDataService<InstructionsToForwarderModel> {
@@ -422,9 +424,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
               .map(EntityBase::getStormSingleString)
               .collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
       String gcNumber = null;
-      if (logisticsOrderEntity.getGovernmentContract() != null) {
-        GovernmentContract gc = GovernmentContract.findByID(GovernmentContract.class, logisticsOrderEntity.getGovernmentContract().getId());
-        gcNumber = gc != null ? gc.presentAsSingleString() : null;
+      if (logisticsOrderEntity.getGovernmentContracts() != null) {
+        gcNumber = logisticsOrderEntity.getGovernmentContracts().stream()
+          .map(EntityBase::getStormSingleString).filter(StringUtils::isNotBlank)
+          .collect(Collectors.joining(STR_COMMA_SPACE));
       }
       if (shipmentName != null) {
         result += shipmentName;

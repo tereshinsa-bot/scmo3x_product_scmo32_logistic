@@ -252,9 +252,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @ColumnDefault("false")
   private boolean isChanged = false; //Заявка скорректирована
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "government_contract_id")
-  private GovernmentContractEntity governmentContract;  //Идентификатор контракта по гособоронзаказу (ИГК).
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_logisticsorder_government_contract",
+    joinColumns = @JoinColumn(name = "logisticsorder_id"),
+    inverseJoinColumns = @JoinColumn(name = "government_contract_id")
+  )
+  private Set<GovernmentContractEntity> governmentContracts;  //Идентификатор контракта по гособоронзаказу (ИГК), множественный выбор
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "customer_contact_id")
@@ -712,12 +715,12 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.isChanged = isChanged;
   }
 
-  public GovernmentContractEntity getGovernmentContract() {
-    return governmentContract;
+  public Set<GovernmentContractEntity> getGovernmentContracts() {
+    return governmentContracts;
   }
 
-  public void setGovernmentContract(GovernmentContractEntity governmentContract) {
-    this.governmentContract = governmentContract;
+  public void setGovernmentContracts(Set<GovernmentContractEntity> governmentContracts) {
+    this.governmentContracts = governmentContracts;
   }
 
   public EmployeeEntity getCustomerContact() {
