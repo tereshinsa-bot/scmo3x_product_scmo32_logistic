@@ -1,9 +1,9 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.google.common.collect.Lists;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
@@ -36,8 +36,27 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION), "Консолидировать", "Consolidate");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION), "Выполнить", "Execute");
   }
+
+//  @StormColumn(useOnTable = false)
+//  public Boolean disableExecute = false;
+//
+//
+//  @Override
+//  public StormEntity initModalRecord(List<? extends StormEntity> parentRecords, UserBase usr, Locale locale) {
+//    CreateTransportationDocumentModal model = (CreateTransportationDocumentModal) super.initModalRecord(parentRecords, usr, locale);
+//    IDataSource ds = Storm.getBean(IDataSource.class);
+//    if (parentRecords != null) {
+//      model.disableExecute = parentRecords.stream()
+//        .map(m -> ((TransportationLog) m).status_id).filter(Objects::nonNull)
+//        .anyMatch(id -> ds.executeInCommonTransaction((em, l) -> {
+//          StatusEntity status = em.find(StatusEntity.class, id);
+//          return status == null || !status.getIsApproving();
+//        }, null));
+//    }
+//    return model;
+//  }
 
   @Override
   protected Long convertParentData(StormEntity parentRec) {
@@ -47,7 +66,10 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
 
   @Override
   public List<StormAction<?>> getAvailableActions(UserBase usr) {
-    return Lists.newArrayList(new StormAction<CreateTransportationDocumentModal>("Execute", "Выполнить") {
+    return Lists.newArrayList(new StormAction<CreateTransportationDocumentModal>(
+                                EXECUTE_ACTION,
+                                new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION))
+                              ) {
                                 @Override
                                 protected ResponseEntity<?> execute(CreateTransportationDocumentModal model, UserBase usr) {
                                   JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
@@ -65,6 +87,17 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
                               }
     );
   }
+
+/* Так не работает
+  @Override
+  public List<String> getDisabledActions() {
+    List<String> disabledActions = new ArrayList<>(super.getDisabledActions());
+    if (this.disableExecute) {
+      disabledActions.add(EXECUTE_ACTION);
+    }
+    return disabledActions;
+  }
+*/
 
   @Override
   public List<StormMasterStepMeta> getStepConfig() {

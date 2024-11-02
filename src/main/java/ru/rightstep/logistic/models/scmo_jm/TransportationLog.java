@@ -773,4 +773,17 @@ public class TransportationLog extends AbstractLeverageLog {
     );
   }
 
+  @Override
+  public List<String> getDisabledActions() {
+    List<String> disabledActions = new ArrayList<>(super.getDisabledActions());
+    Status status = StormEntity.findByIDRO(Status.class, this.status_id);
+    if (status != null && !status.is_approving) {
+      disabledActions.add(CREATE_DOCUMENTS_ACTION);
+    }
+    if (status != null && status.is_stopped) {
+      disabledActions.add(AbstractLeverageLog.REJECT_ACTION);
+    }
+    return disabledActions;
+  }
 }
+
