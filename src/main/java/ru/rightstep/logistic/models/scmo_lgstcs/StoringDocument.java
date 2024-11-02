@@ -105,7 +105,7 @@ public class StoringDocument extends LeverageDocument {
 
   @StormColumn(orderNum = 90, showOnTable = false)
   @StormLang(ru = "Документы на хранение", en = "Storage documents")
-  public Boolean receiptDocuments;
+  public Boolean receiptDocuments = false;
 
   @StormColumn(orderNum = 95, useOnEdit = false)
   @StormLang(ru = "Номер поручения экспедитора", en = "Contractor order number")
