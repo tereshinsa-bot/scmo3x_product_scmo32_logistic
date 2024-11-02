@@ -21,7 +21,9 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -30,7 +32,14 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 
 @Service(CheckPreviousLeverageActionImpl.NAME)
 public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
@@ -63,17 +72,53 @@ public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IW
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
-    boolean notCompleted = entityManager
-      .createQuery("select e from TransportationLogViewEntity e " +
+    List<JobComponentLogisticEntity> notCompletedLeverages = entityManager
+      .createQuery("select e.prevJobComponentLogistic from TransportationLogViewEntity e " +
         "join e.jobComponentLogistic.documentLines lines " +
         "where lines.document.id = :docId " +
+        "  and e.prevJobComponentLogistic is not null " +
         "  and e.prevStatus.isCompleted = false and e.prevStatus.isClosed = false " +
-        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
+        "  and e.jobComponentLogistic.extensionType = :type", JobComponentLogisticEntity.class)
       .setParameter("docId", objectId)
       .setParameter("type", LEVERAGE)
-      .setMaxResults(1).getResultStream().findAny().isPresent();
-    if (notCompleted) {
-      throw new ApplicationException("Переход не выполнен, так как не все предыдущие плечи были завершены.");
+      .getResultList();
+    if (!notCompletedLeverages.isEmpty()) {
+      Set<Long> pdIds = notCompletedLeverages.stream()
+        .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull)
+        .map(EntityBase::getId).collect(Collectors.toSet());
+      Map<Long, Integer> maxLevelMap = entityManager
+        .createQuery("select jc.primarydemand.id, max(jc.bomLevel) from JobComponentLogisticEntity e " +
+          "join e.jobcomponent jc " +
+          "where jc.primarydemand.id in (:pdIds) and jc.bomLevel is not null " +
+          "  and e.extensionType = :extType " +
+          "group by jc.primarydemand.id", Object[].class)
+        .setParameter("pdIds", pdIds)
+        .setParameter("extType", JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE)
+        .getResultStream()
+        .collect(Collectors.toMap(o -> (Long) o[0], o -> (Integer) o[1]));
+      String leverages = notCompletedLeverages.stream()
+        .map(jcl -> {
+          String locode = STR_EMPTY;
+          int number = 0;
+          if (jcl.getLogisticsOrder() != null) {
+            locode = jcl.getLogisticsOrder().getCode();
+          }
+          if (jcl.getLogisticsOrder() != null && maxLevelMap.containsKey(jcl.getLogisticsOrder().getId()) &&
+            jcl.getJobcomponent() != null && jcl.getJobcomponent().getBomLevel() != null) {
+            number = maxLevelMap.get(jcl.getLogisticsOrder().getId()) - jcl.getJobcomponent().getBomLevel() + 1;
+          }
+          String ret = String.format("Заявка %s, %s", locode, number);
+          LeverageDocumentEntity doc = jcl.getLastDocument();
+          if (doc != null) {
+            ret += ", ДИ " + doc.getCode();
+            if (doc.getWorkflowStep() != null) {
+              ret += ", шаг " + doc.getWorkflowStep().getStormSingleString();
+            }
+          }
+          return ret;
+        })
+        .collect(Collectors.joining(";\n"));
+      throw new ApplicationException(String.format("Переход не выполнен, так как не все предыдущие плечи были завершены.\n%s", leverages));
     }
   }
 
