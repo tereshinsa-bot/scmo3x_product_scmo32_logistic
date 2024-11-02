@@ -1662,4 +1662,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 		return ret;
 	}
 
+  public BigDecimal calculateCostOfGoods(EntityManager entityManager) {
+    List<LogisticsOrderInvoiceEntity> invoices = entityManager
+            .createQuery("select e from LogisticsOrderInvoiceEntity e " +
+                    "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
+            .setParameter("id", this.id)
+            .getResultList();
+    List<Long> currencies = invoices.stream()
+            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+    BigDecimal cost_of_goods;
+    if (currencies.size() == 1) {
+      cost_of_goods = invoices.stream().map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    } else {
+      cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+                      new Search().eqUnquoted("logisticsorder_id", this.id)).stream()
+              .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+    return cost_of_goods;
+  }
+
 }
