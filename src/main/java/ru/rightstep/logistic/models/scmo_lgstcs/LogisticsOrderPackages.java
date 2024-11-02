@@ -353,7 +353,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     }
   }
 
-  private List<LeverageDocumentPackage> getLeverageDocumentPackages(UserBase usr) {
+  public List<LeverageDocumentPackage> getLeverageDocumentPackages(UserBase usr) {
     List<LeverageDocumentPackage> docPackages = StormEntity.asStream(LeverageDocumentPackage.class, usr, "",
         new Search().eqUnquoted("logisticsorderPackage_id", this.id))
       .filter(pck -> !pck.id.equals(this.fromDocPackage_id))
