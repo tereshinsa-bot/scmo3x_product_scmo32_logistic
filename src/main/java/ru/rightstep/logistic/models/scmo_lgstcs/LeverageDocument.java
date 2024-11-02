@@ -1034,7 +1034,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       " left join fetch logisticsorder.projectClassification " +
       " left join fetch logisticsorder.analytics analytics " +
       " left join fetch logisticsorder.deliveryObjective " +
-      " left join fetch logisticsorder.governmentContract " +
+      " left join fetch logisticsorder.governmentContracts " +
       " left join fetch logisticsorder.costcenter " +
       " left join fetch logisticsorder.analyticalObject " +
       " left join fetch logisticsorder.cashflowbidgetitem " +
