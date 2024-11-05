@@ -22,7 +22,6 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -107,18 +106,18 @@ public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IW
             jcl.getJobcomponent() != null && jcl.getJobcomponent().getBomLevel() != null) {
             number = maxLevelMap.get(jcl.getLogisticsOrder().getId()) - jcl.getJobcomponent().getBomLevel() + 1;
           }
-          String ret = String.format("Заявка %s, %s", locode, number);
+          String ret = String.format("%sЗаявка %s, п/п %s", System.lineSeparator(), locode, number);
           LeverageDocumentEntity doc = jcl.getLastDocument();
           if (doc != null) {
             ret += ", ДИ " + doc.getCode();
             if (doc.getWorkflowStep() != null) {
-              ret += ", шаг " + doc.getWorkflowStep().getStormSingleString();
+              ret += ", " + doc.getWorkflowStep().getStormSingleString();
             }
           }
           return ret;
         })
-        .collect(Collectors.joining(";\n"));
-      throw new ApplicationException(String.format("Переход не выполнен, так как не все предыдущие плечи были завершены.\n%s", leverages));
+        .collect(Collectors.joining(";"));
+      throw new ApplicationException(String.format("Переход не выполнен, так как не все предыдущие плечи были завершены:%s.", leverages));
     }
   }
 
