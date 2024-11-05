@@ -330,7 +330,9 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (listWorkflowStepEntity == null || listWorkflowStepEntity.isEmpty()) {
       return ret;
     }
-    WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream().filter((e) -> e.getChangeStatusTo() != null && Objects.equals(e.getChangeStatusTo().getId(), toStatusId)).findAny().orElse(null);
+    WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream()
+      .filter((e) -> e.getChangeStatusTo() != null && Objects.equals(e.getChangeStatusTo().getId(), toStatusId))
+      .findFirst().orElse(null);
     if (enWorkflowStepEntity == null) {
       StatusEntity enStatus = entityManager.find(StatusEntity.class, toStatusId);
       String msg = String.format("Шаг с переходом на статус \"%s\" не найден в рабочем процессе \"%s\".", enStatus.getName(), enWorkflow.getName());
