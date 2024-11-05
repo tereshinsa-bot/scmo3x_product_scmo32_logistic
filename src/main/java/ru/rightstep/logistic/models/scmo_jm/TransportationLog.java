@@ -88,6 +88,7 @@ public class TransportationLog extends AbstractLeverageLog {
   public final static String ERR_FOREMAN = "Unspecified responsible Transporter.";
   public final static String ERR_NOTIFICATION = "No transportation documents attached.";
   public final static String ERR_LEVERAGE_STATUS = "Status of the selected leverages is not Approving.";
+  public final static String ERR_LEVERAGE_STATUS2 = "Status of the selected leverages is not Approving or Stopped.";
 
   public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
 
@@ -98,6 +99,7 @@ public class TransportationLog extends AbstractLeverageLog {
     LangRU.put(ERR_FOREMAN, "Не указан ответственный Транспортник.");
     LangRU.put(ERR_NOTIFICATION, "Не приложены документы транспортировки.");
     LangRU.put(ERR_LEVERAGE_STATUS, "Статус выбранных плеч не равен \"Согласование\".");
+    LangRU.put(ERR_LEVERAGE_STATUS2, "Статус выбранных плеч не равен \"Согласование\" или \"Отклонен\".");
 
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), AbstractLeverageLog.REJECT_ACTION), "Отклонить", "Reject");
@@ -777,7 +779,7 @@ public class TransportationLog extends AbstractLeverageLog {
   public List<String> getDisabledActions() {
     List<String> disabledActions = new ArrayList<>(super.getDisabledActions());
     Status status = StormEntity.findByIDRO(Status.class, this.status_id);
-    if (status != null && !status.is_approving) {
+    if (status != null && !status.is_approving && !status.is_stopped) {
       disabledActions.add(CREATE_DOCUMENTS_ACTION);
     }
     if (status != null && status.is_stopped) {

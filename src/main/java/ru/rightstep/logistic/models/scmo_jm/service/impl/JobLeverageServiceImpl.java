@@ -85,10 +85,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
-import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
+import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.*;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
-import static ru.rightstep.scmo.storm.base.StormEntity.*;
 
 @Service(JobLeverageServiceImpl.BEAN_NAME)
 public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverageService {
@@ -963,13 +962,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(l -> {
         if (l.status_id != null) {
           StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-          return status == null || !status.getIsApproving();
+          return status == null || (!status.getIsApproving() && !status.getIsStopped());
         } else {
           return true ;
         }
       })
       .findAny().ifPresent(l -> {
-        throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
+        throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS2));
       });
     Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
@@ -981,7 +980,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-        return status != null && status.getIsApproving();
+        return status != null && (status.getIsApproving() || status.getIsStopped());
       })
       .collect(Collectors.groupingBy(TrDocAggregator::new));
     if (mapDocAggregator.isEmpty()) {

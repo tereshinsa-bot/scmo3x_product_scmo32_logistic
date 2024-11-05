@@ -39,25 +39,6 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
     LangRU.put(StormEntity.entityActionCode(this.getClass(), EXECUTE_ACTION), "Выполнить", "Execute");
   }
 
-//  @StormColumn(useOnTable = false)
-//  public Boolean disableExecute = false;
-//
-//
-//  @Override
-//  public StormEntity initModalRecord(List<? extends StormEntity> parentRecords, UserBase usr, Locale locale) {
-//    CreateTransportationDocumentModal model = (CreateTransportationDocumentModal) super.initModalRecord(parentRecords, usr, locale);
-//    IDataSource ds = Storm.getBean(IDataSource.class);
-//    if (parentRecords != null) {
-//      model.disableExecute = parentRecords.stream()
-//        .map(m -> ((TransportationLog) m).status_id).filter(Objects::nonNull)
-//        .anyMatch(id -> ds.executeInCommonTransaction((em, l) -> {
-//          StatusEntity status = em.find(StatusEntity.class, id);
-//          return status == null || !status.getIsApproving();
-//        }, null));
-//    }
-//    return model;
-//  }
-
   @Override
   protected Long convertParentData(StormEntity parentRec) {
     TransportationLog transportationLog = (TransportationLog) parentRec;
@@ -87,17 +68,6 @@ public class CreateTransportationDocumentModal extends StormEntityModal<Long> im
                               }
     );
   }
-
-/* Так не работает
-  @Override
-  public List<String> getDisabledActions() {
-    List<String> disabledActions = new ArrayList<>(super.getDisabledActions());
-    if (this.disableExecute) {
-      disabledActions.add(EXECUTE_ACTION);
-    }
-    return disabledActions;
-  }
-*/
 
   @Override
   public List<StormMasterStepMeta> getStepConfig() {
