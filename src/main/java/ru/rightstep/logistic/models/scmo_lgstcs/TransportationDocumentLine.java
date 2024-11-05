@@ -270,6 +270,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "customerPhone":
       case "prevDocument_id":
       case "prevDocument_workflowStep_id":
+      case "nextDocument_id":
+      case "nextDocument_workflowStep_id":
+      case "nextStatus_id":
         break;
       case "shipmentName":
         mef.order_num = 10;

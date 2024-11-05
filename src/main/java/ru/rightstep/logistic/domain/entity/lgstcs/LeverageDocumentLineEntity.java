@@ -93,6 +93,14 @@ public class LeverageDocumentLineEntity extends EntityBase implements IParent {
     return this.getJobComponentLogistic().getPrevJobComponentLogistic();
   }
 
+  @Transient
+  public JobComponentLogisticEntity getNextJobComponentLogistic() {
+    if (this.getJobComponentLogistic() == null) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getNextJobComponentLogistic();
+  }
+
 
   public LeverageDocumentEntity getDocument() {
     return document;

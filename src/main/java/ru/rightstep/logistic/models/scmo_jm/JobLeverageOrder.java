@@ -98,6 +98,23 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
   @StormJPA(value = "prevJobComponentLogistic_lastDocument_workflowStep_id", queryField = "prevDocView_lastDocument_workflowStep_id")
   public Long prevDocument_workflowStep_id;
 
+  @StormColumn(orderNum = 90)
+  @StormLang(ru = "ДИ следующего плеча", en = "Next leverage document")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormJPA(value = "nextJobComponentLogistic_firstDocument_id", queryField = "nextDocView_firstDocument_id")
+  public Long nextDocument_id;
+
+  @StormColumn(orderNum = 100)
+  @StormLang(ru = "Шаг ДИ следующего плеча", en = "Next leverage document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "nextJobComponentLogistic_firstDocument_workflowStep_id", queryField = "nextDocView_firstDocument_workflowStep_id")
+  public Long nextDocument_workflowStep_id;
+
+  @StormColumn(orderNum = 110)
+  @StormLang(ru = "Статус следующего плеча", en = "Status of next leverage")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  public Long nextStatus_id;
+
 
   @StormColumn(useOnTable = false)
   public Integer bomLevel;
@@ -172,6 +189,9 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
     meta.addJoin(JobComponentLogisticDocViewEntity.class, "prevDocView",
       new FieldExpression("prevDocView.jobcomponent.id = {0}", "prevJobComponentLogistic_jobcomponent_id"),
       "LEFT");
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "nextDocView",
+      new FieldExpression("nextDocView.jobcomponent.id = {0}", "nextJobComponentLogistic_jobcomponent_id"),
+      "LEFT");
     if (Search.isNotEmpty(colSearch)) {
       Long docId = colSearch.getSearchElementLongValue("!document_id");
       if (docId != null) {
@@ -191,9 +211,13 @@ public class JobLeverageOrder extends StormEntityJPA<TransportationLogViewEntity
       return false;
     }
     ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
-    if (mef.field_name.equals("prevDocument_id")) {
-      documentService.findAndAddMetaEntityRef(this.prevDocument_id, null, refs);
-      return true;
+    switch (mef.field_name) {
+      case "prevDocument_id":
+        documentService.findAndAddMetaEntityRef(this.prevDocument_id, null, refs);
+        return true;
+      case "nextDocument_id":
+        documentService.findAndAddMetaEntityRef(this.nextDocument_id, null, refs);
+        return true;
     }
     return false;
   }

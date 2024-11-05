@@ -468,6 +468,24 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA(value = "prevJobComponentLogistic_lastDocument_workflowStep_id", queryField = "prevDocView_lastDocument_workflowStep_id")
   public Long prevDocument_workflowStep_id;
 
+  @StormColumn(orderNum = 600, useOnEdit = false)
+  @StormLang(ru = "ДИ следующего плеча", en = "Next leverage document")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormJPA(value = "nextJobComponentLogistic_firstDocument_id", queryField = "nextDocView_firstDocument_id")
+  public Long nextDocument_id;
+
+  @StormColumn(orderNum = 610, useOnEdit = false)
+  @StormLang(ru = "Шаг ДИ следующего плеча", en = "Next leverage document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "nextJobComponentLogistic_firstDocument_workflowStep_id", queryField = "nextDocView_firstDocument_workflowStep_id")
+  public Long nextDocument_workflowStep_id;
+
+  @StormColumn(orderNum = 620, useOnEdit = false)
+  @StormLang(ru = "Статус следующего плеча", en = "Status of next leverage")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormJPA("jobComponentLogistic_jcLogView_nextStatus_id")
+  public Long nextStatus_id;
+
   @StormColumn(orderNum = 900, showOnTable = false, useOnEdit = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
   @StormJPA("jobComponentLogistic_description")
@@ -836,6 +854,11 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         "prevDocView.jobcomponent.id = {0}",
         "jobComponentLogistic_jcLogView_prevJobComponentLogistic_jobcomponent_id"),
       "LEFT");
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "nextDocView",
+      new FieldExpression(
+        "nextDocView.jobcomponent.id = {0}",
+        "jobComponentLogistic_jobcomponent_parentJobComponent_id"),
+      "LEFT");
     return meta;
   }
 
@@ -845,9 +868,16 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     if (mef == null || mef.field_name == null) {
       return false;
     }
-    if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRefByLeverage(this.jobcomponent_id, refs);
-      return true;
+    switch (mef.field_name) {
+      case "document_id":
+        documentService.findAndAddMetaEntityRefByLeverage(this.jobcomponent_id, refs);
+        return true;
+      case "prevDocument_id":
+        documentService.findAndAddMetaEntityRef(this.prevDocument_id, null, refs);
+        return true;
+      case "nextDocument_id":
+        documentService.findAndAddMetaEntityRef(this.nextDocument_id, null, refs);
+        return true;
     }
     return false;
   }
