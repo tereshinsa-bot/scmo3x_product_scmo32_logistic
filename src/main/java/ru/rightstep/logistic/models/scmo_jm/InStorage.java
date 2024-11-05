@@ -87,6 +87,18 @@ public class InStorage extends AbstractLeverageLog {
   @StormJPA(value = "jobComponentLogistic_shipmentDocument_workflowStep_id", queryField = "docView_shipmentDocument_workflowStep_id")
   public Long shipmentDocument_workflowStep_id;
 
+  @StormColumn(orderNum = 105, useOnEdit = false)
+  @StormLang(ru = "ДИ транспортировки поступления", en = "Parent of receipt to warehouse document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormJPA(value = "jobComponentLogistic_storingDocument_parentDocument_id", queryField = "docView_storingDocument_parentDocument_id")
+  public Long parentStoringDocument_id;
+
+  @StormColumn(orderNum = 106, useOnEdit = false)
+  @StormLang(ru = "ДИ транспортировки отгрузки", en = "Parent of shipment from warehouse document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormJPA(value = "jobComponentLogistic_shipmentDocument_parentDocument_id", queryField = "docView_shipmentDocument_parentDocument_id")
+  public Long parentShipmentDocument_id;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -101,6 +113,8 @@ public class InStorage extends AbstractLeverageLog {
       case "storingDocument_workflowStep_id":
       case "shipmentDocument_id":
       case "shipmentDocument_workflowStep_id":
+      case "parentStoringDocument_id":
+      case "parentShipmentDocument_id":
       case "customer_mlmnode_id":
         break;
       case "services":
