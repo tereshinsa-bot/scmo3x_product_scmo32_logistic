@@ -106,7 +106,7 @@ public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IW
             jcl.getJobcomponent() != null && jcl.getJobcomponent().getBomLevel() != null) {
             number = maxLevelMap.get(jcl.getLogisticsOrder().getId()) - jcl.getJobcomponent().getBomLevel() + 1;
           }
-          String ret = String.format("%sЗаявка %s, п/п %s", System.lineSeparator(), locode, number);
+          String ret = String.format("\nЗаявка %s, п/п %s", locode, number);
           LeverageDocumentEntity doc = jcl.getLastDocument();
           if (doc != null) {
             ret += ", ДИ " + doc.getCode();
