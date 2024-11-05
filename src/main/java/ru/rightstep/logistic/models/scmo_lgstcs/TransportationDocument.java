@@ -22,14 +22,11 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
-import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorContactPhoneEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -205,6 +202,12 @@ public class TransportationDocument extends LeverageDocument {
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public LocalDateTime now = LocalDateTime.now();
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean disableEditShipperContact = false;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean disableEditReceiverContact = false;
 
   public String getColoredStatusLogisticsorderType() {
     return getDataSource().executeInCommonTransaction((em, l) -> {
@@ -437,6 +440,16 @@ public class TransportationDocument extends LeverageDocument {
             col.use_on_edit = col.use_on_edit &&
               !docTypes.contains(DOCUMENT_TYPE.ST);
             break;
+          case "shipperContact_id":
+          case "shipperEmails_ids":
+          case "shipperPhones_ids":
+            col.use_on_edit = col.use_on_edit && !disableEditShipperContact;
+            break;
+          case "receiverContact_id":
+          case "receiverEmails_ids":
+          case "receiverPhones_ids":
+            col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
+            break;
         }
       });
     }
@@ -547,6 +560,15 @@ public class TransportationDocument extends LeverageDocument {
             .distinct()
             .collect(Collectors.joining(";"))
             ;
+
+        m.disableEditShipperContact = m.shipper_id != null && m.shipperAddress_id != null && m.shipperContact_id == null &&
+          leverages.stream()
+            .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
+            .collect(Collectors.toSet()).size() > 1;
+        m.disableEditReceiverContact = m.receiver_id != null && m.receiverAddress_id != null && m.receiverContact_id == null &&
+          leverages.stream()
+            .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
+            .collect(Collectors.toSet()).size() > 1;
       }
 
       if (invoiceMap.containsKey(m.id)) {
