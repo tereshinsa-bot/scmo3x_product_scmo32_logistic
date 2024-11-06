@@ -457,6 +457,19 @@ public class TransportationDocument extends LeverageDocument {
   }
 
   @Override
+  public void entity2Model(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    this.disableEditShipperContact = this.shipper_id != null && this.shipperAddress_id != null && this.shipperContact_id == null &&
+      entity.getLeverages().stream()
+        .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
+        .collect(Collectors.toSet()).size() > 1;
+    this.disableEditReceiverContact = this.receiver_id != null && this.receiverAddress_id != null && this.receiverContact_id == null &&
+      entity.getLeverages().stream()
+        .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
+        .collect(Collectors.toSet()).size() > 1;
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     if (models == null || models.isEmpty()) {
@@ -560,15 +573,6 @@ public class TransportationDocument extends LeverageDocument {
             .distinct()
             .collect(Collectors.joining(";"))
             ;
-
-        m.disableEditShipperContact = m.shipper_id != null && m.shipperAddress_id != null && m.shipperContact_id == null &&
-          leverages.stream()
-            .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
-            .collect(Collectors.toSet()).size() > 1;
-        m.disableEditReceiverContact = m.receiver_id != null && m.receiverAddress_id != null && m.receiverContact_id == null &&
-          leverages.stream()
-            .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
-            .collect(Collectors.toSet()).size() > 1;
       }
 
       if (invoiceMap.containsKey(m.id)) {
