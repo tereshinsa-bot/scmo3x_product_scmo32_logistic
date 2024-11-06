@@ -16,31 +16,43 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
  * #L%
  */
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.attachment.FileToEntityBaseEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_attachment.model.FileAttachmentModel;
+import ru.rightstep.scmo.models.scmo_attachment.model.FileModel;
+import ru.rightstep.scmo.models.scmo_attachment.model.FileToEntitySummaryModel;
+import ru.rightstep.scmo.models.scmo_attachment.service.FileToEntityService;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.*;
 
 import static java.lang.Boolean.TRUE;
 
 @Service(CheckReceiptDocumentsActionImpl.NAME)
-public class CheckReceiptDocumentsActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
+public class CheckReceiptDocumentsActionImpl extends ServiceCommon implements IWorkflowAction<CheckReceiptDocumentsActionCfg, StormEntity>, IUpdateLang {
 
   protected static final String NAME = "CheckReceiptDocumentsActionImpl";
 
+  @Autowired
+  private FileToEntityService fileToEntityService;
+
   @Override
   public void updateLang() {
-    LangRU.put(NAME + ".name", "Наличие Документов на хранение", "Check storage documents");
-    LangRU.put(NAME + ".description", "Наличие Документов на хранение", "Check storage documents");
+    LangRU.put(NAME + ".name", "Проверка документов на хранение/выдачу", "Check storage documents");
+    LangRU.put(NAME + ".description", "Проверка документов на хранение/выдачу", "Check storage documents");
   }
 
   @Override
@@ -49,13 +61,13 @@ public class CheckReceiptDocumentsActionImpl extends ServiceCommon implements IW
   }
 
   @Override
-  public Class<ActionAbstract<?>> getActionClass() {
-    return null;
+  public Class<CheckReceiptDocumentsActionCfg> getActionClass() {
+    return CheckReceiptDocumentsActionCfg.class;
   }
 
   @Override
   public boolean isSuitableFor(Class<?> c) {
-    return StoringDocument.class.isAssignableFrom(c);
+    return StoringDocument.class.isAssignableFrom(c) || ShipmentDocument.class.isAssignableFrom(c);
   }
 
   @Override
@@ -69,6 +81,42 @@ public class CheckReceiptDocumentsActionImpl extends ServiceCommon implements IW
     }
     if (!TRUE.equals(document.getReceiptDocuments())) {
       throw new ApplicationException("Необходимо отметить Документы на хранение.");
+    }
+    CheckReceiptDocumentsActionCfg cfg = (CheckReceiptDocumentsActionCfg) action;
+    if (cfg == null || cfg.classifier_id == null) {
+      throw new ApplicationException("Не указан тип документа для документов на хранение/отгрузку.");
+    }
+
+    Class<? extends LeverageDocument> c = LeverageDocument.class;
+    if (LeverageDocument.DOCUMENT_TYPE.ST.equals(document.getDocumentType())) {
+      c = StoringDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.SH.equals(document.getDocumentType())) {
+      c = ShipmentDocument.class;
+    }
+    LeverageDocument object = StormEntity.findByID(c, objectId);
+
+    List<Long> ids = new ArrayList<>();
+    FileToEntitySummaryModel fileModel = fileToEntityService.getFileToEntitySummaryModel(c, Arrays.asList(object), null);
+    Map<String, FileModel> models = fileModel.getFileValuesMapByEntityId(objectId);
+    for (FileModel fm : models.values()) {
+      for (FileAttachmentModel att : fm.getAttachments()) {
+        ids.add(att.getId());
+      }
+    }
+    String doctype = Classifier.byIDRO(Classifier.class, cfg.classifier_id)
+      .map(cl -> cl.name).orElse("требуемый документ");
+    if (ids.isEmpty()) {
+      throw new ApplicationException(String.format("Не приложен %s на хранение/отгрузку.", doctype));
+    }
+    boolean isDocumentExist = entityManager
+      .createQuery("select a from FileToEntityBaseEntity a where a.id in (:ids)", FileToEntityBaseEntity.class)
+      .setParameter("ids", ids)
+      .getResultStream().map(FileToEntityBaseEntity::getClassifier)
+      .map(EntityBase::getId)
+      .anyMatch(id -> id.equals(cfg.classifier_id));
+
+    if (!isDocumentExist) {
+      throw new ApplicationException(String.format("Не приложен %s на хранение/отгрузку.", doctype));
     }
   }
 
