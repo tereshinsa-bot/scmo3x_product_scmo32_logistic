@@ -1511,7 +1511,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return logisticsOrders.stream()
             .map(LogisticsOrderEntity::getHazardClass)
             .filter(Objects::nonNull)
-            .map(DangerClassesEntity::getUnNumber)
+            .map(DangerClassesEntity::getStormSingleString)
             .distinct()
             .collect(Collectors.joining(STR_COMMA_SPACE));
   }

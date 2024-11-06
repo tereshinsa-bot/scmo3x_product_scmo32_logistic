@@ -1048,7 +1048,7 @@
 					<textElement textAlignment="Center" verticalAlignment="Middle">
 						<font size="9" isBold="true"/>
 					</textElement>
-					<text><![CDATA[Идентификатор грузового места]]></text>
+					<text><![CDATA[Идентификатор тарного места]]></text>
 				</staticText>
 			</frame>
 		</band>
