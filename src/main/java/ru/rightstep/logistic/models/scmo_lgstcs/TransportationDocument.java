@@ -203,12 +203,6 @@ public class TransportationDocument extends LeverageDocument {
   @StormColumn(useOnTable = false, useOnEdit = false)
   public LocalDateTime now = LocalDateTime.now();
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean disableEditShipperContact = false;
-
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean disableEditReceiverContact = false;
-
   public String getColoredStatusLogisticsorderType() {
     return getDataSource().executeInCommonTransaction((em, l) -> {
       LogisticsOrderTypeEntity loType = null;
@@ -410,6 +404,20 @@ public class TransportationDocument extends LeverageDocument {
           "where e.parentDocument.id = :id and e.documentType is not null", DOCUMENT_TYPE.class)
         .setParameter("id", this.id)
         .getResultList(), null);
+      boolean disableEditShipperContact = this.shipper_id != null && this.shipperAddress_id != null && this.shipperContact_id == null &&
+        getDataSource().executeInCommonTransaction((em, l) -> {
+          TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
+          return doc != null && doc.getLeverages().stream()
+            .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
+            .collect(Collectors.toSet()).size() > 1;
+        }, null);
+      boolean disableEditReceiverContact = this.receiver_id != null && this.receiverAddress_id != null && this.receiverContact_id == null &&
+        getDataSource().executeInCommonTransaction((em, l) -> {
+            TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
+          return doc != null && doc.getLeverages().stream()
+              .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
+              .collect(Collectors.toSet()).size() > 1;
+          }, null);
       mefs.forEach(col -> {
         switch (col.field_name) {
           case "ownTransport":
@@ -454,19 +462,6 @@ public class TransportationDocument extends LeverageDocument {
       });
     }
     return mefs;
-  }
-
-  @Override
-  public void entity2Model(LeverageDocumentEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
-    this.disableEditShipperContact = this.shipper_id != null && this.shipperAddress_id != null && this.shipperContact_id == null &&
-      entity.getLeverages().stream()
-        .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
-        .collect(Collectors.toSet()).size() > 1;
-    this.disableEditReceiverContact = this.receiver_id != null && this.receiverAddress_id != null && this.receiverContact_id == null &&
-      entity.getLeverages().stream()
-        .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
-        .collect(Collectors.toSet()).size() > 1;
   }
 
   @Override
