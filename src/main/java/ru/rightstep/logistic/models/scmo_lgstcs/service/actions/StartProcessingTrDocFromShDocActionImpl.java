@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
  */
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -27,6 +28,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
@@ -42,6 +44,9 @@ import java.util.Locale;
 public class StartProcessingTrDocFromShDocActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
   protected static final String NAME = "StartProcessingTrDocFromShDocActionImpl";
+
+  @Autowired
+  protected ApplicationContext appContext;
 
   @Autowired
   private IWorkflowService workflowService;
@@ -90,7 +95,8 @@ public class StartProcessingTrDocFromShDocActionImpl extends ServiceCommon imple
       return;
     }
     Locale locale = HttpRequestHelper.getCurrentLocale();
-    workflowService.changeStep(TransportationDocumentEntity.class, parentId, toStepId, null, null, false, locale);
+    appContext.publishEvent(new TransactionAfterCommitEvent(()->
+      workflowService.changeStep(TransportationDocumentEntity.class, parentId, toStepId, null, null, false, locale)));
   }
 
   @Override

@@ -71,13 +71,29 @@ public class CheckPreviousLeverageActionImpl extends ServiceCommon implements IW
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
+//    List<JobComponentLogisticEntity> notCompletedLeverages = entityManager
+//      .createQuery("select prevjcl from LeverageDocumentLineEntity e " +
+//        "join e.jobComponentLogistic.jobcomponent jc " +
+//        "join JobComponentEntity prevjc on prevjc.parentJobComponent = jc " +
+//        "join JobComponentLogisticEntity prevjcl on prevjcl.jobcomponent = prevjc " +
+//        "where e.document.id = :docId " +
+//        "  and prevjcl.extensionType = :type", JobComponentLogisticEntity.class)
+//      .setParameter("docId", objectId)
+//      .setParameter("type", LEVERAGE)
+//      .getResultStream()
+//      .filter(jcl -> jcl.getJobcomponent().getJobSteps() != null && !jcl.getJobcomponent().getJobSteps().isEmpty())
+//      .filter(jcl -> {
+//        StatusEntity status = jcl.getJobcomponent().getJobSteps().get(0).getStatus();
+//        return status == null || (!status.getIsCompleted() && !status.getIsClosed());
+//      })
+//      .collect(Collectors.toList());
     List<JobComponentLogisticEntity> notCompletedLeverages = entityManager
       .createQuery("select e.prevJobComponentLogistic from TransportationLogViewEntity e " +
         "join e.jobComponentLogistic.documentLines lines " +
         "where lines.document.id = :docId " +
-        "  and e.prevJobComponentLogistic is not null " +
         "  and e.prevStatus.isCompleted = false and e.prevStatus.isClosed = false " +
-        "  and e.jobComponentLogistic.extensionType = :type", JobComponentLogisticEntity.class)
+        "  and e.jobComponentLogistic.extensionType = :type" +
+        "  and e.prevJobComponentLogistic.extensionType = :type", JobComponentLogisticEntity.class)
       .setParameter("docId", objectId)
       .setParameter("type", LEVERAGE)
       .getResultList();
