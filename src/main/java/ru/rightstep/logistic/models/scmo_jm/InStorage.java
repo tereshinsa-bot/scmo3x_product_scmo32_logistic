@@ -20,13 +20,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+
+import java.util.List;
 
 import static ru.rightstep.logistic.models.scmo_jm.InStorage.*;
 
@@ -286,6 +291,25 @@ public class InStorage extends AbstractLeverageLog {
         .eqUnquoted("shipmentDocument_id", null);
     }
     return colSearch;
+  }
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    boolean ret = super.overrideMetaEntityRefs(mef, refs);
+    if (mef == null || mef.field_name == null) {
+      return ret;
+    }
+    ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+    switch (mef.field_name) {
+      case "storingDocument_id":
+        documentService.findAndAddMetaEntityRef(this.storingDocument_id, null, refs);
+        return true;
+      case "shipmentDocument_id":
+        documentService.findAndAddMetaEntityRef(this.shipmentDocument_id, null, refs);
+        return true;
+      default:
+        return ret;
+    }
   }
 
 }
