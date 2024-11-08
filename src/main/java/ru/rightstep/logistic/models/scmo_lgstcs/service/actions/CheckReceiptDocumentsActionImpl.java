@@ -80,7 +80,7 @@ public class CheckReceiptDocumentsActionImpl extends ServiceCommon implements IW
       return;
     }
     if (!TRUE.equals(document.getReceiptDocuments())) {
-      throw new ApplicationException("Необходимо отметить Документы на хранение.");
+      throw new ApplicationException("Необходимо отметить Документы на хранение/Документы на выдачу.");
     }
     CheckReceiptDocumentsActionCfg cfg = (CheckReceiptDocumentsActionCfg) action;
     if (cfg == null || cfg.classifier_id == null) {
