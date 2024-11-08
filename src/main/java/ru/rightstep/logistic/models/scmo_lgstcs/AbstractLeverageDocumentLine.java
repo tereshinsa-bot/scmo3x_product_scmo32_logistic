@@ -849,6 +849,10 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @Override
   public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
     QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    meta.addJoin(JobComponentLogisticDocViewEntity.class, "docView",
+      new FieldExpression("docView.jobcomponent.id = {0}",
+        "jobComponentLogistic_jobcomponent_id"),
+      "LEFT");
     meta.addJoin(JobComponentLogisticDocViewEntity.class, "prevDocView",
       new FieldExpression(
         "prevDocView.jobcomponent.id = {0}",

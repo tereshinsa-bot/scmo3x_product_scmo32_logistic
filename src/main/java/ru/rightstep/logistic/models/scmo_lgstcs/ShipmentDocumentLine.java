@@ -25,6 +25,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_attachment.FileToEntitySummary;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -49,6 +50,12 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Консолидация в ДИ", en = "Storing document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
 public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView {
+
+  @StormColumn(orderNum = 65)
+  @StormLang(ru = "Шаг ДИ хранения поступления на СВХ", en = "Receipt to warehouse document step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormJPA(value = "jobComponentLogistic_storingDocument_workflowStep_id", queryField = "docView_storingDocument_workflowStep_id")
+  public Long storingDocument_workflowStep_id;
 
   @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза в рублях по курсу на дату отгрузки", en = "Amount in basic currency")
