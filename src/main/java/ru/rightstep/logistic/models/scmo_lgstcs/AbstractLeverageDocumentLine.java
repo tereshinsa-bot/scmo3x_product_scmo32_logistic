@@ -556,10 +556,10 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long mainContractId;
 
-//  @StormColumn(useOnTable = false)
-//  @StormJPA("prevJobComponentLogistic_jobcomponent_id")
-//  public String prevJobComponent_id;
-//
+  @StormColumn(useOnTable = false)
+  @StormJPA("prevJobComponentLogistic_jobcomponent_id")
+  public Long prevJobComponent_id;
+
 //  /** для создания динамических полей */
 //  @StormColumn(useOnTable = false)
 //  @StormJPA("prevDocView_id")

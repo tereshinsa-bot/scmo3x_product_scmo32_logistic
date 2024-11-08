@@ -50,7 +50,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
-import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -412,21 +411,36 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
         }
       }
 
-      // Удалить плечи из дочернего ДИ отгрузки с СВХ
-      Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
-      List<ShipmentDocument> shDocs = StormEntity.asList(ShipmentDocument.class, usr, "",
+      // Удалить плечи из дочернего ДИ хранения
+      List<String> docTypes = Arrays.asList(LeverageDocument.DOCUMENT_TYPE.ST.name(), LeverageDocument.DOCUMENT_TYPE.SH.name());
+      List<LeverageDocument> docs = StormEntity.asList(LeverageDocument.class, usr, "",
         new Search()
           .eqUnquoted("parentDocument_id", this.document_id)
-          .eqUnquoted("status_id", statusProcessingId));
-      for (ShipmentDocument doc : shDocs) {
-        doc.lstShipmentDocumentLine().stream()
-          .filter(line -> this.jobcomponent_id.equals(line.parentJobComponent_id))
-          .forEach(line -> {
-            StormResult res = line.delete(usr, true, false, context);
-            if (!res.wasSuccessful()) {
-              throw new ApplicationException(res.getLastMessage());
-            }
-          });
+          .in("documentType", docTypes));
+      for (LeverageDocument doc : docs) {
+        if (LeverageDocument.DOCUMENT_TYPE.ST.name().equals(doc.documentType)) {
+          StoringDocument stDoc = StormEntity.findByID(StoringDocument.class, doc.id);
+          assert stDoc != null;
+          stDoc.lstStoringDocumentLine().stream()
+            .filter(line -> this.jobcomponent_id.equals(line.prevJobComponent_id))
+            .forEach(line -> {
+              StormResult res = line.delete(usr, true, false, context);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res.getLastMessage());
+              }
+            });
+        } else {
+          ShipmentDocument shDoc = StormEntity.findByID(ShipmentDocument.class, doc.id);
+          assert shDoc != null;
+          shDoc.lstShipmentDocumentLine().stream()
+            .filter(line -> this.jobcomponent_id.equals(line.parentJobComponent_id))
+            .forEach(line -> {
+              StormResult res = line.delete(usr, true, false, context);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res.getLastMessage());
+              }
+            });
+        }
       }
     }
   }
@@ -445,11 +459,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
     return Lists.newArrayList(
-      new StormMultiLineAction<TransportationDocumentLine>(MOVE_LINES_ACTION,
+      new StormAction<TransportationDocumentLine>(MOVE_LINES_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION))) {
 
         @Override
-        protected ResponseEntity<?> execute(List<TransportationDocumentLine> model, UserBase usr) {
+        protected ResponseEntity<?> execute(TransportationDocumentLine model, UserBase usr) {
           JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
           try {
             jobLeverageService.moveTransportationDocumentLinesToNewDoc(model, usr);

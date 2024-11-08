@@ -1368,19 +1368,17 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr) {
-    if (lines == null || lines.isEmpty()) {
+  public void moveTransportationDocumentLinesToNewDoc(TransportationDocumentLine line, UserBase usr) {
+    if (line == null) {
       return;
     }
-    List<Long> ids = lines.stream().map(line -> line.jobcomponent_id).collect(Collectors.toList());
-    for (TransportationDocumentLine line : lines) {
-      StormResult res = line.delete(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
-      }
+    StormResult res = line.delete(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
     }
-    appContext.publishEvent(new TransactionAfterCommitEvent(()->{
-      List<TransportationLog> leverages = asList(TransportationLog.class, usr, "", new Search().in("id", ids));
+    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+      List<TransportationLog> leverages = asList(TransportationLog.class, usr, "",
+        new Search().eqUnquoted("id", line.jobcomponent_id));
       self.createTransportationDocuments(leverages, usr);
     }));
   }

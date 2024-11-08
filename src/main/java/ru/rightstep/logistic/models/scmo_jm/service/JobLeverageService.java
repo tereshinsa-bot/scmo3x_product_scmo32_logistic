@@ -80,10 +80,10 @@ public interface JobLeverageService {
   /**
    * Перенести строки документов исполнения (ДИ) транспортировки в новый ДИ
    *
-   * @param lines список строк документов исполнения (ДИ) транспортировки
-   * @param usr   пользователь
+   * @param line строка ДИ транспортировки
+   * @param usr  пользователь
    */
-  void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr);
+  void moveTransportationDocumentLinesToNewDoc(TransportationDocumentLine line, UserBase usr);
 
   /**
    * Создание документов исполнения универсальных плеч
