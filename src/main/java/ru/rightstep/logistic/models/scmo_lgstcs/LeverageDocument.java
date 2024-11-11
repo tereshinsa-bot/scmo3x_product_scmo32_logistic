@@ -78,7 +78,6 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -758,7 +757,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Количество мест", en = "Number of packages")
-  public BigInteger number_of_packages;
+  public Integer number_of_packages;
 
   @StormColumn(orderNum = 900, useOnEdit = false, showOnTable = false, isPersisted = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
@@ -1146,7 +1145,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
         m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
-        m.number_of_packages = BigInteger.valueOf((Long) packageSum[4]);
+        m.number_of_packages = ((Long) packageSum[4]).intValue();
       }
 
       if (entity.getLines() != null && !entity.getLines().isEmpty()) {

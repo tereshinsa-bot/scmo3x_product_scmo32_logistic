@@ -52,7 +52,6 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -623,7 +622,7 @@ public class StoringDocument extends LeverageDocument {
         Object[] packageSum = mapPackages.get(model.id).get(0);
         model.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
         model.storingArea = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
-        model.number_of_packages = BigInteger.valueOf((Long) packageSum[3]);
+        model.number_of_packages =((Long) packageSum[3]).intValue();
       }
 
     }
