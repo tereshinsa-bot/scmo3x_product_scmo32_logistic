@@ -941,12 +941,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         }
         break;
       case "shipperContact_id":
-        this.shipperEmails_ids = STR_EMPTY;
-        this.shipperPhones_ids = STR_EMPTY;
+        if (this.shipperContact_id == null) {
+          this.shipperEmails_ids = STR_EMPTY;
+          this.shipperPhones_ids = STR_EMPTY;
+        } else {
+          this.shipperEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.shipperContact_id)).map(Object::toString).orElse(null);
+          this.shipperPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.shipperContact_id)).map(Object::toString).orElse(null);
+        }
         break;
       case "receiverContact_id":
-        this.receiverEmails_ids = STR_EMPTY;
-        this.receiverPhones_ids = STR_EMPTY;
+        if (this.receiverContact_id == null) {
+          this.receiverEmails_ids = STR_EMPTY;
+          this.receiverPhones_ids = STR_EMPTY;
+        } else {
+          this.receiverEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.receiverContact_id)).map(Object::toString).orElse(null);
+          this.receiverPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.receiverContact_id)).map(Object::toString).orElse(null);
+        }
         break;
       case "ownTransport":
         this.driverContact_id = null;
