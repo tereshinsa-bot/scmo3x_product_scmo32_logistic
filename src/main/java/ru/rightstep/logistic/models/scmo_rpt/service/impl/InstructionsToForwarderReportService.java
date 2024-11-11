@@ -313,7 +313,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       TransportationDocumentLine line = mapLines.get(pair.getKey());
       LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
       String contactPhone = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getShipperPhones() != null ? lineEnt.getJobComponentLogistic().getShipperPhones().stream()
-              .map(ContractorContactPhoneEntity::getPhone)
+              .map(ContractorContactPhoneEntity::getStormSingleString)
               .collect(Collectors.joining(", ")) : null;
       if (contactPhone != null && !contactPhone.equals("")) {
         contactPhones.put(pair.getKey(), contactPhone);
@@ -328,7 +328,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       TransportationDocumentLine line = mapLines.get(pair.getKey());
       LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
       String contactPhone = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getReceiverPhones() != null ? lineEnt.getJobComponentLogistic().getReceiverPhones().stream()
-              .map(ContractorContactPhoneEntity::getPhone)
+              .map(ContractorContactPhoneEntity::getStormSingleString)
               .collect(Collectors.joining(", ")) : null;
       if (contactPhone != null && !contactPhone.equals("")) {
         contactPhones.put(pair.getKey(), contactPhone);
