@@ -311,8 +311,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, String> contactPhones = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
-      String contactPhone = line.orderShipperPhone;
-      if (contactPhone != null) {
+      LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
+      String contactPhone = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getShipperPhones() != null ? lineEnt.getJobComponentLogistic().getShipperPhones().stream()
+              .map(ContractorContactPhoneEntity::getPhone)
+              .collect(Collectors.joining(", ")) : null;
+      if (contactPhone != null && !contactPhone.equals("")) {
         contactPhones.put(pair.getKey(), contactPhone);
       }
     }
@@ -323,8 +326,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, String> contactPhones = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
-      String contactPhone = line.orderReceiverPhone;
-      if (contactPhone != null) {
+      LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
+      String contactPhone = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getReceiverPhones() != null ? lineEnt.getJobComponentLogistic().getReceiverPhones().stream()
+              .map(ContractorContactPhoneEntity::getPhone)
+              .collect(Collectors.joining(", ")) : null;
+      if (contactPhone != null && !contactPhone.equals("")) {
         contactPhones.put(pair.getKey(), contactPhone);
       }
     }
@@ -353,7 +359,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
       String contactEmail = line.orderReceiverEmail;
-      contactEmails.put(pair.getKey(), contactEmail);
+      if (contactEmail != null) {
+        contactEmails.put(pair.getKey(), contactEmail);
+      }
     }
     return listToStringWithCount(contactEmails);
   }
@@ -363,7 +371,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
       String contactEmail = line.orderShipperEmail;
-      contactEmails.put(pair.getKey(), contactEmail);
+      if (contactEmail != null) {
+        contactEmails.put(pair.getKey(), contactEmail);
+      }
     }
     return listToStringWithCount(contactEmails);
   }
