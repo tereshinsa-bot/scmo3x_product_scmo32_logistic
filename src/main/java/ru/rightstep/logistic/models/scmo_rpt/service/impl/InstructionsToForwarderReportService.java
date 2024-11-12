@@ -216,11 +216,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, ContractorContactEntity> shippersContacts = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       ContractorContactEntity contact = null;
-      if (pair.getValue().shipperContact_id != null) {
-        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
+      if (pair.getValue().orderShipperContact_id != null) {
+        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().orderShipperContact_id);
       } else {
-        if (pair.getValue().orderShipperContact_id != null) {
-          contact = entityManager.find(ContractorContactEntity.class, pair.getValue().orderShipperContact_id);
+        if (pair.getValue().shipperContact_id != null) {
+          contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
         }
       }
       if (contact != null) {
@@ -235,11 +235,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, ContractorContactEntity> receiversContacts = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       ContractorContactEntity contact = null;
-      if (pair.getValue().receiverContact_id != null) {
-        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
+      if (pair.getValue().orderReceiverContact_id != null) {
+        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().orderReceiverContact_id);
       } else {
-        if (pair.getValue().orderReceiverContact_id != null) {
-          contact = entityManager.find(ContractorContactEntity.class, pair.getValue().orderReceiverContact_id);
+        if (pair.getValue().receiverContact_id != null) {
+          contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
         }
       }
       if (contact != null) {
@@ -358,7 +358,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
-      String contactEmail = line.orderReceiverEmail;
+      LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
+      String contactEmail = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getReceiverEmails() != null ? lineEnt.getJobComponentLogistic().getReceiverEmails().stream()
+              .map(ContractorContactEmailEntity::getStormSingleString)
+              .collect(Collectors.joining(", ")) : null;
       if (contactEmail != null) {
         contactEmails.put(pair.getKey(), contactEmail);
       }
@@ -370,7 +373,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
-      String contactEmail = line.orderShipperEmail;
+      LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
+      String contactEmail = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getShipperEmails() != null ? lineEnt.getJobComponentLogistic().getShipperEmails().stream()
+              .map(ContractorContactEmailEntity::getStormSingleString)
+              .collect(Collectors.joining(", ")) : null;
       if (contactEmail != null) {
         contactEmails.put(pair.getKey(), contactEmail);
       }
