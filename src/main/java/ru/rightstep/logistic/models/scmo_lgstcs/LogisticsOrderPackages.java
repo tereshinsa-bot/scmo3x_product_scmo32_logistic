@@ -19,10 +19,12 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.scmo.components.services.IScmoSecurity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -374,6 +376,13 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
     boolean disableEdit = contextWp != null && DISABLE_EDIT.equals(contextWp.getString(CONTEXT_MODE));
+    if (!disableEdit && Search.isNotEmpty(colSearch)) {
+      IScmoSecurity scmoSecurityService = Storm.getBean(IScmoSecurity.class);
+      Long loId = colSearch.getSearchElementLongValue("logisticsorder_id");
+      if (loId != null) {
+        disableEdit = !scmoSecurityService.getDisabledByAuthConditions(LogisticsOrder.class, Arrays.asList(loId), SecurityACLs.EDIT, usr.id).isEmpty();
+      }
+    }
     if (disableEdit) {
       entityConfigMeta.setDisableCreate(true);
       entityConfigMeta.setDisableEdit(true);

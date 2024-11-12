@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
@@ -25,6 +26,7 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.IScmoSecurity;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
@@ -45,6 +47,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.FinanceHelper;
@@ -55,10 +58,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Stream;
 
 @StormLang(ru = "Товарные накладные/инвойсы", en = "Invoices")
@@ -251,6 +251,26 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
       });
     }
     return cols;
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    if (Search.isNotEmpty(colSearch)) {
+      IScmoSecurity scmoSecurityService = Storm.getBean(IScmoSecurity.class);
+      Long loId = colSearch.getSearchElementLongValue("logisticsorder_id");
+      if (loId != null) {
+        boolean disableEdit = !scmoSecurityService.getDisabledByAuthConditions(LogisticsOrder.class, Arrays.asList(loId), SecurityACLs.EDIT, usr.id).isEmpty();
+        if (disableEdit) {
+          entityConfigMeta.setDisableCreate(true);
+          entityConfigMeta.setDisableEdit(true);
+          entityConfigMeta.setDisableSave(true);
+          entityConfigMeta.setDisableDelete(true);
+          entityConfigMeta.setDisableCopy(true);
+        }
+      }
+    }
   }
 
   @Override

@@ -25,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
+import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
@@ -39,6 +40,7 @@ import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.IScmoSecurity;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
@@ -75,6 +77,8 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.ICopyable;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
+import ru.rightstep.scmo.storm.meta.StormStepBoxMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -1105,6 +1109,46 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
     });
     return cols;
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    if (ScmoTools.isNotEmptyId(this.id) && isDisabledByAuthConditions(usr)) {
+      entityConfigMeta.setDisableEdit(true);
+      entityConfigMeta.setDisableSave(true);
+    }
+  }
+
+  @Override
+  public StormStepBoxMeta buildStepBoxMeta(String fldName, Locale locale, UserBase usr) {
+    StormStepBoxMeta stepBoxMeta = super.buildStepBoxMeta(fldName, locale, usr);
+
+    if (isDisabledByAuthConditions(usr)) {
+      for (StormStepBoxMeta.Step s : stepBoxMeta.getSteps()) {
+        if (Objects.equals(s.getId(), stepBoxMeta.getCurrentStepId())) {
+          continue;
+        }
+        if (s.getChild() != null && !s.getChild().isEmpty()) {
+          s.getChild().forEach(ch -> ch.setEnabled(false));
+        } else {
+          s.setEnabled(false);
+        }
+      }
+    }
+    return stepBoxMeta;
+  }
+
+  @JsonIgnore
+  private static IScmoSecurity getScmoSecurityService() {
+    return Storm.getBean(IScmoSecurity.class);
+  }
+
+  private boolean isDisabledByAuthConditions(UserBase usr) {
+    return !getScmoSecurityService()
+      .getDisabledByAuthConditions(this.getClass(), Arrays.asList(this.id), SecurityACLs.EDIT, usr.id)
+      .isEmpty();
   }
 
   private boolean isEditableFSO() {
