@@ -358,7 +358,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
-      String contactEmail = line.orderReceiverEmail;
+      LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
+      String contactEmail = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getReceiverEmails() != null ? lineEnt.getJobComponentLogistic().getReceiverEmails().stream()
+              .map(ContractorContactEmailEntity::getStormSingleString)
+              .collect(Collectors.joining(", ")) : null;
       if (contactEmail != null) {
         contactEmails.put(pair.getKey(), contactEmail);
       }
@@ -370,7 +373,10 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
-      String contactEmail = line.orderShipperEmail;
+      LeverageDocumentLineEntity lineEnt = entityManager.find(LeverageDocumentLineEntity.class, line.id);
+      String contactEmail = lineEnt.getJobComponentLogistic() != null && lineEnt.getJobComponentLogistic().getShipperEmails() != null ? lineEnt.getJobComponentLogistic().getShipperEmails().stream()
+              .map(ContractorContactEmailEntity::getStormSingleString)
+              .collect(Collectors.joining(", ")) : null;
       if (contactEmail != null) {
         contactEmails.put(pair.getKey(), contactEmail);
       }
