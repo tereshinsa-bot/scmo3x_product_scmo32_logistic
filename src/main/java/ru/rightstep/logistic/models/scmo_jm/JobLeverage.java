@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
@@ -24,6 +25,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
@@ -533,10 +535,14 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       case "shipper_id":
         this.shipperAddress_id = null;
         this.shipperContact_id = null;
+        this.shipperEmails_ids = null;
+        this.shipperPhones_ids = null;
         break;
       case "receiver_id":
         this.receiverAddress_id = null;
         this.receiverContact_id = null;
+        this.receiverEmails_ids = null;
+        this.receiverPhones_ids = null;
         break;
       case "contractor_id":
         this.contract_id = null;
@@ -774,6 +780,17 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         .isPresent();
       if (isStoring && this.contractor_id == null) {
         this.contractor_id = this.receiver_id;
+      }
+    } else {
+      // Нередактируемые поля, которые могли измениться в refreshOnDataChange, придется выковыривать из rawData. Иначе значения не поменяются.
+      if (this.getLoadInfo() != null && this.getLoadInfo().getRawData() != null) {
+        JsonNode rawData = this.getLoadInfo().getRawData();
+        this.shipperContact_id = JsonHelper.jsonNodeToObject(rawData.get("shipperContact_id"), Long.class);
+        this.shipperEmails_ids = JsonHelper.jsonNodeToObject(rawData.get("shipperEmails_ids"), String.class);
+        this.shipperPhones_ids = JsonHelper.jsonNodeToObject(rawData.get("shipperPhones_ids"), String.class);
+        this.receiverContact_id = JsonHelper.jsonNodeToObject(rawData.get("receiverContact_id"), Long.class);
+        this.receiverEmails_ids = JsonHelper.jsonNodeToObject(rawData.get("receiverEmails_ids"), String.class);
+        this.receiverPhones_ids = JsonHelper.jsonNodeToObject(rawData.get("receiverPhones_ids"), String.class);
       }
     }
 
