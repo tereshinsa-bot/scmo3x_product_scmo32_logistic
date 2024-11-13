@@ -589,7 +589,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       }
     }
     if (sn == null) {
-      throw new ApplicationException("Пустой или недопустимый З/Н. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
+      throw new ApplicationException("Пустой или недопустимый ЗН. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
     }
     boolean rrrmExists = entityManager
       .createQuery("select e.id from RouteRevisionRestrictionModelEntity e " +
