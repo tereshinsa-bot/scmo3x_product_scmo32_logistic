@@ -548,7 +548,7 @@ public class StoringDocument extends LeverageDocument {
       if (!entity.getLines().isEmpty()) {
 
         model.amount_basic_currency = model.lstStoringDocumentLine().stream()
-          .map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
+          .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (model.parentDocument_id != null) {
           model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);
         }
