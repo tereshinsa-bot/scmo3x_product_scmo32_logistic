@@ -968,7 +968,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         }
       })
       .findAny().ifPresent(l -> {
-        throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS2));
+        throw new ApplicationException(LangRU.get(AbstractLeverageLog.ERR_LEVERAGE_STATUS));
       });
     Map<TrDocAggregator, List<TransportationLog>> mapDocAggregator = models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
@@ -1397,22 +1397,30 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     // или у как минимум у одного плеча контракт с Исполнителем указан, а в остальных контракт не указан.
     // Плечи с пустыми атрибутами исполнитель/контракт консолидируются с плечом с заполненными атрибутами с самой ранней ПД начала.
     // Если консолидированы плечи с разными контрактами, в ДИ в таком случае прописывать "Головной контракт".
-    Map<MhDocAggregator, List<MultipurposeHaulLog>> aggMap = models.stream()
+    List<MultipurposeHaulLog> leverages = models.stream()
       .filter(l -> StringUtils.isBlank(l.document_ids))
       .filter(l -> l.logisticsorder_id != null)
       .filter(l -> {
         LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, l.logisticsorder_id);
         return lo != null && lo.getStatus() != null && (lo.getStatus().getIsApproving() || lo.getStatus().getIsProcessing());
       })
+      .collect(Collectors.toList());
+    if (leverages.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN, "Статус логистической заявки плеч на равен \"Согласование\" или \"Выполняется\".");
+      return;
+    }
+    leverages = leverages.stream()
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-        return status != null && status.getIsApproving();
+        return status != null && (status.getIsApproving() || status.getIsStopped());
       })
-      .collect(Collectors.groupingBy(MhDocAggregator::new));
-    if (aggMap.isEmpty()) {
+      .collect(Collectors.toList());
+    if (leverages.isEmpty()) {
+      usr.createMessage(UserMessageLevel.WARN, LangRU.get(AbstractLeverageLog.ERR_LEVERAGE_STATUS));
       return;
     }
+    Map<MhDocAggregator, List<MultipurposeHaulLog>> aggMap = leverages.stream().collect(Collectors.groupingBy(MhDocAggregator::new));
 
 //TODO вернуть после настройки матрицы статусов    Long docInitStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_MULTIPURPOSEHAULDOCUMENT, usr);
     Long docInitStatusId = StormCache.findIDByStr(Status.class, Status.APPROVED);
