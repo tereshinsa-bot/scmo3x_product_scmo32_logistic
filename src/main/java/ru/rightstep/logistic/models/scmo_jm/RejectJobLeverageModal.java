@@ -50,8 +50,6 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.*;
 
-import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.ERR_LEVERAGE_STATUS;
-
 @StormLang(ru = "Отклонить плечи заявки", en = "Reject logistics order leverages")
 public class RejectJobLeverageModal extends StormEntityModal<Long> {
 
@@ -126,13 +124,13 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
       .filter(l -> {
         if (l != null) {
           Status status = StormEntity.findByIDRO(Status.class, l.status_id);
-          return status == null || !status.is_approving;
+          return status == null || (!status.is_approving && !status.is_stopped);
         } else {
           return true;
         }
       })
       .findAny().ifPresent(l -> {
-        throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
+        throw new ApplicationException(LangRU.get(AbstractLeverageLog.ERR_LEVERAGE_STATUS));
       });
     this.objectId = parentRecords.get(0).id;
     JobLeverage leverage = StormEntity.findByID(JobLeverage.class, this.objectId);
@@ -192,7 +190,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
               JobLeverage leverage = StormEntity.findByID(JobLeverage.class, leverageId);
               if (leverage != null) {
                 Status status = StormEntity.findByIDRO(Status.class, leverage.status_id);
-                if (status != null && status.is_approving) {
+                if (status != null && (status.is_approving || status.is_stopped)) {
                   leverage.status_id = statusId;
                   if (ServiceType.LEVERAGE_TYPE.STORING.name().equals(leverage.leverageType)) {
                     leverage.foreman_id = user.employee_id;
@@ -201,7 +199,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
 
                   createMessage(model, leverage, usr);
                 } else {
-                  throw new ApplicationException(LangRU.get(ERR_LEVERAGE_STATUS));
+                  throw new ApplicationException(LangRU.get(AbstractLeverageLog.ERR_LEVERAGE_STATUS));
                 }
               }
             }

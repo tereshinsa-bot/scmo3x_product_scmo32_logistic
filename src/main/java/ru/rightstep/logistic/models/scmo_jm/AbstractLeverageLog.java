@@ -88,11 +88,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
 
+  public static final String ERR_LEVERAGE_STATUS = "Status of the selected leverages is not Approving or Stopped.";
+
   public static final String REJECT_ACTION = "reject";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
+    LangRU.put(ERR_LEVERAGE_STATUS, "Статус выбранных плеч не равен \"Согласование\" или \"Отклонен\".");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), REJECT_ACTION), "Отклонить", "Reject");
   }
 
