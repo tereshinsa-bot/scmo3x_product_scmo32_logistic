@@ -1693,7 +1693,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       .filter(l -> l.status_id != null)
       .filter(l -> {
         StatusEntity status = entityManager.find(StatusEntity.class, l.status_id);
-        return status != null && status.getIsApproving();
+        return status != null && (status.getIsApproving() || status.getIsStopped());
       })
       .forEach(l -> {
           if (STORING.name().equals(l.leverageType)) {
