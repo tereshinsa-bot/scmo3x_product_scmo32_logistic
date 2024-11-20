@@ -819,7 +819,12 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     boolean changed = false;
     if (jobLeverage != null) {
       if (!ServiceType.LEVERAGE_TYPE.STORING.name().equals(jobLeverage.leverageType)) {
-        jobLeverage.status_id = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+        Boolean isNewLogisticsorder = StormEntity.byID(LogisticsOrder.class, jobLeverage.logisticsorder_id)
+          .flatMap(lo -> StormEntity.byID(Status.class, lo.status_id))
+          .map(s -> s.is_new).orElse(false);
+        jobLeverage.status_id = isNewLogisticsorder
+          ? stService.getNewStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr)
+          : stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
         jobLeverage.js_date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_start = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
