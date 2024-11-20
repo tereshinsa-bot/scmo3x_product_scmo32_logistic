@@ -1372,13 +1372,14 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (line == null) {
       return;
     }
+    Long jcId = line.jobcomponent_id;
     StormResult res = line.delete(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
     appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
       List<TransportationLog> leverages = asList(TransportationLog.class, usr, "",
-        new Search().eqUnquoted("id", line.jobcomponent_id));
+        new Search().eqUnquoted("id", jcId));
       self.createTransportationDocuments(leverages, usr);
     }));
   }

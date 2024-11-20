@@ -96,4 +96,12 @@ public interface ServiceLeverageDocument {
    */
   Long getWorkflowStepId(Long documentId, Long toStatusId);
 
+  /**
+   * Пересчет номеров строк ДИ
+   *
+   * @param documentId ID Документа исполнения
+   * @param usr        пользователь
+   */
+  void recalcLineNumbers(Long documentId, UserBase usr);
+
 }

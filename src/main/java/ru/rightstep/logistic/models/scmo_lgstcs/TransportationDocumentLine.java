@@ -377,21 +377,6 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     }
   }
 
-  private void recalcLineNumbers(UserBase usr, EntityManager em) {
-    List<TransportationDocumentLine> lines = TransportationDocumentLine.asStream(TransportationDocumentLine.class, usr, "", new Search().eqUnquoted("document_id", this.document_id))
-            .sorted(Comparator
-                    .comparing(m -> ((TransportationDocumentLine) m).logisticsorder_id, Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(m -> ((TransportationDocumentLine) m).id, Comparator.nullsLast(Comparator.naturalOrder())))
-            .collect(Collectors.toList());
-    int num = 0;
-    for (TransportationDocumentLine line : lines) {
-      LeverageDocumentLineEntity lineEntity = em.find(LeverageDocumentLineEntity.class, line.id);
-      lineEntity.setNumber(++num);
-      em.persist(lineEntity);
-    }
-    em.flush();
-  }
-
   @Override
   public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
@@ -449,10 +434,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
     if (!this.getParentContext()) {
-      recalcLineNumbers(usr, entityManager);
       ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
       Storm.getInstance().getApplicationContext()
-        .publishEvent(new TransactionAfterCommitEvent(() -> serviceLeverageDocument.updateShipperAndReceiverByLines(this.document_id, usr)));
+        .publishEvent(new TransactionAfterCommitEvent(() -> {
+          serviceLeverageDocument.updateShipperAndReceiverByLines(this.document_id, usr);
+          serviceLeverageDocument.recalcLineNumbers(this.document_id, usr);
+        }));
     }
   }
 
