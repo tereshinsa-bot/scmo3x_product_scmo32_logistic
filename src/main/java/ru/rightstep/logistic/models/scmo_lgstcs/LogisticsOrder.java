@@ -915,6 +915,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    LogisticsOrderService loService = Storm.getBean(LogisticsOrderService.class);
 
     if (ScmoTools.isNotEmptyId(entId)) {
       mefs.forEach(mef -> {
@@ -944,10 +945,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
               mef.use_on_edit = mef.is_screen_required = (mef.use_on_edit && this.temperature_control != null && this.temperature_control);
               break;
             case "insurance_id":
-              mef.use_on_edit = (mef.use_on_edit && this.hasCost);
-              if (this.hasCost) {
-                mef.pseudoScreenRequired = true;
-              }
+              loService.overrideCol(mef, this);
               break;
           }
         }

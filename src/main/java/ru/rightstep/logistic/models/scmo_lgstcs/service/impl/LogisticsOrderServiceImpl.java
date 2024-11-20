@@ -63,6 +63,7 @@ import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
@@ -233,6 +234,22 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getMessage());
       }
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void overrideCol(MetaEntityField mef, LogisticsOrder model) {
+    if (mef == null) {
+      return;
+    }
+    switch (mef.field_name) {
+      case "insurance_id":
+        mef.use_on_edit = (mef.use_on_edit && model.hasCost);
+        if (model.hasCost) {
+          mef.pseudoScreenRequired = true;
+        }
+        break;
     }
   }
 

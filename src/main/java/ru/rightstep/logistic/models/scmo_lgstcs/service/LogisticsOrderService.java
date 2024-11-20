@@ -1,7 +1,9 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service;
 
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
@@ -49,6 +51,15 @@ public interface LogisticsOrderService {
   void createJobBOM(Long logisticsorderId, UserBase usr);
 
   /**
+   * Переопределение MEF логистичекой заявки
+   * (используется для переопределения в специфике, когда недостаточно AbstractStormExtension::overrideCols)
+   *
+   * @param сol   переопределяемая колонка
+   * @param model модель логистической заявки
+   */
+  void overrideCol(MetaEntityField сol, LogisticsOrder model);
+
+  /**
    * Пересчет порядковых номеров тарных мест.
    *
    * @param logisticsorderId ID логистической заявки
@@ -78,7 +89,7 @@ public interface LogisticsOrderService {
    * @param logisticsorderId ID логистической заявки
    * @param workflowStepName наименование шага раобчего процесса, который хотим найти
    */
-	Long getWorkflowStepId(Long logisticsorderId, String workflowStepName);
+  Long getWorkflowStepId(Long logisticsorderId, String workflowStepName);
 
   /**
    * Получение ID шага рабочего процесса по ID статуса, который будет установлен
@@ -86,7 +97,7 @@ public interface LogisticsOrderService {
    * @param logisticsorderId ID логистической заявки
    * @param toStatusId ID устаналиваемого статуса
    */
-	Long getWorkflowStepId(Long logisticsorderId, Long toStatusId);
+  Long getWorkflowStepId(Long logisticsorderId, Long toStatusId);
 
   /**
    * Получение мапы плеч заявок, привязанных к документу исполнения
@@ -94,14 +105,14 @@ public interface LogisticsOrderService {
    * @param leverageDocumentId ID документа исполнения
    * @return мапа (LogisticsOrderId,список ID JobComponentLogisticEntity) 
    */
-	Map<Long, List<Long>> getMapJobLeverageIdsByLeverageDocumentId(Long leverageDocumentId);
+  Map<Long, List<Long>> getMapJobLeverageIdsByLeverageDocumentId(Long leverageDocumentId);
 
   /**
    * Получение списка ID логистических заявок, привязанных к документу исполнения
    *
    * @param leverageDocumentId ID документа исполнения
    */
-	List<Long> getListLogisticsOrderIdsByLeverageDocumentId(Long leverageDocumentId);
+  List<Long> getListLogisticsOrderIdsByLeverageDocumentId(Long leverageDocumentId);
 
   /**
    * Изменение шага РП логистической заявки при утверждении всех плеч
@@ -110,60 +121,60 @@ public interface LogisticsOrderService {
    */
   void changeWorkflowStepByLeveragesStatus(Long logisticsorderId);
 
-	/** Список id всех участников по логистическим заявкам, привязанных к документу исполнения*/
-	List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId);
+  /** Список id всех участников по логистическим заявкам, привязанных к документу исполнения*/
+  List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId);
 
-	/** Список id всех исполнителей по логистическим заявкам, привязанных к документу исполнения*/
-	List<Long> getOrderExecutorsByLeverageDocument(Long leverageDocumentId);
+  /** Список id всех исполнителей по логистическим заявкам, привязанных к документу исполнения*/
+  List<Long> getOrderExecutorsByLeverageDocument(Long leverageDocumentId);
 
-	/** Список id всех заказчиков по логистическим заявкам, привязанных к документу исполнения*/
-	List<Long> getOrderCustomersByLeverageDocument(Long leverageDocumentId);
+  /** Список id всех заказчиков по логистическим заявкам, привязанных к документу исполнения*/
+  List<Long> getOrderCustomersByLeverageDocument(Long leverageDocumentId);
 
-	/** Список id всех плановиков по логистическим заявкам, привязанных к документу исполнения*/
-	List<Long> getOrderPlannersByLeverageDocument(Long leverageDocumentId);
+  /** Список id всех плановиков по логистическим заявкам, привязанных к документу исполнения*/
+  List<Long> getOrderPlannersByLeverageDocument(Long leverageDocumentId);
 
-	/** Список id всех участников по логистической заявки */
-	List<Long> getOrderMembers(Long logisticsorderId);
+  /** Список id всех участников по логистической заявки */
+  List<Long> getOrderMembers(Long logisticsorderId);
 
-	/** Список id всех исполнителей по заявке */
-	List<Long> getOrderExecutors(Long logisticsorderId);
+  /** Список id всех исполнителей по заявке */
+  List<Long> getOrderExecutors(Long logisticsorderId);
 
-	/** id заказчика заявки */
-	List<Long> getOrderCustomer(Long logisticsorderId);
+  /** id заказчика заявки */
+  List<Long> getOrderCustomer(Long logisticsorderId);
 
-	/** id плановика заявки */
-	List<Long> getOrderPlanner(Long logisticsorderId);
+  /** id плановика заявки */
+  List<Long> getOrderPlanner(Long logisticsorderId);
 
-	/** Список id участников по логистической заявки плеча */
-	List<Long> getOrderMembersByLeverageLog(Long leverageLogId);
+  /** Список id участников по логистической заявки плеча */
+  List<Long> getOrderMembersByLeverageLog(Long leverageLogId);
 
-	/** Список id исполнителей по логистической заявки плеча */
-	List<Long> getOrderExecutorsByLeverageLog(Long leverageLogId);
+  /** Список id исполнителей по логистической заявки плеча */
+  List<Long> getOrderExecutorsByLeverageLog(Long leverageLogId);
 
-	/** id заказчика по логистической заявки плеча */
-	List<Long> getOrderCustomerByLeverageLog(Long leverageLogId);
+  /** id заказчика по логистической заявки плеча */
+  List<Long> getOrderCustomerByLeverageLog(Long leverageLogId);
 
-	/** id плановика по логистической заявки плеча */
-	List<Long> getOrderPlannerByLeverageLog(Long leverageLogId);
+  /** id плановика по логистической заявки плеча */
+  List<Long> getOrderPlannerByLeverageLog(Long leverageLogId);
 
-	/** Получение списка именованных групп адресатов */
-	List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions);
+  /** Получение списка именованных групп адресатов */
+  List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions);
 
-	void saveObjectMessageLink(ObjectMessage objectMessage, Set<LogisticsOrderEntity> setLogisticsOrderEntity);
+  void saveObjectMessageLink(ObjectMessage objectMessage, Set<LogisticsOrderEntity> setLogisticsOrderEntity);
 
-	/**
-	 * Необходимость проверки Логистической заявки финансовым контролером рабочей группы Заказчика
-	 *
-	 * @param logisticsorderId ID логистической заявки
-	 * @return TRUE - требуется проверка финансовым контролером; FALSE - проверка не требуется
-	 */
-	boolean needControllerReview(Long logisticsorderId);
+  /**
+   * Необходимость проверки Логистической заявки финансовым контролером рабочей группы Заказчика
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @return TRUE - требуется проверка финансовым контролером; FALSE - проверка не требуется
+   */
+  boolean needControllerReview(Long logisticsorderId);
 
-	/**
-	 * Необходимость проверки Логистической заявки руководителем рабочей группы Заказчика
-	 *
-	 * @param logisticsorderId ID логистической заявки
-	 * @return TRUE - требуется проверка руководителем; FALSE - проверка не требуется
-	 */
-	boolean needLeaderReview(Long logisticsorderId);
+  /**
+   * Необходимость проверки Логистической заявки руководителем рабочей группы Заказчика
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @return TRUE - требуется проверка руководителем; FALSE - проверка не требуется
+   */
+  boolean needLeaderReview(Long logisticsorderId);
 }
