@@ -26,10 +26,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -341,6 +338,31 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     }
     ret = enWorkflowStepEntity.getId();
     return ret;
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void recalcLineNumbers(Long documentId, UserBase usr) {
+    if (ScmoTools.isEmptyId(documentId)) {
+      return;
+    }
+    LeverageDocumentEntity doc = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (doc == null || doc.getLines() == null || doc.getLines().isEmpty()) {
+      return;
+    }
+
+    List<LeverageDocumentLineEntity> lines = doc.getLines().stream()
+      .sorted(Comparator
+        .comparing(m -> ((LeverageDocumentLineEntity) m).getLogisticsOrder() != null
+          ? ((LeverageDocumentLineEntity) m).getLogisticsOrder().getId() : null, Comparator.nullsLast(Comparator.naturalOrder()))
+        .thenComparing(m -> ((LeverageDocumentLineEntity) m).getId(), Comparator.nullsLast(Comparator.naturalOrder())))
+      .collect(Collectors.toList());
+    int num = 0;
+    for (LeverageDocumentLineEntity line : lines) {
+      line.setNumber(++num);
+//      entityManager.persist(line);
+    }
+//    entityManager.flush();
   }
 
   private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
