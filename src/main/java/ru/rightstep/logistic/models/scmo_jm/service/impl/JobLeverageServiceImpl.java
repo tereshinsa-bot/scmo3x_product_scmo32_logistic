@@ -75,15 +75,18 @@ import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.*;
@@ -3120,4 +3123,33 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     return set != null ? new HashSet<>(set) : new HashSet<>();
   }
 
+  private BigDecimal getTotalAmountBasicCurrency(Long document_id) {
+    return document_id == null ? null : LeverageDocumentService.asStream(LeverageDocumentService.class, null, null, new Search().eqUnquoted("document_id", document_id)).map(l -> l.total_amount_basic_currency).filter(c -> c != null).reduce(BigDecimal::add).orElse(ZERO);
+  }
+
+  public void recalcLeverageDocumentTotalAmountBasicCurrency(Long document_id, UserBase usr) {
+    if (document_id == null) return;
+    List<LeverageDocumentPackage> ldps = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, null, null, new Search().eqUnquoted("document_id", document_id));
+    if (ldps == null) return;
+    StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts();
+    context = context.assignContext("recalcLeverageDocumentTotalAmountBasicCurrency", "false"); // Чтоб избежать зацикливания в afterSave
+    BigDecimal totalAmountBasicCurrency = getTotalAmountBasicCurrency(document_id);
+    BigDecimal sumTotalGrossWeight = ldps.stream().map(l -> l.total_gross_weight).reduce(BigDecimal::add).orElse(BigDecimal.ZERO);
+    BigDecimal coef = sumTotalGrossWeight.compareTo(BigDecimal.ZERO) > 0 ? totalAmountBasicCurrency.divide(sumTotalGrossWeight, 8, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+    BigDecimal totalAmountBasicCurrencyCurrent = BigDecimal.ZERO;
+    int i = 0;
+    for (LeverageDocumentPackage ldp : ldps) {
+      i++;
+      BigDecimal total_amount_basic_currency = (i == ldps.size() ? totalAmountBasicCurrency.subtract(totalAmountBasicCurrencyCurrent) : ldp.total_gross_weight.multiply(coef).setScale(2, RoundingMode.HALF_DOWN));
+      if (ldp.total_amount_basic_currency == null) ldp.total_amount_basic_currency = BigDecimal.ZERO;
+      totalAmountBasicCurrencyCurrent = totalAmountBasicCurrencyCurrent.add(total_amount_basic_currency);
+      if (ldp.total_amount_basic_currency.compareTo(total_amount_basic_currency) != 0) {
+        ldp.total_amount_basic_currency = total_amount_basic_currency;
+        StormResult res = ldp.save(usr, true, false, context);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+  }
 }

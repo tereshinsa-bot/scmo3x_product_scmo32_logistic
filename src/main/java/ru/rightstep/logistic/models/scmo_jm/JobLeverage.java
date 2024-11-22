@@ -33,6 +33,7 @@ import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.DocumentsOfLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
@@ -340,6 +341,17 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "stockNodeId", queryField="jcl_stockNode_id")
   public Long stockNode_id;
 
+  @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormCrudLookup(
+      links = @StormEntityRef(
+          lazyLinkTo = LeverageDocumentPackage.class,
+          backFilterJS = "bf().eqUnq('!document_id', O.document_id).eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf",
+          tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+      )
+  )
+  public BigDecimal total_amount_basic_currency;
+
   /* Служебные поля */
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String doc_workflowStep_colorClass_code;
@@ -609,6 +621,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       if (m.bom_level != null && maxLevelMap.containsKey(m.primarydemand_id)) {
         m.index = maxLevelMap.get(m.primarydemand_id) - m.bom_level + 1;
       }
+      m.total_amount_basic_currency =
+          em.createQuery("select sum(e.totalAmountBasicCurrency) from LeverageDocumentPackageEntity e " +
+                  "where e.document.id = :dId and e.logisticsOrder.id = :loId", BigDecimal.class)
+              .setParameter("dId", m.document_id)
+              .setParameter("loId", m.logisticsorder_id)
+              .getSingleResult();
     }
   }
 

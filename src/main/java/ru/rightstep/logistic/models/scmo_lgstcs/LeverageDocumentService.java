@@ -22,6 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -386,13 +387,13 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
 	@Override
 	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
 		if (this.updatePaymentSchedule) {
 			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
 		}
-
-		super.afterSave(entity, httpRequest, context, em, appContext, usr);
+    recalcTotalAmountBasicCurrency(usr);
 	}
 
   @Override
@@ -405,6 +406,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     } catch (Exception ex) {
       throw new ApplicationException(StormResult.validationError(usr, false /*isSilent*/, ex));
     }
+    recalcTotalAmountBasicCurrency(usr);
   }
 
 	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
@@ -435,5 +437,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     	LeverageDocumentService model = (LeverageDocumentService) m;
       model.total_amount_basic_currency = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, model.currency_id, model.total_amount, model.created_at);
     }
+  }
+
+  private void recalcTotalAmountBasicCurrency(UserBase usr) {
+    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    jobLeverageService.recalcLeverageDocumentTotalAmountBasicCurrency(this.document_id, usr);
   }
 }
