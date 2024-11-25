@@ -1542,7 +1542,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
     }
     Status status = Status.findByIDRO(Status.class, this.status_id);
-    if (status.compareToMaxInternalFlag(Status.InternalFlags.IS_APPROVED) < 0) {
+    if (status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_APPROVED) < 0) {
       this.checkChangeItem = false; //Не проверять изменение ТМЦ в строке до утверждения заявки
     }
 
