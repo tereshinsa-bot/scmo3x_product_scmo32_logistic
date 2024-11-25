@@ -264,6 +264,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private EmployeeEntity customerContact; //Заказчик
 
   @ManyToOne(fetch = FetchType.LAZY)
+  private UserEntityBase leader; //Руководитель заказчика
+
+  @ManyToOne(fetch = FetchType.LAZY)
   private UserEntityBase economist; //Экономист
 
   @ColumnDefault("false")
@@ -729,6 +732,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setCustomerContact(EmployeeEntity customerContact) {
     this.customerContact = customerContact;
+  }
+
+  public UserEntityBase getLeader() {
+    return leader;
+  }
+
+  public void setLeader(UserEntityBase leader) {
+    this.leader = leader;
   }
 
   public UserEntityBase getEconomist() {
