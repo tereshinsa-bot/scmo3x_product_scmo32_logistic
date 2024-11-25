@@ -76,8 +76,36 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 			throw new ApplicationException(msg);
 		}
 
-		LocalDateTime date = CURRENT.name().equals(actionConfig.date_actual_value) ?  LocalDate.now().atStartOfDay() : null;
 		DATE_ACTUAL dateActual = DATE_ACTUAL.valueOf(actionConfig.map_date_actual);
+
+		boolean useDateStDoc = false;
+		LocalDateTime dateStDoc = null;
+		if (DATE_ACTUAL.DATEACTUALEND.equals(dateActual) && actionConfig.use_date_from_stdoc &&
+			enLeverageDocument.getChildDocuments() != null && !enLeverageDocument.getChildDocuments().isEmpty()) {
+			LeverageDocumentEntity enStDoc = enLeverageDocument.getChildDocuments().stream()
+				.filter(doc -> LeverageDocument.DOCUMENT_TYPE.ST.equals(doc.getDocumentType()))
+				.findAny().orElse(null);
+			if (enStDoc != null) {
+				useDateStDoc = true;
+				String fieldName = DATE_ACTUAL.DATEACTUALSTART.getField_name();
+				PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
+				if (pd == null) {
+					String msg = String.format("Ошибка при определении getter для атрибута \"%s\" ДИ приемки.", fieldName);
+					throw new ApplicationException(msg);
+				}
+				Method getter = pd.getReadMethod();
+				if (getter == null) {
+					String msg = String.format("Для атрибута \"%s\" ДИ приемки не определен getter.", fieldName);
+					throw new ApplicationException(msg);
+				}
+				try {
+					dateStDoc = (LocalDateTime) getter.invoke(enStDoc);
+				} catch (Exception ex) {
+					throw new ApplicationException(ex.getLocalizedMessage(),ex);
+				}
+			}
+		}
+
 		String fieldName = dateActual.getField_name();
 		PropertyDescriptor pd = BeanUtils.getPropertyDescriptor(enLeverageDocument.getClass(), fieldName);
 		if (pd == null) {
@@ -90,6 +118,14 @@ public class SetActualDateLeverageDocumentActionImpl extends ServiceCommon imple
 			String msg = String.format("Для атрибута \"%s\", указанного в настройках действия \"%s\", не определен getter или setter.", fieldName, SERVICE_CODE);
 			throw new ApplicationException(msg);
 		}
+
+		LocalDateTime date = null;
+		if (useDateStDoc) {
+			date = dateStDoc;
+		} else if (CURRENT.name().equals(actionConfig.date_actual_value)) {
+			date = LocalDate.now().atStartOfDay();
+		}
+
 		try {
 			Object oldDate = getter.invoke(enLeverageDocument);
 			if (oldDate == null && date != null || oldDate != null && date == null) {

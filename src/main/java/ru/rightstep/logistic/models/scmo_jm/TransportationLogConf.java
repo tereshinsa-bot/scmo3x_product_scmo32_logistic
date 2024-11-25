@@ -18,16 +18,22 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Vendor;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 
 import java.time.LocalDateTime;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = "TransportationLog", ru = "Журнал транспортировок")
@@ -50,6 +56,15 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
     CLOSED,
     @StormLang(en = "All", ru = "Все")
     ALL
+  }
+
+  public enum OWN_TRANSPORT {
+    @StormLang(en = "All", ru = "Все")
+    ALL,
+    @StormLang(en = "Yes", ru = "Да")
+    YES,
+    @StormLang(en = "No", ru = "Нет")
+    NO
   }
 
   @StormColumn(orderNum = 10, useOnCreate = true,
@@ -90,12 +105,33 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormJPA("statusMode")
   public String status_mode = STATUS_MODE.TO_LAUNCH.name();
 
-  @StormColumn(orderNum = 60, useOnCreate = true, widgetType = StormColumn.widget.select)
+  @StormColumn(orderNum = 70, useOnCreate = true, widgetType = StormColumn.widget.select)
   @StormLang(ru = "Закрыто", en = "Closed")
   @StormFixedSelect(enumClass = DOC_CLOSED_MODE.class)
   @StormValidator(required = true, screenRequired = true)
   @StormJPA("docClosedMode")
   public String doc_closed_mode = DOC_CLOSED_MODE.NOT_CLOSED.name();
+
+  @StormColumn(orderNum = 80, useOnCreate = true)
+  @StormLang(ru = "Шаг", en = "Step")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class, isMultiple = true)
+  public String workflowSteps_ids;
+
+  @StormColumn(orderNum = 90, useOnCreate = true, widgetType = StormColumn.widget.select)
+  @StormLang(ru = "Собственный транспорт", en = "Own transport")
+  @StormFixedSelect(enumClass = OWN_TRANSPORT.class)
+  public String ownTransport = OWN_TRANSPORT.ALL.name();
+
+  @StormColumn(orderNum = 100, useOnCreate = true)
+  @StormLang(ru = "Склад поставки", en = "Storing warehouse")
+  @StormEntityRef(lazyLinkTo = WarehouseLog.class)
+  public Long storingStockNode_id;
+
+  @StormColumn(orderNum = 110, useOnCreate = true)
+  @StormLang(ru = "Вид заявки", en = "Order type")
+  @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, forceShortPack = true,
+    backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
+  public Long logisticsorderType_id;
 
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -112,6 +148,8 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
             ".eqUnq('!status_mode', O.status_mode)" +
+            ".eqUnq('!storingStockNode_id', O.storingStockNode_id)" +
+            ".eqUnq('!logisticsOrderType_id', O.logisticsorderType_id)" +
             ".endBf")
       }
     ))
@@ -134,6 +172,10 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".gte('!dateStart', O.period_from)" +
             ".lte('!dateStart', O.period_to)" +
             ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
+            ".in('!workflowStep_id', O.workflowSteps_ids)" +
+            ".eqUnq('!own_transport', O.ownTransport)" +
+            ".eqUnq('!storingStockNode_id', O.storingStockNode_id)" +
+            ".eqUnq('!logisticsordertype_id', O.logisticsorderType_id)" +
             ".endBf")
       }
     ))
@@ -147,5 +189,20 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormEntityRef(lazyLinkTo = Classifier.class,
     backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
   public Long programClassification_id;
+
+
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "workflowSteps_ids":
+        IWorkflowService wfService = Storm.getBean(IWorkflowService.class);
+        Long workflowId = wfService.getDefaultWorkflow(TransportationDocument.class);
+        if (workflowId != null) {
+          mef.back_filter_js = "bf().eqUnq('!workflow_id', " + workflowId + ").endBf";
+        }
+        break;
+    }
+  }
 
 }

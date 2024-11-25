@@ -77,4 +77,11 @@ public class SetActualDateLeverageDocumentActionConfig extends ActionAbstract<Se
 	@StormJPA("resetDateActualOnRevert")
 	public Boolean reset_date_actual_on_revert = true;
 
+	@StormColumn(orderNum = 40)
+	@StormLang(ru = "Учитывать дату ДИ приемки", en = "Use date from storing document")
+	@StormFieldGroup(fieldGroupName = Mode.SETTINGS)
+	@StormValidator(screenRequired = true)
+	@StormJPA("useDateFromStDoc")
+	public Boolean use_date_from_stdoc = true;
+
 }

@@ -105,13 +105,14 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = CONTRACTORS, ru = "Контрагенты", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = CUSTOMER, ru = "Заказчик", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = PLANNER, ru = "Ответственный за планирование", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1003, collapsable = false)
-@StormFieldGroupDef(fieldGroupName = COMPTROLLER, ru = "Финансовый контролер", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false)
-@StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false)
-@StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = LEADER, ru = "Руководитель заказчика", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1004, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = COMPTROLLER, ru = "Финансовый контролер", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1005, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1006, collapsable = false)
+@StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION_AND_ANALYTICS, ru = "Информация о грузе + Коды аналитического учета")
-@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Информация о грузе/Специальные требования", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1007, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1008, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1009, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = SHIPMENT_INFORMATION, ru = "Информация о грузе/Специальные требования", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1008, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = ANALYTICS, ru = "Коды аналитического учета", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1009, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = FINANCIAL_ANALYSTS, ru = "Финансовые аналитики", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1010, parent = SHIPMENT_INFORMATION_AND_ANALYTICS, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = INVOICES, ru = "Товарные накладные/инвойсы")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = ADDITIONAL_ORDERS, ru = "Дополнительные заявки")
@@ -138,6 +139,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String SHIPMENT_INFORMATION = "Shipment information";
   public static final String ANALYTICS = "Analytics";
   public static final String FINANCIAL_ANALYSTS = "Financial analysts";
+  public static final String LEADER = "Leader";
   public static final String COMPTROLLER = "Comptroller";
   public static final String GROUP1 = "Group1";
   public static final String GROUP2 = "Group2";
@@ -157,7 +159,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     if (mef == null || Stream
       .of("workflowStep_id", "status_id", "mdm_code", "is_fixed_release", "asSingleString", "str_code",
         "routerevision_id", "is_changed", "insurance_id", "date_due", "date_ready_to_ship", "requested_date",
-        "planner_contact_id", "customer_contact_id", "economist_id")
+        "planner_contact_id", "customer_contact_id", "leader_id", "economist_id")
       .anyMatch(s -> s.equalsIgnoreCase(mef.getColumnName()))) {
       return false;
     } else {
@@ -631,6 +633,28 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormValidator(screenRequired = true)
   public Long delivery_objective_id;
 
+  @StormColumn(orderNum = 910, useOnEdit = false, showOnTable = false)
+  @StormLang(ru = "ФИО руководителя заказчика", en = "Customer's leader")
+  @StormFieldGroup(fieldGroupName = LEADER)
+  @StormJPA("leader_personRole_stormSingleString")
+  public String leader;
+
+  @StormColumn(orderNum = 911, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormLang(ru = "Подразделение руководителя заказчика", en = "Department of customer's leader")
+  @StormFieldGroup(fieldGroupName = LEADER)
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  public Long leader_mlmnode_id;
+
+  @StormColumn(orderNum = 912, useOnEdit = false, showOnTable = false)
+  @StormLang(ru = "E-mail руководителя заказчика", en = "Customer's leader e-mail")
+  @StormFieldGroup(fieldGroupName = LEADER)
+  public String leader_email;
+
+  @StormColumn(orderNum = 913, useOnEdit = false, showOnTable = false)
+  @StormLang(ru = "Телефон руководителя заказчика", en = "Customer's leader phone")
+  @StormFieldGroup(fieldGroupName = LEADER)
+  public String leader_phone;
+
   @StormColumn(orderNum = 920)
   @StormLang(ru = "МВЗ", en = "Cost center")
   @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
@@ -771,6 +795,17 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
 
+  @StormColumn(orderNum = 2060, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormCrudLookup(
+      links = @StormEntityRef(
+          lazyLinkTo = LeverageDocumentPackage.class,
+          backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
+          tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+      )
+  )
+  public BigDecimal total_amount_basic_currency;
+
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
@@ -795,6 +830,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Boolean isArchive = false;  //Архивная заявка
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long leader_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long economist_id;
@@ -1195,6 +1233,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     LogisticsOrderEntity line = (LogisticsOrderEntity) entity;
     this.hasCost = line.getLogOrderInvoiceList().stream()
       .anyMatch(f -> f.getAmount() != null && f.getAmount().compareTo(BigDecimal.ZERO) > 0);
+    this.total_amount_basic_currency =
+        em.createQuery("select sum(e.totalAmountBasicCurrency) from LeverageDocumentPackageEntity e " +
+                "where e.logisticsOrder.id = :loId", BigDecimal.class)
+            .setParameter("loId", this.id)
+            .getSingleResult();
   }
 
   @Override
@@ -1281,6 +1324,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
 
+    List<Long> leaderIds = models.parallelStream()
+      .map(m -> ((LogisticsOrder) m).leader_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
+    Map<Long, EmployeeEntity> leaderEmplMap = empService.getEmployeeByUserMap(leaderIds, em);
+
     List<Long> economistIds = models.parallelStream()
       .map(m -> ((LogisticsOrder) m).economist_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
@@ -1319,6 +1367,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         UserEntityBase user = plannerUserMap.get(m.planner_contact_id);
         m.planner_email = user.getEmail();
         m.planner_phone = user.getPhone();
+      }
+      if (m.leader_id != null && economistEmplMap.containsKey(m.leader_id)) {
+        if (economistEmplMap.get(m.leader_id).getMlmNode() != null) {
+          m.leader_mlmnode_id = economistEmplMap.get(m.economist_id).getMlmNode().getId();
+        }
       }
       if (m.economist_id != null && economistEmplMap.containsKey(m.economist_id)) {
         if (economistEmplMap.get(m.economist_id).getMlmNode() != null) {

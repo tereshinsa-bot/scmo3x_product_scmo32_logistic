@@ -159,6 +159,9 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
       case "document_workflowStep_id":
       	workflowService.storeObjectClassToContext(mef, ShipmentDocument.class);
       	break;
+      case "total_amount_basic_currency":
+        mef.order_num = 85;
+        break;
     }
   }
 

@@ -22,6 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -52,6 +53,7 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
@@ -273,7 +275,8 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
         }
       }
       this.amount = this.is_vat_included ? this.qty.multiply(this.cost).subtract(taxAmount) : this.qty.multiply(this.cost);
-      this.total_amount = this.amount.add(taxAmount);
+      this.amount = this.amount.setScale(2, RoundingMode.HALF_UP);
+      this.total_amount = this.amount.add(taxAmount).setScale(2, RoundingMode.HALF_UP);
     }
   }
 
@@ -386,13 +389,13 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
 	@Override
 	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
 		if (this.updatePaymentSchedule) {
 			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
 		}
-
-		super.afterSave(entity, httpRequest, context, em, appContext, usr);
+    recalcTotalAmountBasicCurrency(usr);
 	}
 
   @Override
@@ -405,6 +408,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     } catch (Exception ex) {
       throw new ApplicationException(StormResult.validationError(usr, false /*isSilent*/, ex));
     }
+    recalcTotalAmountBasicCurrency(usr);
   }
 
 	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
@@ -435,5 +439,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     	LeverageDocumentService model = (LeverageDocumentService) m;
       model.total_amount_basic_currency = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, model.currency_id, model.total_amount, model.created_at);
     }
+  }
+
+  private void recalcTotalAmountBasicCurrency(UserBase usr) {
+    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    jobLeverageService.recalcLeverageDocumentTotalAmountBasicCurrency(this.document_id, usr);
   }
 }

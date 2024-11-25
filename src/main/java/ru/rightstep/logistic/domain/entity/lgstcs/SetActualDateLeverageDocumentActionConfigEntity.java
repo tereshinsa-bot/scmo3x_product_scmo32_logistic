@@ -31,6 +31,11 @@ public class SetActualDateLeverageDocumentActionConfigEntity extends ActionAbstr
 	@ColumnDefault("true")
 	private Boolean resetDateActualOnRevert = true;
 
+	/** Учитывать дату ДИ приемки */
+	@Column(name = "use_date_from_stdoc", nullable = false)
+	@ColumnDefault("true")
+	private Boolean useDateFromStDoc = true;
+
 
 
 
@@ -60,6 +65,15 @@ public class SetActualDateLeverageDocumentActionConfigEntity extends ActionAbstr
 	/** Сбросить фактическую дату при откате */
 	public void setResetDateActualOnRevert(Boolean resetDateActualOnRevert) {
 		this.resetDateActualOnRevert = resetDateActualOnRevert;
+	}
+
+	/** Учитывать дату ДИ приемки */
+	public Boolean getUseDateFromStDoc() {
+		return useDateFromStDoc;
+	}
+	/** Учитывать дату ДИ приемки */
+	public void setUseDateFromStDoc(Boolean useDateFromStDoc) {
+		this.useDateFromStDoc = useDateFromStDoc;
 	}
 
 }

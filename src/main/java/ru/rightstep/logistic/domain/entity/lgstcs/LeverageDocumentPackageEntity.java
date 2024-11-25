@@ -82,8 +82,8 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
   @Column(name = "container_identifier")
   private String containerIdentifier;
 
-
-
+  @Column(name = "total_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal totalAmountBasicCurrency; //Сумма в рублях с НДС
 
 
   @Transient
@@ -227,6 +227,14 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
   /** Идентификатор тарного места */
   public void setContainerIdentifier(String containerIdentifier) {
     this.containerIdentifier = containerIdentifier;
+  }
+
+  public BigDecimal getTotalAmountBasicCurrency() {
+    return totalAmountBasicCurrency;
+  }
+
+  public void setTotalAmountBasicCurrency(BigDecimal totalAmountBasicCurrency) {
+    this.totalAmountBasicCurrency = totalAmountBasicCurrency;
   }
 
   public BigDecimal getVolume() {
