@@ -16,6 +16,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  * #L%
  */
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IParent;
 
@@ -70,6 +71,10 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
   /** Идентификатор тарного места */
   @Column(name = "container_identifier")
   private String containerIdentifier;
+
+  @Column(nullable = false)
+  @ColumnDefault("true")
+  private Boolean mark = true; //Отметка
 
 
   @Transient
@@ -190,10 +195,20 @@ public class LogisticsOrderPackagesEntity extends EntityBase implements IParent{
     this.containerIdentifier = containerIdentifier;
   }
 
+  public Boolean getMark() {
+    return mark;
+  }
+
+  public void setMark(Boolean mark) {
+    this.mark = mark;
+  }
+
+
   public BigDecimal getVolume() {
     BigDecimal lengthMetre = getDimLength() != null ? getDimLength() : BigDecimal.ZERO;
     BigDecimal widthMetre = getDimWidth() != null ? getDimWidth() : BigDecimal.ZERO;
     BigDecimal heightMetre = getDimHeight() != null ? getDimHeight() : BigDecimal.ZERO;
     return lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
   }
+
 }
