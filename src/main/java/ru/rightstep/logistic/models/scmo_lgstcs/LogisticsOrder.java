@@ -1368,9 +1368,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         m.planner_email = user.getEmail();
         m.planner_phone = user.getPhone();
       }
-      if (m.leader_id != null && economistEmplMap.containsKey(m.leader_id)) {
-        if (economistEmplMap.get(m.leader_id).getMlmNode() != null) {
-          m.leader_mlmnode_id = economistEmplMap.get(m.economist_id).getMlmNode().getId();
+      if (m.leader_id != null && leaderEmplMap.containsKey(m.leader_id)) {
+        if (leaderEmplMap.get(m.leader_id).getMlmNode() != null) {
+          m.leader_mlmnode_id = economistEmplMap.get(m.leader_id).getMlmNode().getId();
         }
       }
       if (m.economist_id != null && economistEmplMap.containsKey(m.economist_id)) {
