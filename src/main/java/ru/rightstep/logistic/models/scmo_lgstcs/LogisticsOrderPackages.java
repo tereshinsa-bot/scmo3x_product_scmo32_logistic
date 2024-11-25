@@ -146,6 +146,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormLang(ru = "Объем (м³)", en = "Volume (m³)")
   public BigDecimal volume = BigDecimal.ZERO;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("logisticsOrder_programClassification_id")
+  public Long programClassification_id; //может использоваться в специфике
+
   public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
   public Long fromDocument_id; //ДИ (источник изменений)
 
