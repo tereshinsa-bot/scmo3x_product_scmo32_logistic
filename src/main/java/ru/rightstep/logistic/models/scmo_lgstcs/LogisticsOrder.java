@@ -636,7 +636,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 910, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "ФИО руководителя заказчика", en = "Customer's leader")
   @StormFieldGroup(fieldGroupName = LEADER)
-  @StormJPA("economist_personRole_stormSingleString")
+  @StormJPA("leader_personRole_stormSingleString")
   public String leader;
 
   @StormColumn(orderNum = 911, useOnEdit = false, showOnTable = false, isPersisted = false)
