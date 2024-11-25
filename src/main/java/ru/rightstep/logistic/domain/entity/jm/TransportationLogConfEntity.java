@@ -17,14 +17,18 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
+import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf.*;
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /** Журнал транспортировок. Конфигурация */
 @Entity
@@ -62,6 +66,27 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "shipping_stock_node_id")
 	private StockNodeEntity shippingStockNode; //Склад отгрузки
+
+	@ManyToMany()
+	@JoinTable(name = "jm_transportation_log_conf_workflow_step",
+		joinColumns = @JoinColumn(name = "conf_id"),
+		foreignKey = @ForeignKey(foreignKeyDefinition = "foreign key (conf_id) references jm_transportation_log_conf (id) on delete cascade"),
+		inverseJoinColumns = @JoinColumn(name = "workflow_step_id"),
+		inverseForeignKey = @ForeignKey(foreignKeyDefinition = "foreign key (workflow_step_id) references bpm_workflow_step (id) on delete cascade")
+	)
+	private Set<WorkflowStepEntity> workflowSteps; //шаг рабочего процесса
+
+	@Column(name = "own_transport")
+	@Enumerated(EnumType.STRING)
+	private TransportationLogConf.OWN_TRANSPORT ownTransport = OWN_TRANSPORT.ALL; //Собственный транспорт
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "storing_stock_node_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+	private StockNodeEntity storingStockNode; //Склад поставки
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "logisticorder_type", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+	private LogisticsOrderTypeEntity logisticsorderType; //Вид заявки
 
 
 	public LocalDateTime getPeriodFrom() {
@@ -126,6 +151,38 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 
 	public void setShippingStockNode(StockNodeEntity shippingStockNode) {
 		this.shippingStockNode = shippingStockNode;
+	}
+
+	public Set<WorkflowStepEntity> getWorkflowSteps() {
+		return workflowSteps;
+	}
+
+	public void setWorkflowSteps(Set<WorkflowStepEntity> workflowSteps) {
+		this.workflowSteps = workflowSteps;
+	}
+
+	public OWN_TRANSPORT getOwnTransport() {
+		return ownTransport;
+	}
+
+	public void setOwnTransport(OWN_TRANSPORT ownTransport) {
+		this.ownTransport = ownTransport;
+	}
+
+	public StockNodeEntity getStoringStockNode() {
+		return storingStockNode;
+	}
+
+	public void setStoringStockNode(StockNodeEntity storingStockNode) {
+		this.storingStockNode = storingStockNode;
+	}
+
+	public LogisticsOrderTypeEntity getLogisticsorderType() {
+		return logisticsorderType;
+	}
+
+	public void setLogisticsorderType(LogisticsOrderTypeEntity logisticsorderType) {
+		this.logisticsorderType = logisticsorderType;
 	}
 
 }

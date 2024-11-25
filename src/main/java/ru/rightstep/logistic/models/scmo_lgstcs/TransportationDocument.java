@@ -44,6 +44,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -58,6 +59,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
+import static ru.rightstep.logistic.models.scmo_jm.TransportationLogConf.OWN_TRANSPORT.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -631,13 +633,25 @@ public class TransportationDocument extends LeverageDocument {
     if (colSearch == null) {
       colSearch = new Search();
     }
-    SearchElement seDocClosedMode = colSearch.deleteSearchElement("!doc_closed_mode");
-    if (seDocClosedMode != null) {
-      String docClosedMode = seDocClosedMode.readFilterValFS(TransportationLogConf.class);
+    SearchElement se = colSearch.deleteSearchElement("!doc_closed_mode");
+    if (se != null) {
+      String docClosedMode = se.readFilterValFS(TransportationLogConf.class);
       if (TransportationLogConf.DOC_CLOSED_MODE.CLOSED.name().equals(docClosedMode)) {
         colSearch.eqUnquoted("isClosed", true);
       } else if (TransportationLogConf.DOC_CLOSED_MODE.NOT_CLOSED.name().equals(docClosedMode)) {
         colSearch.eqUnquoted("isClosed", false);
+      }
+    }
+    se = colSearch.deleteSearchElement("!own_transport", Eq.class);
+    if (se != null && StringUtils.isNotBlank(se.readFilterUnq())) {
+      TransportationLogConf.OWN_TRANSPORT own_transport = valueOf(se.readFilterUnq());
+      switch (own_transport) {
+        case YES:
+          colSearch.eqUnquoted("ownTransport", true);
+          break;
+        case NO:
+          colSearch.eqUnquoted("ownTransport", false);
+          break;
       }
     }
     return colSearch;
