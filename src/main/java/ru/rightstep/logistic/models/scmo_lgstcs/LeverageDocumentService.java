@@ -52,6 +52,7 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
@@ -273,7 +274,8 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
         }
       }
       this.amount = this.is_vat_included ? this.qty.multiply(this.cost).subtract(taxAmount) : this.qty.multiply(this.cost);
-      this.total_amount = this.amount.add(taxAmount);
+      this.amount = this.amount.setScale(2, RoundingMode.HALF_UP);
+      this.total_amount = this.amount.add(taxAmount).setScale(2, RoundingMode.HALF_UP);
     }
   }
 

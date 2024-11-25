@@ -323,7 +323,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
           ? amount.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
       }
     }
-    return amountBasicCurrency;
+    return amountBasicCurrency.setScale(2, RoundingMode.HALF_UP);
   }
 
   private Integer getNextNumber() {
