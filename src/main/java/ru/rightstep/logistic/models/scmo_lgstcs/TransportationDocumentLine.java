@@ -316,6 +316,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "document_workflowStep_id":
       	workflowService.storeObjectClassToContext(mef, TransportationDocument.class);
       	break;
+      case "total_amount_basic_currency":
+        mef.order_num = 120;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -590,6 +593,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 		Integer totalQtyPackages = 0;
 		BigDecimal totalAmount = BigDecimal.ZERO;
 		BigDecimal totalAmountBasicCurrency = BigDecimal.ZERO;
+    BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
 		if (data != null) {
 			Boolean calculateTotalAmount = true;
 			Long currencyId = EMPTY_ID;
@@ -619,6 +623,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 				if (model.amount_basic_currency != null) {
 					totalAmountBasicCurrency = totalAmountBasicCurrency.add(model.amount_basic_currency);
 				}
+				if (model.total_amount_basic_currency != null) {
+					sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.total_amount_basic_currency);
+				}
 			}
 		}
 		res.put("dateDue", "Итого");
@@ -626,6 +633,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 		res.put("qtyPackages", (totalQtyPackages == 0 ? null : totalQtyPackages));
 		res.put("amount", (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmount));
 		res.put("amount_basic_currency", (totalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmountBasicCurrency));
+		res.put("total_amount_basic_currency", (sumTotalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : sumTotalAmountBasicCurrency));
 		return res;
 	}
 

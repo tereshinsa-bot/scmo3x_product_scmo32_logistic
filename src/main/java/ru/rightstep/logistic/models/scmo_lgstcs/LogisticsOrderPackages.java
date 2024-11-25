@@ -53,7 +53,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места", en = "Packages")
@@ -150,6 +149,17 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("logisticsOrder_programClassification_id")
   public Long programClassification_id; //может использоваться в специфике
 
+  @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormCrudLookup(
+      links = @StormEntityRef(
+          lazyLinkTo = LeverageDocumentPackage.class,
+          backFilterJS = "bf().eqUnq('!logisticsorderPackage_id', O.id).endBf",
+          tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+      )
+  )
+  public BigDecimal total_amount_basic_currency;
+
   public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
   public Long fromDocument_id; //ДИ (источник изменений)
 
@@ -192,6 +202,11 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;
       BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
       m.volume = volume.setScale(2, RoundingMode.UP);
+      m.total_amount_basic_currency =
+          em.createQuery("select sum(e.totalAmountBasicCurrency) from LeverageDocumentPackageEntity e " +
+                  "where e.logisticsorderPackage.id = :lopId", BigDecimal.class)
+              .setParameter("lopId", m.id)
+              .getSingleResult();
     }
   }
 
@@ -213,12 +228,13 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     Map<String, Object> res = new HashMap<>();
     Integer count = 0;
     Integer sumQty = 0;
-    BigDecimal sumNetWeight = ZERO;
-    BigDecimal sumGrossWeight = ZERO;
-    BigDecimal sumTotalNetWeight = ZERO;
-    BigDecimal sumTotalGrossWeight = ZERO;
-    BigDecimal sumPaidWeight = ZERO;
-    BigDecimal sumVolume = ZERO;
+    BigDecimal sumNetWeight = BigDecimal.ZERO;
+    BigDecimal sumGrossWeight = BigDecimal.ZERO;
+    BigDecimal sumTotalNetWeight = BigDecimal.ZERO;
+    BigDecimal sumTotalGrossWeight = BigDecimal.ZERO;
+    BigDecimal sumPaidWeight = BigDecimal.ZERO;
+    BigDecimal sumVolume = BigDecimal.ZERO;
+    BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
       // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
@@ -248,6 +264,9 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         if (model.volume != null) {
           sumVolume = sumVolume.add(model.volume);
         }
+        if (model.total_amount_basic_currency != null) {
+          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.total_amount_basic_currency);
+        }
       }
     }
     res.put("qty", sumQty);
@@ -258,6 +277,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     res.put("paid_weight", sumPaidWeight);
     res.put("volume", sumVolume);
     res.put("number", String.format("Итого тарных мест %s", count));
+    res.put("total_amount_basic_currency", (sumTotalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : sumTotalAmountBasicCurrency));
     return res;
   }
 
@@ -286,12 +306,12 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     this.qty = 1;
     this.net_weight = coalesce(this.net_weight, this.gross_weight);
     this.gross_weight = coalesce(this.gross_weight, this.net_weight);
-    this.paid_weight = coalesce(this.dim_length, ZERO)
-      .multiply(coalesce(this.dim_width, ZERO))
-      .multiply(coalesce(this.dim_height, ZERO))
+    this.paid_weight = coalesce(this.dim_length, BigDecimal.ZERO)
+      .multiply(coalesce(this.dim_width, BigDecimal.ZERO))
+      .multiply(coalesce(this.dim_height, BigDecimal.ZERO))
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
-      .max(coalesce(this.gross_weight, ZERO))
+      .max(coalesce(this.gross_weight, BigDecimal.ZERO))
       .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
 
   }
