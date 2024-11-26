@@ -72,6 +72,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -2211,6 +2212,26 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 				fltExp.setFieldExpression(fldExp);
 				meta.attachFilterAnd(fltExp);
 			}
+      se = colSearch.getSearchElement("logisticsorder_type_id", Eq.class);
+      if (se != null) {
+        Long loTypeId = Long.parseLong(se.readFilterUnq());
+        Integer priority = StormEntity.byIDRO(LogisticsOrderType.class, loTypeId)
+          .map(type -> type.priority).orElse(null);
+        if (priority != null) {
+          meta.attachFilterAnd(
+            FilterExpression.free(new FieldExpression("exists (select 1 from LeverageDocumentLineEntity line " +
+              "join line.jobComponentLogistic.jobcomponent jc " +
+              "join LogisticsOrderEntity lo on lo.id = jc.primarydemand.id " +
+              "where line.document.id = {0} and lo.logisticsOrderType.id = :loTypeId) ", "id")));
+          meta.putBindingParms("loTypeId", loTypeId);
+          meta.attachFilterAnd(
+            FilterExpression.free(new FieldExpression("not exists (select 1 from LeverageDocumentLineEntity line " +
+              "join line.jobComponentLogistic.jobcomponent jc " +
+              "join LogisticsOrderEntity lo on lo.id = jc.primarydemand.id " +
+              "where line.document.id = {0} and lo.logisticsOrderType.priority < :priority) ", "id")));
+          meta.putBindingParms("priority", priority);
+        }
+      }
 		}
 		return meta;
 	}
