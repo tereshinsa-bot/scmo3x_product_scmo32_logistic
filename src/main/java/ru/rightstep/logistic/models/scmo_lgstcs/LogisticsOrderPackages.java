@@ -146,6 +146,10 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   public BigDecimal volume = BigDecimal.ZERO;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Отметка", en = "Mark")
+  public Boolean mark = true;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("logisticsOrder_programClassification_id")
   public Long programClassification_id; //может использоваться в специфике
 
@@ -354,6 +358,7 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         docPck.gross_weight = this.gross_weight;
         docPck.paid_weight = this.paid_weight;
         docPck.containerIdentifier = this.containerIdentifier;
+        docPck.mark = this.mark;
         docPck.qty = this.qty;
         res = docPck.save(usr, true, false, null);
         if (!res.wasSuccessful()) {

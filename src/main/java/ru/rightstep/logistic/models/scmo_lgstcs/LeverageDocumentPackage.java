@@ -152,6 +152,10 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
   public String containerIdentifier;
 
+  @StormColumn(orderNum = 140, useOnEdit = false)
+  @StormLang(ru = "Отметка", en = "Mark")
+  public Boolean mark = true;
+
   @StormColumn(orderNum = 300, isPersisted = false, useOnEdit = false)
   @StormLang(ru = "Объем (м³)", en = "Volume (m³)")
   public BigDecimal volume = BigDecimal.ZERO;
@@ -198,6 +202,11 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         case "containerIdentifier":
           if (shipment) {
             mef.use_on_edit = false;
+          }
+          break;
+        case "mark":
+          if (shipment) {
+            mef.use_on_edit = true;
           }
           break;
         default:
@@ -361,6 +370,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         loPck.net_weight = this.net_weight;
         loPck.gross_weight = this.gross_weight;
         loPck.paid_weight = this.paid_weight;
+        loPck.mark = this.mark;
         loPck.qty = this.qty;
         loPck.fromDocPackage_id = this.id;
       }
