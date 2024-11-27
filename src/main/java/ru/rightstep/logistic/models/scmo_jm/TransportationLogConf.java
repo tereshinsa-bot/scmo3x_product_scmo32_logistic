@@ -175,7 +175,7 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".in('!workflowStep_id', O.workflowSteps_ids)" +
             ".eqUnq('!own_transport', O.ownTransport)" +
             ".eqUnq('!storingStockNode_id', O.storingStockNode_id)" +
-            ".eqUnq('!logisticsordertype_id', O.logisticsorderType_id)" +
+            ".eqUnq('!logisticsorder_type_id', O.logisticsorderType_id)" +
             ".endBf")
       }
     ))

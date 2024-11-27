@@ -111,10 +111,9 @@ public class CheckReceiptDocumentsActionImpl extends ServiceCommon implements IW
     boolean isDocumentExist = entityManager
       .createQuery("select a from FileToEntityBaseEntity a where a.id in (:ids)", FileToEntityBaseEntity.class)
       .setParameter("ids", ids)
-      .getResultStream().map(FileToEntityBaseEntity::getClassifier)
-      .map(EntityBase::getId)
-      .anyMatch(id -> id.equals(cfg.classifier_id));
-
+      .getResultStream()
+      .map(FileToEntityBaseEntity::getClassifier).filter(Objects::nonNull)
+      .anyMatch(classifier -> classifier.getId().equals(cfg.classifier_id));
     if (!isDocumentExist) {
       throw new ApplicationException(String.format("Не приложен %s на хранение/отгрузку.", doctype));
     }
