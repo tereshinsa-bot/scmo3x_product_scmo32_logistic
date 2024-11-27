@@ -23,7 +23,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -63,7 +63,7 @@ public class CheckDocumentPackageMarkActionImpl extends ServiceCommon implements
 
   @Override
   public boolean isSuitableFor(Class<?> c) {
-    return TransportationDocument.class.isAssignableFrom(c);
+    return ShipmentDocument.class.isAssignableFrom(c);
   }
 
   @Override
