@@ -393,16 +393,25 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
+    StormResult res = StormResult.emptySuccess();
+    LogisticsOrderPackages loPck;
     if (this.isFromCRUD) {
       // Удалить тарное место из заявки
-      LogisticsOrderPackages loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+      loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
       if (loPck != null) {
         loPck.fromDocPackage_id = this.id;
-        StormResult res = loPck.delete(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res);
-        }
+        res = loPck.delete(usr, true, false, null);
       }
+    } else if (!this.mark) {
+      // В тарных местах заявки и других ДИ вернуть Отметку к значению по умолчанию
+      loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+      if (loPck != null) {
+        loPck.mark = true;
+        res = loPck.save(usr, false, false, null);
+      }
+    }
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
     }
     recalcTotalAmountBasicCurrency(usr);
     //TODO service.renumberPackages
