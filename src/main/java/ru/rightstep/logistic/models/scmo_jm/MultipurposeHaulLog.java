@@ -35,10 +35,7 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
-import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormFieldGroupDef;
-import ru.rightstep.scmo.storm.annotation.StormJPA;
-import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
@@ -57,6 +54,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = DATES_FOREMAN, ru = "Даты, Ответственный", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
 @StormLang(ru = "Журнал универсальных плеч", en = "Multipurpose haul log")
+@StormSmartPack(shortPackRef = true)
 public class MultipurposeHaulLog extends AbstractLeverageLog {
 
   public static final String DATES_FOREMAN = "Dates&Executor";

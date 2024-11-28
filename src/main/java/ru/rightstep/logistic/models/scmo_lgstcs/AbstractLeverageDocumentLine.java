@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -47,6 +48,7 @@ import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -66,10 +68,7 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -79,6 +78,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
  * Абстрактный класс с общими атрибутами для строк документа исполнения
  */
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
+@StormSmartPack(shortPackRef = true)
 public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<LeverageDocumentLineEntity> implements IOverrideMetaEntityRefs {
 
   public static final String ERR_DELETE_NEED_DOC_OBSOLETE = "You cannot delete the only line from the document with comments. Use obsolete of the document.";
@@ -664,6 +664,33 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         break;
     }
     return cols;
+  }
+
+  @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends LeverageDocumentLineEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    int limit = 15000;
+    List<Long> ids = entities.stream().limit(limit).map(EntityBase::getId).collect(Collectors.toList());
+    if (ids.isEmpty()) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    em.createQuery("select e from LeverageDocumentLineEntity e " +
+        "left join fetch e.document " +
+        "left join fetch e.jobComponentLogistic leverage " +
+        "left join fetch leverage.jobcomponent " +
+        "left join fetch leverage.shipperEmails " +
+        "left join fetch leverage.receiverEmails " +
+        "left join fetch leverage.shipperPhones " +
+        "left join fetch leverage.receiverPhones " +
+        "left join fetch leverage.documentLines " +
+        "left join fetch leverage.jcLogView jcLogView " +
+        "left join fetch jcLogView.logisticsorder " +
+        "left join fetch jcLogView.firstJobstep " +
+        "left join fetch jcLogView.prevStatus " +
+        "where e.id in (:ids) ", LeverageDocumentLineEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
   }
 
   @Override

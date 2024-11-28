@@ -85,7 +85,7 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
     @StormDefaultOrder(column = "number", isDesc = true)
   })
 @StormLang(ru = "Маршрут", en = "Order route")
-@StormSmartPack(shortPackRef = true, depthPackShift = 1)
+@StormSmartPack(shortPackRef = true)
 public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IOverrideMetaEntityRefs {
 
   public static final String ERR_DELETE_DOCUMENT_EXISTS = "You cannot delete the leverage, as it is used in the document.";
