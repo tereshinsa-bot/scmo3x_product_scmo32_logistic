@@ -96,7 +96,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Документы исполнения", en = "Documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
-@StormSmartPack(depthPackShift = 1, shortPackRef = true)
+@StormSmartPack(shortPackRef = true)
 public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView {
 
   public static final String SERVICES = "Services";
@@ -1024,6 +1024,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       " left join fetch e.contractorContact " +
       " left join fetch e.shipperAddress " +
       " left join fetch e.receiverAddress " +
+      " left join fetch e.shipperEmails " +
+      " left join fetch e.receiverEmails " +
+      " left join fetch e.shipperPhones " +
+      " left join fetch e.receiverPhones " +
       " left join fetch e.workflowStep " +
       " left join fetch e.transportationType " +
       " left join fetch e.foreman foreman " +
@@ -1032,6 +1036,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       " left join fetch e.lines lines " +
       " left join fetch lines.jobComponentLogistic leverage " +
       " left join fetch leverage.jobcomponent " +
+      " left join fetch leverage.shipperEmails " +
+      " left join fetch leverage.receiverEmails " +
+      " left join fetch leverage.shipperPhones " +
+      " left join fetch leverage.receiverPhones " +
+      " left join fetch leverage.documentLines " +
       " left join fetch leverage.jcLogView jcLogView " +
       " left join fetch jcLogView.logisticsorder logisticsorder " +
       " left join fetch jcLogView.firstJobstep " +

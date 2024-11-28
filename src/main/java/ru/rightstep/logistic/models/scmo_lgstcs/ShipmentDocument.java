@@ -63,7 +63,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
-@StormSmartPack(depthPackShift = 1, shortPackRef = true)
+@StormSmartPack(shortPackRef = true)
 public class ShipmentDocument extends LeverageDocument {
 
   public static final String RECEIPT = "Receipt";
@@ -429,10 +429,19 @@ public class ShipmentDocument extends LeverageDocument {
       }).filter(Objects::nonNull)
       .collect(Collectors.toMap(Pair::getFirst, Pair::getSecond, (f, s) -> f));
 
+    List<Long> ids = models.stream().map(StormEntity::getId).collect(Collectors.toList());
+    Map<Long, BigDecimal> amountMap = StormEntity.asStream(ShipmentDocumentLine.class, null, "",
+        new Search().in("document_id", ids))
+      .filter(line -> line.amount_basic_currency != null)
+      .collect(Collectors.groupingBy(line -> line.document_id,
+        Collectors.reducing(BigDecimal.ZERO, line -> line.amount_basic_currency, BigDecimal::add)));
+
+
     for (Object m : models) {
       ShipmentDocument model = (ShipmentDocument) m;
-      model.amount_basic_currency = model.lstShipmentDocumentLine().stream()
-        .map(l -> l.amount_basic_currency).reduce(BigDecimal.ZERO, BigDecimal::add);
+//      model.amount_basic_currency = model.lstShipmentDocumentLine().stream()
+//        .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+      model.amount_basic_currency = amountMap.get(model.id);
       if (model.parentDocument_id != null) {
         model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);
       }

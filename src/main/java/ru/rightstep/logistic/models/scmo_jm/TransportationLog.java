@@ -72,7 +72,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Журнал транспортировок", en = "Transportation log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
   defaultOrder = @StormDefaultOrder(column = "logisticsorder_id", isDesc = true))
-@StormSmartPack(depthPackShift = 1, shortPackRef = true)
+@StormSmartPack(shortPackRef = true)
 public class TransportationLog extends AbstractLeverageLog {
 
   public static final String SHIPPER = "Shipper";

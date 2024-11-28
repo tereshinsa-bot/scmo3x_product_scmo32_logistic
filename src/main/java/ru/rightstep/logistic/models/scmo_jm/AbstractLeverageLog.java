@@ -22,6 +22,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
@@ -32,6 +33,7 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -73,6 +75,7 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -83,6 +86,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = AbstractLeverageLog.PACKAGES, ru = "Тарные места")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
   defaultOrder = @StormDefaultOrder(column = "logisticsorder_id", isDesc = true))
+@StormSmartPack(shortPackRef = true)
 public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
 
   public static final String SERVICES = "Services";
@@ -114,7 +118,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 30, useOnEdit = false)
   @StormLang(ru = "Заявка", en = "Logistics order")
-  @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, forceShortPack = true)
   public Long logisticsorder_id;
 
   @StormColumn(orderNum = 40, useOnEdit = false, showOnTable = false)
@@ -133,7 +137,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     )
   )
   @StormLang(ru = "Документы исполнения", en = "Transportation documents")
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class, isMultiple = true)
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, isMultiple = true, forceShortPack = true)
   @StormJPA(value = "documents_ids", queryField = "jobComponentLogistic_documentLines_document_ids") //через jobComponentLogistic_documentLines_document_ids не хочет доставать данные, но фильтр работает
   public String document_ids;
 
@@ -143,14 +147,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 50, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
-  @StormJPA(value = "jobComponentLogistic_lastDocument_id", queryField = "docView_lastDocument_id")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, forceShortPack = true)
+  @StormJPA(value = "lastDocumentId", queryField = "docView_lastDocument_id")
   public Long document_id;
 
   @StormColumn(orderNum = 60, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения", en = "Transportation document step")
-  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "jobComponentLogistic_lastDocument_workflowStep_id", queryField = "docView_lastDocument_workflowStep_id")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class, forceShortPack = true)
+  @StormJPA(value = "lastDocumentWorkflowStepId", queryField = "docView_lastDocument_workflowStep_id")
   public Long document_workflowStep_id;
 
   @StormColumn(orderNum = 70, useOnEdit = false)
@@ -251,7 +255,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 200)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
-  @StormJPA(value = "jobComponentLogistic_lastDocument_dateActualStart", queryField = "docView_lastDocument_dateActualStart")
+  @StormJPA(value = "lastDocumentDateActualStart", queryField = "docView_lastDocument_dateActualStart")
   public LocalDateTime dateActualStart;
 
   @StormColumn(orderNum = 210, useOnEdit = false, showOnTable = false)
@@ -268,7 +272,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 230, useOnEdit = false)
   @StormLang(ru = "ФД доставки", en = "Actual end date")
-  @StormJPA(value = "jobComponentLogistic_lastDocument_dateActualEnd", queryField = "docView_lastDocument_dateActualEnd")
+  @StormJPA(value = "lastDocumentDateActualEnd", queryField = "docView_lastDocument_dateActualEnd")
   public LocalDateTime dateActualEnd;
 
   @StormColumn(orderNum = 235, useOnEdit = false)
@@ -442,7 +446,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 480, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Маршрут", en = "Route revision")
-  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class, forceShortPack = true)
   @StormJPA("logisticsorder_routerevision_id")
   public Long routerevision_id;
 
@@ -705,7 +709,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       return;
     }
 
-    List<Long> ids = entities.stream().map(e->e.getId()).collect(Collectors.toList());
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     SystemParams systemParams = SystemParams.obtainRO();
@@ -746,12 +750,11 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
           return topContractId != null ? topContractId : c.id;
         },
         (f, s) -> f));
-    Map<Long, Long> mapDocView = em
-        .createQuery("select e from JobComponentLogisticDocViewEntity e where e.jobcomponent.id in (:pIds)", JobComponentLogisticDocViewEntity.class)
-        .setParameter("pIds", ids)
-        .getResultStream()
-        .collect(Collectors.toMap((e) -> e.getJobcomponent().getId(), (e) -> e.getId()))
-        ;
+
+    String query = "select e from JobComponentLogisticDocViewEntity e where e.jobcomponent.id in (:ids)";
+    Map<Long, JobComponentLogisticDocViewEntity> mapDocView =
+    JPAHelper.splitInSelect(JobComponentLogisticDocViewEntity.class, query, "ids", ids, Short.MAX_VALUE, null, null, em)
+      .parallelStream().collect(Collectors.toMap((e) -> e.getJobcomponent().getId(), Function.identity()));
 
     for (StormEntity model : models) {
       AbstractLeverageLog m = (AbstractLeverageLog) model;
@@ -784,25 +787,66 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);
       }
-      m.docView_id = mapDocView.get(m.getId());
+      if (mapDocView.containsKey(m.id)) {
+        JobComponentLogisticDocViewEntity docView = mapDocView.get(m.id);
+        m.docView_id = docView.getId();
+        m.fillModelFromDocView(docView);
+      }
+    }
+  }
+
+  protected void fillModelFromDocView(JobComponentLogisticDocViewEntity docView) {
+    LeverageDocumentEntity lastDocument = docView.getLastDocument();
+    if (lastDocument != null) {
+      this.document_id = lastDocument.getId();
+      this.document_workflowStep_id = lastDocument.getWorkflowStep() != null ? lastDocument.getWorkflowStep().getId() : null;
+      this.dateActualStart = lastDocument.getDateActualStart();
+      this.dateActualEnd = lastDocument.getDateActualEnd();
     }
   }
 
   @Override
   protected void afterEntityLoad(EntityManager em, List<? extends TransportationLogViewEntity> entities, Search search) {
     super.afterEntityLoad(em, entities, search);
-    List<Long> ids = entities.stream().map(e -> e.getId()).collect(Collectors.toList());
-    if (ids.size() == 0) {
+    int limit = 15000;
+    List<Long> ids = entities.stream().limit(limit).map(EntityBase::getId).collect(Collectors.toList());
+    if (ids.isEmpty()) {
       ids = new ArrayList<>();
       ids.add(NumbersHelper.EMPTY_ID);
     }
-    int limit = 15000;
-    JPAHelper.splitInSelect(TransportationLogViewEntity.class,
-      "select e from TransportationLogViewEntity e " +
+    em.createQuery("select e from TransportationLogViewEntity e " +
         "left join fetch e.logisticsorder lo " +
         "left join fetch lo.logOrderInvoiceList " +
-        "where e.id in (:ids)", "ids",
-      ids, limit, null, null, em);
+        "left join fetch lo.customerContact " +
+        "left join fetch lo.shipper " +
+        "left join fetch lo.receiver " +
+        "left join fetch lo.shipperAddress " +
+        "left join fetch lo.receiverAddress " +
+        "left join fetch lo.shipperEmails " +
+        "left join fetch lo.receiverEmails " +
+        "left join fetch lo.shipperPhones " +
+        "left join fetch lo.receiverPhones " +
+        "left join fetch e.jobComponentLogistic jcl " +
+        "left join fetch jcl.foreman " +
+        "left join fetch jcl.documentLines jclDocLines " +
+        "left join fetch jclDocLines.document " +
+        "where e.id in (:ids)", TransportationLogViewEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    em.createQuery("select e from JobComponentLogisticDocViewEntity e " +
+        "left join fetch e.firstDocument fDoc " +
+        "left join fetch fDoc.workflowStep " +
+        "left join fetch e.lastDocument lDoc " +
+        "left join fetch lDoc.workflowStep " +
+        "left join fetch e.storingDocument stDoc " +
+        "left join fetch stDoc.workflowStep " +
+        "left join fetch stDoc.parentDocument " +
+        "left join fetch e.shipmentDocument shDoc " +
+        "left join fetch shDoc.workflowStep " +
+        "left join fetch shDoc.parentDocument " +
+        "where e.jobcomponent.id in (:ids)", JobComponentLogisticDocViewEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
   }
 
   private static StatusTransitionService getStatusTransitionService() {

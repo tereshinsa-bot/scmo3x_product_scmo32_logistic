@@ -78,6 +78,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true,
         defaultOrder = {@StormDefaultOrder(column = "number")})
+@StormSmartPack(shortPackRef = true)
 public class TransportationDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";

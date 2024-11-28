@@ -36,7 +36,7 @@ import java.util.stream.Stream;
 
 @StormLang(ru = "Документы исполнения логистического плеча", en = "Documents of leverage")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true, disableEdit = true, disableSave = true, disableBulkUpdate = true)
-@StormSmartPack(depthPackShift = 1, shortPackRef = true)
+@StormSmartPack(shortPackRef = true)
 public class DocumentsOfLeverage extends LeverageDocument implements IOverrideMetaEntityRefs {
 
   @StormColumn(orderNum = 10, useOnEdit = false)

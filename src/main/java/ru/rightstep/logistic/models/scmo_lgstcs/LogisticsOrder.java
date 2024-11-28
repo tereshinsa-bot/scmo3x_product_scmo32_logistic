@@ -119,7 +119,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(useAutoCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code", isDesc = true)})
-@StormSmartPack(depthPackShift = 1, shortPackRef = true)
+@StormSmartPack(shortPackRef = true)
 public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
 
   public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +

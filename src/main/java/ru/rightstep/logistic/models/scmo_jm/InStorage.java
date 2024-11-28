@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 import com.fasterxml.jackson.databind.JsonNode;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -46,6 +47,7 @@ import static ru.rightstep.logistic.models.scmo_jm.InStorage.*;
 @StormFieldGroupDef(fieldGroupName = GROUP4, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1010, collapsable = false, headerless = true)
 @StormLang(ru = "Журнал Хранения", en = "Storing log")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true, disableEdit = true, disableSave = true, disableBulkUpdate = true)
+@StormSmartPack(shortPackRef = true)
 public class InStorage extends AbstractLeverageLog {
 
   public static final String RECEIPT_ISSUE = "Receipt/Issue";
@@ -60,48 +62,48 @@ public class InStorage extends AbstractLeverageLog {
 
   @StormColumn(orderNum = 90, showOnTable = false, isPersisted = false)
   @StormLang(ru = "Транспорт", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class, forceShortPack = true)
   public Long transportationDocument_id;
 
   @StormColumn(orderNum = 100, showOnTable = false, isPersisted = false)
   @StormLang(ru = "Статус транспорта", en = "Transportation document step")
-  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class, forceShortPack = true)
   public Long transportationDocument_workflowStep_id;
 
   @StormColumn(orderNum = 101, useOnEdit = false)
   @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
-  @StormEntityRef(lazyLinkTo = StoringDocument.class)
-  @StormJPA(value = "jobComponentLogistic_storingDocument_id", queryField = "docView_storingDocument_id")
+  @StormEntityRef(lazyLinkTo = StoringDocument.class, forceShortPack = true)
+  @StormJPA(value = "stDocId", queryField = "docView_storingDocument_id")
   public Long storingDocument_id;
 
   @StormColumn(orderNum = 102, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения поступления", en = "Receipt to warehouse document step")
-  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "jobComponentLogistic_storingDocument_workflowStep_id", queryField = "docView_storingDocument_workflowStep_id")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class, forceShortPack = true)
+  @StormJPA(value = "stDocWorkflowStepId", queryField = "docView_storingDocument_workflowStep_id")
   public Long storingDocument_workflowStep_id;
 
   @StormColumn(orderNum = 103, useOnEdit = false)
   @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
-  @StormEntityRef(lazyLinkTo = ShipmentDocument.class)
-  @StormJPA(value = "jobComponentLogistic_shipmentDocument_id", queryField = "docView_shipmentDocument_id")
+  @StormEntityRef(lazyLinkTo = ShipmentDocument.class, forceShortPack = true)
+  @StormJPA(value = "shDocId", queryField = "docView_shipmentDocument_id")
   public Long shipmentDocument_id;
 
   @StormColumn(orderNum = 104, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения отгрузки", en = "Shipment from warehouse document step")
-  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "jobComponentLogistic_shipmentDocument_workflowStep_id", queryField = "docView_shipmentDocument_workflowStep_id")
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class, forceShortPack = true)
+  @StormJPA(value = "shDocWorkflowStepId", queryField = "docView_shipmentDocument_workflowStep_id")
   public Long shipmentDocument_workflowStep_id;
 
   @StormColumn(orderNum = 105, useOnEdit = false)
   @StormLang(ru = "ДИ транспортировки поступления", en = "Parent of receipt to warehouse document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
-  @StormJPA(value = "jobComponentLogistic_storingDocument_parentDocument_id", queryField = "docView_storingDocument_parentDocument_id")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class, forceShortPack = true)
+  @StormJPA(value = "stDocParentDocumentId", queryField = "docView_storingDocument_parentDocument_id")
   public Long parentStoringDocument_id;
 
   @StormColumn(orderNum = 106, useOnEdit = false)
   @StormLang(ru = "ДИ транспортировки отгрузки", en = "Parent of shipment from warehouse document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
-  @StormJPA(value = "jobComponentLogistic_shipmentDocument_parentDocument_id", queryField = "docView_shipmentDocument_parentDocument_id")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class, forceShortPack = true)
+  @StormJPA(value = "shDocParentDocumentId", queryField = "docView_shipmentDocument_parentDocument_id")
   public Long parentShipmentDocument_id;
 
 
@@ -263,6 +265,23 @@ public class InStorage extends AbstractLeverageLog {
         mef.show_on_table = false;
         mef.show_on_detail = false;
         break;
+    }
+  }
+
+  @Override
+  protected void fillModelFromDocView(JobComponentLogisticDocViewEntity docView) {
+    super.fillModelFromDocView(docView);
+    if (docView != null) {
+      this.storingDocument_id = docView.getStoringDocument() != null ? docView.getStoringDocument().getId() : null;
+      this.shipmentDocument_id = docView.getShipmentDocument() != null ? docView.getShipmentDocument().getId() : null;
+      this.storingDocument_workflowStep_id = docView.getStoringDocument() != null && docView.getStoringDocument().getWorkflowStep() != null
+        ? docView.getStoringDocument().getWorkflowStep().getId() : null;
+      this.shipmentDocument_workflowStep_id = docView.getShipmentDocument() != null && docView.getShipmentDocument().getWorkflowStep() != null
+        ? docView.getShipmentDocument().getWorkflowStep().getId() : null;
+      this.parentStoringDocument_id = docView.getStoringDocument() != null && docView.getStoringDocument().getParentDocument() != null
+        ? docView.getStoringDocument().getParentDocument().getId() : null;
+      this.parentShipmentDocument_id = docView.getShipmentDocument() != null && docView.getShipmentDocument().getParentDocument() != null
+        ? docView.getShipmentDocument().getParentDocument().getId() : null;
     }
   }
 

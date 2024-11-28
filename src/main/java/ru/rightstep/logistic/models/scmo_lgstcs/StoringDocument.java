@@ -77,7 +77,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
-@StormSmartPack(depthPackShift = 1, shortPackRef = true)
+@StormSmartPack(shortPackRef = true)
 public class StoringDocument extends LeverageDocument {
 
   public static final String RECEIPT = "Receipt";
@@ -537,6 +537,12 @@ public class StoringDocument extends LeverageDocument {
       .getResultStream()
       .collect(Collectors.groupingBy((o) -> (Long) o[0]));
 
+    Map<Long, BigDecimal> amountMap = StormEntity.asStream(StoringDocumentLine.class, null, "",
+        new Search().in("document_id", ids))
+      .filter(line -> line.amount_basic_currency != null)
+      .collect(Collectors.groupingBy(line -> line.document_id,
+        Collectors.reducing(BigDecimal.ZERO, line -> line.amount_basic_currency, BigDecimal::add)));
+
     for (Object m : models) {
       StoringDocument model = (StoringDocument) m;
       if (model.contractor_id == null && foremanSiteMap.containsKey(model.id)) {
@@ -547,8 +553,9 @@ public class StoringDocument extends LeverageDocument {
       List<JobComponentLogisticEntity> leverages = entity.getLeverages();
       if (!entity.getLines().isEmpty()) {
 
-        model.amount_basic_currency = model.lstStoringDocumentLine().stream()
-          .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+//        model.amount_basic_currency = model.lstStoringDocumentLine().stream()
+//          .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        model.amount_basic_currency = amountMap.get(model.id);
         if (model.parentDocument_id != null) {
           model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);
         }
@@ -558,9 +565,9 @@ public class StoringDocument extends LeverageDocument {
 
         List<Long> listHazardClassIds = new ArrayList<Long>();
         Integer numberStackingTiers = null;
-        Boolean hasFragile = false;
-        Boolean proneToBroke = false;
-        Boolean doNotTilt = false;
+        boolean hasFragile = false;
+        boolean proneToBroke = false;
+        boolean doNotTilt = false;
         BigDecimal temperatureMin = null;
         BigDecimal temperatureMax = null;
 

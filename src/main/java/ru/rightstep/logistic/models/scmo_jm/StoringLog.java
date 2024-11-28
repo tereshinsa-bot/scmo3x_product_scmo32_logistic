@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
@@ -56,6 +57,7 @@ import static ru.rightstep.logistic.models.scmo_jm.StoringLog.*;
 @StormFieldGroupDef(fieldGroupName = GROUP3, ru = "Группа3", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1009, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = GROUP4, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1010, collapsable = false, headerless = true)
 @StormLang(ru = "Журнал Хранения", en = "Storing log")
+@StormSmartPack(shortPackRef = true)
 public class StoringLog extends AbstractLeverageLog {
 
   public static final String RECEIPT_ISSUE = "Receipt/Issue";
@@ -73,25 +75,25 @@ public class StoringLog extends AbstractLeverageLog {
   @StormColumn(orderNum = 101, useOnEdit = false)
   @StormLang(ru = "Документ исполнения поступления на СВХ", en = "Receipt to warehouse document")
   @StormEntityRef(lazyLinkTo = StoringDocument.class)
-  @StormJPA(value = "jobComponentLogistic_storingDocument_id", queryField = "docView_storingDocument_id")
+  @StormJPA(value = "stDocId", queryField = "docView_storingDocument_id")
   public Long storingDocument_id;
 
   @StormColumn(orderNum = 102, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения поступления", en = "Receipt to warehouse document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "jobComponentLogistic_storingDocument_workflowStep_id", queryField = "docView_storingDocument_workflowStep_id")
+  @StormJPA(value = "stDocWorkflowStepId", queryField = "docView_storingDocument_workflowStep_id")
   public Long storingDocument_workflowStep_id;
 
   @StormColumn(orderNum = 103, useOnEdit = false)
   @StormLang(ru = "Документ исполнения отгрузки с СВХ", en = "Shipment from warehouse document")
   @StormEntityRef(lazyLinkTo = ShipmentDocument.class)
-  @StormJPA(value = "jobComponentLogistic_shipmentDocument_id", queryField = "docView_shipmentDocument_id")
+  @StormJPA(value = "shDocId", queryField = "docView_shipmentDocument_id")
   public Long shipmentDocument_id;
 
   @StormColumn(orderNum = 104, useOnEdit = false)
   @StormLang(ru = "Шаг документа исполнения отгрузки", en = "Shipment from warehouse document step")
   @StormEntityRef(lazyLinkTo = WorkflowStep.class)
-  @StormJPA(value = "jobComponentLogistic_shipmentDocument_workflowStep_id", queryField = "docView_shipmentDocument_workflowStep_id")
+  @StormJPA(value = "shDocWorkflowStepId", queryField = "docView_shipmentDocument_workflowStep_id")
   public Long shipmentDocument_workflowStep_id;
 
 
@@ -280,6 +282,19 @@ public class StoringLog extends AbstractLeverageLog {
       }
     });
     return mefs;
+  }
+
+  @Override
+  protected void fillModelFromDocView(JobComponentLogisticDocViewEntity docView) {
+    super.fillModelFromDocView(docView);
+    if (docView != null) {
+      this.storingDocument_id = docView.getStoringDocument() != null ? docView.getStoringDocument().getId() : null;
+      this.shipmentDocument_id = docView.getShipmentDocument() != null ? docView.getShipmentDocument().getId() : null;
+      this.storingDocument_workflowStep_id = docView.getStoringDocument() != null && docView.getStoringDocument().getWorkflowStep() != null
+        ? docView.getStoringDocument().getWorkflowStep().getId() : null;
+      this.shipmentDocument_workflowStep_id = docView.getShipmentDocument() != null && docView.getShipmentDocument().getWorkflowStep() != null
+        ? docView.getShipmentDocument().getWorkflowStep().getId() : null;
+    }
   }
 
   @Override

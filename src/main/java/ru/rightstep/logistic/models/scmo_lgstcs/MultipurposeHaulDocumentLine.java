@@ -34,10 +34,7 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormMultiLineAction;
 import ru.rightstep.scmo.storm.StormResult;
-import ru.rightstep.scmo.storm.annotation.StormColumn;
-import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
-import ru.rightstep.scmo.storm.annotation.StormJPA;
-import ru.rightstep.scmo.storm.annotation.StormLang;
+import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
@@ -52,6 +49,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Multipurpose haul document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
+@StormSmartPack(shortPackRef = true)
 public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView {
 
   private static final String MOVE_LINES_ACTION = "moveLines";

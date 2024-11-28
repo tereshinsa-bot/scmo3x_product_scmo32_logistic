@@ -49,6 +49,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormLang(ru = "Консолидация в ДИ", en = "Storing document line")
 @StormEntityConfig(disableEdit = true, disableCopy = true)
+@StormSmartPack(shortPackRef = true)
 public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView {
 
   @StormColumn(orderNum = 65)
