@@ -24,6 +24,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
@@ -403,11 +404,18 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         res = loPck.delete(usr, true, false, null);
       }
     } else if (!this.mark) {
-      // В тарных местах заявки и других ДИ вернуть Отметку к значению по умолчанию
-      loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
-      if (loPck != null) {
-        loPck.mark = true;
-        res = loPck.save(usr, false, false, null);
+      boolean isShDoc = false;
+      if (this.document_id != null) {
+        isShDoc = Optional.ofNullable(entityManager.find(ShipmentDocumentEntity.class, this.document_id)).isPresent();
+      }
+      // В тарных местах заявки и других ДИ вернуть Отметку к значению по умолчанию.
+      // Если это ДИ отгрузки, Отметку оставляем. Отметка будет сброшена в родительском ДИ после удаления плеча.
+      if (!isShDoc) {
+        loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+        if (loPck != null) {
+          loPck.mark = true;
+          res = loPck.save(usr, false, false, null);
+        }
       }
     }
     if (!res.wasSuccessful()) {
