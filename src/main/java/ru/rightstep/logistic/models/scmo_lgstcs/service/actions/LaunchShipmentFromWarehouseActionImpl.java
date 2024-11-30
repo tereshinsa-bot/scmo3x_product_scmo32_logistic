@@ -33,7 +33,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 @Service(LaunchShipmentFromWarehouseActionImpl.NAME)
 public class LaunchShipmentFromWarehouseActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
-  protected static final String NAME = "LaunchShipmentFromWarehouseActionImpl";
+  public static final String NAME = "LaunchShipmentFromWarehouseActionImpl";
 
   @Autowired
   private JobLeverageService jobLeverageService;

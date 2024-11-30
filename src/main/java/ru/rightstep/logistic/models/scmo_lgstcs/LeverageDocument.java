@@ -2051,7 +2051,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             jobLeverage.receiverPhones_ids = this.receiverPhones_ids;
             leverageChanged = true;
           }
-          if (!Objects.equals(this.dateCalcEnd, dbDoc.dateCalcEnd)) {
+          if (dbDoc != null && !Objects.equals(this.dateCalcEnd, dbDoc.dateCalcEnd)) {
             jobLeverage.js_date_promised_end = this.dateCalcEnd;
             leverageChanged = true;
             if (jobLeverage.logisticsorder_id != null) {
