@@ -22,12 +22,14 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -415,6 +417,9 @@ public class ShipmentDocument extends LeverageDocument {
       return;
     }
 
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+    SystemParams systemParams = SystemParams.obtainRO();
+
     Map<Long, Long> parentContractorMap = entities.stream()
       .map(LeverageDocumentEntity::getParentDocument).filter(Objects::nonNull)
       .distinct()
@@ -430,17 +435,17 @@ public class ShipmentDocument extends LeverageDocument {
       .collect(Collectors.toMap(Pair::getFirst, Pair::getSecond, (f, s) -> f));
 
     List<Long> ids = models.stream().map(StormEntity::getId).collect(Collectors.toList());
-    Map<Long, BigDecimal> amountMap = StormEntity.asStream(ShipmentDocumentLine.class, null, "",
-        new Search().in("document_id", ids))
-      .filter(line -> line.amount_basic_currency != null)
-      .collect(Collectors.groupingBy(line -> line.document_id,
-        Collectors.reducing(BigDecimal.ZERO, line -> line.amount_basic_currency, BigDecimal::add)));
-
+    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(ids, systemParams.currency_id);
+//    Map<Long, BigDecimal> amountMap = StormEntity.asStream(ShipmentDocumentLine.class, null, "",
+//        new Search().in("document_id", ids))
+//      .filter(line -> line.amount_basic_currency != null)
+//      .collect(Collectors.groupingBy(line -> line.document_id,
+//        Collectors.reducing(BigDecimal.ZERO, line -> line.amount_basic_currency, BigDecimal::add)));
 
     for (Object m : models) {
       ShipmentDocument model = (ShipmentDocument) m;
-//      model.amount_basic_currency = model.lstShipmentDocumentLine().stream()
-//        .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+////      model.amount_basic_currency = model.lstShipmentDocumentLine().stream()
+////        .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       model.amount_basic_currency = amountMap.get(model.id);
       if (model.parentDocument_id != null) {
         model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);

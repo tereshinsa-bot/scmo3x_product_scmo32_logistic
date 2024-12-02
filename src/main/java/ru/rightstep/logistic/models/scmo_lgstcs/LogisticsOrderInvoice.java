@@ -24,11 +24,11 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.IScmoSecurity;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -38,7 +38,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Tax;
-import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -56,7 +55,6 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
@@ -285,45 +283,18 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     if (entities == null || entities.isEmpty()) {
       return;
     }
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
-    if (ScmoTools.isEmptyId(systemParams.currency_id)) {
-      return;
-    }
     for (StormEntity model : models) {
       LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) model;
-      invoice.amount_basic_currency = invoice.getAmountBasicCurrency(systemParams);
-      invoice.totalamount_basic_currency = calcAmountBasicCurrency(systemParams, invoice.currency_id, invoice.total_amount, invoice.date_document);
+      invoice.amount_basic_currency = invoice.getAmountBasicCurrency(systemParams.currency_id);
+      invoice.totalamount_basic_currency = invoiceService.getAmountBasicCurrency(invoice.total_amount, invoice.currency_id, invoice.date_document, systemParams.currency_id);
     }
   }
 
-  private BigDecimal getAmountBasicCurrency(SystemParams systemParams) {
-    return calcAmountBasicCurrency(systemParams, this.currency_id, this.amount, this.date_document);
-  }
-
-  public static BigDecimal calcAmountBasicCurrency(SystemParams systemParams,
-                                                    Long currencyId, BigDecimal amount, LocalDateTime dateDocument) {
-    BigDecimal amountBasicCurrency = null;
-    if (amount == null) {
-      return amountBasicCurrency;
-    }
-    if (systemParams == null) {
-      systemParams = SystemParams.obtainRO();
-    }
-    ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
-    if (currencyId != null && currencyId.equals(systemParams.currency_id)) {
-      amountBasicCurrency = amount;
-    } else {
-      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, dateDocument);
-      if (exchangeRate != null) {
-        BigDecimal ratio = exchangeRate.getRatio() != null ? BigDecimal.valueOf(exchangeRate.getRatio()) : BigDecimal.ONE;
-        BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
-        int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
-          ? exchangeRate.getCurrencybase().getPlacesStore() : 2;
-        amountBasicCurrency = exchangeRateValue != null
-          ? amount.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP) : null;
-      }
-    }
-    return amountBasicCurrency.setScale(2, RoundingMode.HALF_UP);
+  private BigDecimal getAmountBasicCurrency(Long currencyBaseId) {
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+    return invoiceService.getAmountBasicCurrency(this.amount, this.currency_id, this.date_document, currencyBaseId);
   }
 
   private Integer getNextNumber() {

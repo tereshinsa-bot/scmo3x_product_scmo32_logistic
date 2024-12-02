@@ -7,6 +7,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
@@ -687,6 +688,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       LeverageDocumentService serviceDocStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
       Service2ContractEntity s2c = serviceDoc.getService2Contract();
       LeverageDocumentService serviceStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, serviceDoc.getId());
+      LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
       SystemParams systemParams = SystemParams.obtainRO();
       ServiceEntity serviceEnt = s2c != null ? s2c.getService() : null;
       InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
@@ -703,7 +705,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
         total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
       }
       if (currency != null && currency.getId().equals(systemParams.currency_id)) {
-        total_amount = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, serviceStorm.currency_id, serviceStorm.total_amount, serviceStorm.created_at);
+        total_amount = invoiceService.getAmountBasicCurrency(serviceStorm.total_amount, serviceStorm.currency_id, serviceStorm.created_at, systemParams.currency_id);
       }
 
       Map<String, BigDecimal> currencyTotalAmount = getCurrencyTotalAmount(serviceDoc);
@@ -756,6 +758,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   private Map<String, BigDecimal> getCurrencyTotalAmount(LeverageDocumentServiceEntity service) {
     Service2ContractEntity s2c = service.getService2Contract();
     LeverageDocumentService serviceStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, service.getId());
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
     TaxEntity tax = s2c != null && s2c.getContract() != null ? s2c.getContract().getTax() : null;
     BigDecimal taxAmount = null;
@@ -770,7 +773,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       total_amount = amount.add(taxAmount != null ? taxAmount : BigDecimal.ZERO);
     }
     if (currency != null && currency.getId().equals(systemParams.currency_id)) {
-      total_amount = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, serviceStorm.currency_id, serviceStorm.total_amount, serviceStorm.created_at);
+      total_amount = invoiceService.getAmountBasicCurrency(serviceStorm.total_amount, serviceStorm.currency_id, serviceStorm.created_at, systemParams.currency_id);
     }
     Map<String, BigDecimal> map = new HashMap<>();
     map.put(currency.getCodeEn(), total_amount);

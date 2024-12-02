@@ -23,6 +23,7 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -431,13 +432,11 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     if (entities == null || entities.isEmpty()) {
       return;
     }
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
-    if (ScmoTools.isEmptyId(systemParams.currency_id)) {
-      return;
-    }
     for (StormEntity m : models) {
     	LeverageDocumentService model = (LeverageDocumentService) m;
-      model.total_amount_basic_currency = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, model.currency_id, model.total_amount, model.created_at);
+      model.total_amount_basic_currency = invoiceService.getAmountBasicCurrency(model.total_amount, model.currency_id, model.created_at, systemParams.currency_id);
     }
   }
 

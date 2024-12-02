@@ -45,7 +45,7 @@ import static java.lang.Boolean.TRUE;
 @Service(LaunchReceiptToWarehouseActionImpl.NAME)
 public class LaunchReceiptToWarehouseActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
-  protected static final String NAME = "LaunchReceiptToWarehouseActionImpl";
+  public static final String NAME = "LaunchReceiptToWarehouseActionImpl";
 
   @Autowired
   private JobLeverageService jobLeverageService;

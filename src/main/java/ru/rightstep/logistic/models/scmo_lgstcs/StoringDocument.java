@@ -27,6 +27,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -36,6 +37,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
@@ -501,6 +503,9 @@ public class StoringDocument extends LeverageDocument {
       return;
     }
 
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+    SystemParams systemParams = SystemParams.obtainRO();
+
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 
     Map<Long, Long> foremanSiteMap = entities.stream()
@@ -537,11 +542,12 @@ public class StoringDocument extends LeverageDocument {
       .getResultStream()
       .collect(Collectors.groupingBy((o) -> (Long) o[0]));
 
-    Map<Long, BigDecimal> amountMap = StormEntity.asStream(StoringDocumentLine.class, null, "",
-        new Search().in("document_id", ids))
-      .filter(line -> line.amount_basic_currency != null)
-      .collect(Collectors.groupingBy(line -> line.document_id,
-        Collectors.reducing(BigDecimal.ZERO, line -> line.amount_basic_currency, BigDecimal::add)));
+    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(ids, systemParams.currency_id);
+//    Map<Long, BigDecimal> amountMap = StormEntity.asStream(StoringDocumentLine.class, null, "",
+//        new Search().in("document_id", ids))
+//      .filter(line -> line.amount_basic_currency != null)
+//      .collect(Collectors.groupingBy(line -> line.document_id,
+//        Collectors.reducing(BigDecimal.ZERO, line -> line.amount_basic_currency, BigDecimal::add)));
 
     for (Object m : models) {
       StoringDocument model = (StoringDocument) m;
@@ -553,8 +559,8 @@ public class StoringDocument extends LeverageDocument {
       List<JobComponentLogisticEntity> leverages = entity.getLeverages();
       if (!entity.getLines().isEmpty()) {
 
-//        model.amount_basic_currency = model.lstStoringDocumentLine().stream()
-//          .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+////        model.amount_basic_currency = model.lstStoringDocumentLine().stream()
+////          .map(l -> l.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         model.amount_basic_currency = amountMap.get(model.id);
         if (model.parentDocument_id != null) {
           model.parentContractor_id = parentContractorMap.get(model.parentDocument_id);

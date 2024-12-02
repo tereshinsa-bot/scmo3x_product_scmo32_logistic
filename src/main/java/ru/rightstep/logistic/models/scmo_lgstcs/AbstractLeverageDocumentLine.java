@@ -31,6 +31,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
@@ -38,7 +39,6 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
@@ -49,7 +49,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
-import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
@@ -701,6 +700,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     }
 
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
 
     List<Long> foremanIds = models.stream()
       .map(m -> ((AbstractLeverageDocumentLine) m).foreman_id).filter(Objects::nonNull)
@@ -712,12 +712,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     List<Long> logisticsOrderIds = entities.stream()
       .map(LeverageDocumentLineEntity::getLogisticsOrder).filter(Objects::nonNull)
       .map(EntityBase::getId).distinct().collect(Collectors.toList());
-    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
-      .createQuery("select e from LogisticsOrderInvoiceEntity e " +
-        "where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
-      .setParameter("ids", logisticsOrderIds)
-      .getResultStream()
-      .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
+    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = invoiceService.getInvoiceByLogisticsOrderMap(logisticsOrderIds, em);
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
     StatusTransitionService stService = getStatusTransitionService();
@@ -778,9 +773,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         } else {
           SystemParams systemParams = SystemParams.obtainRO();
           m.currency_id = systemParams.currency_id;
-          m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
-              new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()
-            .map(i -> i.amount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.amount = invoiceService.getSumAmountBasicCurrencyByOrder(m.logisticsorder_id, systemParams.currency_id);
         }
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
@@ -935,38 +928,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         return true;
     }
     return false;
-  }
-
-  /**
-   * Расчет стоимости груза в рублях по курсу на дату отгрузки.
-   * @param systemParams системные параметры (опционально)
-   * @return Стоимость груза в рублях по курсу на дату отгрузки
-   */
-  protected BigDecimal findAmountBasicCurrency(SystemParams systemParams) {
-    if (this.currency_id == null) {
-      return null;
-    }
-    ExchangeRatesService exchRatesService = Storm.getBean(ExchangeRatesService.class);
-
-    if (systemParams == null) {
-      systemParams = SystemParams.obtainRO();
-    }
-
-    BigDecimal amountBasicCurrency = this.amount;
-    if (!Objects.equals(this.currency_id, systemParams.currency_id)) {
-      ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(this.currency_id, this.dateStart);
-      if (exchangeRate != null) {
-        BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
-        BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
-        if (exchangeRateValue != null) {
-          int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
-            ? exchangeRate.getCurrencybase().getPlacesStore()
-            : 2;
-          amountBasicCurrency = amountBasicCurrency.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
-        }
-      }
-    }
-    return amountBasicCurrency;
   }
 
 }

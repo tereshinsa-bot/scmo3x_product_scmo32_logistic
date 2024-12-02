@@ -281,7 +281,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private Boolean shipmentBySupplier = false; //Отгрузка со склада силами поставщика
 
   @OneToMany(mappedBy = "logisticsOrder")
-  private List<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
+  private Set<LogisticsOrderInvoiceEntity> logOrderInvoiceList;
 
   @OneToMany(mappedBy = "logisticsOrder")
   private List<LogisticsOrderPackagesEntity> logOrderPackageList;
@@ -774,11 +774,11 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
     this.shipmentBySupplier = shipmentBySupplier;
   }
 
-  public List<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {
+  public Set<LogisticsOrderInvoiceEntity> getLogOrderInvoiceList() {
     return logOrderInvoiceList;
   }
 
-  public void setLogOrderInvoiceList(List<LogisticsOrderInvoiceEntity> logOrderInvoiceList) {
+  public void setLogOrderInvoiceList(Set<LogisticsOrderInvoiceEntity> logOrderInvoiceList) {
     this.logOrderInvoiceList = logOrderInvoiceList;
   }
 
