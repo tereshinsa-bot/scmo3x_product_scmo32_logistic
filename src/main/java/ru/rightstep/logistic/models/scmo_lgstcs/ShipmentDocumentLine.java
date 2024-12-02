@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
@@ -170,11 +171,12 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentLineEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
 
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
     int num = 0;
     for (StormEntity model : models) {
       ShipmentDocumentLine m = (ShipmentDocumentLine) model;
-      m.amount_basic_currency = m.findAmountBasicCurrency(systemParams);
+      m.amount_basic_currency = invoiceService.getAmountBasicCurrency(m.amount, m.currency_id, m.dateStart, systemParams.currency_id);
       m.number = ++num;
     }
   }
