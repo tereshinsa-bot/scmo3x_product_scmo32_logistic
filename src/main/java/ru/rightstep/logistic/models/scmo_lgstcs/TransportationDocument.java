@@ -477,12 +477,12 @@ public class TransportationDocument extends LeverageDocument {
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
       .filter(doc -> !doc.getLogisticsOrders().isEmpty())
       .filter(doc -> doc.getLogisticsOrders().stream()
-        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(List::parallelStream)
+        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
         .count() > 0)
       .collect(Collectors.toMap(
         EntityBase::getId,
         doc -> doc.getLogisticsOrders().stream()
-          .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(List::parallelStream)
+          .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
           .collect(Collectors.toList())
       ));
 /*

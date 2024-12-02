@@ -728,8 +728,9 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
       .map(TransportationLogViewEntity::getLogisticsorder).filter(Objects::nonNull)
+      .distinct()
       .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull)
-      .flatMap(List::parallelStream)
+      .flatMap(Set::parallelStream)
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
