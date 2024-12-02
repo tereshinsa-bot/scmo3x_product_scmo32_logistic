@@ -795,17 +795,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
 
-  @StormColumn(orderNum = 2060, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
-  @StormCrudLookup(
-      links = @StormEntityRef(
-          lazyLinkTo = LeverageDocumentPackage.class,
-          backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
-          tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-      )
-  )
-  public BigDecimal total_amount_basic_currency;
-
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
@@ -1233,11 +1222,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     LogisticsOrderEntity line = (LogisticsOrderEntity) entity;
     this.hasCost = line.getLogOrderInvoiceList().stream()
       .anyMatch(f -> f.getAmount() != null && f.getAmount().compareTo(BigDecimal.ZERO) > 0);
-    this.total_amount_basic_currency =
-        em.createQuery("select sum(e.totalAmountBasicCurrency) from LeverageDocumentPackageEntity e " +
-                "where e.logisticsOrder.id = :loId", BigDecimal.class)
-            .setParameter("loId", this.id)
-            .getSingleResult();
   }
 
   @Override

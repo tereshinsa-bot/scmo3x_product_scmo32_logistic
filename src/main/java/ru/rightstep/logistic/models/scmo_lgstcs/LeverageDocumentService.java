@@ -22,7 +22,6 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
-import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -395,7 +394,6 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
 		}
-    recalcTotalAmountBasicCurrency(usr);
 	}
 
   @Override
@@ -408,7 +406,6 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     } catch (Exception ex) {
       throw new ApplicationException(StormResult.validationError(usr, false /*isSilent*/, ex));
     }
-    recalcTotalAmountBasicCurrency(usr);
   }
 
 	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
@@ -418,7 +415,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 	@Override
 	public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
 
-		// Проверка на возможность удаления при налчиии графиков платежей
+		// Проверка на возможность удаления при наличии графиков платежей
 		PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
 		paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);
 
@@ -439,10 +436,5 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     	LeverageDocumentService model = (LeverageDocumentService) m;
       model.total_amount_basic_currency = LogisticsOrderInvoice.calcAmountBasicCurrency(systemParams, model.currency_id, model.total_amount, model.created_at);
     }
-  }
-
-  private void recalcTotalAmountBasicCurrency(UserBase usr) {
-    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
-    jobLeverageService.recalcLeverageDocumentTotalAmountBasicCurrency(this.document_id, usr);
   }
 }

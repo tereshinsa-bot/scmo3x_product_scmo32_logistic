@@ -372,19 +372,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long currency_id;
 
-  @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
-  @StormCrudLookup(
-      links = @StormEntityRef(
-          lazyLinkTo = LeverageDocumentPackage.class,
-          //lookupShowColumns = {"number","total_gross_weight","total_amount_basic_currency"},
-          //displayFields = {"number","total_gross_weight","total_amount_basic_currency"},
-          backFilterJS = "bf().eqUnq('!document_id', O.document_id).eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf",
-          tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-      )
-  )
-  public BigDecimal total_amount_basic_currency;
-
   @StormColumn(orderNum = 450)
   @StormLang(ru = "Документы получены", en = "Documents received")
   @StormJPA("jobComponentLogistic_documentsReceived")
@@ -765,12 +752,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         m.customerPhone = user.getPhone();
       }
 //      m.prevDocView_id = mapPrevDocView.get(m.prevJobComponent_id);
-      m.total_amount_basic_currency =
-          em.createQuery("select sum(e.totalAmountBasicCurrency) from LeverageDocumentPackageEntity e " +
-                  "where e.document.id = :dId and e.logisticsOrder.id = :loId", BigDecimal.class)
-              .setParameter("dId", m.document_id)
-              .setParameter("loId", m.logisticsorder_id)
-              .getSingleResult();
     }
   }
 

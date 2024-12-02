@@ -18,7 +18,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
@@ -153,17 +152,6 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   @StormJPA("logisticsOrder_programClassification_id")
   public Long programClassification_id; //может использоваться в специфике
 
-  @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
-  @StormCrudLookup(
-      links = @StormEntityRef(
-          lazyLinkTo = LeverageDocumentPackage.class,
-          backFilterJS = "bf().eqUnq('!logisticsorderPackage_id', O.id).endBf",
-          tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-      )
-  )
-  public BigDecimal total_amount_basic_currency;
-
   public Long fromDocPackage_id; //тарное место ДИ (источник изменений)
   public Long fromDocument_id; //ДИ (источник изменений)
 
@@ -198,7 +186,6 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     if (models == null || models.isEmpty()) {
       return;
     }
-    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
     for (StormEntity model : models) {
       LogisticsOrderPackages m = (LogisticsOrderPackages) model;
       BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
@@ -206,11 +193,6 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;
       BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
       m.volume = volume.setScale(2, RoundingMode.UP);
-      m.total_amount_basic_currency =
-          em.createQuery("select sum(e.totalAmountBasicCurrency) from LeverageDocumentPackageEntity e " +
-                  "where e.logisticsorderPackage.id = :lopId", BigDecimal.class)
-              .setParameter("lopId", m.id)
-              .getSingleResult();
     }
   }
 
@@ -238,7 +220,6 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     BigDecimal sumTotalGrossWeight = BigDecimal.ZERO;
     BigDecimal sumPaidWeight = BigDecimal.ZERO;
     BigDecimal sumVolume = BigDecimal.ZERO;
-    BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
       // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
@@ -268,9 +249,6 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
         if (model.volume != null) {
           sumVolume = sumVolume.add(model.volume);
         }
-        if (model.total_amount_basic_currency != null) {
-          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.total_amount_basic_currency);
-        }
       }
     }
     res.put("qty", sumQty);
@@ -281,7 +259,6 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
     res.put("paid_weight", sumPaidWeight);
     res.put("volume", sumVolume);
     res.put("number", String.format("Итого тарных мест %s", count));
-    res.put("total_amount_basic_currency", (sumTotalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : sumTotalAmountBasicCurrency));
     return res;
   }
 

@@ -213,11 +213,4 @@ public interface JobLeverageService {
    * @param packsGrossWeight    суммарный показатель веса тарных мест
    */
   String checkVolumeAndGrossWeightExceed(TransportationTypeEntity transportationType, BigDecimal packsVolume, BigDecimal packsGrossWeight);
-
-  /**
-   * Пересчёт Стоимости в рублях с НДС
-   *
-   * @param document_id  документ
-   */
-  void recalcLeverageDocumentTotalAmountBasicCurrency(Long document_id, UserBase usr);
 }
