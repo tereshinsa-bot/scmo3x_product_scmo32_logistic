@@ -83,8 +83,6 @@ public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine i
       case "inHouseExecution":
       case "reportWorkDone":
       case "description":
-      case "total_amount_basic_currency":
-        break;
       case "services":
         mef.use_on_table = false;
         break;
