@@ -149,9 +149,6 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
       case "document_workflowStep_id":
       	workflowService.storeObjectClassToContext(mef, StoringDocument.class);
       	break;
-      case "total_amount_basic_currency":
-        mef.order_num = 85;
-        break;
     }
   }
 
