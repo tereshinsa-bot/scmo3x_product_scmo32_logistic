@@ -460,12 +460,12 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
 
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
-    ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
     if (mef == null || mef.field_name == null) {
       return false;
     }
     if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRefByLeverage(this.id, refs);
+      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+      documentService.findAndAddMetaEntityRef(this.document_id, null, refs);
       return true;
     }
     return false;
