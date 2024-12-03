@@ -35,7 +35,7 @@ import static java.lang.Boolean.TRUE;
 @Service(CheckAutoDataActionImpl.NAME)
 public class CheckAutoDataActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
-  protected static final String NAME = "CheckAutoDataActionImpl";
+  public static final String NAME = "CheckAutoDataActionImpl";
 
   @Override
   public void updateLang() {

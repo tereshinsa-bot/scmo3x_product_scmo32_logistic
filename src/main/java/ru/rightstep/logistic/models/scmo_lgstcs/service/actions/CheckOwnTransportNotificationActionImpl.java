@@ -36,7 +36,7 @@ import static java.lang.Boolean.TRUE;
 @Service(CheckOwnTransportNotificationActionImpl.NAME)
 public class CheckOwnTransportNotificationActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
-  protected static final String NAME = "CheckOwnTransportNotificationActionImpl";
+  public static final String NAME = "CheckOwnTransportNotificationActionImpl";
 
   @Override
   public void updateLang() {

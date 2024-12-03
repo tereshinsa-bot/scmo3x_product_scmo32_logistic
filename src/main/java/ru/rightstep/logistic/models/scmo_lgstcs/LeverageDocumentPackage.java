@@ -25,12 +25,13 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
-import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
@@ -40,6 +41,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
@@ -58,7 +60,7 @@ import static java.math.BigDecimal.ZERO;
 
 @StormLang(ru = "Тарные места документа исполнения", en = "Document packages")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "document_id"), @StormDefaultOrder(column = "number")})
-public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPackageEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
+public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPackageEntity> implements IOverrideMetaEntityRefs, IHaveTableFooter, IWorkflowObjectLine, ITreeView {
 
   public static final String CONTEXT_MODE = "mode";
   public static final String STORING = "storing";
@@ -454,6 +456,19 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
       m.volume = volume.setScale(2, RoundingMode.UP);
     }
+  }
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("document_id")) {
+      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+      documentService.findAndAddMetaEntityRef(this.document_id, null, refs);
+      return true;
+    }
+    return false;
   }
 
   @Override
