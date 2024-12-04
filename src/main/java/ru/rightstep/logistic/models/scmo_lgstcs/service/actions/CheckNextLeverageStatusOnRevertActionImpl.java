@@ -42,8 +42,8 @@ public class CheckNextLeverageStatusOnRevertActionImpl extends ServiceCommon imp
 
   @Override
   public void updateLang() {
-    LangRU.put(NAME + ".name", "Проверка статуса следующего плеча при откате документа исполенения", "Check next leverage status on document revert");
-    LangRU.put(NAME + ".description", "Проверка статуса следующего плеча при откате документа исполенения", "Check next leverage status on document revert");
+    LangRU.put(NAME + ".name", "Проверка статуса следующего плеча при откате документа исполнения", "Check next leverage status on document revert");
+    LangRU.put(NAME + ".description", "Проверка статуса следующего плеча при откате документа исполнения", "Check next leverage status on document revert");
   }
 
   @Override
