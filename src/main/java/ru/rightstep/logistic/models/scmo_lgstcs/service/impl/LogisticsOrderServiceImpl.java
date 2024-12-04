@@ -33,6 +33,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -955,23 +956,49 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           "join e.itemLogistic il " +
           "join e.jobComponentLogistic jcl " +
           "join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
-          "left join e.prevJobComponentLogistic prevjc " +
+          "left join e.prevJobComponentLogistic prevjcl " +
           "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
           "  and e.jobComponentLogistic.extensionType = :type " +
           "  and il.serviceType.leverageType = :transport " +
           "  and jcl.transportationType.selfdelivery = true" +
           "  and pil.serviceType.leverageType = :storing " +
-          "  and prevjc is null", Long.class)
+          "  and prevjcl is null", Long.class)
         .setParameter("pdId", logisticsorderId)
         .setParameter("type", LEVERAGE)
         .setParameter("transport", TRANSPORT)
         .setParameter("storing", STORING)
         .getResultStream().findAny().isPresent();
+      isOk = isOk || entityManager
+        .createQuery("select e.id from TransportationLogViewEntity e " +
+          "join e.itemLogistic il " +
+          "join e.jobComponentLogistic jcl " +
+          "join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
+          "join e.prevJobComponentLogistic prevjcl " + //предыдущее плечо
+          "join prevjcl.itemLogistic previl " +
+          "left join prevjcl.jcLogView.prevJobComponentLogistic fisrtjcl " + //предпредыдущее (первое) плечо
+          "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+          "  and e.jobComponentLogistic.extensionType = :type " +
+          "  and il.serviceType.leverageType = :transport " +
+          "  and jcl.transportationType.selfdelivery = true" +
+          "  and pil.serviceType.leverageType = :storing " +
+          "  and previl.serviceType.code = :stCode " +
+          "  and fisrtjcl is null", Long.class)
+        .setParameter("pdId", logisticsorderId)
+        .setParameter("type", LEVERAGE)
+        .setParameter("transport", TRANSPORT)
+        .setParameter("storing", STORING)
+        .setParameter("stCode", ServiceTypeEntity.Codes.INSURANCE)
+        .getResultStream().findAny().isPresent();
       if (!isOk) {
         return StormResult.processError(StormResult.Action.EXEC, usr, false,
           "Первое плечо маршрута должно иметь тип услуги Транспортировка м/н или Транспортировка РФ, " +
-            "и вид транспорта этого плеча должен быть со значением атрибута Самовывоз = Да. " +
-            "Второе плечо маршрута должно иметь тип услуги Хранение."
+            "и вид транспорта этого плеча должен быть со значением атрибута Самовывоз = Да.\n" +
+            "Второе плечо маршрута должно иметь тип услуги Хранение.\n" +
+            "Либо\n" +
+            "Первое плечо маршрута должно иметь тип услуги Страхование.\n" +
+            "Второе плечо маршрута должно иметь тип услуги Транспортировка м/н или Транспортировка РФ, " +
+            "и вид транспорта этого плеча должен быть со значением атрибута Самовывоз = Да.\n" +
+            "Третье плечо маршрута должно иметь тип услуги Хранение."
         );
       }
     }

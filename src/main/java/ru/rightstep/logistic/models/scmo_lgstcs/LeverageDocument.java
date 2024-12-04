@@ -102,13 +102,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public static final String SERVICES = "Services";
 
   public static final String ERR_DELETE_STATUS = "You cannot delete the document, since it is processed or obsolete.";
-  public static final String ERR_DELETE_NEED_OBSOLETE = "You cannot delete the document, since it has attachments or comments. Use obsolete.";
+  public static final String ERR_DELETE_NEED_OBSOLETE = "You cannot delete the document %s, since it has attachments or comments. Use obsolete.";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(ERR_DELETE_STATUS, "Удалить Документ исполнения нельзя, так как он Выполняется или Аннулирован.");
-    LangRU.put(ERR_DELETE_NEED_OBSOLETE, "Удалить Документ исполнения нельзя, так как у него есть Вложения или Комментарии. Используйте аннулирование ДИ.");
+    LangRU.put(ERR_DELETE_NEED_OBSOLETE, "Удалить Документ исполнения %s нельзя, так как у него есть Вложения или Комментарии. Используйте аннулирование ДИ.");
   }
 
   public static List<Class<? extends LeverageDocument>> getSubClasses() {
@@ -2097,7 +2097,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
     if (needObsoleteDocument(this.id, entityManager)) {
       throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
-        ERR_DELETE_NEED_OBSOLETE, null));
+        ERR_DELETE_NEED_OBSOLETE, null, this.presentAsSingleString(),  this.str_code));
     }
   }
 
