@@ -973,9 +973,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           "join e.itemLogistic il " +
           "join e.jobComponentLogistic jcl " +
           "join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
-          "join e.prevJobComponentLogistic prevjcl " + //предыдущее плечо
+          "join e.prevJobComponentLogistic.jcLogView prevjcl " + //предыдущее плечо
           "join prevjcl.itemLogistic previl " +
-          "left join prevjcl.jcLogView.prevJobComponentLogistic fisrtjcl " + //предпредыдущее (первое) плечо
+          "left join prevjcl.prevJobComponentLogistic fisrtjcl " + //предпредыдущее (первое) плечо
           "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
           "  and e.jobComponentLogistic.extensionType = :type " +
           "  and il.serviceType.leverageType = :transport " +
