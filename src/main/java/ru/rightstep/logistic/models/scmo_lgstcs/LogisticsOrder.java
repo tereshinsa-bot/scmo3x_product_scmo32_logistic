@@ -738,8 +738,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Отгрузка со склада силами поставщика", en = "Shipment by supplier")
   public Boolean shipmentBySupplier = false;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean hasLeverages;
+  @StormColumn(orderNum = 1030, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Дата начала исполнения", en = "Actual start date")
+  public LocalDateTime date_actual_start;
+
+  @StormColumn(orderNum = 1040, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Дата завершения исполнения", en = "Actual end date")
+  public LocalDateTime date_actual_end;
+
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -795,6 +801,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
 
+
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class)
@@ -803,6 +810,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(useOnTable = false)
   public String coloredStatusLogisticsorderType;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean hasLeverages;
 
   @Override
   public Long getCopyFrom_id() {
@@ -1393,6 +1403,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             .reduce(BigDecimal.ZERO, BigDecimal::add);
           m.completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, BigDecimal.ROUND_DOWN).multiply(NumbersHelper.ONE_HUNDRED);
         }
+        m.date_actual_start = leverages.stream()
+          .filter(lv
+            -> lv.getIsFirstLeverage()
+            && lv.getDocument() != null && lv.getDocument().getDateActualStart() != null)
+          .map(lv -> lv.getDocument().getDateActualStart())
+          .findAny().orElse(null);
+        m.date_actual_end = leverages.stream()
+          .filter(lv
+            -> lv.getBomLevel() != null && lv.getBomLevel() == 2
+            && lv.getDocument() != null && lv.getDocument().getDateActualEnd() != null)
+          .map(lv -> lv.getDocument().getDateActualEnd())
+          .findAny().orElse(null);
       }
       if (m.logisticsorder_type_id != null && loTypeMap.containsKey(m.logisticsorder_type_id)) {
         m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsorder_type_id))

@@ -1944,7 +1944,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
 
     // Если dateCalcEnd==NULL значит сбросили ОД и надо взять РД
-    LocalDateTime checkDate = ScmoTools.coalesce(this.dateCalcEnd, this.findDateCalcEnd());
+    LocalDateTime checkDate = this.created_at;
 
     if (this.contractorsignatory_id == null) {
       this.contractormandate_id = null;
