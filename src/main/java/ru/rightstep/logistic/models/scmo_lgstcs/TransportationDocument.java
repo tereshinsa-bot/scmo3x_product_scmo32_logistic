@@ -707,7 +707,7 @@ public class TransportationDocument extends LeverageDocument {
       line.contract_id = this.contract_id;
       line.contractorContact_id = this.contractorContact_id;
       line.number = ++num;
-      StormResult res = line.save(usr, false, false, context);
+      StormResult res = line.save(usr, false, true, context); //disableSec=TRUE, т.к. может выполняться из действий WF с ограниченными правами
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
