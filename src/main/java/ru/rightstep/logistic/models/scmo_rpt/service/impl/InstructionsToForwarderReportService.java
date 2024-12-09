@@ -488,7 +488,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       if (!colsNames.equals("")) {
         result += (", № ВС " + colsNames);
       }
-      if (gcNumber != null) {
+      if (gcNumber != null && !gcNumber.equals("")) {
         result += (", № идентификатора " + gcNumber);
       }
     }
