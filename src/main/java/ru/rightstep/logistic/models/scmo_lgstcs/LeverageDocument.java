@@ -36,7 +36,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
-import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
@@ -47,7 +46,6 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -1976,40 +1974,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
       throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
     }
-    /**
-     * При вводе ФД начала документа исполнения автоматически проставлять не только ФД начала его плеч, но и ФД начала их заходов (scmo_jm.JobStep).
-     * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
-     */
-    if (!Objects.equals(this.dateActualStart, entity.getDateActualStart()) || !Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
-      List<JobStepEntity> listJobStepEntity = entity.getLeverages().stream()
-        .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
-        .collect(Collectors.toList());
-//      List<JobStepEntity> listJobStepEntity = em
-//          .createQuery(""
-//              + "select"
-//                + " e.firstJobstep"
-//              + " from TransportationLogViewEntity e"
-//              + " where e.document.id = :pDocId"
-//              , JobStepEntity.class)
-//          .setParameter("pDocId", this.getId())
-//          .getResultList()
-//          ;
-      if (!listJobStepEntity.isEmpty()) {
-        for (JobStepEntity enJobStep : listJobStepEntity) {
-          JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
-          if (!Objects.equals(this.dateActualStart, entity.getDateActualStart())) {
-            mJobStepLog.date_actual_start = this.dateActualStart;
-          }
-          if (!Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
-            mJobStepLog.date_actual_end = this.dateActualEnd;
-          }
-          StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res.getLastMessage());
-          }
-        }
-      }
-    }
 
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
@@ -2066,6 +2030,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             if (jobLeverage.logisticsorder_id != null) {
               loIds.add(jobLeverage.logisticsorder_id);
             }
+          }
+          /**
+           * При вводе ФД начала документа исполнения автоматически проставлять не только ФД начала его плеч, но и ФД начала их заходов (scmo_jm.JobStep).
+           * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
+           */
+          if (dbDoc != null && !Objects.equals(this.dateActualStart, dbDoc.dateActualStart)) {
+            jobLeverage.js_date_actual_start = this.dateActualStart;
+            leverageChanged = true;
+          }
+          if (dbDoc != null && !Objects.equals(this.dateActualEnd, dbDoc.dateActualEnd)) {
+            jobLeverage.js_date_actual_end = this.dateActualEnd;
+            leverageChanged = true;
           }
           if (leverageChanged) {
             StormResult res = jobLeverage.save(usr, false, false, context);
