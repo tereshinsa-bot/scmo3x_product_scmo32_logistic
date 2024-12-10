@@ -91,6 +91,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
 
   private static final String MOVE_LINES_ACTION = "moveLines";
+  private static final String MOVE_LINES_CONSOLIDATE_ACTION = "moveLinesConsolidate";
 
   @Override
   public void checkEntityStructure() {
@@ -102,7 +103,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     LangRU.put(ERR_TRANSPORTATION_TYPE, "Вид транспорта не соответствует документу.");
     LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ", "Move to a new document");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ без консолидации", "Move to a new document without consolidation");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION), "Перенести в новый ДИ с консолидацией", "Move to a new document with consolidation");
   }
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
@@ -158,38 +160,6 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormLang(ru = "Особые отметки", en = "Special notes")
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_note")
   public String note;
-
-  @StormColumn(orderNum = 800, useOnEdit = false)
-  @StormLang(ru = "Контакт грузоотправителя из заявки", en = "Shipper contact from order")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_id")
-  public Long orderShipperContact_id;
-
-  @StormColumn(orderNum = 810, useOnEdit = false)
-  @StormLang(ru = "E-mail грузоотправителя из заявки", en = "Shipper e-mail from order")
-  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_email")
-  public String orderShipperEmail;
-
-  @StormColumn(orderNum = 820, useOnEdit = false)
-  @StormLang(ru = "Телефон грузоотправителя из заявки", en = "Shipper phone from order")
-  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_phone")
-  public String orderShipperPhone;
-
-  @StormColumn(orderNum = 830, useOnEdit = false)
-  @StormLang(ru = "Контакт грузополучателя из заявки", en = "Receiver contact from order")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_id")
-  public Long orderReceiverContact_id;
-
-  @StormColumn(orderNum = 840, useOnEdit = false)
-  @StormLang(ru = "E-mail грузополучателя из заявки", en = "Receiver e-mail from order")
-  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_email")
-  public String orderReceiverEmail;
-
-  @StormColumn(orderNum = 850, useOnEdit = false)
-  @StormLang(ru = "Телефон грузополучателя из заявки", en = "Receiver phone from order")
-  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_phone")
-  public String orderReceiverPhone;
 
   @StormColumn(orderNum = 860, useOnEdit = false)
   @StormLang(ru = "Подразделение планировщика", en = "Planner department")
@@ -455,6 +425,23 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
           JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
           try {
             jobLeverageService.moveTransportationDocumentLinesToNewDoc(model, usr);
+            return BaseController.ok();
+          } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), e);
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      },
+
+      new StormMultiLineAction<TransportationDocumentLine>(MOVE_LINES_CONSOLIDATE_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION))) {
+
+        @Override
+        protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
+          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.moveTransportationDocumentLinesToNewConsolidatedDoc(models, usr);
             return BaseController.ok();
           } catch (Exception e) {
             log.error(e.getLocalizedMessage(), e);

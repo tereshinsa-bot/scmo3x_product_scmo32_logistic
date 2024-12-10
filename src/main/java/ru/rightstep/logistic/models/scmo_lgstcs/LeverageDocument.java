@@ -36,7 +36,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
-import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
@@ -47,7 +46,6 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
-import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -240,8 +238,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
   public BigDecimal logisticsorder_packages_total_gross_weight;
 
+  @StormColumn(orderNum = 31, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Площадь хранения (м2)", en = "Storing area (m2)")
+  public BigDecimal storingArea;
+
   /* Транспортировка */
-  @StormColumn(orderNum = 31, refreshFormOnChange = true)
+  @StormColumn(orderNum = 32, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true,
   backFilterJSGetter = "contractorBackFilterJS")
@@ -1125,9 +1127,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     Map<Long, List<Object[]>> mapPackages = em
       .createQuery("select " +
         "  e.document.id, " +
-        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
+        "  sum(round(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0) / 1000000000, 3)), " /* Объем (из мм3 переводим в м3) */ +
         "  sum(coalesce(e.paidWeight,0)), " /* Платный вес (кг) */ +
         "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0)), " /* Общий вес БРУТТО (кг) */ +
+        "  sum(round(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) / 1000000, 2)), " /* Площадь хранения (м2) */ +
         "  count(e)" +
         "from LeverageDocumentPackageEntity e " +
         "where e.document.id in (:ids) " +
@@ -1155,7 +1158,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
         m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
-        m.number_of_packages = ((Long) packageSum[4]).intValue();
+        m.storingArea = ((BigDecimal) packageSum[4]).setScale(2, RoundingMode.HALF_UP);
+        m.number_of_packages = ((Long) packageSum[5]).intValue();
       }
 
       if (entity.getLines() != null && !entity.getLines().isEmpty()) {
@@ -1976,40 +1980,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
       throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
     }
-    /**
-     * При вводе ФД начала документа исполнения автоматически проставлять не только ФД начала его плеч, но и ФД начала их заходов (scmo_jm.JobStep).
-     * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
-     */
-    if (!Objects.equals(this.dateActualStart, entity.getDateActualStart()) || !Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
-      List<JobStepEntity> listJobStepEntity = entity.getLeverages().stream()
-        .map(JobComponentLogisticEntity::getFirstJobstep).filter(Objects::nonNull)
-        .collect(Collectors.toList());
-//      List<JobStepEntity> listJobStepEntity = em
-//          .createQuery(""
-//              + "select"
-//                + " e.firstJobstep"
-//              + " from TransportationLogViewEntity e"
-//              + " where e.document.id = :pDocId"
-//              , JobStepEntity.class)
-//          .setParameter("pDocId", this.getId())
-//          .getResultList()
-//          ;
-      if (!listJobStepEntity.isEmpty()) {
-        for (JobStepEntity enJobStep : listJobStepEntity) {
-          JobStepLog mJobStepLog = StormEntity.findByID(JobStepLog.class, enJobStep.getId());
-          if (!Objects.equals(this.dateActualStart, entity.getDateActualStart())) {
-            mJobStepLog.date_actual_start = this.dateActualStart;
-          }
-          if (!Objects.equals(this.dateActualEnd, entity.getDateActualEnd())) {
-            mJobStepLog.date_actual_end = this.dateActualEnd;
-          }
-          StormResult res = mJobStepLog.save(usr, true /*isSilent*/, true /*disableSec*/, null /*contextWp*/);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res.getLastMessage());
-          }
-        }
-      }
-    }
 
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
@@ -2066,6 +2036,18 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             if (jobLeverage.logisticsorder_id != null) {
               loIds.add(jobLeverage.logisticsorder_id);
             }
+          }
+          /**
+           * При вводе ФД начала документа исполнения автоматически проставлять не только ФД начала его плеч, но и ФД начала их заходов (scmo_jm.JobStep).
+           * При вводе ФД завершения документа исполнения автоматически проставлять не только ФД завершения его плеч, но и ФД завершения их заходов.
+           */
+          if (dbDoc != null && !Objects.equals(this.dateActualStart, dbDoc.dateActualStart)) {
+            jobLeverage.js_date_actual_start = this.dateActualStart;
+            leverageChanged = true;
+          }
+          if (dbDoc != null && !Objects.equals(this.dateActualEnd, dbDoc.dateActualEnd)) {
+            jobLeverage.js_date_actual_end = this.dateActualEnd;
+            leverageChanged = true;
           }
           if (leverageChanged) {
             StormResult res = jobLeverage.save(usr, false, false, context);

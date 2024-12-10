@@ -255,7 +255,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 200)
   @StormLang(ru = "ФД отгрузки", en = "Actual start date")
-  @StormJPA(value = "lastDocumentDateActualStart", queryField = "docView_lastDocument_dateActualStart")
+  @StormJPA(value = "firstDocumentDateActualStart", queryField = "docView_firstDocument_dateActualStart")
   public LocalDateTime dateActualStart;
 
   @StormColumn(orderNum = 210, useOnEdit = false, showOnTable = false)
@@ -797,11 +797,14 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
   }
 
   protected void fillModelFromDocView(JobComponentLogisticDocViewEntity docView) {
+    LeverageDocumentEntity firstDocument = docView.getFirstDocument();
+    if (firstDocument != null) {
+      this.dateActualStart = firstDocument.getDateActualStart();
+    }
     LeverageDocumentEntity lastDocument = docView.getLastDocument();
     if (lastDocument != null) {
       this.document_id = lastDocument.getId();
       this.document_workflowStep_id = lastDocument.getWorkflowStep() != null ? lastDocument.getWorkflowStep().getId() : null;
-      this.dateActualStart = lastDocument.getDateActualStart();
       this.dateActualEnd = lastDocument.getDateActualEnd();
     }
   }

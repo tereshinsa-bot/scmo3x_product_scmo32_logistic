@@ -54,7 +54,6 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -146,11 +145,6 @@ public class StoringDocument extends LeverageDocument {
   public LocalDateTime dateDocumentIssue;
 */
 
-  @StormColumn(orderNum = 790, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Площадь хранения (м2)", en = "Storing area (m2)")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public BigDecimal storingArea;
-
   @StormColumn(orderNum = 950, useOnEdit = false)
   @StormLang(ru = "ТЭК", en = "Parent contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
@@ -215,7 +209,6 @@ public class StoringDocument extends LeverageDocument {
 */
       case "prevStatus_id":
       case "description":
-      case "storingArea":
       case "parentContractor_id":
         break;
       case "str_code":
@@ -423,6 +416,11 @@ public class StoringDocument extends LeverageDocument {
         mef.group_name = SHIPMENT_INFORMATION;
         mef.use_on_edit = false;
         break;
+      case "storingArea":
+        mef.order_num = 790;
+        mef.group_name = SHIPMENT_INFORMATION;
+        mef.use_on_edit = false;
+        break;
       case "amount_basic_currency":
         mef.show_on_table = true;
         mef.show_on_detail = true;
@@ -528,20 +526,6 @@ public class StoringDocument extends LeverageDocument {
       }).filter(Objects::nonNull)
       .collect(Collectors.toMap(Pair::getFirst, Pair::getSecond, (f, s) -> f));
 
-    // Суммовые данные по тарным местам
-    Map<Long, List<Object[]>> mapPackages = em
-      .createQuery("select " +
-        "  e.document.id, " +
-        "  sum(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
-        "  sum(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) / 1000000), " /* Площадь хранения (м2) */ +
-        "  count(e)" +
-        "from LeverageDocumentPackageEntity e " +
-        "where e.document.id in (:ids) " +
-        "group by e.document.id", Object[].class)
-      .setParameter("ids", ids)
-      .getResultStream()
-      .collect(Collectors.groupingBy((o) -> (Long) o[0]));
-
     Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(ids, systemParams.currency_id);
 //    Map<Long, BigDecimal> amountMap = StormEntity.asStream(StoringDocumentLine.class, null, "",
 //        new Search().in("document_id", ids))
@@ -629,15 +613,6 @@ public class StoringDocument extends LeverageDocument {
         model.temperature_min = temperatureMin;
         model.temperature_max = temperatureMax;
       }
-
-      model.logisticsorder_packages_volum = BigDecimal.ZERO;
-      if (mapPackages.containsKey(model.id)) {
-        Object[] packageSum = mapPackages.get(model.id).get(0);
-        model.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
-        model.storingArea = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
-        model.number_of_packages =((Long) packageSum[3]).intValue();
-      }
-
     }
   }
 

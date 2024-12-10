@@ -1388,6 +1388,28 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void moveTransportationDocumentLinesToNewConsolidatedDoc(List<TransportationDocumentLine> lines, UserBase usr) {
+    if (lines == null || lines.isEmpty()) {
+      return;
+    }
+    List<Long> jcIds = new ArrayList<>();
+    for (TransportationDocumentLine line : lines) {
+      jcIds.add(line.jobcomponent_id);
+      StormResult res = line.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+      List<TransportationLog> leverages = asList(TransportationLog.class, usr, "",
+        new Search().in("id", jcIds));
+      self.createTransportationDocuments(leverages, usr);
+    }));
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void createMultipurposeHaulDocuments(List<MultipurposeHaulLog> models, UserBase usr) {
     if (models == null || models.isEmpty()) {
       return;

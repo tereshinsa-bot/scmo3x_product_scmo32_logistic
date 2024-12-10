@@ -126,8 +126,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
       .map(JobStepEntity::getJobcomponent).filter(Objects::nonNull)
       .collect(Collectors.toSet());
     if (!wrongStatusLines.isEmpty()) {
-      String wrongStatusLinesSS = wrongStatusLines.stream().map(EntityBase::getStormSingleString).collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
-      throw new ApplicationException(String.format("Плечи %s имеют неправильный статус для перехода.", wrongStatusLinesSS));
+      throw new ApplicationException("Плечо Хранение имеет неправильный статус для перехода Отгружен вместо Выполняется.");
     }
 
     for (JobStepEntity jsE : lineSteps) {
