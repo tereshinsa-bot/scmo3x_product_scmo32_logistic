@@ -485,6 +485,38 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("jobComponentLogistic_jcLogView_nextStatus_id")
   public Long nextStatus_id;
 
+  @StormColumn(orderNum = 800, useOnEdit = false)
+  @StormLang(ru = "Контакт грузоотправителя из заявки", en = "Shipper contact from order")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_id")
+  public Long orderShipperContact_id;
+
+  @StormColumn(orderNum = 810, useOnEdit = false)
+  @StormLang(ru = "E-mail грузоотправителя из заявки", en = "Shipper e-mail from order")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_email")
+  public String orderShipperEmail;
+
+  @StormColumn(orderNum = 820, useOnEdit = false)
+  @StormLang(ru = "Телефон грузоотправителя из заявки", en = "Shipper phone from order")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipperContact_phone")
+  public String orderShipperPhone;
+
+  @StormColumn(orderNum = 830, useOnEdit = false)
+  @StormLang(ru = "Контакт грузополучателя из заявки", en = "Receiver contact from order")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_id")
+  public Long orderReceiverContact_id;
+
+  @StormColumn(orderNum = 840, useOnEdit = false)
+  @StormLang(ru = "E-mail грузополучателя из заявки", en = "Receiver e-mail from order")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_email")
+  public String orderReceiverEmail;
+
+  @StormColumn(orderNum = 850, useOnEdit = false)
+  @StormLang(ru = "Телефон грузополучателя из заявки", en = "Receiver phone from order")
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiverContact_phone")
+  public String orderReceiverPhone;
+
   @StormColumn(orderNum = 900, showOnTable = false, useOnEdit = false, widgetType = textArea)
   @StormLang(ru = "Задание", en = "Description")
   @StormJPA("jobComponentLogistic_description")
