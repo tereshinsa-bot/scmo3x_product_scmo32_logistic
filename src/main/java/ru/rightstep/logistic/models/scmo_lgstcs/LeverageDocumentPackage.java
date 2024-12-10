@@ -453,8 +453,8 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
       BigDecimal widthMetre = m.dim_width != null ? m.dim_width : BigDecimal.ZERO;
       BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;
-      BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.UP);
-      m.volume = volume.setScale(2, RoundingMode.UP);
+      BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.HALF_UP);
+      m.volume = volume.setScale(3, RoundingMode.HALF_UP);
     }
   }
 

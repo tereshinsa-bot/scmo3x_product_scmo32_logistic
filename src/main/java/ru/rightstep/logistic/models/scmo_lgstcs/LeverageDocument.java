@@ -238,8 +238,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Общий вес БРУТТО (кг)", en = "Total gross weight (kg)")
   public BigDecimal logisticsorder_packages_total_gross_weight;
 
+  @StormColumn(orderNum = 31, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Площадь хранения (м2)", en = "Storing area (m2)")
+  public BigDecimal storingArea;
+
   /* Транспортировка */
-  @StormColumn(orderNum = 31, refreshFormOnChange = true)
+  @StormColumn(orderNum = 32, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
   @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true,
   backFilterJSGetter = "contractorBackFilterJS")
@@ -1123,9 +1127,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     Map<Long, List<Object[]>> mapPackages = em
       .createQuery("select " +
         "  e.document.id, " +
-        "  sum((coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0)) / 1000000000), " /* Объем (из мм3 переводим в м3) */ +
+        "  sum(round(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) * coalesce(e.dimHeight,0) / 1000000000, 3)), " /* Объем (из мм3 переводим в м3) */ +
         "  sum(coalesce(e.paidWeight,0)), " /* Платный вес (кг) */ +
         "  sum(coalesce(e.grossWeight,0) * coalesce(e.qty,0)), " /* Общий вес БРУТТО (кг) */ +
+        "  sum(round(coalesce(e.dimLength,0) * coalesce(e.dimWidth,0) / 1000000, 2)), " /* Площадь хранения (м2) */ +
         "  count(e)" +
         "from LeverageDocumentPackageEntity e " +
         "where e.document.id in (:ids) " +
@@ -1153,7 +1158,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
         m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
-        m.number_of_packages = ((Long) packageSum[4]).intValue();
+        m.storingArea = ((BigDecimal) packageSum[4]).setScale(2, RoundingMode.HALF_UP);
+        m.number_of_packages = ((Long) packageSum[5]).intValue();
       }
 
       if (entity.getLines() != null && !entity.getLines().isEmpty()) {

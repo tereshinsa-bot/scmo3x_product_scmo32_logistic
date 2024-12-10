@@ -19,6 +19,7 @@ select
   , pck.gross_weight
   , pck.paid_weight
   , pck.volume
+  , pck.volume_m3
   , case
       when (st.is_approving or st.is_approved or st.is_processing or st.is_completed) then true
       else false
@@ -69,7 +70,8 @@ left join lateral (
     sum(pck.qty) as qty,
     sum(pck.gross_weight * pck.qty) as gross_weight,
     sum(pck.paid_weight) as paid_weight,
-    sum(pck.dim_length * dim_width * dim_height) as volume
+    sum(pck.dim_length * pck.dim_width * pck.dim_height) as volume,
+    sum(round(pck.dim_length * pck.dim_width * pck.dim_height / 1000000000, 3)) as volume_m3
   from lgstcs_logisticsorder_packages pck
   where pck.logisticsorder_id = jc.primarydemand_id
 ) pck on true

@@ -16,7 +16,6 @@ package ru.rightstep.logistic.domain.entity.jm;
  * #L%
  */
 
-import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -88,8 +87,7 @@ public class TransportationLogViewEntity extends EntityBase {
   @Column(length = 22, precision = 20, scale = 8)
   private BigDecimal volume; //Суммарный объем тарных мест по заявке
 
-  @Column(length = 22, precision = 20, scale = 8)
-  @Formula("round(volume / 1000000000, 3)")
+  @Column(name="volume_m3", length = 22, precision = 20, scale = 8)
   private BigDecimal volumeM3; //Суммарный объем тарных мест по заявке (м3)
 
   @Column(name = "show_in_transportation_log")
@@ -251,6 +249,10 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public BigDecimal getVolumeM3() {
     return volumeM3;
+  }
+
+  public void setVolumeM3(BigDecimal volumeM3) {
+    this.volumeM3 = volumeM3;
   }
 
   public Boolean getShowInTransportationLog() {
