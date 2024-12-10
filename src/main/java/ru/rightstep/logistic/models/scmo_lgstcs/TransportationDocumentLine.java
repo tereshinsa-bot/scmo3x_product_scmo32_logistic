@@ -91,6 +91,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
 
   private static final String MOVE_LINES_ACTION = "moveLines";
+  private static final String MOVE_LINES_CONSOLIDATE_ACTION = "moveLinesConsolidate";
 
   @Override
   public void checkEntityStructure() {
@@ -102,7 +103,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     LangRU.put(ERR_TRANSPORTATION_TYPE, "Вид транспорта не соответствует документу.");
     LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ", "Move to a new document");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ без консолидации", "Move to a new document without consolidation");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION), "Перенести в новый ДИ с консолидацией", "Move to a new document with consolidation");
   }
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
@@ -455,6 +457,23 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
           JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
           try {
             jobLeverageService.moveTransportationDocumentLinesToNewDoc(model, usr);
+            return BaseController.ok();
+          } catch (Exception e) {
+            log.error(e.getLocalizedMessage(), e);
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      },
+
+      new StormMultiLineAction<TransportationDocumentLine>(MOVE_LINES_CONSOLIDATE_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION))) {
+
+        @Override
+        protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
+          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.moveTransportationDocumentLinesToNewConsolidatedDoc(models, usr);
             return BaseController.ok();
           } catch (Exception e) {
             log.error(e.getLocalizedMessage(), e);
