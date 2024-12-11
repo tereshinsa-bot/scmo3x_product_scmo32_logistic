@@ -80,18 +80,11 @@ public interface JobLeverageService {
   /**
    * Перенести строки документов исполнения (ДИ) транспортировки в новый ДИ без консолидации
    *
-   * @param line строка ДИ транспортировки
-   * @param usr  пользователь
+   * @param lines       список строк ДИ транспортировки
+   * @param usr         пользователь
+   * @param consolidate TRUE консолидировать строки в общий документ, FALSE не консолидировать
    */
-  void moveTransportationDocumentLinesToNewDoc(TransportationDocumentLine line, UserBase usr);
-
-  /**
-   * Перенести строки документов исполнения (ДИ) транспортировки в новый ДИ с консолидацией
-   *
-   * @param lines список строк ДИ транспортировки
-   * @param usr   пользователь
-   */
-  void moveTransportationDocumentLinesToNewConsolidatedDoc(List<TransportationDocumentLine> lines, UserBase usr);
+  void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr, boolean consolidate);
 
   /**
    * Создание документов исполнения универсальных плеч
