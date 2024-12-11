@@ -126,8 +126,9 @@ public class ShipmentDocument extends LeverageDocument {
   @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
   @StormJPA(value = "parentContractor_id",
     fieldExpression = @StormJPAFunction(
-      expression = "coalesce({0}, {1})",
-      fields = {"parentDocument_contractor_id", "parentDocument_foreman_mlmNode_view_site_contractor_id"}))
+      expression = "case when {0} = true then {1} else coalesce({2}, {3}) end",
+      fields = {"parentDocument_transportationType_selfdelivery", "parentDocument_receiver_id",
+        "parentDocument_contractor_id", "parentDocument_foreman_mlmNode_view_site_contractor_id"}))
   public Long parentContractor_id;
 
   @StormColumn(orderNum = 1000, showOnTable = false, isPersisted = false, useOnEdit = false,
@@ -424,7 +425,9 @@ public class ShipmentDocument extends LeverageDocument {
       .map(LeverageDocumentEntity::getParentDocument).filter(Objects::nonNull)
       .distinct()
       .map(doc -> {
-        if (doc.getContractor() != null) {
+        if (doc.getReceiver() != null && doc.getTransportationType() != null && TRUE.equals(doc.getTransportationType().getSelfdelivery())) {
+          return Pair.of(doc.getId(), doc.getReceiver().getId());
+        } else if (doc.getContractor() != null) {
           return Pair.of(doc.getId(), doc.getContractor().getId());
         } else if (doc.getForeman() != null && doc.getForeman().getMlmNode() != null &&
           doc.getForeman().getMlmNode().getSite() != null && doc.getForeman().getMlmNode().getSite().getContractor() != null) {
