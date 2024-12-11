@@ -49,7 +49,6 @@ import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorContact;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -416,15 +415,15 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
     return Lists.newArrayList(
-      new StormAction<TransportationDocumentLine>(MOVE_LINES_ACTION,
+      new StormMultiLineAction<TransportationDocumentLine>(MOVE_LINES_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION))) {
 
         @Override
-        protected ResponseEntity<?> execute(TransportationDocumentLine model, UserBase usr) {
-          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+        protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
           try {
-            jobLeverageService.moveTransportationDocumentLinesToNewDoc(model, usr);
+            jobLeverageService.moveTransportationDocumentLinesToNewDoc(models, usr, false);
             return BaseController.ok();
           } catch (Exception e) {
             log.error(e.getLocalizedMessage(), e);
@@ -439,9 +438,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
         @Override
         protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
-          JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
           try {
-            jobLeverageService.moveTransportationDocumentLinesToNewConsolidatedDoc(models, usr);
+            jobLeverageService.moveTransportationDocumentLinesToNewDoc(models, usr, true);
             return BaseController.ok();
           } catch (Exception e) {
             log.error(e.getLocalizedMessage(), e);

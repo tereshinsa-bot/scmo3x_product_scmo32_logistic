@@ -1369,26 +1369,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void moveTransportationDocumentLinesToNewDoc(TransportationDocumentLine line, UserBase usr) {
-    if (line == null) {
-      return;
-    }
-    Long jcId = line.jobcomponent_id;
-    StormResult res = line.delete(usr, true, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res.getLastMessage());
-    }
-    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
-      List<TransportationLog> leverages = asList(TransportationLog.class, usr, "",
-        new Search().eqUnquoted("id", jcId));
-      self.createTransportationDocuments(leverages, usr);
-    }));
-  }
-
-  /** {@inheritDoc} */
-  @Override
-  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void moveTransportationDocumentLinesToNewConsolidatedDoc(List<TransportationDocumentLine> lines, UserBase usr) {
+  public void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr, boolean consolidate) {
     if (lines == null || lines.isEmpty()) {
       return;
     }
@@ -1403,7 +1384,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
       List<TransportationLog> leverages = asList(TransportationLog.class, usr, "",
         new Search().in("id", jcIds));
-      self.createTransportationDocuments(leverages, usr);
+      if (consolidate) {
+        self.createTransportationDocuments(leverages, usr);
+      } else {
+        for (TransportationLog leverage : leverages) {
+          self.createTransportationDocuments(Arrays.asList(leverage), usr);
+        }
+      }
     }));
   }
 

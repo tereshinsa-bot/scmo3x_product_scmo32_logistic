@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_bpm.service.impl;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
@@ -31,7 +32,6 @@ import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
@@ -55,6 +55,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_EMPTY;
 
 /** Действие "Сменить статус плеч" */
 @Service(ChangeJobLeverageStatusActionImpl.NAME)
@@ -121,12 +124,16 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     }
 
     StatusTransitionEntity statusTransition = em.find(StatusTransitionEntity.class, cfg.statusTransition_id);
-    Set<JobComponentEntity> wrongStatusLines = lineSteps.stream()
+    Set<JobStepEntity> wrongStatusJsList = lineSteps.stream()
       .filter(s -> !Objects.equals(s.getStatus(), statusTransition.getStatusFrom()))
-      .map(JobStepEntity::getJobcomponent).filter(Objects::nonNull)
       .collect(Collectors.toSet());
-    if (!wrongStatusLines.isEmpty()) {
-      throw new ApplicationException("Плечо Хранение имеет неправильный статус для перехода Отгружен вместо Выполняется.");
+    if (!wrongStatusJsList.isEmpty()) {
+      String rStatus = statusTransition.getStatusFrom() != null ? statusTransition.getStatusFrom().getName() : STR_EMPTY;
+      String wStatus = wrongStatusJsList.stream()
+        .map(JobStepEntity::getStatus).filter(Objects::nonNull)
+        .map(StatusEntity::getName).filter(StringUtils::isNotBlank).distinct()
+        .collect(Collectors.joining(STR_COMMA_SPACE));
+      throw new ApplicationException(String.format("Плечо имеет неправильный статус для перехода: %s вместо %s.", wStatus, rStatus));
     }
 
     for (JobStepEntity jsE : lineSteps) {
