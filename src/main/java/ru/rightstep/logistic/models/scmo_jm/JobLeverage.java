@@ -24,7 +24,6 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
-import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -863,10 +862,16 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     if (!Search.isEmpty(colSearch)) {
       if (usr != null) {
         Long pdId = colSearch.getSearchElementLongValue("!primarydemand_id");
-        if (!NumbersHelper.isEmptyId(pdId)) {
-          PrimaryDemand pd = StormEntity.findByIDRO(PrimaryDemand.class, pdId);
-          Boolean isApproved = pd != null &&
-            StormEntity.byIDRO(Status.class, pd.status_id).map(s -> s.is_approved).orElse(false);
+        if (ScmoTools.isEmptyId(pdId)) {
+          Long id = colSearch.getSearchElementLongValue("!id");
+          if (ScmoTools.isNotEmptyId(id)) {
+            pdId = StormEntity.byIDRO(JobComponent.class, id).map(jc -> jc.primarydemand_id).orElse(null);
+          }
+        }
+        if (ScmoTools.isNotEmptyId(pdId)) {
+          Boolean isApproved = StormEntity.byIDRO(PrimaryDemand.class, pdId)
+            .flatMap(pd -> StormEntity.byIDRO(Status.class, pd.status_id))
+            .map(s -> s.is_approved).orElse(false);
           if (!isApproved) {
             entityConfigMeta.setDisableCreate(true);
             entityConfigMeta.setDisableEdit(true);
