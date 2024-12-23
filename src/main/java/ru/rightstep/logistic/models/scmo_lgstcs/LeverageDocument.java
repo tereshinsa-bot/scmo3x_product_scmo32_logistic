@@ -833,6 +833,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean isSiteContractor = false;
 
+  /** Дата, на которую проверяется срок действия доверенности */
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public LocalDateTime mandateCheckDate;
+
   @Deprecated
   @StormColumn(useOnTable = false)
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
@@ -1947,8 +1951,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
 
-    // Если dateCalcEnd==NULL значит сбросили ОД и надо взять РД
-    LocalDateTime checkDate = this.created_at;
+    LocalDateTime checkDate = ScmoTools.coalesce(this.mandateCheckDate, this.created_at);
 
     if (this.contractorsignatory_id == null) {
       this.contractormandate_id = null;
