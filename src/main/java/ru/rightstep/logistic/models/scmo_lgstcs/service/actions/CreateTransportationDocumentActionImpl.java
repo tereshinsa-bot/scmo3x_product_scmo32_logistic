@@ -18,21 +18,20 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import ru.rightstep.core.bgtasks.BackgroundProcessManager;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.bgtasks.CreateTransportationDocumentAsync;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
-import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.List;
@@ -54,7 +53,9 @@ public class CreateTransportationDocumentActionImpl extends ServiceCommon implem
   @Override
   public void updateLang() {
     LangRU.put(NAME + ".name", "Автоматическая консолидация", "Create transportation document");
-    LangRU.put(NAME + ".description", "Автоматическая консолидация", "Create transportation document");
+    LangRU.put(NAME + ".description",
+      "Автоматическая создание ДИ транспортировки для плеч с типом услуги Транспортировка и с видом транспорта с Самовывоз = Да. Выполняется в отдельном1 фоновом процессе.",
+      "Create transportation documents from transportation self-delivery leverages. Background process.");
   }
 
   @Override
@@ -90,10 +91,16 @@ public class CreateTransportationDocumentActionImpl extends ServiceCommon implem
         && (v.getJobComponentLogistic().getDocumentLines() == null || v.getJobComponentLogistic().getDocumentLines().isEmpty()))
       .map(v -> v.getJobcomponent().getId())
       .collect(Collectors.toList());
-    List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
-      new Search().in("id", ids));
+    if (ids.isEmpty()) {
+      return;
+    }
+    CreateTransportationDocumentAsync proc = new CreateTransportationDocumentAsync();
+    proc.setConfig(new CreateTransportationDocumentAsync.Config(ids, usr));
+    BackgroundProcessManager.getInstance().submit(proc);
 
-    appContext.publishEvent(new TransactionAfterCommitEvent(() -> jobLeverageService.createTransportationDocuments(models, usr)));
+//    List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
+//      new Search().in("id", ids));
+//    appContext.publishEvent(new TransactionAfterCommitEvent(() -> jobLeverageService.createTransportationDocuments(models, usr)));
   }
 
   @Override
