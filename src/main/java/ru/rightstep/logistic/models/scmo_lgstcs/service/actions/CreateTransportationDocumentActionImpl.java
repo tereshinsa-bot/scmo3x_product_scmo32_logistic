@@ -18,23 +18,24 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import ru.rightstep.core.bgtasks.BackgroundProcessManager;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.bgtasks.CreateTransportationDocumentAsync;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
-import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -54,7 +55,9 @@ public class CreateTransportationDocumentActionImpl extends ServiceCommon implem
   @Override
   public void updateLang() {
     LangRU.put(NAME + ".name", "Автоматическая консолидация", "Create transportation document");
-    LangRU.put(NAME + ".description", "Автоматическая консолидация", "Create transportation document");
+    LangRU.put(NAME + ".description",
+      "Автоматическая создание ДИ транспортировки для плеч с типом услуги Транспортировка и с видом транспорта с Самовывоз = Да. Выполняется в отдельном1 фоновом процессе.",
+      "Create transportation documents from transportation self-delivery leverages. Background process.");
   }
 
   @Override
@@ -83,17 +86,28 @@ public class CreateTransportationDocumentActionImpl extends ServiceCommon implem
     }
     List<Long> ids = logisticsOrder.getJcLogViews().stream()
       .filter(v
-        -> v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null
+        -> v.getJobcomponent() != null && v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null
         && ServiceType.LEVERAGE_TYPE.TRANSPORT.equals(v.getItemLogistic().getServiceType().getLeverageType())
         && v.getJobComponentLogistic() != null && v.getJobComponentLogistic().getTransportationType() != null
         && TRUE.equals(v.getJobComponentLogistic().getTransportationType().getSelfdelivery())
         && (v.getJobComponentLogistic().getDocumentLines() == null || v.getJobComponentLogistic().getDocumentLines().isEmpty()))
+      .sorted(Comparator.comparing(v -> v.getJobcomponent().getBomLevel(), Comparator.nullsLast(Comparator.reverseOrder())))
       .map(v -> v.getJobcomponent().getId())
       .collect(Collectors.toList());
-    List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
-      new Search().in("id", ids));
+    // Необходимо последовательно, в порядке номеров плеч, создавать ДИ, т.к. они могут быть взаимозависимы,
+    // например, через промежуточное хранение.
+    for (Long id : ids) {
+      CreateTransportationDocumentAsync proc = new CreateTransportationDocumentAsync();
+      proc.setConfig(new CreateTransportationDocumentAsync.Config(Arrays.asList(id), usr));
+      BackgroundProcessManager.getInstance().submit(proc);
+    }
 
-    appContext.publishEvent(new TransactionAfterCommitEvent(() -> jobLeverageService.createTransportationDocuments(models, usr)));
+//    if (ids.isEmpty()) {
+//      return;
+//    }
+//    List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
+//      new Search().in("id", ids));
+//    appContext.publishEvent(new TransactionAfterCommitEvent(() -> jobLeverageService.createTransportationDocuments(models, usr)));
   }
 
   @Override
