@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.bgtasks;
 
 import ru.rightstep.core.bgtasks.BackgroundProcess;
 import ru.rightstep.core.bgtasks.IBackgroundProcess;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -27,6 +28,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import javax.persistence.EntityManager;
 import java.util.List;
+import java.util.Objects;
 
 /** Фоновый процесс для создания ДИ транспортировки для плеч с типом услуги Транспортировка и с видом транспорта с Самовывоз = Да */
 public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateTransportationDocumentAsync.Config> {
@@ -71,12 +73,16 @@ public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateT
 
 	@Override
 	public boolean isLockedBy(IBackgroundProcess otherProcess) {
-		return Planning.PLANNER_PROC_LIST.contains(otherProcess.getClass().getSimpleName()); // Не может одновременно выполняться с планированием
+		return Planning.PLANNER_PROC_LIST.contains(otherProcess.getClass().getSimpleName()) || // Не может одновременно выполняться с планированием
+			(this.getClass().getSimpleName().contains(otherProcess.getClass().getSimpleName()) && // и с самим собой
+				Objects.equals(getCurrentUserLogin(), getProcessStartedBy(otherProcess))); // под одним пользователем
 	}
 
 	@Override
 	public boolean isLocks(IBackgroundProcess otherProcess) {
-		return Planning.PLANNER_PROC_LIST.contains(otherProcess.getClass().getSimpleName()); // Не может одновременно выполняться с планированием
+		return Planning.PLANNER_PROC_LIST.contains(otherProcess.getClass().getSimpleName()) || // Не может одновременно выполняться с планированием
+			(this.getClass().getSimpleName().contains(otherProcess.getClass().getSimpleName()) && // и с самим собой
+				Objects.equals(getCurrentUserLogin(), getProcessStartedBy(otherProcess))); // под одним пользователем
 	}
 
 	@Override
@@ -90,6 +96,14 @@ public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateT
 			new Search().in("id", ids));
 		JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
 		jobLeverageService.createTransportationDocuments(models, usr);
+	}
+
+	private String getCurrentUserLogin(){
+    return Security.getInstance().getUser(null);
+	}
+
+	private static String getProcessStartedBy(IBackgroundProcess process) {
+		return process != null && process.getProgressState() != null ? process.getProgressState().getStartedBy() : null;
 	}
 
 }

@@ -34,6 +34,8 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -84,20 +86,25 @@ public class CreateTransportationDocumentActionImpl extends ServiceCommon implem
     }
     List<Long> ids = logisticsOrder.getJcLogViews().stream()
       .filter(v
-        -> v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null
+        -> v.getJobcomponent() != null && v.getItemLogistic() != null && v.getItemLogistic().getServiceType() != null
         && ServiceType.LEVERAGE_TYPE.TRANSPORT.equals(v.getItemLogistic().getServiceType().getLeverageType())
         && v.getJobComponentLogistic() != null && v.getJobComponentLogistic().getTransportationType() != null
         && TRUE.equals(v.getJobComponentLogistic().getTransportationType().getSelfdelivery())
         && (v.getJobComponentLogistic().getDocumentLines() == null || v.getJobComponentLogistic().getDocumentLines().isEmpty()))
+      .sorted(Comparator.comparing(v -> v.getJobcomponent().getBomLevel(), Comparator.nullsLast(Comparator.reverseOrder())))
       .map(v -> v.getJobcomponent().getId())
       .collect(Collectors.toList());
-    if (ids.isEmpty()) {
-      return;
+    // Необходимо последовательно, в порядке номеров плеч, создавать ДИ, т.к. они могут быть взаимозависимы,
+    // например, через промежуточное хранение.
+    for (Long id : ids) {
+      CreateTransportationDocumentAsync proc = new CreateTransportationDocumentAsync();
+      proc.setConfig(new CreateTransportationDocumentAsync.Config(Arrays.asList(id), usr));
+      BackgroundProcessManager.getInstance().submit(proc);
     }
-    CreateTransportationDocumentAsync proc = new CreateTransportationDocumentAsync();
-    proc.setConfig(new CreateTransportationDocumentAsync.Config(ids, usr));
-    BackgroundProcessManager.getInstance().submit(proc);
 
+//    if (ids.isEmpty()) {
+//      return;
+//    }
 //    List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
 //      new Search().in("id", ids));
 //    appContext.publishEvent(new TransactionAfterCommitEvent(() -> jobLeverageService.createTransportationDocuments(models, usr)));
