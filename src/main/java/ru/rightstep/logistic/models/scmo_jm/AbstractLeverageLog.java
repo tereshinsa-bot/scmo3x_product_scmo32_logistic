@@ -71,6 +71,7 @@ import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.annotation.Nullable;
+import javax.persistence.EntityGraph;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -873,6 +874,21 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
     meta.addJoin(JobComponentLogisticDocViewEntity.class, "docView", new FieldExpression("docView.jobcomponent.id = {0}", "id"), "LEFT");
     return  meta;
+  }
+
+  @Override
+  protected EntityGraph<? extends TransportationLogViewEntity> createEntityGraph(EntityManager em) {
+    EntityGraph<? extends TransportationLogViewEntity> eg = em.createEntityGraph(TransportationLogViewEntity.class);
+    /* Добавление logisticsorder в EntityGraph - обход бага JPA!!! Прежде чем убрать, убедись, что JPQL запрос:
+     *    select e from TransportationLogViewEntity e
+     *    left join e.logisticsorder as logisticsorder
+     *    left join logisticsorder.analytics as analytics
+     *    left join analytics.customerorder as customerorder
+     *    order by customerorder.stormSingleString
+     * отрабатывает без ошибок
+     */
+    eg.addSubgraph("logisticsorder");
+    return eg;
   }
 
   @Override
