@@ -34,6 +34,7 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -776,6 +777,10 @@ public class TransportationDocument extends LeverageDocument {
   @Override
   public Class<? extends LeverageDocumentEntity> getJPAEntityClass() {
     return TransportationDocumentEntity.class;
+  }
+
+  public static String getStatusAllowed() {
+    return StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT;
   }
 
   private static ExchangeRatesService getExchangeRatesService() {

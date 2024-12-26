@@ -16,8 +16,6 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 import ru.rightstep.scmo.models.scmo_jm.JobStep;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 
@@ -25,8 +23,11 @@ import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 public class JobStepLog extends JobStep {
 
 	@Override
-	@JsonIgnore
-	protected String getStatusAllowedClass() {
+	public String getStatusAllowedEntityName() {
+		return getStatusAllowed();
+	}
+
+	public static String getStatusAllowed() {
 		return StatusAllowed.ENTITY_NAME_JOBSTEPLOG;
 	}
 

@@ -31,6 +31,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
@@ -39,6 +40,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.interfaces.IStormStatusModel;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
@@ -49,7 +51,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
-import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -78,7 +79,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
  */
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true)
 @StormSmartPack(shortPackRef = true)
-public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<LeverageDocumentLineEntity> implements IOverrideMetaEntityRefs {
+public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<LeverageDocumentLineEntity> implements IOverrideMetaEntityRefs, IStormStatusModel {
 
   public static final String ERR_DELETE_NEED_DOC_OBSOLETE = "You cannot delete the only line from the document with comments. Use obsolete of the document.";
 
@@ -184,7 +185,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
     ))
   @StormLang(ru = "Статус", en = "Status")
-  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "').endBf")
+  @StormEntityRef(lazyLinkTo = StatusAllowed.class)
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_jcLogView_firstJobstep_status_id")
   public Long status_id;
@@ -358,7 +359,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
     ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
-  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "').endBf")
+  @StormEntityRef(lazyLinkTo = Status.class)
   @StormJPA("jobComponentLogistic_jcLogView_prevStatus_id")
   public Long prevStatus_id;
 
@@ -649,6 +650,9 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         mef.order_num = 1040;
         mef.use_on_table = true;
         break;
+      case "status_id":
+        mef.back_filter_js = getStatusAllowedBackFilterTo();
+        break;
     }
   }
 
@@ -740,10 +744,9 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = invoiceService.getInvoiceByLogisticsOrderMap(logisticsOrderIds, em);
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
-    StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
-        stService.getNewStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr),
-        stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr)
+        getStatusTransitionService().getNewStatusId(TransportationDocument.getStatusAllowed(), usr),
+        getStatusTransitionService().getApprovedStatusId(TransportationDocument.getStatusAllowed(), usr)
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 
@@ -813,11 +816,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     }
   }
 
-  private static StatusTransitionService getStatusTransitionService() {
-    return Storm.getBean(StatusTransitionService.class);
-  }
-
-
   @Override
   public void validateBeforeSave(LeverageDocumentLineEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     if (ScmoTools.isEmptyId(this.document_id) || ScmoTools.isEmptyId(this.jobComponentLogistic_id)) {
@@ -872,7 +870,6 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       }
     }
     // Изменение статуса плеча заявки
-    StatusTransitionService stService = getStatusTransitionService();
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     boolean changed = false;
     if (jobLeverage != null) {
@@ -881,8 +878,8 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
           .flatMap(lo -> StormEntity.byID(Status.class, lo.status_id))
           .map(s -> s.is_new).orElse(false);
         jobLeverage.status_id = isNewLogisticsorder
-          ? stService.getNewStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr)
-          : stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+          ? getStatusTransitionService().getNewStatusId(getStatusAllowedEntityName(), usr)
+          : getStatusTransitionService().getApprovingStatusId(getStatusAllowedEntityName(), usr);
         jobLeverage.js_date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_start = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
@@ -948,5 +945,10 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     }
     return false;
   }
+
+	@Override
+	public String getStatusAllowedEntityName() {
+		return JobStepLog.getStatusAllowed();
+	}
 
 }

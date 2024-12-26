@@ -1430,6 +1430,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     LogisticDefaults defaults = LogisticDefaults.obtainRO();
 
     if (this.isJustCreated) {
+      if (this.status_id == null) {
+        this.status_id = getInitStatusId(usr);
+        if (this.status_id == null) {
+          String msg = LangRU.get(StatusTransition.ERR_STATUS_INIT);
+          throw new ApplicationException(msg);
+        }
+      }
       if (this.customer_contact_id == null && usr != null) {
         UserEntity user = em.find(UserEntity.class, usr.id);
         if (user != null && user.getEmployee() != null) {

@@ -16,7 +16,6 @@ package ru.rightstep.logistic.models.scmo_pdm;
  * #L%
  */
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -42,8 +41,7 @@ public class RouteRevisionLog extends RouteRevision {
 	}
 
 	@Override
-	@JsonIgnore
-	protected String getStatusAllowedClass() {
+	public String getStatusAllowedEntityName() {
 		return StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG;
 	}
 
