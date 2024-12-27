@@ -23,14 +23,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.core.domain.entity.mdm.ClassifierAttributeEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
-import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -206,10 +204,6 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
       throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
     }
-    Long logisticClassificationId = entityManager //TODO удалить (obsoleted)
-      .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
-      .setParameter("code", ClassifierCodes.ROUTE_ITEM)
-      .getResultStream().findAny().orElse(null);
 
     ItemLog item = new ItemLog();
     item.name = routeRevision.name;
@@ -218,16 +212,10 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     item.iteminventorygroup_id = defaults.iteminventorygroup_id;
     item.unitmeasure_id = defaults.unitmeasure_id;
     setItemExternalCols(routeRevision, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов RouteRevisionLog
-    MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
-    if (mefItem != null) {
-      mefItem.fld(item, logisticClassificationId); //TODO удалить (obsoleted)
-    }
     res = item.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
-    // Заполняем значения атрибутов классификатора в ТМЦ
-    setClassifierAttrValues(routeRevision, logisticClassificationId, item.id); //TODO удалить (obsoleted)
     // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
     SiteEntity siteEn = self.getLogisticSite();
     RouteEntity routeEn = new RouteEntity();
@@ -239,35 +227,6 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     routeEn.setStormSingleString(routeEn.getName());
     entityManager.persist(routeEn);
     return routeEn.getId();
-  }
-
-  /** Заполнение значений атрибутов классификатора.<br>
-   *  <b>Обозначения атрибутов классификатора должны в точности соответствовать RU обозначению атрибутов в RouteRevisionLog !!!</b> */
-  @Deprecated
-  private void setClassifierAttrValues(RouteRevisionLog routeRevision, Long logisticClassificationId, Long entityId) {
-    if (logisticClassificationId != null && entityId != null &&
-      routeRevision.externalCols != null && !routeRevision.externalCols.isEmpty()) {
-      Map<String, String> rrevCols = MetaEntityField.getEntityBaseColumns(RouteRevisionLog.class).stream()
-        .filter(mef -> routeRevision.externalCols.keySet().contains(mef.field_name))
-        .collect(Collectors.toMap(mef -> mef.columnNameRU, mef -> mef.field_name, (f, s) -> f));
-      Map<String, ClassifierAttributeEntity> attributes = classifierService.getMapClassifierAttr(logisticClassificationId);
-
-      ClassifierAttrEntityValueComplex rec = new ClassifierAttrEntityValueComplex();
-      rec.classifier_id = logisticClassificationId;
-      rec.entityId = entityId;
-      rec.entityClass = ItemEntity.class.getSimpleName();
-      for (String fldName : attributes.keySet()) {
-        if (rrevCols.containsKey(fldName) && routeRevision.externalCols.containsKey(rrevCols.get(fldName))) {
-          rec.setDynamicFieldValue(fldName, routeRevision.externalCols.get(rrevCols.get(fldName)));
-        }
-      }
-      try {
-        classifierService.saveClassifierAttrEntityValues(rec);
-      } catch (Exception ex) {
-        log.error(ex.getLocalizedMessage(), ex);
-        throw new ApplicationException(ex.getLocalizedMessage());
-      }
-    }
   }
 
   /** {@inheritDoc} */
@@ -662,10 +621,6 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
         throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
       }
-      vertexItemClassificationId = entityManager  //TODO удалить (obsoleted)
-        .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
-        .setParameter("code", ClassifierCodes.VERTEX_ITEM)
-        .getResultStream().findAny().orElse(null);
 
       ItemLog item = new ItemLog();
       item.itemtype_id = defaults.itemtypeLeverage_id;
@@ -674,10 +629,6 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       item.unitmeasure_id = defaults.unitmeasure_id;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
       item.name = self.calcLeverageName(item);
-      MetaEntityField mefItem = MetaEntityField.getFieldMeta(ItemLog.class, "logisticClassification_id");
-      if (mefItem != null) {
-        mefItem.fld(item, vertexItemClassificationId); //TODO удалить (obsoleted)
-      }
       res = item.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
@@ -715,23 +666,11 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
     routeRevision.copyBOM = false;
     routeRevision.copyOperations = false;
-/*TODO убедиться что это действительно надо
-    Long vertexRevisionClassificationId = entityManager
-      .createQuery("select e.id from ClassifierEntity e where e.code = :code", Long.class)
-      .setParameter("code", ClassifierCodes.VERTEX_REVISION)
-      .getResultStream().findAny().orElse(null);
-    MetaEntityField mefRrev = MetaEntityField.getFieldMeta(routeRevision.class, "logisticClassification_id");
-    mefRrev.fld(routeRevision, vertexRevisionClassificationId);
-*/
     setRouteRevisionExternalCols(leverage, routeRevision); // Заполним значения атрибутов RouteRevisionLogistic из соответствующих атрибутов LogisticLeverage
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
-
-    // Заполним значения атрибутов классификаторов
-    setClassifierAttrValues(routeRevision, vertexItemClassificationId, itemId); //ТМЦ  TODO удалить (obsoleted)
-//TODO убедиться что это действительно надо    setClassifierAttrValues(routeRevision, vertexRevisionClassificationId, routeRevision.id); //Плечо (ревизия)
 
     // Созданное плечо добавим компонентом в ТСИ эталонного маршрута
     Component component = addLeverageToBom(leverage, itemId, usr);

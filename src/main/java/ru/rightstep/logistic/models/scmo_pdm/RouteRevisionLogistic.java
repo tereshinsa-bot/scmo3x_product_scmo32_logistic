@@ -20,7 +20,6 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
-import ru.rightstep.logistic.init.InitLogisticData.ClassifierCodes;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
@@ -117,37 +116,6 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
     expression = "(select il.receiverAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiverAddress_id;
-
-  @Deprecated
-  @StormColumn(useOnTable = false, showOnTable = false, showOnDetail = false, useOnEdit = false,
-    widgetType = StormColumn.widget.treeselect,
-    widgetParms = @StormWidgetParams(
-      iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
-    )
-  )
-  @StormCrudLookup(
-    hasRecord = true,
-    titleGetter = "logisticClassification_name",
-    links = {
-      @StormEntityRef(
-        lazyLinkTo = ClassifierAttrEntityValueComplex.class,
-        backFilterJS = "bf().eqUnq('!classifier_id', O.logisticClassification_id).eqUnq('!entity_id', O.id).endBf",
-        showDetailedView = true,
-        tabLang = @StormLang(ru = "Значения параметров", en = "Value of parameters")
-      )
-    }
-  )
-  @StormEntityRef(lazyLinkTo = Classifier.class)
-  @StormLang(ru = "Конфигуратор логистических маршрутов", en = "Logistic route conf")
-  public Long logisticClassification_id;
-
-  @Deprecated
-  public boolean getHasLogisticClassificationAttributes() {
-    if (this.id == null) {
-      return false;
-    }
-    return hasClassifierAttributes(this.logisticClassification_id);
-  }
 
   @Deprecated
   private boolean hasClassifierAttributes(Long classifierId) {
@@ -275,11 +243,6 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
           case "status_id":
             mef.use_on_edit = true;
             break;
-          case "logisticClassification_id":
-            mef.back_filter_js = standardRoute
-              ? "bf().eq('!parent_code', '" + ClassifierCodes.LOGISTIC_ROUTE + "').endBf"
-              : "bf().eq('!parent_code', '" + ClassifierCodes.VERTEX_REVISION + "').endBf";
-            break;
           case "shipperAddress_id":
             mef.columnNameRU = standardRoute ? "Адрес отгрузки" : "Адрес грузоотправителя";
             break;
@@ -384,15 +347,6 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     routeRevision.copyOperations = false;
     routeRevision.copyItemRevisionRestrictions = false;
     routeRevision.copyRouteRevisionRestrictions = false;
-
-    if (routeRevision.externalCols.get("logisticClassification_id") == null) {
-      String classifierCode = standardRoute ? ClassifierCodes.LOGISTIC_ROUTE : ClassifierCodes.VERTEX_REVISION;
-      Long classifierId = em
-        .createQuery("select cl.id from ClassifierEntity cl where cl.code = :code", Long.class)
-        .setParameter("code", classifierCode)
-        .getResultStream().findAny().orElse(null);
-      routeRevision.externalCols.put("logisticClassification_id", classifierId);
-    }
 
     if (standardRoute) {
       revisionLogisticService.validateStandardRoute(routeRevision);

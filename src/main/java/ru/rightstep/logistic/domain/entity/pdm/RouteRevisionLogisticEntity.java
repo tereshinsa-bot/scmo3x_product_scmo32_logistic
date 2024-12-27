@@ -1,7 +1,6 @@
 package ru.rightstep.logistic.domain.entity.pdm;
 
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
@@ -25,9 +24,6 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   @ManyToOne(fetch = FetchType.LAZY)
   private LogisticsOrderTypeEntity logisticOrderType;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  private ClassifierEntity logisticClassification;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorEntity contractor;
@@ -73,14 +69,6 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   public void setRevision(RouteRevisionEntity revision) {
     this.revision = revision;
-  }
-
-  public ClassifierEntity getLogisticClassification() {
-    return logisticClassification;
-  }
-
-  public void setLogisticClassification(ClassifierEntity logisticClassification) {
-    this.logisticClassification = logisticClassification;
   }
 
   public ContractorEntity getContractor() {
