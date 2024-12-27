@@ -52,20 +52,6 @@ import static ru.rightstep.logistic.init.InitLogisticData.StatusCodes.*;
 /** Инициализация данных модуля Логистика */
 public class InitLogisticData extends AbstractInitScmoClass {
 
-	public static class ClassifierCodes {
-		/** Классификатор логистических маршрутов */
-		public static final String LOGISTIC_ROUTE = "LOGISTIC_ROUTE";
-
-		/** Классификатор ТМЦ эталонного маршрута */
-		public static final String ROUTE_ITEM = "ROUTE_ITEM";
-
-		/** Классификатор ТМЦ плеча эталонного маршрута */
-		public static final String VERTEX_ITEM = "VERTEX_ITEM";
-
-		/** Классификатор ревизий плеч маршрутов */
-		public static final String VERTEX_REVISION = "VERTEX_REVISION";
-	}
-
 	public static class StatusCodes {
 		/** Статус "Груз не готов" */
 		public final static String UNREADY = "UNREADY";
@@ -105,9 +91,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 		statusTransitionService.refreshCache();
 
 		syncMetaEntityRef();
-
-		// Добавляем классификаторы
-		syncClassifier();
 
 		syncItemType();
 		syncSiteType();
@@ -427,22 +410,6 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			mapExistsStatusTransitionsCodes.put(code, newStatusTransition);
 			statusTransitionsIds.add(newStatusTransition.getId());
 		}
-
-		em.getTransaction().commit();
-	}
-
-	private void syncClassifier() {
-		em.getTransaction().begin();
-
-		List<ClassifierEntity> existingClassifiers = em.createQuery("select e from ClassifierEntity e", ClassifierEntity.class).getResultList();
-		Set<String> existCodes = existingClassifiers.stream().map(ClassifierEntity::getCode).collect(Collectors.toSet());
-
-		ClassifierEntity logistic = new ClassifierEntity(
-			ClassifierCodes.LOGISTIC_ROUTE,
-			"Конфигуратор логистического маршрута",
-			"Конфигуратор логистического маршрута",
-			0);
-		addClassifierIfNotExist(logistic, existCodes);
 
 		em.getTransaction().commit();
 	}

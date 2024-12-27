@@ -24,10 +24,8 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
-import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_sys.LastFieldKey;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
-import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -44,46 +42,6 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
 import static ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity.Codes.STANDARD_ROUTES;
 
 public class ItemLogistic extends AbstractStormExtension<ItemLog> {
-
-  @StormColumn(orderNum = 123, showOnTable = false, widgetType = StormColumn.widget.treeselect,
-    widgetParms = @StormWidgetParams(
-      iconConfig = @StormIconConfig(showIconGetter = "hasLogisticClassificationAttributes")
-    )
-  )
-  @StormCrudLookup(
-    hasRecord = true,
-    titleGetter = "logisticClassification_name",
-    links = {
-      @StormEntityRef(
-        lazyLinkTo = ClassifierAttrEntityValueComplex.class,
-        backFilterJS = "bf().eqUnq('!classifier_id', O.logisticClassification_id).eqUnq('!entity_id', O.id).endBf",
-        showDetailedView = true,
-        tabLang = @StormLang(ru = "Значения параметров", en = "Value of parameters")
-      )
-    }
-  )
-  @StormFieldGroup(fieldGroupName = Item.GROUP.CONST.PARAMETERS_CONFIGURATION)
-  @StormEntityRef(lazyLinkTo = Classifier.class, backFilterJS = "bf().eq('!parent_code', 'LOGISTIC_ROUTE').endBf")
-  @StormLang(ru = "Конфигуратор логистических маршрутов", en = "Logistic route conf")
-  public Long logisticClassification_id;
-
-  @StormColumn(useOnTable = false)
-  public String logisticClassification_name;
-
-  public boolean getHasLogisticClassificationAttributes() {
-    if (this.id == null) {
-      return false;
-    }
-    return hasClassifierAttributes(this.logisticClassification_id);
-  }
-
-  private boolean hasClassifierAttributes(Long classifierId) {
-    if (classifierId == null) {
-      return false;
-    }
-    IClassifierService service = Storm.getBean(IClassifierService.class);
-    return service.hasAttributes(classifierId);
-  }
 
   @StormColumn(useOnTable = false)
   @StormLang(ru = "Тип", en = "Service type")

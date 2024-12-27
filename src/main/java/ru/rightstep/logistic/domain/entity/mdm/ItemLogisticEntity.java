@@ -17,7 +17,6 @@ package ru.rightstep.logistic.domain.entity.mdm;
  */
 
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
@@ -32,10 +31,6 @@ public class ItemLogisticEntity extends EntityBase {
 
   @OneToOne(fetch = FetchType.LAZY)
   private ItemEntity item;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "logistic_classification_id")
-  private ClassifierEntity logisticClassification;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "servicetype_id")
@@ -72,14 +67,6 @@ public class ItemLogisticEntity extends EntityBase {
 
   public void setItem(ItemEntity item) {
     this.item = item;
-  }
-
-  public ClassifierEntity getLogisticClassification() {
-    return logisticClassification;
-  }
-
-  public void setLogisticClassification(ClassifierEntity logisticClassification) {
-    this.logisticClassification = logisticClassification;
   }
 
   public ServiceTypeEntity getServiceType() {
