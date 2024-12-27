@@ -187,6 +187,12 @@
             "menu_name": "Рабочий процесс для Акта",
             "page_url": "/vue/crud/scmo_ppm/PaymentStatementWorkflow",
             "order_num": 140
+          },
+          {
+            "code": "mUniversalReportConf",
+            "menu_name": "Универсальный отчет",
+            "page_url": "/vue/monitoring/scmo_lgstcs/UniversalReportConf",
+            "order_num": 150
           }
         ]
       }

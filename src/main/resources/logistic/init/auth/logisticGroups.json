@@ -253,7 +253,8 @@
     "name": "Транспортировка. Просмотр",
     "menus": [
       "mLogistics",
-      "mTransportationLogConf"
+      "mTransportationLogConf",
+      "mUniversalReportConf"
     ],
     "entities": [
       {
@@ -310,6 +311,14 @@
       },
       {
         "name": "scmo_log.LogObjectFieldsDetailed",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportLine",
         "canView": true
       }
     ]
@@ -432,7 +441,8 @@
     "name": "Универсальное плечо. Просмотр",
     "menus": [
       "mLogistics",
-      "mMultipurposeHaulLogConf"
+      "mMultipurposeHaulLogConf",
+      "mUniversalReportConf"
     ],
     "entities": [
       {
@@ -465,6 +475,14 @@
       },
       {
         "name": "scmo_log.LogObjectFieldsDetailed",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportLine",
         "canView": true
       }
     ]
@@ -545,7 +563,8 @@
     "name": "Хранение. Просмотр",
     "menus": [
       "mLogistics",
-      "mStoringLogConf"
+      "mStoringLogConf",
+      "mUniversalReportConf"
     ],
     "entities": [
       {
@@ -614,6 +633,14 @@
       },
       {
         "name": "scmo_mlm.StockNode",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportLine",
         "canView": true
       }
     ]
@@ -727,6 +754,22 @@
         "canDelete": true,
         "canEdit": true,
         "canExecute": true
+      }
+    ]
+  },
+  {
+    "name": "Логистическая заявка. Просмотр",
+    "menus": [
+      "mUniversalReportConf"
+    ],
+    "entities": [
+      {
+        "name": "scmo_lgstcs.UniversalReportConf",
+        "canView": true
+      },
+      {
+        "name": "scmo_lgstcs.UniversalReportLine",
+        "canView": true
       }
     ]
   }
