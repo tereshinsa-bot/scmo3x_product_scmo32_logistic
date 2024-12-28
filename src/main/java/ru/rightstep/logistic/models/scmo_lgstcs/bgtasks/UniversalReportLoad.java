@@ -3,28 +3,38 @@ package ru.rightstep.logistic.models.scmo_lgstcs.bgtasks;
 import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.bgtasks.BackgroundProcess;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
-import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.UniversalReportLine;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -46,11 +56,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     List<Long> completedStatusIds = Status.completedStatusIds();
     LocalDateTime endDate = LocalDateTime.now();
     LocalDateTime startDate = endDate.minus(config.periodDays, ChronoUnit.DAYS);
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     StormResult res;
 
     List<Long> loIds = em.createQuery("select lo.id from LogisticsOrderEntity lo " +
-                    "where lo.status.id not in (:stIds) " +
-                    "or (lo.status.id in (:stIds) and lo.updateDate between :startDate and :endDate) ", Long.class)
+                    "where (lo.status.id not in (:stIds) and lo.createDate is not null) " +
+                    "or (lo.status.id in (:stIds) and lo.createDate is not null and lo.updateDate between :startDate and :endDate) ", Long.class)
             .setParameter("stIds", completedStatusIds)
             .setParameter("endDate", endDate)
             .setParameter("startDate", startDate)
@@ -109,9 +120,60 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
               .collect(Collectors.joining(", ")) : null;
       String leader = loEnt.getLeader() != null && loEnt.getLeader().getPersonRole() != null ? loEnt.getLeader().getPersonRole().getStormSingleString() : null;
       SystemParams systemParams = SystemParams.obtainRO();
+      BigDecimal productionTimeTotal = leverageList.stream()
+              .map(l -> l.getFirstJobstep().getProductionTime()).filter(Objects::nonNull)
+              .reduce(BigDecimal.ZERO, BigDecimal::add);
+      BigDecimal completion_rate = null;
+      if (productionTimeTotal.compareTo(BigDecimal.ZERO) != 0) {
+        BigDecimal productionTimeCompleted = leverageList.stream()
+                .map(TransportationLogViewEntity::getFirstJobstep)
+                .filter(js -> js.getStatus() != null && js.getStatus().getIsCompleted())
+                .map(JobStepEntity::getProductionTime).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, RoundingMode.DOWN).multiply(NumbersHelper.ONE_HUNDRED);
+      }
+      List<LogisticsOrderInvoiceEntity> invoices = em
+              .createQuery("select e from LogisticsOrderInvoiceEntity e " +
+                      "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
+              .setParameter("id", lo.getId())
+              .getResultList();
+      Long currencyId;
+      BigDecimal cost_of_goods;
+      List<Long> currs = invoices.stream()
+              .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+              .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+      if (currs.size() == 1) {
+        currencyId = currs.get(0);
+        cost_of_goods = invoices.stream().map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+      } else {
+        currencyId = systemParams.currency_id;
+        cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+                        new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
+                .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+      }
+      UserEntityBase economist = loEnt.getEconomist();
+      MlmNodeEntity mlmNode = null;
+      if (economist != null) {
+        List<Long> economistIds = new ArrayList<>();
+        economistIds.add(economist.getId());
+        Map<Long, EmployeeEntity> economistEmplMap = empService.getEmployeeByUserMap(economistIds, em);
+        if (economistEmplMap.containsKey(economist.getId()) && economistEmplMap.get(economist.getId()).getMlmNode() != null) {
+          mlmNode = economistEmplMap.get(economist.getId()).getMlmNode();
+        }
+      }
+      List<String> listDescription = new ArrayList<>();
+      for (JobLeverage leverage : leverages) {
+        if (StringUtils.isNotBlank(leverage.description)) {
+          String description = loEnt.getCode() + ": " + leverage.description;
+          if (!listDescription.contains(description)) {
+            listDescription.add(description);
+          }
+        }
+      }
+      String description = !listDescription.isEmpty() ? listDescription.stream().collect(Collectors.joining(System.lineSeparator())) : null;
 
-      fillGeneralAttributes(loLine, lo, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-              colList, leader, systemParams);
+      fillGeneralAttributes(loLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
+              colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
 
       loLine.loObjectType = UniversalReportLine.OBJECT_TYPE.OR.name();
       loLine.number = 0;
@@ -121,15 +183,14 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       loLine.dateDue = lo.date_due;
       loLine.dateActualEndMan = lo.date_actual_end;
       loLine.dateActualEnd = lo.date_actual_end;
-      loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Period.between(loLine.dateDue.toLocalDate(), loLine.dateStart.toLocalDate()).getDays() : null;
-      loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Period.between(loLine.dateActualEnd.toLocalDate(), loLine.dateActualStart.toLocalDate()).getDays() : null;
+      loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.abs(Period.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()).getDays()) : null;
+      loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.abs(Period.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate()).getDays()) : null;
       loLine.shipperCountry_id = lo.shipper_address_id;
       loLine.shipper_id = lo.shipper_id;
       loLine.shipperAddress_id = lo.shipper_address_id;
       loLine.receiverCountry_id = lo.receiver_address_id;
       loLine.receiver_id = lo.receiver_id;
       loLine.receiverAddress_id = lo.receiver_address_id;
-//    loLine.totalAmountBasicCurrency ЯК?
 
       res = loLine.save(true, true);
       if (!res.wasSuccessful()) {
@@ -147,6 +208,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       }
 
       BigDecimal totalStoringArea = BigDecimal.ZERO;
+      BigDecimal totalAmountBasicCurrency = BigDecimal.ZERO;
       for (JobLeverage leverage : leverages) {
 
         if (leverage.document_id == null) {
@@ -159,8 +221,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
 
         UniversalReportLine docLine = new UniversalReportLine();
 
-        fillGeneralAttributes(docLine, lo, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                colList, leader, systemParams);
+        fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
+                colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
 
         docLine.number = leverage.index;
         docLine.dateApprovalStart = leverage.date_approval_start;
@@ -173,8 +235,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
           docLine.dateDue = doc.dateDue;
           docLine.dateActualEndMan = doc.dateActualEnd;
           docLine.dateActualEnd = doc.dateActualEnd;
-          docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays() : null;
-          docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays() : null;
+          docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) : null;
+          docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) : null;
           docLine.shipperCountry_id = doc.shipperCountry_id;
           docLine.shipper_id = doc.shipper_id;
           docLine.shipperAddress_id = doc.shipperAddress_id;
@@ -202,13 +264,19 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
           docLine.keeperContract_id = leverage.contract_id;
           docLine.documentReceipt = docEnt.getDocumentReceipt();
           docLine.dateDocumentReceipt = docEnt.getDateDocumentReceipt();
-          docLine.description = doc.description;
+          docLine.description = description;
+          docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
           docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
           if (docLine.storingArea != null) {
             totalStoringArea = totalStoringArea.add(docLine.storingArea);
           }
+          docLine.totalAmountBasicCurrency = LeverageDocumentService.asStream(LeverageDocumentService.class, null, null, new Search().eqUnquoted("document_id", doc.id))
+                  .map(l -> l.total_amount_basic_currency)
+                  .filter(Objects::nonNull).reduce(BigDecimal::add).orElse(null);
+          if (docLine.totalAmountBasicCurrency != null) {
+            totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
+          }
         }
-        //      docLine.totalAmountBasicCurrency ЯК?
 
         res = docLine.save(true, true);
         if (!res.wasSuccessful()) {
@@ -216,6 +284,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
         }
       }
       loLine.storingArea = totalStoringArea;
+      loLine.totalAmountBasicCurrency = totalAmountBasicCurrency;
 
       res = loLine.save(true, true);
       if (!res.wasSuccessful()) {
@@ -224,15 +293,16 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     }
   }
 
-  private void fillGeneralAttributes(UniversalReportLine line, LogisticsOrder lo, Integer qty, BigDecimal total_gross_weight,
+  private void fillGeneralAttributes(UniversalReportLine line, LogisticsOrder lo, LogisticsOrderEntity loEnt, Integer qty, BigDecimal total_gross_weight,
                                      BigDecimal volume, BigDecimal paid_weight, BigDecimal total_net_weight, String governmentContracts,
-                                     String colList, String leader, SystemParams systemParams) {
+                                     String colList, String leader, SystemParams systemParams, BigDecimal completion_rate, BigDecimal cost_of_goods,
+                                     MlmNodeEntity mlmNode, Long currencyId, EntityManager em) {
     line.logisticsorder_id = lo.id;
     line.dateReceive = lo.date_receive;
     line.logisticsorderType_id = lo.logisticsorder_type_id;
-    line.orderRoute = lo.order_route;
+    line.orderRoute = loEnt.getRouterevision() != null ? loEnt.getRouterevision().getStormSingleString() : null;
     line.insurance_id = lo.insurance_id;
-    line.completion_rate = lo.completion_rate;
+    line.completionRate = completion_rate;
     line.dateReadyToShip = lo.date_ready_to_ship;
     line.requestedDate = lo.requested_date;
     line.orderStatus_id = lo.status_id;
@@ -259,8 +329,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     line.temperatureMin = lo.temperature_min;
     line.temperatureMax = lo.temperature_max;
     line.shipmentName = lo.shipment_name;
-    line.cost_of_goods = lo.cost_of_goods;
-    line.currency_id = lo.currency_id;
+    line.costOfGoods = cost_of_goods;
+    line.currency_id = currencyId;
     line.note = lo.note;
     line.costcenter_id = lo.costcenter_id;
     line.analyticalObject_id = lo.analytical_object_id;
@@ -272,16 +342,23 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
 //      loLine.companyCode = из Як?
     line.programClassification_id = lo.programClassification_id;
     line.projectClassification_id = lo.projectClassification_id;
-    line.customerorder_id = lo.customerorder_id;
+    if (!loEnt.getColList().isEmpty()) {
+      List<Long> coIds = em.createQuery("select distinct e.customerorder.id from CustomerOrderLineEntity e " +
+                      "where e.id in (:ids)", Long.class)
+              .setParameter("ids", loEnt.getColList().stream().map(EntityBase::getId).collect(Collectors.toList()))
+              .getResultList();
+      if (coIds.size() == 1) {
+        line.customerorder_id = coIds.get(0);
+      }
+    }
     line.colLists = colList;
     line.costReclaim = lo.cost_reclaim;
     line.customerMlmnode_id = lo.customer_mlmnode_id;
     line.customerContact_id = lo.customer_contact_id;
     line.plannerMlmnode_id = lo.planner_mlmnode_id;
     line.plannerContact_id = lo.planner_contact_id;
-    line.economistMlmnode_id = lo.economist_mlmnode_id;
+    line.economistMlmnode_id = mlmNode != null ? mlmNode.getId() : null;
     line.economist = lo.economist;
-    line.foremanMlmnode_id = lo.leader_mlmnode_id;
     line.foremanContact = leader;
     line.servicesCurrency_id = systemParams.currency_id;
   }

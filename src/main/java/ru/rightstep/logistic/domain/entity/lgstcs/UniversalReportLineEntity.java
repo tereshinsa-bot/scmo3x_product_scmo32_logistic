@@ -40,7 +40,7 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private InsuranceEntity insurance;
 
   @Column(name="completion_rate", length=22, precision=20, scale=8)
-  private BigDecimal completion_rate;
+  private BigDecimal completionRate;
 
   private LocalDateTime dateReadyToShip;
 
@@ -145,7 +145,7 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private String shipmentName;
 
   @Column(name="cost_of_goods", length=22, precision=20, scale=8)
-  private BigDecimal cost_of_goods;
+  private BigDecimal costOfGoods;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private CurrencyEntity currency;
@@ -173,8 +173,6 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   @ManyToOne(fetch = FetchType.LAZY)
   private GoodsOwnerEntity goodsOwner;
-
-  private String companyCode;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ClassifierEntity programClassification;
@@ -212,9 +210,6 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private String foremanContact;
 
   private String documentType;
-
-  @Column(name="total_Amount_Basic_Currency", length=22, precision=20, scale=8)
-  private BigDecimal totalAmountBasicCurrency;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private CurrencyEntity servicesCurrency;
@@ -266,6 +261,17 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private LocalDateTime dateDocumentReceipt;
 
   private String description;
+
+  @Column(name="total_Amount_Basic_Currency", length=22, precision=20, scale=8)
+  private BigDecimal totalAmountBasicCurrency;
+
+  public BigDecimal getTotalAmountBasicCurrency() {
+    return totalAmountBasicCurrency;
+  }
+
+  public void setTotalAmountBasicCurrency(BigDecimal totalAmountBasicCurrency) {
+    this.totalAmountBasicCurrency = totalAmountBasicCurrency;
+  }
 
   public UniversalReportLine.OBJECT_TYPE getLoObjectType() {
     return loObjectType;
@@ -323,12 +329,12 @@ public class UniversalReportLineEntity extends DictEntityBase {
     this.insurance = insurance;
   }
 
-  public BigDecimal getCompletion_rate() {
-    return completion_rate;
+  public BigDecimal getCompletionRate() {
+    return completionRate;
   }
 
-  public void setCompletion_rate(BigDecimal completion_rate) {
-    this.completion_rate = completion_rate;
+  public void setCompletionRate(BigDecimal completion_rate) {
+    this.completionRate = completion_rate;
   }
 
   public LocalDateTime getDateReadyToShip() {
@@ -467,11 +473,11 @@ public class UniversalReportLineEntity extends DictEntityBase {
     this.customs = customs;
   }
 
-  public Boolean getChanged() {
+  public Boolean getIsChanged() {
     return isChanged;
   }
 
-  public void setChanged(Boolean changed) {
+  public void setIsChanged(Boolean changed) {
     isChanged = changed;
   }
 
@@ -667,12 +673,12 @@ public class UniversalReportLineEntity extends DictEntityBase {
     this.shipmentName = shipmentName;
   }
 
-  public BigDecimal getCost_of_goods() {
-    return cost_of_goods;
+  public BigDecimal getCostOfGoods() {
+    return costOfGoods;
   }
 
-  public void setCost_of_goods(BigDecimal cost_of_goods) {
-    this.cost_of_goods = cost_of_goods;
+  public void setCostOfGoods(BigDecimal cost_of_goods) {
+    this.costOfGoods = cost_of_goods;
   }
 
   public CurrencyEntity getCurrency() {
@@ -745,14 +751,6 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   public void setGoodsOwner(GoodsOwnerEntity goodsOwner) {
     this.goodsOwner = goodsOwner;
-  }
-
-  public String getCompanyCode() {
-    return companyCode;
-  }
-
-  public void setCompanyCode(String companyCode) {
-    this.companyCode = companyCode;
   }
 
   public ClassifierEntity getProgramClassification() {
@@ -865,14 +863,6 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   public void setDocumentType(String documentType) {
     this.documentType = documentType;
-  }
-
-  public BigDecimal getTotalAmountBasicCurrency() {
-    return totalAmountBasicCurrency;
-  }
-
-  public void setTotalAmountBasicCurrency(BigDecimal totalAmountBasicCurrency) {
-    this.totalAmountBasicCurrency = totalAmountBasicCurrency;
   }
 
   public CurrencyEntity getServicesCurrency() {

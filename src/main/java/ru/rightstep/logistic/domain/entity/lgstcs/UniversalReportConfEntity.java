@@ -4,6 +4,7 @@ import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /** Универсальный отчет. Конфигурация */
 @Entity
@@ -30,9 +31,21 @@ public class UniversalReportConfEntity extends AbstractMonitoringConfEntity {
   @Column(name = "delivery_date_to")
   private LocalDateTime deliveryDateTo; //Дата доставки по
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "logisticorder_type", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
-  private LogisticsOrderTypeEntity logisticsorderType; //Вид заявки
+  @ManyToMany
+  @JoinTable(name="lgstcs_universal_report_conf_lotype",
+          joinColumns=@JoinColumn(name="conf_id"),
+          inverseJoinColumns=@JoinColumn(name="type_id"),
+          foreignKey=@ForeignKey(name="lgstcs_universal_report_conf_lotype_conf_id_fkey"),
+          inverseForeignKey=@ForeignKey(name="lgstcs_universal_report_conf_lotype_type_id_fkey"))
+  private Set<LogisticsOrderTypeEntity> logisticsorderType;
+
+  public Set<LogisticsOrderTypeEntity> getLogisticsorderType() {
+    return logisticsorderType;
+  }
+
+  public void setLogisticsorderType(Set<LogisticsOrderTypeEntity> logisticsorderType) {
+    this.logisticsorderType = logisticsorderType;
+  }
 
   public LocalDateTime getOrderDateFrom() {
     return orderDateFrom;
@@ -80,13 +93,5 @@ public class UniversalReportConfEntity extends AbstractMonitoringConfEntity {
 
   public void setDeliveryDateTo(LocalDateTime deliveryDateTo) {
     this.deliveryDateTo = deliveryDateTo;
-  }
-
-  public LogisticsOrderTypeEntity getLogisticsorderType() {
-    return logisticsorderType;
-  }
-
-  public void setLogisticsorderType(LogisticsOrderTypeEntity logisticsorderType) {
-    this.logisticsorderType = logisticsorderType;
   }
 }

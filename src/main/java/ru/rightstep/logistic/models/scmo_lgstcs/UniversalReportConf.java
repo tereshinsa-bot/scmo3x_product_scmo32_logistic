@@ -78,8 +78,9 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
   @StormColumn(orderNum = 70, useOnCreate = true)
   @StormLang(ru = "Вид заявки", en = "Order type")
   @StormEntityRef(lazyLinkTo = LogisticsOrderType.class, forceShortPack = true,
-          backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
-  public Long logisticsorderType_id;
+          backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS, isMultiple = true)
+  @StormJPA("logisticsorderType_ids")
+  public String loIds;
 
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
           widgetType = extTable,
@@ -89,13 +90,13 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
                           @StormEntityRef(
                                   lazyLinkTo = UniversalReportLine.class,
                                   backFilterJS = "bf()" +
-                                          ".gte('!orderDateFrom', O.orderDateFrom)" +
-                                          ".lte('!orderDateTo', O.orderDateTo)" +
-                                          ".gte('!shippingDateFrom', O.shippingDateFrom)" +
-                                          ".lte('!shippingDateTo', O.shippingDateTo)" +
-                                          ".gte('!deliveryDateFrom', O.deliveryDateFrom)" +
-                                          ".lte('!deliveryDateTo', O.deliveryDateTo)" +
-                                          ".eqUnq('!logisticsOrderType_id', O.logisticsorderType_id)" +
+                                          ".gte('!dateReceive', O.orderDateFrom)" +
+                                          ".lte('!dateReceive', O.orderDateTo)" +
+                                          ".gte('!dateActualStart', O.shippingDateFrom)" +
+                                          ".lte('!dateActualStart', O.shippingDateTo)" +
+                                          ".gte('!dateActualEnd', O.deliveryDateFrom)" +
+                                          ".lte('!dateActualEnd', O.deliveryDateTo)" +
+                                          ".in('!logisticsorderType_id', O.loIds)" +
                                           ".endBf")
                   }
           ))
