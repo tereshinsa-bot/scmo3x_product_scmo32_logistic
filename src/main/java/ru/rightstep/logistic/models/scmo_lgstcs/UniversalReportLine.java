@@ -1,21 +1,16 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
-import org.springframework.context.ApplicationContext;
 import ru.rightstep.logistic.domain.entity.lgstcs.UniversalReportLineEntity;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
-import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Locale;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 
@@ -81,7 +76,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
 
   @StormColumn(orderNum = 80, useOnEdit = false)
   @StormLang(ru = "Выполнено, %", en = "Completed, %")
-  public BigDecimal completion_rate;
+  public BigDecimal completionRate;
 
   @StormColumn(orderNum = 90, useOnEdit = false)
   @StormLang(ru = "Дата готовности груза", en = "Ready to ship date")
@@ -281,13 +276,12 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
 
   @StormColumn(orderNum = 530, useOnEdit = false)
   @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods with VAT")
-  public BigDecimal cost_of_goods;
+  public BigDecimal costOfGoods;
 
   @StormColumn(orderNum = 540, useOnEdit = false)
   @StormLang(ru = "Валюта", en = "Currency")
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long currency_id;
-
 
   @StormColumn(orderNum = 550, useOnEdit = false)
   @StormLang(ru = "Особые отметки", en = "Special notes")
@@ -326,10 +320,6 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormLang(ru = "Собственник имущества", en = "Goods owner")
   @StormEntityRef(lazyLinkTo = GoodsOwner.class)
   public Long goodsOwner_id;
-
-  @StormColumn(orderNum = 630, useOnEdit = false)
-  @StormLang(ru = "Компания", en = "Company")
-  public String companyCode;
 
   @StormColumn(orderNum = 630, useOnEdit = false)
   @StormLang(ru = "Программа", en = "Program")
@@ -394,6 +384,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
 
   @StormColumn(orderNum = 750, useOnEdit = false)
   @StormLang(ru = "Тип услуги", en = "Document type")
+  @StormFixedSelect(enumClass = LeverageDocument.DOCUMENT_TYPE.class)
   public String documentType;
 
   @StormColumn(orderNum = 760, useOnEdit = false)
@@ -492,10 +483,4 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormColumn(orderNum = 970, useOnEdit = false)
   @StormLang(ru = "Комментарии/задание", en = "Description")
   public String description;
-
-
-  @Override
-  public void validateBeforeSave(UniversalReportLineEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
-  }
 }

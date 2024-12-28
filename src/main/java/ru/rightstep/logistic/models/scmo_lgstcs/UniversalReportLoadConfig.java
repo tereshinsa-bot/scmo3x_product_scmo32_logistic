@@ -1,5 +1,6 @@
-package ru.rightstep.logistic.models.scmo_lgstcs.bgtasks;
+package ru.rightstep.logistic.models.scmo_lgstcs;
 
+import ru.rightstep.logistic.models.scmo_lgstcs.bgtasks.UniversalReportLoad;
 import ru.rightstep.scmo.models.scmo_sys.BGProcEditConfigModal;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormLang;
