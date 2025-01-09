@@ -17,8 +17,11 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -30,12 +33,12 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
-import ru.rightstep.logistic.models.scmo_lgstcs.DocumentsOfLeverage;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
-import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -53,6 +56,7 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -63,6 +67,7 @@ import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
@@ -87,11 +92,13 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
 public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IOverrideMetaEntityRefs {
 
   public static final String ERR_DELETE_DOCUMENT_EXISTS = "You cannot delete the leverage, as it is used in the document.";
+  public static final String SPLIT_LOGISTICS_ORDER_ACTION = "splitLogisticsOrder";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(ERR_DELETE_DOCUMENT_EXISTS, "Удалить плечо маршута нельзя, так как оно используется в ДИ.");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), SPLIT_LOGISTICS_ORDER_ACTION), "Разделить заявку", "Split logistics order");
   }
 
 
@@ -882,6 +889,29 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         }
       }
     }
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    return Lists.newArrayList(
+      new StormAction<JobLeverage>(
+        SPLIT_LOGISTICS_ORDER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), SPLIT_LOGISTICS_ORDER_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(JobLeverage model, UserBase usr) {
+          LogisticsOrderService loService = Storm.getBean(LogisticsOrderService.class);
+          try {
+            loService.splitLogisticsOrder(model.jobComponentLogistic_id, usr);
+            loService.planningLogisticsOrder(model.id, usr);
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
+    );
   }
 
 }

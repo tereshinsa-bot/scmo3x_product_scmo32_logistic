@@ -24,6 +24,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
@@ -281,6 +282,46 @@ public class JobComponentLogisticEntity extends EntityBase {
       return null;
     }
     return this.getJcLogView().getPrevJobComponentLogistic();
+  }
+
+  @Transient
+  public ServiceType.LEVERAGE_TYPE getLeverageType() {
+    if (this.getItemLogistic() == null || this.getItemLogistic().getServiceType() == null) {
+        return null;
+    }
+    return this.getItemLogistic().getServiceType().getLeverageType();
+  }
+
+  @Transient
+  public ContractorEntity getShipper() {
+    if (this.getItemLogistic() == null) {
+        return null;
+    }
+    return this.getItemLogistic().getShipper();
+  }
+
+  @Transient
+  public ContractorAddressEntity getShipperAddress() {
+    if (this.getItemLogistic() == null) {
+        return null;
+    }
+    return this.getItemLogistic().getShipperAddress();
+  }
+
+  @Transient
+  public ContractorEntity getReceiver() {
+    if (this.getItemLogistic() == null) {
+        return null;
+    }
+    return this.getItemLogistic().getReceiver();
+  }
+
+  @Transient
+  public ContractorAddressEntity getReceiverAddress() {
+    if (this.getItemLogistic() == null) {
+        return null;
+    }
+    return this.getItemLogistic().getReceiverAddress();
   }
 
 

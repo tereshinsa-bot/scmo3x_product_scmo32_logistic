@@ -151,6 +151,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
   public static final String CREATE_ROUTE_ACTION = "createRoute";
+  public static final String CANCEL_SPLIT_LOGISTICS_ORDER_ACTION = "cancelSplitLogisticsOrder";
 
   public static final String ERR_DELETE_ARCHIVE = "You cannot delete the archive logistics order.";
 
@@ -174,6 +175,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     LangRU.put(StormEntity.entityActionCode(this.getClass(), ROUTE_SELECTION_ACTION), "Выбор маршрута", "Route selection");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION), "Создать Эталонный маршрут", "Create Standard Route");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CANCEL_SPLIT_LOGISTICS_ORDER_ACTION), "Отменить разделение заявки", "Cancel split logistics order");
   }
 
 
@@ -1636,6 +1638,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
     ApplicationContext appContext = Storm.getInstance().getApplicationContext();
+    LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
     return Lists.newArrayList(
       new StormModalAction(
         ROUTE_SELECTION_ACTION,
@@ -1647,7 +1650,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
         @Override
         protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
-          LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
           StormResult res = loService.validateRoute(model.id, usr);
           if (!res.wasSuccessful()) {
             return BaseController.internalServerError(res);
@@ -1660,7 +1662,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     new StormModalAction(
       CREATE_ROUTE_ACTION,
       new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION)),
-      StandardRouteCreateModal.class)
+      StandardRouteCreateModal.class),
+
+      new StormAction<JobLeverage>(
+        CANCEL_SPLIT_LOGISTICS_ORDER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CANCEL_SPLIT_LOGISTICS_ORDER_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(JobLeverage model, UserBase usr) {
+          try {
+            loService.cancelSplitLogisticsOrder(model.id, usr);
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
+
     );
   }
 

@@ -39,6 +39,7 @@ import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -77,6 +78,7 @@ import ru.rightstep.scmo.models.scmo_jm.service.JobComponentService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.ResourceType;
@@ -95,6 +97,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -109,6 +112,7 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
 import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
+import static ru.rightstep.scmo.storm.base.StormEntity.LINKED_DELIM;
 
 @Service(LogisticsOrderService.NAME)
 public class LogisticsOrderServiceImpl extends ServiceCommon implements LogisticsOrderService {
@@ -121,6 +125,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   private StatusTransitionService stService;
+
+  @Autowired
+  private StatusService statusService;
 
   @Autowired
   private JobCalendarService jobCalendarService;
@@ -140,8 +147,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
   @Autowired
   private IWorkflowService wfService;
 
-	@Autowired
-	private IEmployeeService employeeService;
+  @Autowired
+  private IEmployeeService employeeService;
 
 
 
@@ -825,6 +832,371 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
     SCMOLog.logsToDB(usr);
     return StormResult.emptySuccess();
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void splitLogisticsOrder(Long jobComponentLogisticId, UserBase usr) {
+    LogisticsOrder lo = null;
+    JobComponentLogisticEntity jcl = null;
+    if (ScmoTools.isNotEmptyId(jobComponentLogisticId)) {
+      jcl = entityManager.find(JobComponentLogisticEntity.class, jobComponentLogisticId);
+      if (jcl != null && jcl.getLogisticsOrder() != null) {
+        lo = StormEntity.findByID(LogisticsOrder.class, jcl.getLogisticsOrder().getId());
+      }
+    }
+    if (lo == null) {
+      throw new ApplicationException("Не найдена логистическая заявка.");
+    }
+    if (jcl.getFirstJobstep() == null ||
+      jcl.getFirstJobstep().getStatus() == null || !jcl.getFirstJobstep().getStatus().getIsNew()) {
+      throw new ApplicationException("Плечо выделения должно быть в статусе Новый. Выберите другое плечо выделения.");
+    }
+    if (TRANSPORT.equals(jcl.getLeverageType())) {
+      JobComponentLogisticEntity prevJcl = jcl.getPrevJobComponentLogistic();
+      if (prevJcl != null && STORING.equals(prevJcl.getLeverageType())) {
+        throw new ApplicationException("Плечо выделения не может быть плечом Транспортировки после плеча Хранения. Выберите другое плечо выделения.");
+      }
+    }
+
+    Long workflowId = wfService.getDefaultWorkflow(lo.getClass());
+    Long workflowStepId = wfService.getFirstStep(workflowId);
+    Long initStatusId = statusService.getInitStatusId();
+    Long shipperId = jcl.getShipper() != null ? jcl.getShipper().getId() : null;
+    Long shipperAddressId = jcl.getShipperAddress() != null ? jcl.getShipperAddress().getId() : null;
+    Long shipperContactId = jcl.getShipperContact() != null ? jcl.getShipperContact().getId() : null;
+    String shipperEmailIds = null;
+    if (jcl.getShipperEmails() != null) {
+      shipperEmailIds = jcl.getShipperEmails().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
+    }
+    String shipperPhoneIds = null;
+    if (jcl.getShipperEmails() != null) {
+      shipperPhoneIds = jcl.getShipperPhones().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
+    }
+    Integer codeNumber = getLastChildOrderCodeNumber(lo, entityManager);
+    // Дочерняя заявка 1
+    codeNumber++;
+    LogisticsOrder childLo1 = StormEntity.copyEntity(lo, new LogisticsOrder(), f -> true);
+    childLo1.str_code = lo.str_code + "_" + codeNumber;
+    childLo1.parent_primarydemand_id = lo.id;
+    childLo1.item_id = null;
+    childLo1.route_id = null;
+    childLo1.routerevision_id = null;
+    childLo1.shipper_id = shipperId;
+    childLo1.shipper_address_id = shipperAddressId;
+    childLo1.shipper_contact_id = shipperContactId;
+    childLo1.shipper_email_ids = shipperEmailIds;
+    childLo1.shipper_phone_ids = shipperPhoneIds;
+    childLo1.status_id = initStatusId;
+    if (workflowId != null) {
+      childLo1.workflowStep_workflow_id = workflowId;
+      childLo1.workflowStep_id = workflowStepId;
+    }
+    StormResult res = childLo1.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
+    }
+    // Копирование плеч в ДЗ1
+    Integer lastBomLevel = jcl.getJobcomponent().getBomLevel();
+    copyJobBOM(lo.id, childLo1.id, lastBomLevel, usr, entityManager);
+
+    // Дочерняя заявка 2, копия ДЗ1, но без плеч
+    codeNumber++;
+    LogisticsOrder childLo2 = StormEntity.copyEntity(lo, new LogisticsOrder(), f -> true);
+    childLo2.str_code = lo.str_code + "_" + codeNumber;
+    childLo2.parent_primarydemand_id = lo.id;
+    childLo2.item_id = null;
+    childLo2.route_id = null;
+    childLo2.routerevision_id = null;
+    childLo2.shipper_id = shipperId;
+    childLo2.shipper_address_id = shipperAddressId;
+    childLo2.shipper_contact_id = shipperContactId;
+    childLo2.shipper_email_ids = shipperEmailIds;
+    childLo2.shipper_phone_ids = shipperPhoneIds;
+    childLo2.status_id = initStatusId;
+    if (workflowId != null) {
+      childLo2.workflowStep_workflow_id = workflowId;
+      childLo2.workflowStep_id = workflowStepId;
+    }
+    res = childLo2.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
+    }
+
+    // Остановить плечи в исходной заявке
+    Long stoppedStatusId = stService.getStoppedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    List<JobLeverage> jobLeverages = StormEntity.asList(JobLeverage.class, usr, "index",
+      new Search()
+        .eqUnquoted("primarydemand_id", lo.id)
+        .gt("bom_level", "1")
+        .lte("bom_level", lastBomLevel.toString()));
+    for (JobLeverage leverage : jobLeverages) {
+      leverage.status_id = stoppedStatusId;
+      res = leverage.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
+
+    // Перенос тарных мест в дочерние заявки
+    // В ДЗ1 берутся тарные места с Отметка=Да, в ДЗ2 - с Отметка=Нет
+    List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
+      new Search().eqUnquoted("logisticsorder_id", lo.id));
+    int num1 = 1;
+    int num2 = 1;
+    for (LogisticsOrderPackages fromPck : packageList) {
+      LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
+      toPck.logisticsorder_id = fromPck.mark ? childLo1.id : childLo2.id;
+      toPck.number = fromPck.mark ? num1++ : num2++;
+      toPck.mark = true;
+      res = toPck.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+
+      fromPck.mark = true;
+      res = fromPck.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
+
+    // Перевод всех ДЗ на шаг со статусом Утвержден
+    Locale locale = HttpRequestHelper.getCurrentLocale();
+    Long statusApprovedId = StormCache.findIDByStr(Status.class, Status.APPROVED);
+    Long wfStepId = self.getWorkflowStepId(lo.id, statusApprovedId);
+    if (wfStepId == null) {
+      StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovedId);
+      String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
+      throw new ApplicationException(msg);
+    }
+    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+      wfService.changeStep(LogisticsOrderEntity.class, childLo1.id, wfStepId, null, null, true, locale);
+      wfService.changeStep(LogisticsOrderEntity.class, childLo2.id, wfStepId, null, null, true, locale);
+    }));
+  }
+
+  private Integer getLastChildOrderCodeNumber(LogisticsOrder lo, EntityManager em) {
+    return em
+      .createQuery("select e.code from LogisticsOrderEntity e " +
+        "where e.parentPrimaryDemand.id = :pdId and e.code is not null", String.class)
+      .setParameter("pdId", lo.id)
+      .getResultStream()
+      .filter(code -> code.matches(lo.str_code + "_\\d+"))
+      .map(item -> Integer.parseInt(item.split("_")[1]))
+      .max(Integer::compareTo).orElse(0);
+  }
+
+  private void copyJobBOM(Long fromPdId, Long toPdId, int lastBomLevel, UserBase usr, EntityManager em) {
+    JobComponentEntity fromJc = null;
+    JobComponentEntity toJc = null;
+    List<JobComponentEntity> jcs = em
+      .createQuery("select e from JobComponentEntity e " +
+        "where e.primarydemand.id in (:pdIds) and e.bomLevel = 1", JobComponentEntity.class)
+      .setParameter("pdIds", Arrays.asList(fromPdId, toPdId))
+      .getResultList();
+    if (!jcs.isEmpty()) {
+      fromJc = jcs.stream().filter(jc -> jc.getPrimarydemand().getId().equals(fromPdId)).findAny().orElse(null);
+      toJc = jcs.stream().filter(jc -> jc.getPrimarydemand().getId().equals(toPdId)).findAny().orElse(null);
+    }
+    if (fromJc == null || toJc == null) {
+      throw new ApplicationException("Не найден JobComponent первого уровня.");
+    }
+    copyJobComponentBOM(fromJc, toJc, 2, lastBomLevel, usr, em);
+  }
+
+  private void copyJobComponentBOM(JobComponentEntity fromJobComponent, JobComponentEntity toJobComponent,
+                                   int bomLevel, int lastBomLevel, UserBase usr, EntityManager em) {
+    Long jsNewStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    if (jsNewStatusId == null) {
+      throw new ApplicationException("Не найден статус для инициализации захода.");
+    }
+    StatusEntity status = em.getReference(StatusEntity.class, jsNewStatusId);
+
+    int nextBomLevel = bomLevel + 1;
+    PrimaryDemandEntity pd = toJobComponent.getPrimarydemand();
+
+    toJobComponent.setDateDue(fromJobComponent.getDateDue());
+    toJobComponent.setRouterevisionVersion(fromJobComponent.getRouterevisionVersion());
+    toJobComponent.setDateStart(fromJobComponent.getDateStart());
+    toJobComponent.setCriticalRatio(fromJobComponent.getCriticalRatio());
+    toJobComponent.setDateCalcEnd(fromJobComponent.getDateCalcEnd());
+
+    List<JobStepEntity> jobSteps = fromJobComponent.getJobSteps() != null ? fromJobComponent.getJobSteps() : new ArrayList<>();
+    for (JobStepEntity fromJobStep : jobSteps) {
+      boolean firstStep = (fromJobStep == jobSteps.get(0));
+      boolean lastStep = (fromJobStep == jobSteps.get(jobSteps.size() - 1));
+
+      JobStepEntity toJobStep = new JobStepEntity();
+      toJobStep.setJobcomponent(toJobComponent);
+      toJobStep.setQtyProduction(toJobComponent.getQtyProduction());
+      toJobStep.setNumber(fromJobStep.getNumber());
+      toJobStep.setDescription(fromJobStep.getDescription());
+      toJobStep.setStatus(status);
+      toJobStep.setManufacturingUnit(fromJobStep.getManufacturingUnit());
+      toJobStep.setMlmNode(fromJobStep.getMlmNode());
+      toJobStep.setControlPoint(fromJobStep.getControlPoint());
+      toJobStep.setConfirmationCP(fromJobStep.getConfirmationCP());
+      toJobStep.setSteptype(fromJobStep.getSteptype());
+      toJobStep.setFinishTime(fromJobStep.getFinishTime());
+      toJobStep.setStepPlaningParms(fromJobStep.getStepPlaningParms());
+      toJobStep.setControlIssue(fromJobStep.getControlIssue());
+      toJobStep.setAssembly(fromJobStep.getAssembly());
+      toJobStep.setResourceTimeMachine(fromJobStep.getResourceTimeMachine());
+      toJobStep.setIsSumResourceTimeResourcegroup(fromJobStep.getIsSumResourceTimeResourcegroup());
+      toJobStep.setMainResourceType(fromJobStep.getMainResourceType());
+      toJobStep.setMainResourcegroup(fromJobStep.getMainResourcegroup());
+      toJobStep.setForsetupResourcegroup(fromJobStep.getForsetupResourcegroup());
+      toJobStep.setSetupResourcegroup(fromJobStep.getSetupResourcegroup());
+      toJobStep.setMoveTime(fromJobStep.getMoveTime());
+      toJobStep.setBufferOut(fromJobStep.getBufferOut());
+      toJobStep.setBufferIn(fromJobStep.getBufferIn());
+      toJobStep.setQueueTime(fromJobStep.getQueueTime());
+      toJobStep.setProductionTime(fromJobStep.getProductionTime());
+      toJobStep.setIsProductionTimeFixed(fromJobStep.getIsProductionTimeFixed());
+      toJobStep.setResourceTime(fromJobStep.getResourceTime());
+      toJobStep.setIsSumResourceTime(fromJobStep.getIsSumResourceTime());
+      toJobStep.setFixedResourceTime(fromJobStep.getFixedResourceTime());
+      toJobStep.setSetupTime(fromJobStep.getSetupTime());
+      toJobStep.setOffsetTime(fromJobStep.getOffsetTime());
+      toJobStep.setDateDue(fromJobStep.getDateDue());
+      toJobStep.setDateMoved(fromJobStep.getDateMoved());
+      toJobStep.setDateEnd(fromJobStep.getDateEnd());
+      toJobStep.setDateManEnd(fromJobStep.getDateManEnd());
+      toJobStep.setDateProcessing(fromJobStep.getDateProcessing());
+      toJobStep.setDateManStart(fromJobStep.getDateManStart());
+      toJobStep.setDateStart(fromJobStep.getDateStart());
+      toJobStep.setDateArrival(fromJobStep.getDateArrival());
+      toJobStep.setDateCalcStart(fromJobStep.getDateCalcStart());
+      toJobStep.setDateCalcEnd(fromJobStep.getDateCalcEnd());
+      toJobStep.setCriticalRatio(fromJobStep.getCriticalRatio());
+      toJobStep.setJobOperations(new ArrayList<>());
+      toJobStep.setJobComponents(new ArrayList<>());
+
+      String jsSS = toJobComponent.getItem().getName() + ": " + toJobStep.getNumber();
+      toJobStep.setStormSingleString(jsSS);
+
+      em.persist(toJobStep);
+
+      if (lastStep) {
+        toJobComponent.setLastJobStepMlmNode(toJobStep.getMlmNode());
+      }
+      if (firstStep) {
+        toJobComponent.setFirstJobStepMlmNode(toJobStep.getMlmNode());
+      }
+
+      // Компоненты
+      List<JobComponentEntity> jcs = new ArrayList<>();
+      if (bomLevel <= lastBomLevel) {
+        List<JobComponentEntity> jobComponents = fromJobStep.getJobComponents() != null ? fromJobStep.getJobComponents() : new ArrayList<>();
+        for (JobComponentEntity fromChildJC : jobComponents) {
+          JobComponentEntity toChildJC = new JobComponentEntity();
+          toChildJC.setComponent(fromChildJC.getComponent());
+          toChildJC.setJobstep(toJobStep);
+          toChildJC.setBomLevel(bomLevel);
+          toChildJC.setPrimarydemand(pd);
+          toChildJC.setQtyBom(fromChildJC.getQtyBom());
+          toChildJC.setIsQtyFixed(fromChildJC.getIsQtyFixed());
+          toChildJC.setItem(fromChildJC.getItem());
+          toChildJC.setComponentItem(fromChildJC.getComponentItem());
+          toChildJC.setDescription(fromChildJC.getDescription());
+          toChildJC.setDwg(fromChildJC.getDwg());
+          toChildJC.setIsMain(fromChildJC.getIsMain());
+          toChildJC.setIssueTo(fromChildJC.getIssueTo());
+          toChildJC.setTechparameter(fromChildJC.getTechparameter());
+          toChildJC.setIsPrimary(fromChildJC.getIsPrimary());
+          toChildJC.setQtyDemand(fromChildJC.getQtyDemand());
+          toChildJC.setSubprimarydemand(toJobComponent.getSubprimarydemand());
+          toChildJC.setQtyRequired(fromChildJC.getQtyRequired());
+          toChildJC.setParentJobComponent(toJobComponent);
+          toChildJC.setRootJobComponent(StormEntityHelper.coalesce(toJobComponent.getRootJobComponent(), toJobComponent));
+          toChildJC.setUnitmeasure(fromChildJC.getUnitmeasure());
+          toChildJC.setOffsetTime(fromChildJC.getOffsetTime());
+          toChildJC.setNumber(fromChildJC.getNumber());
+          toChildJC.setDateDue(fromChildJC.getDateDue());
+          toChildJC.setDateStart(fromChildJC.getDateStart());
+          toChildJC.setDateCalcStart(fromChildJC.getDateCalcStart());
+          toChildJC.setStormSingleString(toChildJC.getItem().getName());
+
+          em.persist(toChildJC);
+
+          jcs.add(toChildJC);
+
+          JobComponentLogisticEntity fromChildJCExt = em
+            .createQuery("select e from JobComponentLogisticEntity e " +
+              "where e.jobcomponent.id = :jcId", JobComponentLogisticEntity.class)
+            .setParameter("jcId", fromChildJC.getId())
+            .getResultStream().findAny().orElse(null);
+          if (fromChildJCExt != null) {
+            JobComponentLogisticEntity toChildJCExt = new JobComponentLogisticEntity();
+            toChildJCExt.setJobcomponent(toChildJC);
+            toChildJCExt.setForeman(fromChildJCExt.getForeman());
+            toChildJCExt.setContractor(fromChildJCExt.getContractor());
+            toChildJCExt.setContract(fromChildJCExt.getContract());
+            toChildJCExt.setTransportationType(fromChildJCExt.getTransportationType());
+            toChildJCExt.setStockNode(fromChildJCExt.getStockNode());
+            toChildJCExt.setContractor(fromChildJCExt.getContractor());
+            toChildJCExt.setShipperContact(fromChildJCExt.getShipperContact());
+            toChildJCExt.setShipperEmails(new HashSet<>(fromChildJCExt.getShipperEmails()));
+            toChildJCExt.setShipperPhones(new HashSet<>(fromChildJCExt.getShipperPhones()));
+            toChildJCExt.setReceiverContact(fromChildJCExt.getReceiverContact());
+            toChildJCExt.setReceiverEmails(new HashSet<>(fromChildJCExt.getReceiverEmails()));
+            toChildJCExt.setReceiverPhones(new HashSet<>(fromChildJCExt.getReceiverPhones()));
+
+            em.persist(toChildJCExt);
+          }
+
+          //Уходим в рекурсию
+          copyJobComponentBOM(fromChildJC, toChildJC, nextBomLevel, lastBomLevel, usr, em);
+        }
+      }
+
+      toJobStep.setJobComponents(jcs);
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void cancelSplitLogisticsOrder(Long logisticsorderId, UserBase usr) {
+    if (ScmoTools.isEmptyId(logisticsorderId)) {
+      return;
+    }
+    LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (lo == null || lo.getStatus() == null || !lo.getStatus().getIsApproved() ||
+      lo.getJcLogViews() == null || lo.getJcLogViews().isEmpty()) {
+      return;
+    }
+    boolean hasChild = entityManager
+      .createQuery("select e.id from LogisticsOrderEntity e where e.parentPrimaryDemand.id = :pdId", Long.class)
+      .setParameter("pdId", logisticsorderId)
+      .getResultStream().findAny().isPresent();
+    if (hasChild) {
+      return;
+    }
+    List<Long> jcIds = lo.getJcLogViews().stream()
+      .filter(v
+        -> v.getFirstJobstep() != null
+        && v.getFirstJobstep().getStatus() != null && v.getFirstJobstep().getStatus().getIsStopped()
+        && v.getJobComponentLogistic() != null
+        && (v.getJobComponentLogistic().getDocumentLines() == null || v.getJobComponentLogistic().getDocumentLines().isEmpty()))
+      .map(JobComponentLogisticViewEntity::getJobcomponent)
+      .map(EntityBase::getId).collect(Collectors.toList());
+    if (jcIds.isEmpty()) {
+      return;
+    }
+
+    Long initStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    if (initStatusId == null) {
+      initStatusId = statusService.getInitStatusId();
+    }
+    List<JobLeverage> jobLeverages = StormEntity.asList(JobLeverage.class, usr, "", new Search().in("id", jcIds));
+    for (JobLeverage leverage : jobLeverages) {
+      leverage.status_id = initStatusId;
+      StormResult res = leverage.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
   }
 
   @Override
