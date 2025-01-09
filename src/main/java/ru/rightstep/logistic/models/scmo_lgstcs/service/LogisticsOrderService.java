@@ -51,13 +51,29 @@ public interface LogisticsOrderService {
   void createJobBOM(Long logisticsorderId, UserBase usr);
 
   /**
+   * Разделение логистической заявки
+   *
+   * @param jobComponentLogisticId ID плеча логистической заявки (jobComponent). Первое из плеч, тарные места которых пойдут по разным маршрутам.
+   * @param usr                    пользователь
+   */
+  void splitLogisticsOrder(Long jobComponentLogisticId, UserBase usr);
+
+  /**
+   * Отменить разделение логистической заявки
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  void cancelSplitLogisticsOrder(Long logisticsorderId, UserBase usr);
+
+  /**
    * Переопределение MEF логистичекой заявки
    * (используется для переопределения в специфике, когда недостаточно AbstractStormExtension::overrideCols)
    *
-   * @param сol   переопределяемая колонка
+   * @param mef   переопределяемая колонка
    * @param model модель логистической заявки
    */
-  void overrideCol(MetaEntityField сol, LogisticsOrder model);
+  void overrideCol(MetaEntityField mef, LogisticsOrder model);
 
   /**
    * Пересчет порядковых номеров тарных мест.
