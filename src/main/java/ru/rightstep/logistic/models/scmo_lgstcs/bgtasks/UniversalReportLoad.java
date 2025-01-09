@@ -6,6 +6,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -32,10 +33,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
@@ -211,23 +209,24 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       BigDecimal totalAmountBasicCurrency = BigDecimal.ZERO;
       for (JobLeverage leverage : leverages) {
 
-        if (leverage.document_id == null) {
+        JobComponentLogisticEntity jcLogistic = em
+                .createQuery("select e from JobComponentLogisticEntity e " +
+                        "where e.jobcomponent.id = :id", JobComponentLogisticEntity.class)
+                .setParameter("id", leverage.id)
+                .getResultStream().findAny().orElse(null);
+        Set<LeverageDocumentEntity> docs = jcLogistic != null ? jcLogistic.getDocuments() : Collections.EMPTY_SET;
+
+        if (docs.isEmpty()) {
           continue;
         }
 
-        LeverageDocumentEntity docEnt = em.find(LeverageDocumentEntity.class, leverage.document_id);
-        LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, leverage.document_id);
-        StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, leverage.document_id) : null;
-
         UniversalReportLine docLine = new UniversalReportLine();
 
-        fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+        for (LeverageDocumentEntity docEnt : docs) {
 
-        docLine.number = leverage.index;
-        docLine.dateApprovalStart = leverage.date_approval_start;
-        docLine.leverageStatus_id = leverage.status_id;
-        if (docEnt != null && doc != null) {
+          LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, docEnt.getId());
+          StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, docEnt.getId()) : null;
+
           docLine.loObjectType = findLoObjectType(docEnt);
           docLine.dateStart = doc.dateStart;
           docLine.dateCalcStart = doc.dateCalcStart;
@@ -261,7 +260,6 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
           docLine.storingStockNode_id = doc.storingStockNode_id;
           docLine.keeper_id = doc.shipper_id;
           docLine.keeperAddress_id = doc.shipperAddress_id;
-          docLine.keeperContract_id = leverage.contract_id;
           docLine.documentReceipt = docEnt.getDocumentReceipt();
           docLine.dateDocumentReceipt = docEnt.getDateDocumentReceipt();
           docLine.description = description;
@@ -277,6 +275,14 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
           }
         }
+
+        fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
+                colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+
+        docLine.keeperContract_id = leverage.contract_id;
+        docLine.number = leverage.index;
+        docLine.dateApprovalStart = leverage.date_approval_start;
+        docLine.leverageStatus_id = leverage.status_id;
 
         res = docLine.save(true, true);
         if (!res.wasSuccessful()) {
@@ -374,6 +380,9 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
         break;
       case LeverageDocument.DOCUMENT_TYPE.CONST.ST:
         loObjectType = UniversalReportLine.OBJECT_TYPE.ST.name();
+        break;
+      case LeverageDocument.DOCUMENT_TYPE.CONST.MH:
+        loObjectType = UniversalReportLine.OBJECT_TYPE.MH.name();
         break;
     }
     return loObjectType;

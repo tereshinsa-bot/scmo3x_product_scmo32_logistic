@@ -27,13 +27,16 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
     @StormLang(en = "Storing document", ru = "Документ Хранения приемка")
     ST,
     @StormLang(en = "Shipment document", ru = "Документ Хранения отгрузка")
-    SH;
+    SH,
+    @StormLang(en = "Multipurpose haul document", ru = "Документ исполнения универсального плеча")
+    MH;
 
     public static class CONST {
       public static final String OR = "OR";
       public static final String TR = "TR";
       public static final String ST = "ST";
       public static final String SH = "SH";
+      public static final String MH = "MH";
     }
   }
 
