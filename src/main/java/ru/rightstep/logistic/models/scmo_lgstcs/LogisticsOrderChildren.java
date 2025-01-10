@@ -22,6 +22,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -33,6 +34,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @StormLang(ru = "Дополнительные заявки", en = "Additional orders")
@@ -80,7 +82,6 @@ public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowO
     super.overrideColEach(mef);
 
     switch (mef.field_name) {
-      case "str_code":
       case "date_receive":
       case "planner_contact_id":
       case "status_id":
@@ -92,6 +93,13 @@ public class LogisticsOrderChildren extends LogisticsOrder implements IWorkflowO
       case "total_gross_weight":
       case "total_amount":
       case "currency_id":
+        break;
+      case "primarydemand_id":
+        mef.order_num = 10;
+        mef.columnNameRU = "№ Заявки";
+        mef.use_on_table = true;
+        mef.show_on_table = true;
+        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(LogisticsOrder.class)).map(i -> i.id).orElse(null);
         break;
       default:
         mef.use_on_table = false;

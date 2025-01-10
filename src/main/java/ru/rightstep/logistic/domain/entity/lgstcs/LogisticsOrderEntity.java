@@ -289,6 +289,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   @OneToMany(mappedBy = "logisticsorder")
   private List<JobComponentLogisticViewEntity> jcLogViews;
 
+  @OneToMany(mappedBy = "parentPrimaryDemand")
+  private List<LogisticsOrderEntity> childPrimaryDemands; //дочерние Связанные заявки
+
 
   @Override
   protected void doPrePersist() {
@@ -796,6 +799,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setJcLogViews(List<JobComponentLogisticViewEntity> jcLogViews) {
     this.jcLogViews = jcLogViews;
+  }
+
+  public List<LogisticsOrderEntity> getChildPrimaryDemands() {
+    return childPrimaryDemands;
+  }
+
+  public void setChildPrimaryDemands(List<LogisticsOrderEntity> childPrimaryDemands) {
+    this.childPrimaryDemands = childPrimaryDemands;
   }
 
 }
