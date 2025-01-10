@@ -1657,11 +1657,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION)),
       StandardRouteCreateModal.class),
 
-      new StormAction<JobLeverage>(
+      new StormAction<LogisticsOrder>(
         CANCEL_SPLIT_LOGISTICS_ORDER_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CANCEL_SPLIT_LOGISTICS_ORDER_ACTION))) {
         @Override
-        protected ResponseEntity<?> execute(JobLeverage model, UserBase usr) {
+        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
           try {
             loService.cancelSplitLogisticsOrder(model.id, usr);
             return BaseController.ok();
