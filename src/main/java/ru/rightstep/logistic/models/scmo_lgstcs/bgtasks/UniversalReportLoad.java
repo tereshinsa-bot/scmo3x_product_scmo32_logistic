@@ -217,76 +217,73 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
         Set<LeverageDocumentEntity> docs = jcLogistic != null ? jcLogistic.getDocuments() : Collections.EMPTY_SET;
 
         if (docs.isEmpty()) {
-          continue;
-        }
-
-        UniversalReportLine docLine = new UniversalReportLine();
-
-        for (LeverageDocumentEntity docEnt : docs) {
-
-          LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, docEnt.getId());
-          StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, docEnt.getId()) : null;
-
-          docLine.loObjectType = findLoObjectType(docEnt);
-          docLine.dateStart = doc.dateStart;
-          docLine.dateCalcStart = doc.dateCalcStart;
-          docLine.dateActualStart = doc.dateActualStart;
-          docLine.dateDue = doc.dateDue;
-          docLine.dateActualEndMan = doc.dateActualEnd;
-          docLine.dateActualEnd = doc.dateActualEnd;
-          docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) : null;
-          docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) : null;
-          docLine.shipperCountry_id = doc.shipperCountry_id;
-          docLine.shipper_id = doc.shipper_id;
-          docLine.shipperAddress_id = doc.shipperAddress_id;
-          docLine.receiverCountry_id = doc.receiverCountry_id;
-          docLine.receiver_id = doc.receiver_id;
-          docLine.receiverAddress_id = doc.receiverAddress_id;
-          docLine.docStatus_id = doc.status_id;
-          docLine.documentType = doc.documentType;
-          docLine.docCode = doc.str_code;
-          docLine.docDate = doc.created_at;
-          docLine.foreman_id = doc.foreman_id;
-          docLine.contract_id = doc.contract_id;
-          docLine.contractorOrderNumber = doc.contractorOrderNumber;
-          docLine.waybill = doc.waybill;
-          docLine.dateWaybill = doc.dateWaybill;
-          docLine.transportationType_id = doc.transportationType_id;
-          docLine.contractorNotification = doc.contractorNotification;
-          docLine.inHouseExecution = doc.inHouseExecution;
-          docLine.documentsReceived = doc.documentsReceived;
-          docLine.isClosed = doc.isClosed;
-          docLine.shippingStockNode_id = doc.shippingStockNode_id;
-          docLine.storingStockNode_id = doc.storingStockNode_id;
-          docLine.keeper_id = doc.shipper_id;
-          docLine.keeperAddress_id = doc.shipperAddress_id;
-          docLine.documentReceipt = docEnt.getDocumentReceipt();
-          docLine.dateDocumentReceipt = docEnt.getDateDocumentReceipt();
-          docLine.description = description;
-          docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
-          docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
-          if (docLine.storingArea != null) {
-            totalStoringArea = totalStoringArea.add(docLine.storingArea);
+          UniversalReportLine docLine = createBaseDocLine(leverage);
+          fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
+                  colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+          res = docLine.save(true, true);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
           }
-          docLine.totalAmountBasicCurrency = LeverageDocumentService.asStream(LeverageDocumentService.class, null, null, new Search().eqUnquoted("document_id", doc.id))
-                  .map(l -> l.total_amount_basic_currency)
-                  .filter(Objects::nonNull).reduce(BigDecimal::add).orElse(null);
-          if (docLine.totalAmountBasicCurrency != null) {
-            totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
+        } else {
+          for (LeverageDocumentEntity docEnt : docs) {
+            UniversalReportLine docLine = createBaseDocLine(leverage);
+            fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
+                    colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+            LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, docEnt.getId());
+            StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, docEnt.getId()) : null;
+
+            docLine.loObjectType = findLoObjectType(docEnt);
+            docLine.dateStart = doc.dateStart;
+            docLine.dateCalcStart = doc.dateCalcStart;
+            docLine.dateActualStart = doc.dateActualStart;
+            docLine.dateDue = doc.dateDue;
+            docLine.dateActualEndMan = doc.dateActualEnd;
+            docLine.dateActualEnd = doc.dateActualEnd;
+            docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) : null;
+            docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) : null;
+            docLine.shipperCountry_id = doc.shipperCountry_id;
+            docLine.shipper_id = doc.shipper_id;
+            docLine.shipperAddress_id = doc.shipperAddress_id;
+            docLine.receiverCountry_id = doc.receiverCountry_id;
+            docLine.receiver_id = doc.receiver_id;
+            docLine.receiverAddress_id = doc.receiverAddress_id;
+            docLine.docStatus_id = doc.status_id;
+            docLine.documentType = doc.documentType;
+            docLine.docCode = doc.str_code;
+            docLine.docDate = doc.created_at;
+            docLine.foreman_id = doc.foreman_id;
+            docLine.contract_id = doc.contract_id;
+            docLine.contractorOrderNumber = doc.contractorOrderNumber;
+            docLine.waybill = doc.waybill;
+            docLine.dateWaybill = doc.dateWaybill;
+            docLine.transportationType_id = doc.transportationType_id;
+            docLine.contractorNotification = doc.contractorNotification;
+            docLine.inHouseExecution = doc.inHouseExecution;
+            docLine.documentsReceived = doc.documentsReceived;
+            docLine.isClosed = doc.isClosed;
+            docLine.shippingStockNode_id = doc.shippingStockNode_id;
+            docLine.storingStockNode_id = doc.storingStockNode_id;
+            docLine.keeper_id = doc.shipper_id;
+            docLine.keeperAddress_id = doc.shipperAddress_id;
+            docLine.documentReceipt = docEnt.getDocumentReceipt();
+            docLine.dateDocumentReceipt = docEnt.getDateDocumentReceipt();
+            docLine.description = description;
+            docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
+            docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
+            if (docLine.storingArea != null) {
+              totalStoringArea = totalStoringArea.add(docLine.storingArea);
+            }
+            docLine.totalAmountBasicCurrency = LeverageDocumentService.asStream(LeverageDocumentService.class, null, null, new Search().eqUnquoted("document_id", doc.id))
+                    .map(l -> l.total_amount_basic_currency)
+                    .filter(Objects::nonNull).reduce(BigDecimal::add).orElse(null);
+            if (docLine.totalAmountBasicCurrency != null) {
+              totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
+            }
+            res = docLine.save(true, true);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res);
+            }
           }
-        }
-
-        fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
-
-        docLine.keeperContract_id = leverage.contract_id;
-        docLine.number = leverage.index;
-        docLine.dateApprovalStart = leverage.date_approval_start;
-        docLine.leverageStatus_id = leverage.status_id;
-
-        res = docLine.save(true, true);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res);
         }
       }
       loLine.storingArea = totalStoringArea;
@@ -297,6 +294,16 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
         throw new ApplicationException(res);
       }
     }
+  }
+
+  private UniversalReportLine createBaseDocLine(JobLeverage leverage) {
+    UniversalReportLine docLine = new UniversalReportLine();
+
+    docLine.keeperContract_id = leverage.contract_id;
+    docLine.number = leverage.index;
+    docLine.dateApprovalStart = leverage.date_approval_start;
+    docLine.leverageStatus_id = leverage.status_id;
+    return docLine;
   }
 
   private void fillGeneralAttributes(UniversalReportLine line, LogisticsOrder lo, LogisticsOrderEntity loEnt, Integer qty, BigDecimal total_gross_weight,
@@ -409,4 +416,6 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       this.periodDays = periodDays;
     }
   }
+
+
 }
