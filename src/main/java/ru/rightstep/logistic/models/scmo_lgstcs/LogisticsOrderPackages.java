@@ -21,6 +21,9 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IScmoSecurity;
@@ -43,6 +46,7 @@ import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
@@ -194,6 +198,34 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       BigDecimal volume = lengthMetre.multiply(widthMetre).multiply(heightMetre).divide(new BigDecimal(1000000000), RoundingMode.HALF_UP);
       m.volume = volume.setScale(3, RoundingMode.HALF_UP);
     }
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isNotEmptyId(entId)) {
+      boolean markCanEdit = getDataSource().executeInCommonTransaction((em, l) -> {
+        LogisticsOrderEntity lo = em.find(LogisticsOrderEntity.class, this.logisticsorder_id);
+        if (lo == null || lo.getJcLogViews() == null) {
+          return false;
+        }
+        return lo.getJcLogViews().stream()
+          .map(JobComponentLogisticViewEntity::getJobComponentLogistic).filter(Objects::nonNull)
+          .map(JobComponentLogisticEntity::getDocuments).filter(Objects::nonNull)
+          .flatMap(Collection::stream)
+          .noneMatch(doc
+            -> LeverageDocument.DOCUMENT_TYPE.SH.equals(doc.getDocumentType())
+            && doc.getStatus() != null && doc.getStatus().getIsApproving());
+      }, null);
+      mefs.forEach(col -> {
+        switch (col.field_name) {
+          case "mark":
+            col.use_on_edit = markCanEdit;
+            break;
+        }
+      });
+    }
+    return mefs;
   }
 
   @Override

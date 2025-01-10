@@ -73,6 +73,15 @@ public class JobComponentLogisticViewEntity {
   private BigDecimal volumeM3; //Суммарный объем тарных мест по заявке (м3)
 
 
+  @Transient
+  public StatusEntity getStatus() {
+    if (this.getFirstJobstep() == null) {
+      return null;
+    }
+    return this.getFirstJobstep().getStatus();
+  }
+
+
   public Long getId() {
     return id;
   }
