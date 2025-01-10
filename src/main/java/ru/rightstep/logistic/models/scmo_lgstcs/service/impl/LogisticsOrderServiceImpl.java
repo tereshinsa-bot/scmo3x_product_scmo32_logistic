@@ -961,6 +961,24 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
     }
 
+    // Копирование инвойсов в дочерние заявки
+    List<LogisticsOrderInvoice> invoiceList = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
+      new Search().eqUnquoted("logisticsorder_id", lo.id));
+    for (LogisticsOrderInvoice fromInvoice : invoiceList) {
+      LogisticsOrderInvoice toInvoice = StormEntity.copyEntity(fromInvoice, new LogisticsOrderInvoice(), f -> true);
+      toInvoice.logisticsorder_id = childLo1.id;
+      res = toInvoice.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+      toInvoice = StormEntity.copyEntity(fromInvoice, new LogisticsOrderInvoice(), f -> true);
+      toInvoice.logisticsorder_id = childLo2.id;
+      res = toInvoice.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
+
     // Перевод всех ДЗ на шаг со статусом Утвержден
     Locale locale = HttpRequestHelper.getCurrentLocale();
     Long statusApprovedId = StormCache.findIDByStr(Status.class, Status.APPROVED);
