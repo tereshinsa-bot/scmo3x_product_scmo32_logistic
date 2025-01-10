@@ -216,6 +216,9 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   private String docCode;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  private LeverageDocumentEntity document;
+
   private LocalDateTime docDate;
 
   @ManyToOne(fetch = FetchType.LAZY)
@@ -264,6 +267,14 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   @Column(name="total_Amount_Basic_Currency", length=22, precision=20, scale=8)
   private BigDecimal totalAmountBasicCurrency;
+
+  public LeverageDocumentEntity getDocument() {
+    return document;
+  }
+
+  public void setDocument(LeverageDocumentEntity document) {
+    this.document = document;
+  }
 
   public BigDecimal getTotalAmountBasicCurrency() {
     return totalAmountBasicCurrency;

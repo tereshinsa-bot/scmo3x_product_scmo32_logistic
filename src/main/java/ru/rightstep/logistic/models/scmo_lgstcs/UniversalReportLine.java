@@ -403,6 +403,11 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormLang(ru = "№ Документа исполнения", en = "#")
   public String docCode;
 
+  @StormColumn(orderNum = 785, useOnEdit = false, useOnTable = false)
+  @StormLang(ru = "№ Документа исполнения", en = "#")
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  public Long document_id;
+
   @StormColumn(orderNum = 790, useOnEdit = false)
   @StormLang(ru = "Дата документа исполнения", en = "Document date")
   public LocalDateTime docDate;

@@ -253,6 +253,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             docLine.docStatus_id = doc.status_id;
             docLine.documentType = doc.documentType;
             docLine.docCode = doc.str_code;
+            docLine.document_id = doc.id;
             docLine.docDate = doc.created_at;
             docLine.foreman_id = doc.foreman_id;
             docLine.contract_id = doc.contract_id;

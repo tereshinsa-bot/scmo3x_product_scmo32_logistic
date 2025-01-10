@@ -1558,6 +1558,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
+    UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", this.id))
+            .forEach(line -> {
+              StormResult res = line.delete(usr, true, true, context);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res);
+              }
+            });
     if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
       throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
         ERR_DELETE_ARCHIVE, null));
