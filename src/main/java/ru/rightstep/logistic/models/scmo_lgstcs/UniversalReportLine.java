@@ -324,6 +324,10 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormEntityRef(lazyLinkTo = GoodsOwner.class)
   public Long goodsOwner_id;
 
+  @StormColumn(orderNum = 625, useOnEdit = false)
+  @StormLang(ru = "Компания", en = "Company")
+  public String companyCode;
+
   @StormColumn(orderNum = 630, useOnEdit = false)
   @StormLang(ru = "Программа", en = "Program")
   @StormEntityRef(lazyLinkTo = Classifier.class)

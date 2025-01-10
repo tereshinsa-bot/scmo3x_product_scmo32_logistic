@@ -362,7 +362,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     line.governmentContracts = governmentContracts;
     line.deliveryObjective_id = lo.delivery_objective_id;
     line.goodsOwner_id = lo.goods_owner_id;
-//      loLine.companyCode = из Як?
+    line.companyCode = findCompanyCode(lo, em);
     line.programClassification_id = lo.programClassification_id;
     line.projectClassification_id = lo.projectClassification_id;
     if (!loEnt.getColList().isEmpty()) {
@@ -384,6 +384,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     line.economist = lo.economist;
     line.foremanContact = leader;
     line.servicesCurrency_id = systemParams.currency_id;
+  }
+
+  protected String findCompanyCode(LogisticsOrder lo, EntityManager em) {
+    return null;
   }
 
   private String findLoObjectType(LeverageDocumentEntity doc) {
