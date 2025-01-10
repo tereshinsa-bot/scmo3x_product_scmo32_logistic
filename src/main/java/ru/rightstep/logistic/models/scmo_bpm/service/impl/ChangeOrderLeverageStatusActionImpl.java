@@ -25,7 +25,7 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
-import ru.rightstep.logistic.models.scmo_jm.ChangeOrderLeverageStatusActionCfg;
+import ru.rightstep.logistic.models.scmo_jm.  ChangeOrderLeverageStatusActionCfg;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -92,7 +92,7 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
       .createQuery("select e from TransportationLogViewEntity e " +
         "left join e.firstJobstep.status s " +
         "where e.bomLevel > 1 and e.logisticsorder.id = :id " +
-        "  and (s is null or (s.isProcessing = false and s.isCompleted = false)) " +
+        "  and (s is null or (s.isProcessing = false and s.isCompleted = false and s.isStopped = false)) " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("id", objectId)
       .setParameter("type", LEVERAGE)
@@ -141,7 +141,7 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
       .createQuery("select e from TransportationLogViewEntity e " +
         "left join e.firstJobstep.status s " +
         "where e.bomLevel > 1 and e.logisticsorder.id = :id " +
-        "  and (s is null or (s.isProcessing = false and s.isCompleted = false)) " +
+        "  and (s is null or (s.isProcessing = false and s.isCompleted = false and s.isStopped = false)) " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("id", objectId)
       .setParameter("type", LEVERAGE)
