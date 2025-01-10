@@ -65,6 +65,9 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             .setParameter("startDate", startDate)
             .getResultList();
 
+    double progress = 0;
+    double percent = Math.ceil((100.0 / loIds.size()) * Math.pow(10, 2)) / Math.pow(10, 2);
+
     for (Long loId : loIds) {
       // находим строки Витрины по id заявки.
       List<UniversalReportLine> lines = UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", loId));
@@ -293,6 +296,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
+
+      progress += percent;
+      if (progress > 100) {
+        progress = 99;
+      }
+      progressState.setPercent((int) progress);
     }
   }
 
