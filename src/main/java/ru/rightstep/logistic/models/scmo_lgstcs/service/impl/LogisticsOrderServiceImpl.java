@@ -1642,7 +1642,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           "join e.jobcomponent jc " +
           "join JobComponentLogisticEntity jcl on jcl.jobcomponent = jc " +
           "where jc.bomLevel > 1 and jc.primarydemand.id = :pdId " +
-          "  and true not in (s.isApproved, s.isProcessing, s.isCompleted) " +
+          "  and true not in (s.isApproved, s.isProcessing, s.isCompleted, s.isStopped) " +
           "  and jcl.extensionType = :extType", Long.class)
         .setParameter("pdId", logisticsorderId)
         .setParameter("extType", LEVERAGE)
