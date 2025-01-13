@@ -429,6 +429,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
   @StormJPA(value = "extensionType", queryField="jcl_extensionType")
   public String extensionType = JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.name();
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA(value = "firstDocumentId", queryField="docView_firstDocument_id")
+  public Long firstDocument_id;
+
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public BigDecimal approvalTime;
 
@@ -647,6 +651,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
     if (jcLogistic != null) {
       this.jobComponentLogistic_id = jcLogistic.getId();
       this.date_approval_start = jcLogistic.getDateApprovalStart();
+      this.firstDocument_id = jcLogistic.getFirstDocument() != null ? jcLogistic.getFirstDocument().getId() : null;
       this.document_id = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getId() : null;
       this.date_actual_start = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getDateActualStart() : null;
       this.date_actual_end = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getDateActualEnd() : null;

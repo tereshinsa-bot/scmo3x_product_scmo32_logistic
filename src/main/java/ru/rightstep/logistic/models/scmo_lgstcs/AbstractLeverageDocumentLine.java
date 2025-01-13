@@ -591,6 +591,10 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormJPA("prevJobComponentLogistic_jobcomponent_id")
   public Long prevJobComponent_id;
 
+  @StormColumn(useOnTable = false)
+  @StormJPA(value = "prevJobComponentLogistic_firstDocument_id", queryField = "prevDocView_firstDocument_id")
+  public Long prevFirstDocument_id;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long document_shippingStockNode_id;
 
