@@ -837,13 +837,17 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void splitLogisticsOrder(Long jobComponentLogisticId, UserBase usr) {
-    LogisticsOrder lo = null;
+    LogisticsOrder lo;
     JobComponentLogisticEntity jcl = null;
     if (ScmoTools.isNotEmptyId(jobComponentLogisticId)) {
       jcl = entityManager.find(JobComponentLogisticEntity.class, jobComponentLogisticId);
       if (jcl != null && jcl.getLogisticsOrder() != null) {
         lo = StormEntity.findByID(LogisticsOrder.class, jcl.getLogisticsOrder().getId());
+      } else {
+        lo = null;
       }
+    } else {
+      lo = null;
     }
     if (lo == null) {
       throw new ApplicationException("Не найдена логистическая заявка.");
@@ -860,6 +864,19 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         throw new ApplicationException("Плечо выделения не может быть плечом Транспортировки после плеча Хранения. Выберите другое плечо выделения.");
       }
     }
+
+    Integer lastBomLevel = jcl.getJobcomponent().getBomLevel();
+    // Если разделение заявки происходит на первом плече маршрута или на момент разделения все плечи, до разделяемого, выполнены,
+    // то переводить заявку из статуса Утвержден (шаг Выбор маршрута) на последний шаг со статусом Выполняется (шаг Дополнительные заявки).
+    boolean toProcessing = !entityManager
+      .createQuery("select e.id from JobComponentEntity e " +
+        "join e.jobSteps js " +
+        "join js.status s " +
+        "where e.primarydemand.id = :pdId and e.bomLevel > :bomLevel " +
+        "  and true not in (s.isCompleted, s.isClosed)", Long.class)
+      .setParameter("pdId", lo.id)
+      .setParameter("bomLevel", lastBomLevel)
+      .getResultStream().findAny().isPresent();
 
     Long workflowId = wfService.getDefaultWorkflow(lo.getClass());
     Long workflowStepId = wfService.getFirstStep(workflowId);
@@ -899,7 +916,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       throw new ApplicationException(res);
     }
     // Копирование плеч в ДЗ1
-    Integer lastBomLevel = jcl.getJobcomponent().getBomLevel();
     copyJobBOM(lo.id, childLo1.id, lastBomLevel, usr, entityManager);
 
     // Дочерняя заявка 2, копия ДЗ1, но без плеч
@@ -983,17 +999,31 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
     // Перевод всех ДЗ на шаг со статусом Утвержден
     Locale locale = HttpRequestHelper.getCurrentLocale();
-    Long statusApprovedId = StormCache.findIDByStr(Status.class, Status.APPROVED);
-    Long wfStepId = self.getWorkflowStepId(lo.id, statusApprovedId);
-    if (wfStepId == null) {
-      StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovedId);
-      String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-      throw new ApplicationException(msg);
+    Long parentWfStepId;
+    if (toProcessing) {
+      parentWfStepId = getWfStepId(lo.id, Status.PROCESSING);
+    } else {
+      parentWfStepId = null;
     }
+    Long wfStepId = getWfStepId(lo.id, Status.APPROVED);
     appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
       wfService.changeStep(LogisticsOrderEntity.class, childLo1.id, wfStepId, null, null, true, locale);
       wfService.changeStep(LogisticsOrderEntity.class, childLo2.id, wfStepId, null, null, true, locale);
+      if (toProcessing) {
+        wfService.changeStep(LogisticsOrderEntity.class, lo.id, parentWfStepId, null, null, true, locale);
+      }
     }));
+  }
+
+  private Long getWfStepId(Long logisticsorderId, String statusCode) {
+    Long statusId = StormCache.findIDByStr(Status.class, statusCode);
+    Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusId);
+    if (wfStepId == null) {
+      StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
+      String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
+      throw new ApplicationException(msg);
+    }
+    return wfStepId;
   }
 
   private Integer getLastChildOrderCodeNumber(LogisticsOrder lo, EntityManager em) {
@@ -1650,25 +1680,13 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         .setParameter("extType", LEVERAGE)
         .getResultStream().findAny().isPresent();
       if (toApproving && lo.getStatus().getIsProcessing()) {
-        Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING);
-        Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusApprovingId);
-        if (wfStepId == null) {
-          StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovingId);
-          String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-          throw new ApplicationException(msg);
-        }
+        Long wfStepId = getWfStepId(logisticsorderId, Status.APPROVING);
         appContext.publishEvent(new TransactionAfterCommitEvent(() ->
           wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, wfStepId, null, null, false, locale)
         ));
       }
       if (!toApproving && lo.getStatus().getIsApproving()) {
-        Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
-        Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusProcessingId);
-        if (wfStepId == null) {
-          StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
-          String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-          throw new ApplicationException(msg);
-        }
+        Long wfStepId = getWfStepId(logisticsorderId, Status.PROCESSING);
         appContext.publishEvent(new TransactionAfterCommitEvent(() ->
           wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, wfStepId, null, null, false, locale)
         ));
