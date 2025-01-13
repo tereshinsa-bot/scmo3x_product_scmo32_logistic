@@ -848,8 +848,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (lo == null) {
       throw new ApplicationException("Не найдена логистическая заявка.");
     }
-    if (jcl.getFirstJobstep() == null ||
-      jcl.getFirstJobstep().getStatus() == null || !jcl.getFirstJobstep().getStatus().getIsNew()) {
+    if (STORING.equals(jcl.getLeverageType())) {
+      throw new ApplicationException("Плечо выделения не может быть плечом Хранения. Выберите другое плечо выделения.");
+    }
+    if (jcl.getStatus() == null || !jcl.getStatus().getIsNew()) {
       throw new ApplicationException("Плечо выделения должно быть в статусе Новый. Выберите другое плечо выделения.");
     }
     if (TRANSPORT.equals(jcl.getLeverageType())) {
