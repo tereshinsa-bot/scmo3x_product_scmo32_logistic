@@ -94,6 +94,20 @@ public class CompleteParentOrderActionImpl extends ServiceCommon implements IWor
 
   @Override
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, objectId);
+    if (logisticsOrder == null || logisticsOrder.getParentPrimaryDemand() == null) {
+      return;
+    }
+    LogisticsOrderEntity parent = logisticsOrder.getParentPrimaryDemand();
+    if (parent.getStatus() != null && parent.getStatus().getIsCompleted()) {
+      Locale locale = HttpRequestHelper.getCurrentLocale();
+      Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+      Long newStepId = getWfStepId(parent.getId(), statusProcessingId);
+      workflowService.changeStep(LogisticsOrderEntity.class, parent.getId(), newStepId, null, null, false, locale);
+    }
   }
 
   private Long getWfStepId(Long logisticsOrderId, Long statusId) {
