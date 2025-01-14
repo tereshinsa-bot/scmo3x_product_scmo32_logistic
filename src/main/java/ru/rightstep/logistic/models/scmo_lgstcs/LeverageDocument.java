@@ -2072,7 +2072,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @Override
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
-
+    UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("document_id", this.id))
+            .forEach(line -> {
+              StormResult res = line.delete(usr, true, true, context);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res);
+              }
+            });
     if (this.status_id != null) {
       StatusEntity status = entityManager.find(StatusEntity.class, this.status_id);
       if (status != null && (status.getIsProcessing() || status.getIsCompleted() || status.getIsObsolete())) {
