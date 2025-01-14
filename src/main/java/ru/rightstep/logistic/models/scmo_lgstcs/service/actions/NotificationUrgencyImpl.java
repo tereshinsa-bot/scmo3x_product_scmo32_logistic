@@ -1,9 +1,9 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
 import org.springframework.stereotype.Service;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
-import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -32,6 +32,13 @@ public class NotificationUrgencyImpl extends ServiceCommon implements IWorkflowA
   @Override
   public <E extends EntityBase> void performAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
     if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    if (usr == null) {
+      Long userId = Security.getInstance().getCurrentUserId();
+      usr = UserBase.findByIDRO(UserBase.class, userId);
+    }
+    if (usr == null) {
       return;
     }
 

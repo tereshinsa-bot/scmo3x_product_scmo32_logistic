@@ -837,19 +837,25 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void splitLogisticsOrder(Long jobComponentLogisticId, UserBase usr) {
-    LogisticsOrder lo = null;
+    LogisticsOrder lo;
     JobComponentLogisticEntity jcl = null;
     if (ScmoTools.isNotEmptyId(jobComponentLogisticId)) {
       jcl = entityManager.find(JobComponentLogisticEntity.class, jobComponentLogisticId);
       if (jcl != null && jcl.getLogisticsOrder() != null) {
         lo = StormEntity.findByID(LogisticsOrder.class, jcl.getLogisticsOrder().getId());
+      } else {
+        lo = null;
       }
+    } else {
+      lo = null;
     }
     if (lo == null) {
       throw new ApplicationException("Не найдена логистическая заявка.");
     }
-    if (jcl.getFirstJobstep() == null ||
-      jcl.getFirstJobstep().getStatus() == null || !jcl.getFirstJobstep().getStatus().getIsNew()) {
+    if (STORING.equals(jcl.getLeverageType())) {
+      throw new ApplicationException("Плечо выделения не может быть плечом Хранения. Выберите другое плечо выделения.");
+    }
+    if (jcl.getStatus() == null || !jcl.getStatus().getIsNew()) {
       throw new ApplicationException("Плечо выделения должно быть в статусе Новый. Выберите другое плечо выделения.");
     }
     if (TRANSPORT.equals(jcl.getLeverageType())) {
@@ -858,6 +864,19 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         throw new ApplicationException("Плечо выделения не может быть плечом Транспортировки после плеча Хранения. Выберите другое плечо выделения.");
       }
     }
+
+    Integer lastBomLevel = jcl.getJobcomponent().getBomLevel();
+    // Если разделение заявки происходит на первом плече маршрута или на момент разделения все плечи, до разделяемого, выполнены,
+    // то переводить заявку из статуса Утвержден (шаг Выбор маршрута) на последний шаг со статусом Выполняется (шаг Дополнительные заявки).
+    boolean toProcessing = !entityManager
+      .createQuery("select e.id from JobComponentEntity e " +
+        "join e.jobSteps js " +
+        "join js.status s " +
+        "where e.primarydemand.id = :pdId and e.bomLevel > :bomLevel " +
+        "  and true not in (s.isCompleted, s.isClosed)", Long.class)
+      .setParameter("pdId", lo.id)
+      .setParameter("bomLevel", lastBomLevel)
+      .getResultStream().findAny().isPresent();
 
     Long workflowId = wfService.getDefaultWorkflow(lo.getClass());
     Long workflowStepId = wfService.getFirstStep(workflowId);
@@ -897,30 +916,38 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       throw new ApplicationException(res);
     }
     // Копирование плеч в ДЗ1
-    Integer lastBomLevel = jcl.getJobcomponent().getBomLevel();
     copyJobBOM(lo.id, childLo1.id, lastBomLevel, usr, entityManager);
 
-    // Дочерняя заявка 2, копия ДЗ1, но без плеч
-    codeNumber++;
-    LogisticsOrder childLo2 = StormEntity.copyEntity(lo, new LogisticsOrder(), f -> true);
-    childLo2.str_code = lo.str_code + "_" + codeNumber;
-    childLo2.parent_primarydemand_id = lo.id;
-    childLo2.item_id = null;
-    childLo2.route_id = null;
-    childLo2.routerevision_id = null;
-    childLo2.shipper_id = shipperId;
-    childLo2.shipper_address_id = shipperAddressId;
-    childLo2.shipper_contact_id = shipperContactId;
-    childLo2.shipper_email_ids = shipperEmailIds;
-    childLo2.shipper_phone_ids = shipperPhoneIds;
-    childLo2.status_id = initStatusId;
-    if (workflowId != null) {
-      childLo2.workflowStep_workflow_id = workflowId;
-      childLo2.workflowStep_id = workflowStepId;
-    }
-    res = childLo2.save(usr, true, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res);
+    List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
+      new Search().eqUnquoted("logisticsorder_id", lo.id));
+
+    // Дочерняя заявка 2, копия ДЗ1, но без плеч. Создавать, только если есть тарные места.
+    boolean createChild2 = packageList.stream().anyMatch(pck -> !pck.mark);
+    LogisticsOrder childLo2;
+    if (createChild2) {
+      codeNumber++;
+      childLo2 = StormEntity.copyEntity(lo, new LogisticsOrder(), f -> true);
+      childLo2.str_code = lo.str_code + "_" + codeNumber;
+      childLo2.parent_primarydemand_id = lo.id;
+      childLo2.item_id = null;
+      childLo2.route_id = null;
+      childLo2.routerevision_id = null;
+      childLo2.shipper_id = shipperId;
+      childLo2.shipper_address_id = shipperAddressId;
+      childLo2.shipper_contact_id = shipperContactId;
+      childLo2.shipper_email_ids = shipperEmailIds;
+      childLo2.shipper_phone_ids = shipperPhoneIds;
+      childLo2.status_id = initStatusId;
+      if (workflowId != null) {
+        childLo2.workflowStep_workflow_id = workflowId;
+        childLo2.workflowStep_id = workflowStepId;
+      }
+      res = childLo2.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    } else {
+      childLo2 = null;
     }
 
     // Остановить плечи в исходной заявке
@@ -940,20 +967,18 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
     // Перенос тарных мест в дочерние заявки
     // В ДЗ1 берутся тарные места с Отметка=Да, в ДЗ2 - с Отметка=Нет
-    List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
-      new Search().eqUnquoted("logisticsorder_id", lo.id));
     int num1 = 1;
     int num2 = 1;
     for (LogisticsOrderPackages fromPck : packageList) {
       LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
-      toPck.logisticsorder_id = fromPck.mark ? childLo1.id : childLo2.id;
+      toPck.logisticsorder_id = fromPck.mark || !createChild2 ? childLo1.id : childLo2.id;
       toPck.number = fromPck.mark ? num1++ : num2++;
       toPck.mark = true;
       res = toPck.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-
+      // Исходная заявка
       fromPck.mark = true;
       res = fromPck.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -971,27 +996,47 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-      toInvoice = StormEntity.copyEntity(fromInvoice, new LogisticsOrderInvoice(), f -> true);
-      toInvoice.logisticsorder_id = childLo2.id;
-      res = toInvoice.save(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res);
+      if (createChild2) {
+        toInvoice = StormEntity.copyEntity(fromInvoice, new LogisticsOrderInvoice(), f -> true);
+        toInvoice.logisticsorder_id = childLo2.id;
+        res = toInvoice.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
       }
     }
 
     // Перевод всех ДЗ на шаг со статусом Утвержден
     Locale locale = HttpRequestHelper.getCurrentLocale();
-    Long statusApprovedId = StormCache.findIDByStr(Status.class, Status.APPROVED);
-    Long wfStepId = self.getWorkflowStepId(lo.id, statusApprovedId);
+    Long parentWfStepId;
+    if (toProcessing) {
+      parentWfStepId = getWfStepId(lo.id, Status.PROCESSING, true);
+    } else {
+      parentWfStepId = null;
+    }
+    Long wfStepId = getWfStepId(lo.id, Status.APPROVED, false);
+    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+      wfService.changeStep(LogisticsOrderEntity.class, childLo1.id, wfStepId, null, null, true, locale);
+      if (createChild2) {
+        wfService.changeStep(LogisticsOrderEntity.class, childLo2.id, wfStepId, null, null, true, locale);
+      }
+      if (toProcessing) {
+        wfService.changeStep(LogisticsOrderEntity.class, lo.id, parentWfStepId, null, null, true, locale);
+      }
+    }));
+  }
+
+  private Long getWfStepId(Long logisticsorderId, String statusCode, boolean getLast) {
+    Long statusId = StormCache.findIDByStr(Status.class, statusCode);
+    Long wfStepId = getLast
+      ? self.getLastWorkflowStepId(logisticsorderId, statusId)
+      : self.getWorkflowStepId(logisticsorderId, statusId);
     if (wfStepId == null) {
-      StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovedId);
+      StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
       String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
       throw new ApplicationException(msg);
     }
-    appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
-      wfService.changeStep(LogisticsOrderEntity.class, childLo1.id, wfStepId, null, null, true, locale);
-      wfService.changeStep(LogisticsOrderEntity.class, childLo2.id, wfStepId, null, null, true, locale);
-    }));
+    return wfStepId;
   }
 
   private Integer getLastChildOrderCodeNumber(LogisticsOrder lo, EntityManager em) {
@@ -1546,38 +1591,61 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 	@Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
 	public Long getWorkflowStepId(Long logisticsorderId, Long toStatusId) {
-		Long ret = null;
-		if (ScmoTools.isEmptyId(logisticsorderId) || ScmoTools.isEmptyId(toStatusId)) {
-			return ret;
-		}
-		LogisticsOrderEntity enLogisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
-		if (enLogisticsOrder == null) {
-			return ret;
-		}
-		WorkflowStepEntity enWorkflowStep = enLogisticsOrder.getWorkflowStep();
-		if (enWorkflowStep == null) {
-			return ret;
-		}
-		AbstractWorkflowEntity enWorkflow = enWorkflowStep.getWorkflow();
-		if (enWorkflow == null) {
-			return ret;
-		}
-		List<WorkflowStepEntity> listWorkflowStepEntity = enWorkflow.getSteps();
-		if (listWorkflowStepEntity == null || listWorkflowStepEntity.isEmpty()) {
-			return ret;
-		}
-		WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream().filter((e) -> e.getChangeStatusTo() != null && Objects.equals(e.getChangeStatusTo().getId(), toStatusId)).findAny().orElse(null);
-		if (enWorkflowStepEntity == null) {
-			StatusEntity enStatus = entityManager.find(StatusEntity.class, toStatusId);
-			String msg = String.format("Шаг с переходом на статус \"%s\" не найден в рабочем процессе \"%s\".", enStatus.getName(), enWorkflow.getName());
-			log.warn(msg);
-			return ret;
-		}
-		ret = enWorkflowStepEntity.getId();
-		return ret;
-	}
+    return getWorkflowStepId(logisticsorderId, toStatusId, entityManager, false);
+  }
 
-	@Override
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public Long getLastWorkflowStepId(Long logisticsorderId, Long toStatusId) {
+    return getWorkflowStepId(logisticsorderId, toStatusId, entityManager, true);
+  }
+
+  /**
+   * Получение ID шага рабочего процесса по ID статуса, который будет установлен
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param toStatusId       ID устаналиваемого статуса
+   * @param getLast          <b>TRUE</b> - последний по orderNum шаг; <b>FALSE</b> - первый по orderNum шаг
+   * @return ID шаг рарабочего процесса
+   */
+  private Long getWorkflowStepId(Long logisticsorderId, Long toStatusId, EntityManager em, boolean getLast) {
+    Long ret = null;
+    if (ScmoTools.isEmptyId(logisticsorderId) || ScmoTools.isEmptyId(toStatusId)) {
+      return ret;
+    }
+    LogisticsOrderEntity enLogisticsOrder = em.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (enLogisticsOrder == null) {
+      return ret;
+    }
+    WorkflowStepEntity enWorkflowStep = enLogisticsOrder.getWorkflowStep();
+    if (enWorkflowStep == null) {
+      return ret;
+    }
+    AbstractWorkflowEntity enWorkflow = enWorkflowStep.getWorkflow();
+    if (enWorkflow == null) {
+      return ret;
+    }
+    List<WorkflowStepEntity> listWorkflowStepEntity = enWorkflow.getSteps();
+    if (listWorkflowStepEntity == null || listWorkflowStepEntity.isEmpty()) {
+      return ret;
+    }
+    if (getLast) {
+      Collections.reverse(listWorkflowStepEntity);
+    }
+    WorkflowStepEntity enWorkflowStepEntity = listWorkflowStepEntity.stream()
+      .filter((e) -> e.getChangeStatusTo() != null && Objects.equals(e.getChangeStatusTo().getId(), toStatusId))
+      .findFirst().orElse(null);
+    if (enWorkflowStepEntity == null) {
+      StatusEntity enStatus = em.find(StatusEntity.class, toStatusId);
+      String msg = String.format("Шаг с переходом на статус \"%s\" не найден в рабочем процессе \"%s\".", enStatus.getName(), enWorkflow.getName());
+      log.warn(msg);
+      return ret;
+    }
+    ret = enWorkflowStepEntity.getId();
+    return ret;
+  }
+
+  @Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
 	public Map<Long, List<Long>> getMapJobLeverageIdsByLeverageDocumentId(Long leverageDocumentId) {
 		Map<Long,List<Long>> ret = new HashMap<Long, List<Long>>();
@@ -1642,31 +1710,19 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           "join e.jobcomponent jc " +
           "join JobComponentLogisticEntity jcl on jcl.jobcomponent = jc " +
           "where jc.bomLevel > 1 and jc.primarydemand.id = :pdId " +
-          "  and true not in (s.isApproved, s.isProcessing, s.isCompleted) " +
+          "  and true not in (s.isApproved, s.isProcessing, s.isCompleted, s.isStopped) " +
           "  and jcl.extensionType = :extType", Long.class)
         .setParameter("pdId", logisticsorderId)
         .setParameter("extType", LEVERAGE)
         .getResultStream().findAny().isPresent();
       if (toApproving && lo.getStatus().getIsProcessing()) {
-        Long statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING);
-        Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusApprovingId);
-        if (wfStepId == null) {
-          StatusEntity enStatus = entityManager.find(StatusEntity.class, statusApprovingId);
-          String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-          throw new ApplicationException(msg);
-        }
+        Long wfStepId = getWfStepId(logisticsorderId, Status.APPROVING, false);
         appContext.publishEvent(new TransactionAfterCommitEvent(() ->
           wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, wfStepId, null, null, false, locale)
         ));
       }
       if (!toApproving && lo.getStatus().getIsApproving()) {
-        Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
-        Long wfStepId = self.getWorkflowStepId(logisticsorderId, statusProcessingId);
-        if (wfStepId == null) {
-          StatusEntity enStatus = entityManager.find(StatusEntity.class, statusProcessingId);
-          String msg = String.format("Не получилось определить шаг заявки с изменением статуса на \"%s\".", enStatus.getName());
-          throw new ApplicationException(msg);
-        }
+        Long wfStepId = getWfStepId(logisticsorderId, Status.PROCESSING, false);
         appContext.publishEvent(new TransactionAfterCommitEvent(() ->
           wfService.changeStep(LogisticsOrderEntity.class, logisticsorderId, wfStepId, null, null, false, locale)
         ));

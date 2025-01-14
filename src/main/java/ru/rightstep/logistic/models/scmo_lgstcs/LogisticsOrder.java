@@ -1567,6 +1567,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
+    UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", this.id))
+            .forEach(line -> {
+              StormResult res = line.delete(usr, true, true, context);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res);
+              }
+            });
     if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
       throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
         ERR_DELETE_ARCHIVE, null));
@@ -1664,11 +1671,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION)),
       StandardRouteCreateModal.class),
 
-      new StormAction<JobLeverage>(
+      new StormAction<LogisticsOrder>(
         CANCEL_SPLIT_LOGISTICS_ORDER_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CANCEL_SPLIT_LOGISTICS_ORDER_ACTION))) {
         @Override
-        protected ResponseEntity<?> execute(JobLeverage model, UserBase usr) {
+        protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
           try {
             loService.cancelSplitLogisticsOrder(model.id, usr);
             return BaseController.ok();

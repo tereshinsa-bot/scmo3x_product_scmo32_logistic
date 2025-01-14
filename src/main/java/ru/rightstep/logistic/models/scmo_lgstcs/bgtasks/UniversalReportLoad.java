@@ -65,6 +65,9 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             .setParameter("startDate", startDate)
             .getResultList();
 
+    double progress = 0;
+    double percent = Math.ceil((100.0 / loIds.size()) * Math.pow(10, 2)) / Math.pow(10, 2);
+
     for (Long loId : loIds) {
       // находим строки Витрины по id заявки.
       List<UniversalReportLine> lines = UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", loId));
@@ -250,6 +253,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             docLine.docStatus_id = doc.status_id;
             docLine.documentType = doc.documentType;
             docLine.docCode = doc.str_code;
+            docLine.document_id = doc.id;
             docLine.docDate = doc.created_at;
             docLine.foreman_id = doc.foreman_id;
             docLine.contract_id = doc.contract_id;
@@ -293,6 +297,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
+
+      progress += percent;
+      if (progress > 100) {
+        progress = 99;
+      }
+      progressState.setPercent((int) progress);
     }
   }
 
@@ -352,7 +362,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     line.governmentContracts = governmentContracts;
     line.deliveryObjective_id = lo.delivery_objective_id;
     line.goodsOwner_id = lo.goods_owner_id;
-//      loLine.companyCode = из Як?
+    line.companyCode = findCompanyCode(lo, em);
     line.programClassification_id = lo.programClassification_id;
     line.projectClassification_id = lo.projectClassification_id;
     if (!loEnt.getColList().isEmpty()) {
@@ -374,6 +384,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     line.economist = lo.economist;
     line.foremanContact = leader;
     line.servicesCurrency_id = systemParams.currency_id;
+  }
+
+  protected String findCompanyCode(LogisticsOrder lo, EntityManager em) {
+    return null;
   }
 
   private String findLoObjectType(LeverageDocumentEntity doc) {

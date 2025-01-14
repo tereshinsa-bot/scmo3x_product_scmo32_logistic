@@ -21,6 +21,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormEntityConfig(liteLoadMode = true)
 public class UniversalReportConf extends AbstractReportConf<UniversalReportConfEntity> {
 
+  public static final String UNIVERSAL_REPORT_LOAD_ACTION = "UniversalReportLoad";
   public final static String DATE_VALIDATOR_ORDER_DATE_FROM_TO =
           "function (x,o,oo) { return ((Date.parse(x.orderDateTo) - Date.parse(x.orderDateFrom)) > 0 || isNaN(Date.parse(x.orderDateTo))) || isNaN(Date.parse(x.orderDateFrom)) ? true :" +
                   "\"@{Order date from <= Order date to_@@_Дата заявки С должна быть меньше или равна дате заявки ПО}@\";}";
@@ -104,9 +105,9 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
   @StormLang(ru = "Универсальный отчет", en = "Universal report")
   public String universalReport;
 
-  @Override
-  @JsonIgnore
-  public List<StormAction<?>> getAvailableActions(UserBase usr) {
-    return Lists.newArrayList(new StormModalAction("Universal report load", "Загрузка Универсального отчета", UniversalReportLoadModal.class));
-  }
+//  @Override
+//  @JsonIgnore
+//  public List<StormAction<?>> getAvailableActions(UserBase usr) {
+//    return Lists.newArrayList(new StormModalAction(UNIVERSAL_REPORT_LOAD_ACTION, "Загрузка Универсального отчета", UniversalReportLoadModal.class));
+//  }
 }
