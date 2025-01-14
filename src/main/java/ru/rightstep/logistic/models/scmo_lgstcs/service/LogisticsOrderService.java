@@ -108,12 +108,24 @@ public interface LogisticsOrderService {
   Long getWorkflowStepId(Long logisticsorderId, String workflowStepName);
 
   /**
-   * Получение ID шага рабочего процесса по ID статуса, который будет установлен
+   * Получение ID шага рабочего процесса по ID статуса, который будет установлен.</br>
+   * Будет выбран <b>первый</b> по orderNum шаг.
    *
    * @param logisticsorderId ID логистической заявки
-   * @param toStatusId ID устаналиваемого статуса
+   * @param toStatusId       ID устаналиваемого статуса
+   * @return ID шага, <b>первого</b> по orderNum
    */
   Long getWorkflowStepId(Long logisticsorderId, Long toStatusId);
+
+  /**
+   * Получение ID шага рабочего процесса по ID статуса, который будет установлен.</br>
+   * Будет выбран <b>последний</b> по orderNum шаг.
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param toStatusId       ID устаналиваемого статуса
+   * @return ID шага, <b>последнего</b> по orderNum
+   */
+  Long getLastWorkflowStepId(Long logisticsorderId, Long toStatusId);
 
   /**
    * Получение мапы плеч заявок, привязанных к документу исполнения
