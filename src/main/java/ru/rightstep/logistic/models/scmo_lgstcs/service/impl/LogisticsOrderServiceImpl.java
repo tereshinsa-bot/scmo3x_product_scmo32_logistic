@@ -918,27 +918,36 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     // Копирование плеч в ДЗ1
     copyJobBOM(lo.id, childLo1.id, lastBomLevel, usr, entityManager);
 
-    // Дочерняя заявка 2, копия ДЗ1, но без плеч
-    codeNumber++;
-    LogisticsOrder childLo2 = StormEntity.copyEntity(lo, new LogisticsOrder(), f -> true);
-    childLo2.str_code = lo.str_code + "_" + codeNumber;
-    childLo2.parent_primarydemand_id = lo.id;
-    childLo2.item_id = null;
-    childLo2.route_id = null;
-    childLo2.routerevision_id = null;
-    childLo2.shipper_id = shipperId;
-    childLo2.shipper_address_id = shipperAddressId;
-    childLo2.shipper_contact_id = shipperContactId;
-    childLo2.shipper_email_ids = shipperEmailIds;
-    childLo2.shipper_phone_ids = shipperPhoneIds;
-    childLo2.status_id = initStatusId;
-    if (workflowId != null) {
-      childLo2.workflowStep_workflow_id = workflowId;
-      childLo2.workflowStep_id = workflowStepId;
-    }
-    res = childLo2.save(usr, true, false, null);
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res);
+    List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
+      new Search().eqUnquoted("logisticsorder_id", lo.id));
+
+    // Дочерняя заявка 2, копия ДЗ1, но без плеч. Создавать, только если есть тарные места.
+    boolean createChild2 = packageList.stream().anyMatch(pck -> !pck.mark);
+    LogisticsOrder childLo2;
+    if (createChild2) {
+      codeNumber++;
+      childLo2 = StormEntity.copyEntity(lo, new LogisticsOrder(), f -> true);
+      childLo2.str_code = lo.str_code + "_" + codeNumber;
+      childLo2.parent_primarydemand_id = lo.id;
+      childLo2.item_id = null;
+      childLo2.route_id = null;
+      childLo2.routerevision_id = null;
+      childLo2.shipper_id = shipperId;
+      childLo2.shipper_address_id = shipperAddressId;
+      childLo2.shipper_contact_id = shipperContactId;
+      childLo2.shipper_email_ids = shipperEmailIds;
+      childLo2.shipper_phone_ids = shipperPhoneIds;
+      childLo2.status_id = initStatusId;
+      if (workflowId != null) {
+        childLo2.workflowStep_workflow_id = workflowId;
+        childLo2.workflowStep_id = workflowStepId;
+      }
+      res = childLo2.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    } else {
+      childLo2 = null;
     }
 
     // Остановить плечи в исходной заявке
@@ -958,20 +967,18 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
     // Перенос тарных мест в дочерние заявки
     // В ДЗ1 берутся тарные места с Отметка=Да, в ДЗ2 - с Отметка=Нет
-    List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
-      new Search().eqUnquoted("logisticsorder_id", lo.id));
     int num1 = 1;
     int num2 = 1;
     for (LogisticsOrderPackages fromPck : packageList) {
       LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
-      toPck.logisticsorder_id = fromPck.mark ? childLo1.id : childLo2.id;
+      toPck.logisticsorder_id = fromPck.mark || !createChild2 ? childLo1.id : childLo2.id;
       toPck.number = fromPck.mark ? num1++ : num2++;
       toPck.mark = true;
       res = toPck.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-
+      // Исходная заявка
       fromPck.mark = true;
       res = fromPck.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -989,11 +996,13 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-      toInvoice = StormEntity.copyEntity(fromInvoice, new LogisticsOrderInvoice(), f -> true);
-      toInvoice.logisticsorder_id = childLo2.id;
-      res = toInvoice.save(usr, true, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res);
+      if (createChild2) {
+        toInvoice = StormEntity.copyEntity(fromInvoice, new LogisticsOrderInvoice(), f -> true);
+        toInvoice.logisticsorder_id = childLo2.id;
+        res = toInvoice.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
       }
     }
 
@@ -1008,7 +1017,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     Long wfStepId = getWfStepId(lo.id, Status.APPROVED, false);
     appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
       wfService.changeStep(LogisticsOrderEntity.class, childLo1.id, wfStepId, null, null, true, locale);
-      wfService.changeStep(LogisticsOrderEntity.class, childLo2.id, wfStepId, null, null, true, locale);
+      if (createChild2) {
+        wfService.changeStep(LogisticsOrderEntity.class, childLo2.id, wfStepId, null, null, true, locale);
+      }
       if (toProcessing) {
         wfService.changeStep(LogisticsOrderEntity.class, lo.id, parentWfStepId, null, null, true, locale);
       }
