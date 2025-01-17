@@ -40,6 +40,7 @@ import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -858,12 +859,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (jcl.getStatus() == null || !jcl.getStatus().getIsNew()) {
       throw new ApplicationException("Плечо выделения должно быть в статусе Новый. Выберите другое плечо выделения.");
     }
-    if (TRANSPORT.equals(jcl.getLeverageType())) {
-      JobComponentLogisticEntity prevJcl = jcl.getPrevJobComponentLogistic();
-      if (prevJcl != null && STORING.equals(prevJcl.getLeverageType())) {
-        throw new ApplicationException("Плечо выделения не может быть плечом Транспортировки после плеча Хранения. Выберите другое плечо выделения.");
-      }
-    }
 
     Integer lastBomLevel = jcl.getJobcomponent().getBomLevel();
     // Если разделение заявки происходит на первом плече маршрута или на момент разделения все плечи, до разделяемого, выполнены,
@@ -877,6 +872,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       .setParameter("pdId", lo.id)
       .setParameter("bomLevel", lastBomLevel)
       .getResultStream().findAny().isPresent();
+
+    boolean splitAfterStoring = false; //плечо выделения - Транспортировка после Хранения
+    JobComponentLogisticEntity prevJcl = null;
+    if (TRANSPORT.equals(jcl.getLeverageType())) {
+      prevJcl = jcl.getPrevJobComponentLogistic();
+      if (prevJcl != null && STORING.equals(prevJcl.getLeverageType())) {
+        splitAfterStoring = true;
+      }
+    }
 
     Long workflowId = wfService.getDefaultWorkflow(lo.getClass());
     Long workflowStepId = wfService.getFirstStep(workflowId);
@@ -916,12 +920,13 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       throw new ApplicationException(res);
     }
     // Копирование плеч в ДЗ1
-    copyJobBOM(lo.id, childLo1.id, lastBomLevel, usr, entityManager);
+    int maxBomLevel = splitAfterStoring ? lastBomLevel + 1 : lastBomLevel;
+    copyJobBOM(lo.id, childLo1.id, maxBomLevel, 0, usr, entityManager);
 
     List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
       new Search().eqUnquoted("logisticsorder_id", lo.id));
 
-    // Дочерняя заявка 2, копия ДЗ1, но без плеч. Создавать, только если есть тарные места.
+    // Дочерняя заявка 2, копия ДЗ1. Создавать, только если есть тарные места.
     boolean createChild2 = packageList.stream().anyMatch(pck -> !pck.mark);
     LogisticsOrder childLo2;
     if (createChild2) {
@@ -946,6 +951,17 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
+      if (splitAfterStoring) {
+        if (lastBomLevel == 2) {
+          // Берем только плечи Хранение и Транспортировка после хранения
+          copyJobBOM(lo.id, childLo2.id, lastBomLevel + 1, 0, usr, entityManager);
+        } else {
+          // Скопировать только заход компонента 1-го уровня, требуется для дальнейшего копирования состава
+          copyJobBOM(lo.id, childLo2.id, 1, 0, usr, entityManager);
+          // Скопировать плечи Хранение и Транспортировка после хранения
+          copyJobBOM(lo.id, childLo2.id, lastBomLevel + 1, lastBomLevel - 1, usr, entityManager);
+        }
+      }
     } else {
       childLo2 = null;
     }
@@ -962,6 +978,24 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       res = leverage.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
+      }
+    }
+
+    // Перевод плеча Хранения, которое перед плечом выделения (Транспортировки), в статус Выполнен, если выполнен ДИ поставки
+    if (splitAfterStoring) {
+      if (prevJcl.getStoringDocument() != null &&
+        prevJcl.getStoringDocument().getStatus() != null && prevJcl.getStoringDocument().getStatus().getIsProcessing()) {
+        Long statusCompletedId = stService.getCompletedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+        if (statusCompletedId == null) {
+          throw new ApplicationException(StatusTransition.ERR_STATUS_COMPLETED);
+        }
+        JobLeverage prevLeverage = StormEntity.findByID(JobLeverage.class, prevJcl.getId());
+        assert prevLeverage != null;
+        prevLeverage.status_id = statusCompletedId;
+        res = prevLeverage.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
       }
     }
 
@@ -1050,22 +1084,35 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       .max(Integer::compareTo).orElse(0);
   }
 
-  private void copyJobBOM(Long fromPdId, Long toPdId, int lastBomLevel, UserBase usr, EntityManager em) {
+  private void copyJobBOM(Long fromPdId, Long toPdId, int lastBomLevel, int skipBomLevels, UserBase usr, EntityManager em) {
     JobComponentEntity fromJc = null;
     JobComponentEntity toJc = null;
     List<JobComponentEntity> jcs = em
       .createQuery("select e from JobComponentEntity e " +
-        "where e.primarydemand.id in (:pdIds) and e.bomLevel = 1", JobComponentEntity.class)
+        "left join JobComponentLogisticEntity jcl on jcl.jobcomponent = e " +
+        "where e.primarydemand.id in (:pdIds) " +
+        "  and (e.bomLevel = 1 or jcl.extensionType = :extType)", JobComponentEntity.class)
       .setParameter("pdIds", Arrays.asList(fromPdId, toPdId))
+      .setParameter("extType", LEVERAGE)
       .getResultList();
     if (!jcs.isEmpty()) {
-      fromJc = jcs.stream().filter(jc -> jc.getPrimarydemand().getId().equals(fromPdId)).findAny().orElse(null);
-      toJc = jcs.stream().filter(jc -> jc.getPrimarydemand().getId().equals(toPdId)).findAny().orElse(null);
+      Integer bomLevel = skipBomLevels == 0 ? 1 : skipBomLevels;
+      fromJc = jcs.stream()
+        .filter(jc -> jc.getPrimarydemand().getId().equals(fromPdId) && Objects.equals(jc.getBomLevel(), bomLevel))
+        .findAny().orElse(null);
+      toJc = jcs.stream()
+        .filter(jc -> jc.getPrimarydemand().getId().equals(toPdId) && Objects.equals(jc.getBomLevel(), 1))
+        .findAny().orElse(null);
     }
     if (fromJc == null || toJc == null) {
-      throw new ApplicationException("Не найден JobComponent первого уровня.");
+      throw new ApplicationException("Не найден JobComponent для копирования состава.");
     }
-    copyJobComponentBOM(fromJc, toJc, 2, lastBomLevel, usr, em);
+    if (skipBomLevels > 0) {
+      int maxBomLevel = lastBomLevel - skipBomLevels + 1;
+      copyJobComponentChildren(fromJc, toJc, 2, maxBomLevel, usr, em);
+    } else {
+      copyJobComponentBOM(fromJc, toJc, 2, lastBomLevel, usr, em);
+    }
   }
 
   private void copyJobComponentBOM(JobComponentEntity fromJobComponent, JobComponentEntity toJobComponent,
@@ -1218,6 +1265,82 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
   }
 
+  private void copyJobComponentChildren(JobComponentEntity fromParentJobComponent, JobComponentEntity toParentJobComponent,
+                                        int bomLevel, int lastBomLevel, UserBase usr, EntityManager em) {
+    if (fromParentJobComponent.getJobSteps() == null || fromParentJobComponent.getJobSteps().isEmpty() ||
+      toParentJobComponent.getJobSteps() == null || toParentJobComponent.getJobSteps().isEmpty()) {
+      return;
+    }
+    int nextBomLevel = bomLevel + 1;
+    PrimaryDemandEntity pd = toParentJobComponent.getPrimarydemand();
+    JobStepEntity fromJobStep = fromParentJobComponent.getJobSteps().get(0);
+    JobStepEntity toJobStep = toParentJobComponent.getJobSteps().get(0);
+
+    List<JobComponentEntity> jcs = new ArrayList<>();
+    List<JobComponentEntity> jobComponents = fromJobStep.getJobComponents() != null ? fromJobStep.getJobComponents() : new ArrayList<>();
+    for (JobComponentEntity fromChildJC : jobComponents) {
+      JobComponentEntity toChildJC = new JobComponentEntity();
+      toChildJC.setComponent(fromChildJC.getComponent());
+      toChildJC.setJobstep(toJobStep);
+      toChildJC.setBomLevel(bomLevel);
+      toChildJC.setPrimarydemand(pd);
+      toChildJC.setQtyBom(fromChildJC.getQtyBom());
+      toChildJC.setIsQtyFixed(fromChildJC.getIsQtyFixed());
+      toChildJC.setItem(fromChildJC.getItem());
+      toChildJC.setComponentItem(fromChildJC.getComponentItem());
+      toChildJC.setDescription(fromChildJC.getDescription());
+      toChildJC.setDwg(fromChildJC.getDwg());
+      toChildJC.setIsMain(fromChildJC.getIsMain());
+      toChildJC.setIssueTo(fromChildJC.getIssueTo());
+      toChildJC.setTechparameter(fromChildJC.getTechparameter());
+      toChildJC.setIsPrimary(fromChildJC.getIsPrimary());
+      toChildJC.setQtyDemand(fromChildJC.getQtyDemand());
+      toChildJC.setSubprimarydemand(toParentJobComponent.getSubprimarydemand());
+      toChildJC.setQtyRequired(fromChildJC.getQtyRequired());
+      toChildJC.setParentJobComponent(toParentJobComponent);
+      toChildJC.setRootJobComponent(StormEntityHelper.coalesce(toParentJobComponent.getRootJobComponent(), toParentJobComponent));
+      toChildJC.setUnitmeasure(fromChildJC.getUnitmeasure());
+      toChildJC.setOffsetTime(fromChildJC.getOffsetTime());
+      toChildJC.setNumber(fromChildJC.getNumber());
+      toChildJC.setDateDue(fromChildJC.getDateDue());
+      toChildJC.setDateStart(fromChildJC.getDateStart());
+      toChildJC.setDateCalcStart(fromChildJC.getDateCalcStart());
+      toChildJC.setStormSingleString(toChildJC.getItem().getName());
+
+      em.persist(toChildJC);
+
+      jcs.add(toChildJC);
+
+      JobComponentLogisticEntity fromChildJCExt = em
+        .createQuery("select e from JobComponentLogisticEntity e " +
+          "where e.jobcomponent.id = :jcId", JobComponentLogisticEntity.class)
+        .setParameter("jcId", fromChildJC.getId())
+        .getResultStream().findAny().orElse(null);
+      if (fromChildJCExt != null) {
+        JobComponentLogisticEntity toChildJCExt = new JobComponentLogisticEntity();
+        toChildJCExt.setJobcomponent(toChildJC);
+        toChildJCExt.setForeman(fromChildJCExt.getForeman());
+        toChildJCExt.setContractor(fromChildJCExt.getContractor());
+        toChildJCExt.setContract(fromChildJCExt.getContract());
+        toChildJCExt.setTransportationType(fromChildJCExt.getTransportationType());
+        toChildJCExt.setStockNode(fromChildJCExt.getStockNode());
+        toChildJCExt.setContractor(fromChildJCExt.getContractor());
+        toChildJCExt.setShipperContact(fromChildJCExt.getShipperContact());
+        toChildJCExt.setShipperEmails(new HashSet<>(fromChildJCExt.getShipperEmails()));
+        toChildJCExt.setShipperPhones(new HashSet<>(fromChildJCExt.getShipperPhones()));
+        toChildJCExt.setReceiverContact(fromChildJCExt.getReceiverContact());
+        toChildJCExt.setReceiverEmails(new HashSet<>(fromChildJCExt.getReceiverEmails()));
+        toChildJCExt.setReceiverPhones(new HashSet<>(fromChildJCExt.getReceiverPhones()));
+
+        em.persist(toChildJCExt);
+      }
+
+      copyJobComponentBOM(fromChildJC, toChildJC, nextBomLevel, lastBomLevel, usr, em);
+
+    }
+    toJobStep.setJobComponents(jcs);
+  }
+
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void cancelSplitLogisticsOrder(Long logisticsorderId, UserBase usr) {
@@ -1238,8 +1361,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
     List<Long> jcIds = lo.getJcLogViews().stream()
       .filter(v
-        -> v.getFirstJobstep() != null
-        && v.getFirstJobstep().getStatus() != null && v.getFirstJobstep().getStatus().getIsStopped()
+        -> v.getStatus() != null && v.getFirstJobstep().getStatus().getIsStopped()
         && v.getJobComponentLogistic() != null
         && (v.getJobComponentLogistic().getDocumentLines() == null || v.getJobComponentLogistic().getDocumentLines().isEmpty()))
       .map(JobComponentLogisticViewEntity::getJobcomponent)
@@ -1252,7 +1374,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (initStatusId == null) {
       initStatusId = statusService.getInitStatusId();
     }
-    List<JobLeverage> jobLeverages = StormEntity.asList(JobLeverage.class, usr, "", new Search().in("id", jcIds));
+    List<JobLeverage> jobLeverages = StormEntity.asList(JobLeverage.class, usr, "bom_level desc", new Search().in("id", jcIds));
     for (JobLeverage leverage : jobLeverages) {
       leverage.status_id = initStatusId;
       StormResult res = leverage.save(usr, true, false, null);
@@ -1260,8 +1382,32 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         throw new ApplicationException(res);
       }
     }
+
+    // Перевод плеча Хранения, которое перед плечом выделения (Транспортировки), в статус Выполняется
+    JobLeverage leverage = jobLeverages.get(0); //плечо выделения
+    if (TRANSPORT.name().equals(leverage.leverageType) && leverage.jobComponentLogistic_id != null) {
+      JobComponentLogisticEntity jcl = entityManager.find(JobComponentLogisticEntity.class, leverage.jobComponentLogistic_id);
+      if (jcl != null) {
+        JobComponentLogisticEntity prevJcl = jcl.getPrevJobComponentLogistic();
+        if (prevJcl != null && STORING.equals(prevJcl.getLeverageType()) &&
+          prevJcl.getStatus() != null && prevJcl.getStatus().getIsCompleted()) {
+          Long statusProcessingId = stService.getCompletedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+          if (statusProcessingId == null) {
+            throw new ApplicationException(StatusTransition.ERR_STATUS_PROCESSING);
+          }
+          JobLeverage prevLeverage = StormEntity.findByID(JobLeverage.class, prevJcl.getId());
+          assert prevLeverage != null;
+          prevLeverage.status_id = statusProcessingId;
+          StormResult res = prevLeverage.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+      }
+    }
   }
 
+  //TODO вместо нескольких запросов к БД использовать список плеч jclViews и проверять по нему
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public StormResult validateRoute(Long logisticsorderId, UserBase usr) {
@@ -1279,6 +1425,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     Long loShipperAddressId = lo.getShipperAddress().getId();
     Long loReceiverId = lo.getReceiver().getId();
     Long loReceiverAddressId = lo.getReceiverAddress().getId();
+    List<JobComponentLogisticViewEntity> jclViews = new ArrayList<>();
+    if (lo.getJcLogViews() != null) {
+      jclViews = lo.getJcLogViews().stream()
+        .filter(v
+          -> v.getBomLevel() != null && v.getBomLevel() > 1
+          && JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.equals(v.getJobComponentLogistic().getExtensionType()))
+        .sorted(Comparator.comparing(v -> ((JobComponentLogisticViewEntity) v).getBomLevel()).reversed())
+        .collect(Collectors.toList());
+    }
 
     boolean duplicate = entityManager
       .createQuery("select count(*) from TransportationLogViewEntity e " +
@@ -1359,30 +1514,33 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
     }
 
-    boolean wrongStoring = entityManager
-      .createQuery("select e from TransportationLogViewEntity e " +
-        "join e.jobComponentLogistic.jobcomponent jc " +
-        "join e.itemLogistic il " +
-        "left join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
-        "left join pil.serviceType pst " +
-        "left join JobComponentEntity chjc on chjc.parentJobComponent = jc " + //предыдущее плечо
-        "left join TransportationLogViewEntity chv on chv.id = chjc.id " +
-        "left join chv.itemLogistic chil " +
-        "left join chil.serviceType chst " +
-        "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
-        "  and e.jobComponentLogistic.extensionType = :type " +
-        "  and il.serviceType.leverageType = :storing " +
-        "  and (e.bomLevel = 2 " +
-        "   or pst.leverageType <> :transport " +
-        "   or chil is null or chst.leverageType <> :transport)", TransportationLogViewEntity.class)
-      .setParameter("pdId", logisticsorderId)
-      .setParameter("type", LEVERAGE)
-      .setParameter("storing", STORING)
-      .setParameter("transport", TRANSPORT)
-      .getResultStream().findFirst().isPresent();
-    if (wrongStoring) {
-      String msg = "Не соблюдается правило: Плечо Хранение может быть только промежуточным между плечами с типом Транспортировка";
-      return StormResult.processError(StormResult.Action.EXEC, usr, false, msg);
+    // Не проверяем дочерние от разделенных заявок. Так как в дочерних заявках плечо хранения может быть 1-м.
+    if (lo.getParentPrimaryDemand() == null) {
+      boolean wrongStoring = entityManager
+        .createQuery("select e from TransportationLogViewEntity e " +
+          "join e.jobComponentLogistic.jobcomponent jc " +
+          "join e.itemLogistic il " +
+          "left join ItemLogisticEntity pil on pil.item = e.parentJobComponent.item " + //следующее плечо
+          "left join pil.serviceType pst " +
+          "left join JobComponentEntity chjc on chjc.parentJobComponent = jc " + //предыдущее плечо
+          "left join TransportationLogViewEntity chv on chv.id = chjc.id " +
+          "left join chv.itemLogistic chil " +
+          "left join chil.serviceType chst " +
+          "where e.bomLevel > 1 and e.logisticsorder.id = :pdId " +
+          "  and e.jobComponentLogistic.extensionType = :type " +
+          "  and il.serviceType.leverageType = :storing " +
+          "  and (e.bomLevel = 2 " +
+          "   or pst.leverageType <> :transport " +
+          "   or chil is null or chst.leverageType <> :transport)", TransportationLogViewEntity.class)
+        .setParameter("pdId", logisticsorderId)
+        .setParameter("type", LEVERAGE)
+        .setParameter("storing", STORING)
+        .setParameter("transport", TRANSPORT)
+        .getResultStream().findFirst().isPresent();
+      if (wrongStoring) {
+        String msg = "Не соблюдается правило: Плечо Хранение может быть только промежуточным между плечами с типом Транспортировка";
+        return StormResult.processError(StormResult.Action.EXEC, usr, false, msg);
+      }
     }
 
     if (TRUE.equals(lo.getDeliveryBySupplier())) {
@@ -1463,6 +1621,67 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
             "и вид транспорта этого плеча должен быть со значением атрибута Самовывоз = Да. " +
             "Предпоследнее плечо маршрута должно иметь тип услуги Хранение."
         );
+      }
+    }
+
+    if (lo.getParentPrimaryDemand() != null && lo.getParentPrimaryDemand().getJcLogViews() != null) {
+      // Плечи исходной заявки, которые перешли в дочернии + предыдущее плечо Хранения
+      List<JobComponentLogisticViewEntity> parentJclViews = lo.getParentPrimaryDemand().getJcLogViews().stream()
+        .filter(v
+          -> v.getBomLevel() != null && v.getBomLevel() > 1
+          && JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.equals(v.getJobComponentLogistic().getExtensionType())
+          && (v.getStatus() != null && v.getStatus().getIsStopped()
+          || STORING.equals(v.getLeverageType()) && v.getNextStatus() != null && v.getNextStatus().getIsStopped()))
+        .sorted(Comparator.comparing(v -> ((JobComponentLogisticViewEntity) v).getBomLevel()).reversed())
+        .collect(Collectors.toList());
+      if (!parentJclViews.isEmpty()) {
+        JobComponentLogisticViewEntity pjclv0 = parentJclViews.get(0);
+        ServiceType.LEVERAGE_TYPE parentLeverageType = pjclv0.getLeverageType();
+        if (STORING.equals(parentLeverageType)) {
+          if (parentJclViews.size() < 2) {
+            return StormResult.processError(StormResult.Action.EXEC, usr, false,
+              "Исходная заявка неправильно разделена."
+            );
+          }
+          if (jclViews.size() < 2) {
+            return StormResult.processError(StormResult.Action.EXEC, usr, false,
+              "В заявке первыми по маршруту должны быть плечи Хранение и Транспортировка."
+            );
+          }
+          JobComponentLogisticViewEntity jclv0 = jclViews.get(0);
+          ItemLogisticEntity il = jclv0.getItemLogistic();
+          ItemLogisticEntity pil = pjclv0.getItemLogistic();
+          JobComponentLogisticEntity jcl = jclv0.getJobComponentLogistic();
+          JobComponentLogisticEntity pjcl = pjclv0.getJobComponentLogistic();
+          ServiceType.LEVERAGE_TYPE leverageType = jclv0.getLeverageType();
+          if (!Objects.equals(leverageType, parentLeverageType) ||
+            !Objects.equals(il.getShipper(), pil.getShipper()) ||
+            !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
+            !Objects.equals(il.getReceiver(), pil.getReceiver()) ||
+            !Objects.equals(il.getReceiverAddress(), pil.getReceiverAddress()) ||
+            !Objects.equals(jcl.getStockNode(), pjcl.getStockNode())) {
+            return StormResult.processError(StormResult.Action.EXEC, usr, false,
+              "Первое плечо должно быть Хранение и совпадать с соответствующим плечом родительской заявки."
+            );
+          }
+          JobComponentLogisticViewEntity jclv1 = jclViews.get(1);
+          JobComponentLogisticViewEntity pjclv1 = parentJclViews.get(1);
+          il = jclv1.getItemLogistic();
+          pil = pjclv1.getItemLogistic();
+          jcl = jclv1.getJobComponentLogistic();
+          pjcl = pjclv1.getJobComponentLogistic();
+          leverageType = jclv1.getLeverageType();
+          parentLeverageType = pjclv1.getLeverageType();
+          if (!Objects.equals(leverageType, parentLeverageType) ||
+            !Objects.equals(il.getShipper(), pil.getShipper()) ||
+            !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
+            !Objects.equals(jcl.getShipperContact(), pjcl.getShipperContact()) ||
+            !Objects.equals(jcl.getStockNode(), pjcl.getStockNode())) {
+            return StormResult.processError(StormResult.Action.EXEC, usr, false,
+              "Второе плечо должно быть Транспортировка и совпадать с соответствующим плечом родительской заявки по грузоотправителю и складу отгрузки."
+            );
+          }
+        }
       }
     }
 

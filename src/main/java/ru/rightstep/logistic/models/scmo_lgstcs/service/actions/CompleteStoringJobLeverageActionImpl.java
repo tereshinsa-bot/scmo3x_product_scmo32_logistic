@@ -1,0 +1,141 @@
+package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
+import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.models.base.ActionAbstract;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
+import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
+
+/** Действие "Сменить статус плеч" */
+@Service(CompleteStoringJobLeverageActionImpl.NAME)
+public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
+
+  protected static final String NAME = "CompleteStoringJobLeverageActionImpl";
+
+  @Autowired
+  private StatusTransitionService stService;
+
+
+  @Override
+  public void updateLang() {
+    LangRU.put(NAME + ".name", "Сменить статус плеч на Выполнен в разделенных заявках", "Change logistic leverages status to Completed in split logistics orders");
+    LangRU.put(NAME + ".description", "Сменить статус плеч на Выполнен в разделенных заявках", "Change logistic leverages status to Completed in split logistics orders");
+  }
+
+  @Override
+  public Long getActionClassId() {
+    return Integer.valueOf(CompleteStoringJobLeverageActionImpl.class.getSimpleName().hashCode()).longValue();
+  }
+
+  @Override
+  public Class<ActionAbstract<?>> getActionClass() {
+    return null;
+  }
+
+  @Override
+  public boolean isSuitableFor(Class<?> c) {
+    return StoringDocument.class.isAssignableFrom(c);
+  }
+
+  @Override
+  public <E extends EntityBase> void performAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    StoringDocumentEntity document = entityManager.find(StoringDocumentEntity.class, objectId);
+    if (document == null || document.getLeverages().isEmpty()) {
+      return;
+    }
+
+    Long statusCompletedId = stService.getCompletedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    if (statusCompletedId == null) {
+      throw new ApplicationException(StatusTransition.ERR_STATUS_COMPLETED);
+    }
+
+    for (JobComponentLogisticEntity jcl : document.getLeverages()) {
+      if (jcl.getStatus() != null && jcl.getStatus().getIsCompleted()) {
+        continue;
+      }
+      JobComponentLogisticEntity nextJcl = jcl.getNextJobComponentLogistic();
+      if (nextJcl != null && TRANSPORT.equals(nextJcl.getLeverageType())) {
+        if (nextJcl.getStatus().getIsStopped() && (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
+          JobLeverage leverage = StormEntity.findByID(JobLeverage.class, jcl.getId());
+          assert leverage != null;
+          leverage.status_id = statusCompletedId;
+          StormResult res = leverage.save(usr, isSilent, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+      }
+    }
+  }
+
+  @Override
+  public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    StoringDocumentEntity document = entityManager.find(StoringDocumentEntity.class, objectId);
+    if (document == null || document.getLeverages().isEmpty()) {
+      return;
+    }
+
+    Long statusProcessingId = stService.getProcessingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    if (statusProcessingId == null) {
+      throw new ApplicationException(StatusTransition.ERR_STATUS_PROCESSING);
+    }
+
+    for (JobComponentLogisticEntity jcl : document.getLeverages()) {
+      if (jcl.getStatus() != null && jcl.getStatus().getIsCompleted()) {
+        continue;
+      }
+      JobComponentLogisticEntity nextJcl = jcl.getNextJobComponentLogistic();
+      if (nextJcl != null && TRANSPORT.equals(nextJcl.getLeverageType())) {
+        if (nextJcl.getStatus().getIsStopped() && (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
+          JobLeverage leverage = StormEntity.findByID(JobLeverage.class, jcl.getId());
+          assert leverage != null;
+          leverage.status_id = statusProcessingId;
+          StormResult res = leverage.save(usr, isSilent, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+      }
+    }
+  }
+
+}

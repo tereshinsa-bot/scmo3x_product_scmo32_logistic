@@ -253,6 +253,14 @@ public class JobComponentLogisticEntity extends EntityBase {
   }
 
   @Transient
+  public Integer getBomLevel() {
+    if (this.getJobcomponent() == null) {
+      return null;
+    }
+    return this.getJobcomponent().getBomLevel();
+  }
+
+  @Transient
   public JobStepEntity getFirstJobstep() {
     if (this.getJcLogView() == null) {
       return null;

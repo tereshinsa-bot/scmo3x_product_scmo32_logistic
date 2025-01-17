@@ -5,6 +5,7 @@ select
   , jc.id as jobcomponent_id
   , jc_ext.id as jc_ext_id
   , jc.item_id
+  , jc.bom_level
   , ext_item.id as ext_item_id
   , jc.primarydemand_id
   , js.id as first_jobstep_id
