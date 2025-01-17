@@ -4,6 +4,7 @@ import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
@@ -32,6 +33,9 @@ public class JobComponentLogisticViewEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "jc_ext_id")
   private JobComponentLogisticEntity jobComponentLogistic;
+
+  @Column(name="bom_level")
+  private Integer bomLevel; //Уровень вложенности
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "first_jobstep_id")
@@ -81,6 +85,14 @@ public class JobComponentLogisticViewEntity {
     return this.getFirstJobstep().getStatus();
   }
 
+  @Transient
+  public ServiceType.LEVERAGE_TYPE getLeverageType() {
+    if (this.getItemLogistic() == null || this.getItemLogistic().getServiceType() == null) {
+      return null;
+    }
+    return this.getItemLogistic().getServiceType().getLeverageType();
+  }
+
 
   public Long getId() {
     return id;
@@ -120,6 +132,14 @@ public class JobComponentLogisticViewEntity {
 
   public void setJobComponentLogistic(JobComponentLogisticEntity jobComponentLogistic) {
     this.jobComponentLogistic = jobComponentLogistic;
+  }
+
+  public Integer getBomLevel() {
+    return bomLevel;
+  }
+
+  public void setBomLevel(Integer bomLevel) {
+    this.bomLevel = bomLevel;
   }
 
   public JobStepEntity getFirstJobstep() {
