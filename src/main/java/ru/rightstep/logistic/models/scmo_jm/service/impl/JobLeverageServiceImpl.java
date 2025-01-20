@@ -81,6 +81,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static java.lang.Boolean.TRUE;
 import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_jm.TransportationLog.*;
@@ -2377,13 +2378,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     if (storingLeverages.isEmpty()) {
       return;
     }
-    storingLeverages.stream()
-      .filter(l
-        -> l.getDocuments() == null || l.getDocuments().isEmpty()
-        || l.getDocuments().stream().noneMatch(d -> LeverageDocument.DOCUMENT_TYPE.ST.equals(d.getDocumentType())))
-      .findAny().ifPresent(l -> {
-        throw new ApplicationException("На предыдущем плече Хранения должно существовать ДИ поступления.");
-      });
+    if (fromDocument.getTransportationType() == null || !TRUE.equals(fromDocument.getTransportationType().getSelfdelivery())) {
+      storingLeverages.stream()
+        .filter(l
+          -> l.getDocuments() == null || l.getDocuments().isEmpty()
+          || l.getDocuments().stream().noneMatch(d -> LeverageDocument.DOCUMENT_TYPE.ST.equals(d.getDocumentType())))
+        .findAny().ifPresent(l -> {
+          throw new ApplicationException("На предыдущем плече Хранения должно существовать ДИ поступления.");
+        });
+    }
 
     Map<StDocAggregator, List<TransportationLogViewEntity>> aggMap = storingLeverages.stream().collect(Collectors.groupingBy(StDocAggregator::new));
 
