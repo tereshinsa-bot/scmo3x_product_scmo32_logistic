@@ -42,6 +42,8 @@ public class StoringLogConf extends AbstractReportConf<StoringLogConfEntity> {
   public enum STATUS_MODE {
     @StormLang(en = "Active", ru = "Активные")
     TO_LAUNCH,
+    @StormLang(en = "Overdue active", ru = "Просроченные активные")
+    OVERDUE_ACTIVE,
     @StormLang(en = "All", ru = "Все")
     ALL
   }

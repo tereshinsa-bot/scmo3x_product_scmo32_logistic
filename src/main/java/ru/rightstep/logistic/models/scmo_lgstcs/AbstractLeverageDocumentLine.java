@@ -72,6 +72,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 /**
@@ -875,9 +876,10 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     }
     // Изменение статуса плеча заявки
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
-    boolean changed = false;
     if (jobLeverage != null) {
-      if (!ServiceType.LEVERAGE_TYPE.STORING.name().equals(jobLeverage.leverageType)) {
+      if (STORING.name().equals(jobLeverage.leverageType)) {
+        jobLeverage.status_id = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+      } else {
         Boolean isNewLogisticsorder = StormEntity.byID(LogisticsOrder.class, jobLeverage.logisticsorder_id)
           .flatMap(lo -> StormEntity.byID(Status.class, lo.status_id))
           .map(s -> s.is_new).orElse(false);
@@ -887,25 +889,20 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         jobLeverage.js_date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_start = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-        changed = true;
       }
       if (!Objects.equals(jobLeverage.logisticsorderShipper_id, jobLeverage.shipper_id)) {
         jobLeverage.shipperContact_id = null;
         jobLeverage.shipperEmails_ids = STR_EMPTY;
         jobLeverage.shipperPhones_ids = STR_EMPTY;
-        changed = true;
       }
       if (!Objects.equals(jobLeverage.logisticsorderReceiver_id, jobLeverage.receiver_id)) {
         jobLeverage.receiverContact_id = null;
         jobLeverage.receiverEmails_ids = STR_EMPTY;
         jobLeverage.receiverPhones_ids = STR_EMPTY;
-        changed = true;
       }
-      if (changed) {
-        StormResult res = jobLeverage.save(usr, false, false, context);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
-        }
+      StormResult res = jobLeverage.save(usr, false, false, context);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
       }
     }
   }
