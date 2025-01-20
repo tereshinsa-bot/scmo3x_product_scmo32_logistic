@@ -16,23 +16,36 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
 import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
+import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.mlm.StorageConditionEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
+import javax.persistence.EntityManager;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.InStorage.*;
 
@@ -106,6 +119,19 @@ public class InStorage extends AbstractLeverageLog {
   @StormJPA(value = "shDocParentDocumentId", queryField = "docView_shipmentDocument_parentDocument_id")
   public Long parentShipmentDocument_id;
 
+  @StormColumn(orderNum = 910, useOnEdit = false, isPersisted = false,
+    widgetParms = @StormWidgetParams(
+      colorClassConfig = @StormColorClass(colorClassGetter = "coloredStoragePeriod")
+    ))
+  @StormLang(ru = "Срок хранения груза", en = "Storage period")
+  public Integer storagePeriod;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public String coloredStoragePeriod;
+
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public Boolean overdue = false; //Просроченные
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -123,6 +149,7 @@ public class InStorage extends AbstractLeverageLog {
       case "parentStoringDocument_id":
       case "parentShipmentDocument_id":
       case "customer_mlmnode_id":
+      case "storagePeriod":
         break;
       case "services":
         mef.use_on_table = false;
@@ -268,6 +295,53 @@ public class InStorage extends AbstractLeverageLog {
     }
   }
 
+  @JsonIgnore
+  private LocalDate getLocalDateFrom(LocalDateTime dateFrom) {
+    return dateFrom == null ? LocalDate.MIN : dateFrom.toLocalDate();
+  }
+
+  @JsonIgnore
+  private LocalDate getLocalDateTo(LocalDateTime dateTo) {
+    return dateTo == null ? LocalDate.MAX : dateTo.toLocalDate();
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends TransportationLogViewEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (entities == null || entities.isEmpty()) {
+      return;
+    }
+
+    List<Long> stockNodeIds = entities.parallelStream()
+      .filter(v -> v.getJobComponentLogistic() != null && v.getJobComponentLogistic().getStockNode() != null)
+      .map(v -> v.getJobComponentLogistic().getStockNode())
+      .map(EntityBase::getId).distinct().collect(Collectors.toList());
+    String query = "select e from StorageConditionEntity e where e.stockNode.id in (:ids)";
+    Map<Long, List<StorageConditionEntity>> storageConditionMap = JPAHelper
+      .splitInSelect(StorageConditionEntity.class, query, "ids", stockNodeIds, Short.MAX_VALUE, null, null, em)
+      .stream().collect(Collectors.groupingBy(e -> e.getStockNode().getId()));
+
+    for (StormEntity model : models) {
+      InStorage m = (InStorage) model;
+      if (m.dateActualStart != null) {
+        LocalDate dateStart = m.dateActualStart.toLocalDate();
+        LocalDate dateEnd = m.dateActualEnd != null ? m.dateActualEnd.toLocalDate() : LocalDate.now();
+        m.storagePeriod = Math.toIntExact(ChronoUnit.DAYS.between(dateStart, dateEnd) + 1);
+        Integer standardDays = 0;
+        if (storageConditionMap.containsKey(m.stockNode_id)) {
+          standardDays = storageConditionMap.get(m.stockNode_id).stream()
+            .filter(sc
+              -> !getLocalDateFrom(sc.getDateFrom()).isAfter(dateEnd)
+              && !getLocalDateTo(sc.getDateTo()).isBefore(dateEnd))
+            .map(StorageConditionEntity::getStandardDays)
+            .findAny().orElse(0);
+        }
+        m.overdue = m.storagePeriod > standardDays;
+        m.coloredStoragePeriod = m.overdue ? ColorClass.base_red.getCode() : "";
+      }
+    }
+  }
+
   @Override
   protected void fillModelFromDocView(JobComponentLogisticDocViewEntity docView) {
     super.fillModelFromDocView(docView);
@@ -308,6 +382,13 @@ public class InStorage extends AbstractLeverageLog {
       colSearch
         .ne("storingDocument_id", (String) null)
         .eqUnquoted("shipmentDocument_id", null);
+    }
+    if (StoringLogConf.STATUS_MODE.OVERDUE_ACTIVE.name().equals(statusMode)) {
+      colSearch
+        .ne("storingDocument_id", (String) null)
+        .eqUnquoted("shipmentDocument_id", null)
+        .eqUnquoted("dateActualEnd", null)
+        .eqUnquoted("overdue", true);
     }
     return colSearch;
   }

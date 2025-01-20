@@ -36,6 +36,7 @@
       "mServiceType",
       "mTransportationType",
       "mShippingReason",
+      "mStorageCondition",
       "mInsurance"
     ],
     "entities": [
@@ -101,6 +102,10 @@
       },
       {
         "name": "scmo_lgstcs.ShippingReason",
+        "canView": true
+      },
+      {
+        "name": "scmo_mlm.StorageCondition",
         "canView": true
       },
       {
@@ -125,6 +130,7 @@
       "mPropertyCodes",
       "mServiceType",
       "mShippingReason",
+      "mStorageCondition",
       "mInsurance"
     ],
     "entities": [
@@ -235,6 +241,13 @@
       },
       {
         "name": "scmo_lgstcs.ShippingReason",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_mlm.StorageCondition",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
