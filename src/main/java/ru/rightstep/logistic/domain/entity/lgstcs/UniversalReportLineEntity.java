@@ -53,12 +53,14 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private LocalDateTime dateCalcStart;
 
   private LocalDateTime dateActualEnd;
+  private LocalDateTime dateActualEndLO;
 
   private LocalDateTime dateDue;
 
   private LocalDateTime dateActualEndMan;
 
   private LocalDateTime dateActualStart;
+  private LocalDateTime dateActualStartLO;
 
   private Integer executionTime;
 
@@ -109,6 +111,22 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private ContractorAddressEntity receiverAddress;
 
   private Integer qty;
+
+  public LocalDateTime getDateActualEndLO() {
+    return dateActualEndLO;
+  }
+
+  public void setDateActualEndLO(LocalDateTime dateActualEndLO) {
+    this.dateActualEndLO = dateActualEndLO;
+  }
+
+  public LocalDateTime getDateActualStartLO() {
+    return dateActualStartLO;
+  }
+
+  public void setDateActualStartLO(LocalDateTime dateActualStartLO) {
+    this.dateActualStartLO = dateActualStartLO;
+  }
 
   @Column(name="total_Net_Weight", length=22, precision=20, scale=8)
   private BigDecimal totalNetWeight;

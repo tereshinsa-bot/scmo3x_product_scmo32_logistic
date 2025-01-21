@@ -93,10 +93,10 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
                                   backFilterJS = "bf()" +
                                           ".gte('!dateReceive', O.orderDateFrom)" +
                                           ".lte('!dateReceive', O.orderDateTo)" +
-                                          ".gte('!dateActualStart', O.shippingDateFrom)" +
-                                          ".lte('!dateActualStart', O.shippingDateTo)" +
-                                          ".gte('!dateActualEnd', O.deliveryDateFrom)" +
-                                          ".lte('!dateActualEnd', O.deliveryDateTo)" +
+                                          ".gte('!dateActualStartLO', O.shippingDateFrom)" +
+                                          ".lte('!dateActualStartLO', O.shippingDateTo)" +
+                                          ".gte('!dateActualEndLO', O.deliveryDateFrom)" +
+                                          ".lte('!dateActualEndLO', O.deliveryDateTo)" +
                                           ".in('!logisticsorderType_id', O.loIds)" +
                                           ".endBf")
                   }
@@ -104,10 +104,4 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
   @StormFieldGroup(fieldGroupName = "Universal report")
   @StormLang(ru = "Универсальный отчет", en = "Universal report")
   public String universalReport;
-
-//  @Override
-//  @JsonIgnore
-//  public List<StormAction<?>> getAvailableActions(UserBase usr) {
-//    return Lists.newArrayList(new StormModalAction(UNIVERSAL_REPORT_LOAD_ACTION, "Загрузка Универсального отчета", UniversalReportLoadModal.class));
-//  }
 }
