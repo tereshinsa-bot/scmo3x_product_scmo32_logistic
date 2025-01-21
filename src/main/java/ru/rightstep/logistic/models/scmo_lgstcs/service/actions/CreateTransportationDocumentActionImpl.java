@@ -56,7 +56,7 @@ public class CreateTransportationDocumentActionImpl extends ServiceCommon implem
   public void updateLang() {
     LangRU.put(NAME + ".name", "Автоматическая консолидация", "Create transportation document");
     LangRU.put(NAME + ".description",
-      "Автоматическая создание ДИ транспортировки для плеч с типом услуги Транспортировка и с видом транспорта с Самовывоз = Да. Выполняется в отдельном1 фоновом процессе.",
+      "Автоматическая создание ДИ транспортировки для плеч с типом услуги Транспортировка и с видом транспорта с Самовывоз = Да. Выполняется в отдельном фоновом процессе.",
       "Create transportation documents from transportation self-delivery leverages. Background process.");
   }
 
