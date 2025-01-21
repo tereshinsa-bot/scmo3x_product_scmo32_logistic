@@ -524,7 +524,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
       return false;
     }
     if (mef.field_name.equals("document_id")) {
-      documentService.findAndAddMetaEntityRef(this.id, this.documentType, refs);
+      documentService.findAndAddMetaEntityRef(this.document_id, this.documentType, refs);
       return true;
     }
     return false;

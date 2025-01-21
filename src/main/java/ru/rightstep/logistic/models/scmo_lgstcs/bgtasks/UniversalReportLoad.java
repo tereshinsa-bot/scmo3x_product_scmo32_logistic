@@ -251,6 +251,20 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
                     colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
             LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, docEnt.getId());
             StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, docEnt.getId()) : null;
+            ShipmentDocument shippingDoc = doc != null ? ShipmentDocument.findByID(ShipmentDocument.class, docEnt.getId()) : null;
+
+            String documentReceipt;
+            LocalDateTime dateDocumentReceipt;
+            if (storingDoc != null) {
+              documentReceipt = storingDoc.documentReceipt;
+              dateDocumentReceipt = storingDoc.dateDocumentReceipt;
+            } else if (shippingDoc != null) {
+              documentReceipt = shippingDoc.documentIssue;
+              dateDocumentReceipt = shippingDoc.dateDocumentIssue;
+            } else {
+              documentReceipt = docEnt.getDocumentReceipt() != null ? docEnt.getDocumentReceipt() : docEnt.getDocumentIssue();
+              dateDocumentReceipt = docEnt.getDateDocumentReceipt() != null ? docEnt.getDateDocumentReceipt() : docEnt.getDateDocumentIssue();
+            }
 
             docLine.loObjectType = findLoObjectType(docEnt);
             docLine.dateStart = doc.dateStart;
@@ -288,8 +302,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             docLine.storingStockNode_id = doc.storingStockNode_id;
             docLine.keeper_id = doc.shipper_id;
             docLine.keeperAddress_id = doc.shipperAddress_id;
-            docLine.documentReceipt = docEnt.getDocumentIssue();
-            docLine.dateDocumentReceipt = docEnt.getDateDocumentIssue();
+            docLine.documentReceipt = documentReceipt;
+            docLine.dateDocumentReceipt = dateDocumentReceipt;
             docLine.description = description;
             docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
             docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
