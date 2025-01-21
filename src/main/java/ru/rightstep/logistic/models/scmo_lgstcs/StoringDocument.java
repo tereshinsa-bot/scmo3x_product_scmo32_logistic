@@ -187,6 +187,10 @@ public class StoringDocument extends LeverageDocument {
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long warehouse_site_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("parentDocument_transportationType_selfdelivery")
+  public Boolean parentSelfdelivery;
+
 
 
 
