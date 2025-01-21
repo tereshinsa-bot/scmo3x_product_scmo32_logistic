@@ -878,7 +878,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     if (jobLeverage != null) {
       if (STORING.name().equals(jobLeverage.leverageType)) {
-        jobLeverage.status_id = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+        jobLeverage.status_id = getStatusTransitionService().getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
       } else {
         Boolean isNewLogisticsorder = StormEntity.byID(LogisticsOrder.class, jobLeverage.logisticsorder_id)
           .flatMap(lo -> StormEntity.byID(Status.class, lo.status_id))
