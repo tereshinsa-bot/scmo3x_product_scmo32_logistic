@@ -25,6 +25,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.IScmoSecurity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
@@ -34,6 +35,8 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -327,6 +330,45 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .max(coalesce(this.gross_weight, BigDecimal.ZERO))
       .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
 
+    boolean oldMark = entity == null || entity.getMark();
+    if (!this.mark.equals(oldMark)) {
+      LogisticsOrderEntity lo = em.find(LogisticsOrderEntity.class, this.logisticsorder_id);
+      if (lo != null && lo.getJcLogViews() != null) {
+        List<Long> leverages = lo.getJcLogViews().stream()
+          .filter(v
+            -> v.getJobcomponent() != null && ServiceType.LEVERAGE_TYPE.STORING.equals(v.getLeverageType())
+            && v.getJobComponentLogistic() != null && v.getJobComponentLogistic().getStoringDocument() != null
+            && v.getStatus() != null && (this.mark ? v.getStatus().getIsStopped() : v.getStatus().getIsProcessing()))
+          .map(v -> v.getJobcomponent().getId())
+          .collect(Collectors.toList());
+        if (!leverages.isEmpty()) {
+          StatusTransitionService stService = Storm.getBean(StatusTransitionService.class);
+          Long statusId = null;
+          if (this.mark) {
+            boolean hasNotMark = StormEntity.asStream(LogisticsOrderPackages.class, usr, "", new Search()
+                .eqUnquoted("logisticsorder_id", this.logisticsorder_id)
+                .eqUnquotedOrNull("mark", false)
+                .ne("id", this.idStr())).findAny().isPresent();
+            if (!hasNotMark) {
+              statusId = stService.getProcessingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+            }
+          } else {
+            statusId = stService.getStoppedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+          }
+          if (statusId != null) {
+            for (Long jcId : leverages) {
+              JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, jcId);
+              assert jobLeverage != null;
+              jobLeverage.status_id = statusId;
+              StormResult res = jobLeverage.save(usr, true, false, null);
+              if (!res.wasSuccessful()) {
+                throw new ApplicationException(res);
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   @Override
