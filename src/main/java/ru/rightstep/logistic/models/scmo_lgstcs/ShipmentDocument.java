@@ -160,6 +160,10 @@ public class ShipmentDocument extends LeverageDocument {
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("parentDocument_transportationType_selfdelivery")
+  public Boolean parentSelfdelivery;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
