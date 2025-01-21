@@ -69,6 +69,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     double percent = Math.ceil((100.0 / loIds.size()) * Math.pow(10, 2)) / Math.pow(10, 2);
 
     for (Long loId : loIds) {
+      LogisticsOrder lo = LogisticsOrder.findByID(LogisticsOrder.class, loId);
+      if (lo.str_code.endsWith("A") || lo.str_code.endsWith("А")) {
+        continue;
+      }
       // находим строки Витрины по id заявки.
       List<UniversalReportLine> lines = UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", loId));
 
@@ -78,7 +82,6 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
               .findAny().orElse(new UniversalReportLine());
 
       List<JobLeverage> leverages = JobLeverage.asList(JobLeverage.class, null, "", new Search().eqUnquoted("logisticsorder_id", loId));
-      LogisticsOrder lo = LogisticsOrder.findByID(LogisticsOrder.class, loId);
       LogisticsOrderEntity loEnt = em.find(LogisticsOrderEntity.class, loId);
       List<TransportationLogViewEntity> leverageList = em
               .createQuery("select e from TransportationLogViewEntity e " +
@@ -93,7 +96,13 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
               .map(TransportationLogViewEntity::getDocument)
               .map(EntityBase::getId)
               .findAny().orElse(null);
+      Long lastDocId = leverageList.stream()
+              .filter(lv -> lv.getDocument() != null)
+              .max(Comparator.comparing(TransportationLogViewEntity::getCreateDate))
+              .map(TransportationLogViewEntity::getDocument)
+              .map(EntityBase::getId).orElse(null);
       LeverageDocument firstDoc = LeverageDocument.findByID(LeverageDocument.class, firstDocId);
+      LeverageDocument lastDoc = LeverageDocument.findByID(LeverageDocument.class, lastDocId);
       List<LogisticsOrderPackagesEntity> packages = em
               .createQuery("select e from LogisticsOrderPackagesEntity e " +
                       "where e.logisticsOrder.id = :id", LogisticsOrderPackagesEntity.class)
@@ -139,18 +148,16 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
               .setParameter("id", lo.getId())
               .getResultList();
       Long currencyId;
-      BigDecimal cost_of_goods;
+      BigDecimal cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+                      new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
+              .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       List<Long> currs = invoices.stream()
               .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
               .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
       if (currs.size() == 1) {
         currencyId = currs.get(0);
-        cost_of_goods = invoices.stream().map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       } else {
         currencyId = systemParams.currency_id;
-        cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-                        new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
-                .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       }
       UserEntityBase economist = loEnt.getEconomist();
       MlmNodeEntity mlmNode = null;
@@ -172,6 +179,14 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
         }
       }
       String description = !listDescription.isEmpty() ? listDescription.stream().collect(Collectors.joining(System.lineSeparator())) : null;
+      LocalDateTime dateActualStartLO = leverageList.stream()
+              .filter(lv -> lv.getIsFirstLeverage() && lv.getDocument() != null && lv.getDocument().getDateActualStart() != null)
+              .map(lv -> lv.getDocument().getDateActualStart())
+              .findAny().orElse(null);
+      LocalDateTime dateActualEndLO = leverageList.stream()
+              .filter(lv -> lv.getBomLevel() != null && lv.getBomLevel() == 2 && lv.getDocument() != null && lv.getDocument().getDateActualEnd() != null)
+              .map(lv -> lv.getDocument().getDateActualEnd())
+              .findAny().orElse(null);
 
       fillGeneralAttributes(loLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
               colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
@@ -179,13 +194,15 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
       loLine.loObjectType = UniversalReportLine.OBJECT_TYPE.OR.name();
       loLine.number = 0;
       loLine.dateStart = firstDoc != null ? firstDoc.dateStart : null;
-      loLine.dateCalcStart = firstDoc != null ? firstDoc.dateCalcStart : null;
-      loLine.dateActualStart = lo.date_actual_start;
+      loLine.dateCalcStart = firstDoc != null ? findDateCalcStartManual(firstDoc, em) : null;
+      loLine.dateActualStart = dateActualStartLO;
+      loLine.dateActualStartLO = dateActualStartLO;
       loLine.dateDue = lo.date_due;
-      loLine.dateActualEndMan = lo.date_actual_end;
-      loLine.dateActualEnd = lo.date_actual_end;
-      loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.abs(Period.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()).getDays()) : null;
-      loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.abs(Period.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate()).getDays()) : null;
+      loLine.dateActualEndMan = lastDoc != null ? findDateActualEndMan(lastDoc, em) : null;
+      loLine.dateActualEnd = dateActualEndLO;
+      loLine.dateActualEndLO = dateActualEndLO;
+      loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.abs(Period.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()).getDays()) + 1 : null;
+      loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.abs(Period.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate()).getDays()) + 1 : null;
       loLine.shipperCountry_id = lo.shipper_address_id;
       loLine.shipper_id = lo.shipper_id;
       loLine.shipperAddress_id = lo.shipper_address_id;
@@ -237,13 +254,15 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
 
             docLine.loObjectType = findLoObjectType(docEnt);
             docLine.dateStart = doc.dateStart;
-            docLine.dateCalcStart = doc.dateCalcStart;
+            docLine.dateCalcStart = findDateCalcStartManual(doc, em);
             docLine.dateActualStart = doc.dateActualStart;
+            docLine.dateActualStartLO = dateActualStartLO;
             docLine.dateDue = doc.dateDue;
-            docLine.dateActualEndMan = doc.dateActualEnd;
+            docLine.dateActualEndMan = findDateActualEndMan(doc, em);
             docLine.dateActualEnd = doc.dateActualEnd;
-            docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) : null;
-            docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) : null;
+            docLine.dateActualEndLO = dateActualEndLO;
+            docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) + 1 : null;
+            docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) + 1 : null;
             docLine.shipperCountry_id = doc.shipperCountry_id;
             docLine.shipper_id = doc.shipper_id;
             docLine.shipperAddress_id = doc.shipperAddress_id;
@@ -263,23 +282,21 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             docLine.transportationType_id = doc.transportationType_id;
             docLine.contractorNotification = doc.contractorNotification;
             docLine.inHouseExecution = doc.inHouseExecution;
-            docLine.documentsReceived = doc.documentsReceived;
+            docLine.documentsReceived = docEnt.getReceiptDocuments();
             docLine.isClosed = doc.isClosed;
             docLine.shippingStockNode_id = doc.shippingStockNode_id;
             docLine.storingStockNode_id = doc.storingStockNode_id;
             docLine.keeper_id = doc.shipper_id;
             docLine.keeperAddress_id = doc.shipperAddress_id;
-            docLine.documentReceipt = docEnt.getDocumentReceipt();
-            docLine.dateDocumentReceipt = docEnt.getDateDocumentReceipt();
+            docLine.documentReceipt = docEnt.getDocumentIssue();
+            docLine.dateDocumentReceipt = docEnt.getDateDocumentIssue();
             docLine.description = description;
             docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
             docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
             if (docLine.storingArea != null) {
               totalStoringArea = totalStoringArea.add(docLine.storingArea);
             }
-            docLine.totalAmountBasicCurrency = LeverageDocumentService.asStream(LeverageDocumentService.class, null, null, new Search().eqUnquoted("document_id", doc.id))
-                    .map(l -> l.total_amount_basic_currency)
-                    .filter(Objects::nonNull).reduce(BigDecimal::add).orElse(null);
+            docLine.totalAmountBasicCurrency = findTotalAmountBasicCurrency(doc, lo, em);
             if (docLine.totalAmountBasicCurrency != null) {
               totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
             }
@@ -387,6 +404,18 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
   }
 
   protected String findCompanyCode(LogisticsOrder lo, EntityManager em) {
+    return null;
+  }
+
+  protected BigDecimal findTotalAmountBasicCurrency(LeverageDocument doc, LogisticsOrder lo, EntityManager em) {
+    return null;
+  }
+
+  protected LocalDateTime findDateCalcStartManual(LeverageDocument doc, EntityManager em) {
+    return doc.dateActualStart;
+  }
+
+  protected LocalDateTime findDateActualEndMan(LeverageDocument doc, EntityManager em) {
     return null;
   }
 

@@ -1,23 +1,36 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.UniversalReportLineEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
+import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 
 @StormLang(ru = "Строка универсального отчета", en = "Universal Report line")
 @StormEntityConfig(disableCreate = true, disableEdit = true, disableCopy = true, disableBulkUpdate = true, disableSave = true,
         defaultOrder = {@StormDefaultOrder(column = "logisticsorderCode"), @StormDefaultOrder(column = "number")})
-public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntity> {
+public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntity> implements IOverrideMetaEntityRefs {
 
   public enum OBJECT_TYPE {
     @StormLang(en = "Order", ru = "Заявка")
@@ -96,28 +109,36 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   public LocalDateTime dateApprovalStart;
 
   @StormColumn(orderNum = 120, useOnEdit = false)
-  @StormLang(ru = "Дата начала исполнения (план)", en = "Start date")
+  @StormLang(ru = "Дата начала исполнения (план)", en = "Start date") // дата отгрузки план из заявки
   public LocalDateTime dateStart;
 
   @StormColumn(orderNum = 130, useOnEdit = false)
-  @StormLang(ru = "Дата начала исполнения (ожидаемая)", en = "Calc start date")
+  @StormLang(ru = "Дата начала исполнения (ожидаемая)", en = "Calc start date") // дата отгрузки ожидаемая из заявки мануал на як
   public LocalDateTime dateCalcStart;
 
   @StormColumn(orderNum = 140, useOnEdit = false)
-  @StormLang(ru = "Дата начала исполнения (факт)", en = "Actual end date")
+  @StormLang(ru = "Дата начала исполнения (факт)", en = "Actual end date") // дата отгрузки факт из заявки
   public LocalDateTime dateActualStart;
 
+  @StormColumn(orderNum = 145, useOnEdit = false, useOnTable = false)
+  @StormLang(ru = "Дата начала исполнения (факт)", en = "Actual end date")
+  public LocalDateTime dateActualStartLO;
+
   @StormColumn(orderNum = 150, useOnEdit = false)
-  @StormLang(ru = "Дата завершения исполнения (план)", en = "Due date")
+  @StormLang(ru = "Дата завершения исполнения (план)", en = "Due date") // дата доставки план из заявки
   public LocalDateTime dateDue;
 
   @StormColumn(orderNum = 160, useOnEdit = false)
-  @StormLang(ru = "Дата завершения исполнения (ожидаемая)", en = "Actual end date")
+  @StormLang(ru = "Дата завершения исполнения (ожидаемая)", en = "Actual end date") // дата доставки ожидаемая из заявки мануал на як
   public LocalDateTime dateActualEndMan;
 
   @StormColumn(orderNum = 170, useOnEdit = false)
-  @StormLang(ru = "Дата завершения исполнения (факт)", en = "Actual start date")
+  @StormLang(ru = "Дата завершения исполнения (факт)", en = "Actual start date") // дата доставки факт из заявки
   public LocalDateTime  dateActualEnd;
+
+  @StormColumn(orderNum = 175, useOnEdit = false, useOnTable = false)
+  @StormLang(ru = "Дата завершения исполнения (факт)", en = "Actual start date") // дата доставки факт из заявки
+  public LocalDateTime  dateActualEndLO;
 
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Срок исполнения, дней план", en = "Execution time, days")
@@ -278,7 +299,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   public String shipmentName;
 
   @StormColumn(orderNum = 530, useOnEdit = false)
-  @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods with VAT")
+  @StormLang(ru = "Стоимость груза с НДС в рублях", en = "Cost of goods with VAT")
   public BigDecimal costOfGoods;
 
   @StormColumn(orderNum = 540, useOnEdit = false)
@@ -403,11 +424,11 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long servicesCurrency_id;
 
-  @StormColumn(orderNum = 780, useOnEdit = false)
+  @StormColumn(orderNum = 780, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "№ Документа исполнения", en = "#")
   public String docCode;
 
-  @StormColumn(orderNum = 785, useOnEdit = false, useOnTable = false)
+  @StormColumn(orderNum = 785, useOnEdit = false)
   @StormLang(ru = "№ Документа исполнения", en = "#")
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
   public Long document_id;
@@ -495,4 +516,33 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormColumn(orderNum = 970, useOnEdit = false)
   @StormLang(ru = "Комментарии/задание", en = "Description")
   public String description;
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("document_id")) {
+      documentService.findAndAddMetaEntityRef(this.id, this.documentType, refs);
+      return true;
+    }
+    return false;
+  }
+
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    return Arrays.asList(new StormAction<UniversalReportLine>("deleteLines", "Удалить все строки") {
+
+      @Override
+      protected ResponseEntity<?> execute(UniversalReportLine model, UserBase usr) {
+        Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) -> {
+          List<UniversalReportLineEntity> lines = entityManager.createQuery("select l from UniversalReportLineEntity l", UniversalReportLineEntity.class).getResultList();
+          lines.forEach(entityManager::remove);
+          entityManager.flush();
+          return true;} , null);
+        return BaseController.ok();
+      }
+    }.assignNeedSelection(false));
+  }
 }
