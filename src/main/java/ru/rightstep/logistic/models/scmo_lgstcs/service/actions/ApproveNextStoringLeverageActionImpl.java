@@ -40,6 +40,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service(ApproveNextStoringLeverageActionImpl.NAME)
 public class ApproveNextStoringLeverageActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
@@ -95,12 +96,8 @@ public class ApproveNextStoringLeverageActionImpl extends ServiceCommon implemen
       return;
     }
     List<JobStepEntity> jsList = document.getLeverages().stream()
-      .map(JobComponentLogisticEntity::getNextJobComponentLogistic)
-      .filter(jcl
-        -> jcl != null
-        && jcl.getItemLogistic() != null
-        && jcl.getItemLogistic().getServiceType() != null
-        && ServiceType.LEVERAGE_TYPE.STORING.equals(jcl.getItemLogistic().getServiceType().getLeverageType()))
+      .flatMap(jcl -> Stream.of(jcl.getPrevJobComponentLogistic(), jcl.getNextJobComponentLogistic()))
+      .filter(jcl -> jcl != null && ServiceType.LEVERAGE_TYPE.STORING.equals(jcl.getLeverageType()))
       .map(JobComponentLogisticEntity::getFirstJobstep)
       .filter(js -> js != null && js.getStatus() != null && js.getStatus().getIsApproving())
       .collect(Collectors.toList());
