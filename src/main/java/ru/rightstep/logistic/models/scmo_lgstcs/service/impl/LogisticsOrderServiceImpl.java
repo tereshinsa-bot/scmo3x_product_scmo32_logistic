@@ -1425,7 +1425,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     Long loShipperAddressId = lo.getShipperAddress().getId();
     Long loReceiverId = lo.getReceiver().getId();
     Long loReceiverAddressId = lo.getReceiverAddress().getId();
-    List<JobComponentLogisticViewEntity> jclViews = new ArrayList<>();
+    List<JobComponentLogisticViewEntity> jclViews = new ArrayList<>(); //список плеч заявки, отсортированный по №п/п
     if (lo.getJcLogViews() != null) {
       jclViews = lo.getJcLogViews().stream()
         .filter(v
@@ -1624,8 +1624,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
     }
 
+    // Проверка плеч дочерних заявок при дроблении Транспортировки после хранения
     if (lo.getParentPrimaryDemand() != null && lo.getParentPrimaryDemand().getJcLogViews() != null) {
-      // Плечи исходной заявки, которые перешли в дочернии + предыдущее плечо Хранения
+      // Плечи исходной заявки, которые перешли в дочерние + предыдущее плечо Хранения
       List<JobComponentLogisticViewEntity> parentJclViews = lo.getParentPrimaryDemand().getJcLogViews().stream()
         .filter(v
           -> v.getBomLevel() != null && v.getBomLevel() > 1
@@ -1638,7 +1639,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         JobComponentLogisticViewEntity pjclv0 = parentJclViews.get(0);
         ServiceType.LEVERAGE_TYPE parentLeverageType = pjclv0.getLeverageType();
         if (STORING.equals(parentLeverageType)) {
-          if (parentJclViews.size() < 2) {
+          if (parentJclViews.size() < 2 || pjclv0.getStatus() == null || !pjclv0.getStatus().getIsProcessing()) {
             return StormResult.processError(StormResult.Action.EXEC, usr, false,
               "Исходная заявка неправильно разделена."
             );
