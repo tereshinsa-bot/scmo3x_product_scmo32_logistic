@@ -1655,7 +1655,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           JobComponentLogisticEntity jcl = jclv0.getJobComponentLogistic();
           JobComponentLogisticEntity pjcl = pjclv0.getJobComponentLogistic();
           ServiceType.LEVERAGE_TYPE leverageType = jclv0.getLeverageType();
+          BigDecimal productionTime = jclv0.getFirstJobstep().getProductionTime();
+          BigDecimal parentProductionTime = pjclv0.getFirstJobstep().getProductionTime();
           if (!Objects.equals(leverageType, parentLeverageType) ||
+            !Objects.equals(productionTime, parentProductionTime) ||
             !Objects.equals(il.getShipper(), pil.getShipper()) ||
             !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
             !Objects.equals(il.getReceiver(), pil.getReceiver()) ||
@@ -1665,21 +1668,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
               "Первое плечо должно быть Хранение и совпадать с соответствующим плечом родительской заявки."
             );
           }
-          JobComponentLogisticViewEntity jclv1 = jclViews.get(1);
-          JobComponentLogisticViewEntity pjclv1 = parentJclViews.get(1);
-          il = jclv1.getItemLogistic();
-          pil = pjclv1.getItemLogistic();
-          jcl = jclv1.getJobComponentLogistic();
-          pjcl = pjclv1.getJobComponentLogistic();
-          leverageType = jclv1.getLeverageType();
-          parentLeverageType = pjclv1.getLeverageType();
-          if (!Objects.equals(leverageType, parentLeverageType) ||
-            !Objects.equals(il.getShipper(), pil.getShipper()) ||
-            !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
-            !Objects.equals(jcl.getShipperContact(), pjcl.getShipperContact()) ||
-            !Objects.equals(jcl.getStockNode(), pjcl.getStockNode())) {
+          leverageType = jclViews.get(1).getLeverageType();
+          parentLeverageType = parentJclViews.get(1).getLeverageType();
+          if (!Objects.equals(leverageType, parentLeverageType)) {
             return StormResult.processError(StormResult.Action.EXEC, usr, false,
-              "Второе плечо должно быть Транспортировка и совпадать с соответствующим плечом родительской заявки по грузоотправителю и складу отгрузки."
+              "Второе плечо должно быть Транспортировка."
             );
           }
         }
