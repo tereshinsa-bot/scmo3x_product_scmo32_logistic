@@ -1425,7 +1425,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     Long loShipperAddressId = lo.getShipperAddress().getId();
     Long loReceiverId = lo.getReceiver().getId();
     Long loReceiverAddressId = lo.getReceiverAddress().getId();
-    List<JobComponentLogisticViewEntity> jclViews = new ArrayList<>();
+    List<JobComponentLogisticViewEntity> jclViews = new ArrayList<>(); //список плеч заявки, отсортированный по №п/п
     if (lo.getJcLogViews() != null) {
       jclViews = lo.getJcLogViews().stream()
         .filter(v
@@ -1624,8 +1624,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
     }
 
+    // Проверка плеч дочерних заявок при дроблении Транспортировки после хранения
     if (lo.getParentPrimaryDemand() != null && lo.getParentPrimaryDemand().getJcLogViews() != null) {
-      // Плечи исходной заявки, которые перешли в дочернии + предыдущее плечо Хранения
+      // Плечи исходной заявки, которые перешли в дочерние + предыдущее плечо Хранения
       List<JobComponentLogisticViewEntity> parentJclViews = lo.getParentPrimaryDemand().getJcLogViews().stream()
         .filter(v
           -> v.getBomLevel() != null && v.getBomLevel() > 1
@@ -1638,7 +1639,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         JobComponentLogisticViewEntity pjclv0 = parentJclViews.get(0);
         ServiceType.LEVERAGE_TYPE parentLeverageType = pjclv0.getLeverageType();
         if (STORING.equals(parentLeverageType)) {
-          if (parentJclViews.size() < 2) {
+          if (parentJclViews.size() < 2 || pjclv0.getStatus() == null || !pjclv0.getStatus().getIsProcessing()) {
             return StormResult.processError(StormResult.Action.EXEC, usr, false,
               "Исходная заявка неправильно разделена."
             );
@@ -1654,7 +1655,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           JobComponentLogisticEntity jcl = jclv0.getJobComponentLogistic();
           JobComponentLogisticEntity pjcl = pjclv0.getJobComponentLogistic();
           ServiceType.LEVERAGE_TYPE leverageType = jclv0.getLeverageType();
+          BigDecimal productionTime = jclv0.getFirstJobstep().getProductionTime();
+          BigDecimal parentProductionTime = pjclv0.getFirstJobstep().getProductionTime();
           if (!Objects.equals(leverageType, parentLeverageType) ||
+            !Objects.equals(productionTime, parentProductionTime) ||
             !Objects.equals(il.getShipper(), pil.getShipper()) ||
             !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
             !Objects.equals(il.getReceiver(), pil.getReceiver()) ||
@@ -1664,21 +1668,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
               "Первое плечо должно быть Хранение и совпадать с соответствующим плечом родительской заявки."
             );
           }
-          JobComponentLogisticViewEntity jclv1 = jclViews.get(1);
-          JobComponentLogisticViewEntity pjclv1 = parentJclViews.get(1);
-          il = jclv1.getItemLogistic();
-          pil = pjclv1.getItemLogistic();
-          jcl = jclv1.getJobComponentLogistic();
-          pjcl = pjclv1.getJobComponentLogistic();
-          leverageType = jclv1.getLeverageType();
-          parentLeverageType = pjclv1.getLeverageType();
-          if (!Objects.equals(leverageType, parentLeverageType) ||
-            !Objects.equals(il.getShipper(), pil.getShipper()) ||
-            !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
-            !Objects.equals(jcl.getShipperContact(), pjcl.getShipperContact()) ||
-            !Objects.equals(jcl.getStockNode(), pjcl.getStockNode())) {
+          leverageType = jclViews.get(1).getLeverageType();
+          parentLeverageType = parentJclViews.get(1).getLeverageType();
+          if (!Objects.equals(leverageType, parentLeverageType)) {
             return StormResult.processError(StormResult.Action.EXEC, usr, false,
-              "Второе плечо должно быть Транспортировка и совпадать с соответствующим плечом родительской заявки по грузоотправителю и складу отгрузки."
+              "Второе плечо должно быть Транспортировка."
             );
           }
         }

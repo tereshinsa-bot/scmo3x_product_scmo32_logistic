@@ -365,13 +365,14 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
           "  and il.serviceType.leverageType = :storing " +
           "  and (e.bomLevel = 1 " +
           "   or pst.leverageType <> :transport " +
-          "   or chil is null or chst.leverageType <> :transport)", LogisticLeverageEntity.class)
+          "   or chst.leverageType <> :transport)", LogisticLeverageEntity.class)
         .setParameter("id", routeRevision.id)
         .setParameter("storing", STORING)
         .setParameter("transport", TRANSPORT)
         .getResultStream().findFirst().isPresent();
       if (wrongStoring) {
-        String msg = "Не соблюдается правило: Плечо Хранение может быть только промежуточным между плечами с типом Транспортировка.";
+        String msg = "Не соблюдается правило: Плечо Хранение может быть либо только промежуточным между плечами с типом Транспортировка, " +
+          "либо быть первым по маршруту перед плечом с типом Транспортировка.";
         throw new ApplicationException(msg);
       }
 
