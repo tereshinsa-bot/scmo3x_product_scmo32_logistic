@@ -1895,10 +1895,28 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "Необходимо перевести связанные Документы Исполнения Хранения %s на первый шаг Рабочего процесса.", docCodes));
     }
     for (StoringDocumentEntity doc : docs) {
-      StoringDocument storingDocument = dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager);
-      StormResult res = storingDocument.delete(usr, false, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
+      if (LeverageDocument.needObsoleteDocument(doc.getId(), entityManager)) {
+        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
+        Long toStepId = serviceLeverageDocument.getWorkflowStepId(doc.getId(), statusObsoleteId);
+        if (toStepId == null) {
+          StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+          String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", status.getName());
+          throw new ApplicationException(msg);
+        }
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+          try {
+            wfService.changeStep(StoringDocumentEntity.class, doc.getId(), toStepId, null, null, false, locale);
+          } catch (Exception e) {
+            usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+          }
+        }));
+      } else {
+        StoringDocument storingDocument = dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager);
+        StormResult res = storingDocument.delete(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
       }
     }
   }
@@ -2743,9 +2761,27 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "Необходимо перевести связанные Документы Исполнения Хранения %s на первый шаг Рабочего процесса.", docCodes));
     }
     for (ShipmentDocument doc : docs) {
-      StormResult res = doc.delete(usr, false, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
+      if (LeverageDocument.needObsoleteDocument(doc.id, entityManager)) {
+        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
+        Long toStepId = serviceLeverageDocument.getWorkflowStepId(doc.id, statusObsoleteId);
+        if (toStepId == null) {
+          StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+          String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", status.getName());
+          throw new ApplicationException(msg);
+        }
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+          try {
+            wfService.changeStep(ShipmentDocumentEntity.class, doc.id, toStepId, null, null, false, locale);
+          } catch (Exception e) {
+            usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+          }
+        }));
+      } else {
+        StormResult res = doc.delete(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
       }
     }
   }
