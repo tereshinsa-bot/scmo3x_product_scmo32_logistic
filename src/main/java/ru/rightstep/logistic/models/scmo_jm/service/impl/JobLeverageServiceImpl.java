@@ -575,6 +575,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           "  and e.bomLevel = 1", JobComponentEntity.class)
         .setParameter("primarydemandId", loArchive.getId())
         .getResultStream().findAny().orElse(null);
+      assert parentJcArchive != null;
       JobStepEntity jsArchive = entityManager
         .createQuery("select e from JobStepEntity e where e.jobcomponent.id = :jcId", JobStepEntity.class)
         .setParameter("jcId", parentJcArchive.getId())
@@ -608,7 +609,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "where e.bomLevel > 1 and e.primarydemand.id = :pdId", Long.class)
       .setParameter("pdId", pdId)
       .setMaxResults(1).getResultStream().findAny().isPresent();
-    if (!leverageExists && pd.getRouterevision() != null) {
+    if (!leverageExists && pd != null && pd.getRouterevision() != null) {
       pd.setRoute(null);
       pd.setRouterevision(null);
     }
@@ -634,13 +635,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     return toObsolete;
   }
 
-  /**
-   * Поиск первой попавшейся аннулированной дочерней заявки. Создать, если не найдена.
-   *
-   * @param logisticsorderId ID логистической заявки
-   * @param usr              пользователь
-   */
-  private LogisticsOrderEntity findOrCreateArchiveLogisticsOrder(Long logisticsorderId, UserBase usr) {
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public LogisticsOrderEntity findOrCreateArchiveLogisticsOrder(Long logisticsorderId, UserBase usr) {
     LogisticsOrderEntity obsoleteLogisticsOrder = entityManager
       .createQuery("select e from LogisticsOrderEntity  e " +
         "where e.parentPrimaryDemand.id = :parentPDId " +
@@ -677,6 +674,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           "  and e.bomLevel = 1", JobComponentEntity.class)
         .setParameter("primarydemandId", logisticsOrder.id)
         .getResultStream().findAny().orElse(null);
+      assert jc != null;
       if (jc.getDateDue() == null) { //такое возможно если создаем ПСИ в непланируемом статусе
         jc.setDateDue(LocalDateTime.now().withNano(0));
       }
@@ -1897,10 +1895,28 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "Необходимо перевести связанные Документы Исполнения Хранения %s на первый шаг Рабочего процесса.", docCodes));
     }
     for (StoringDocumentEntity doc : docs) {
-      StoringDocument storingDocument = dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager);
-      StormResult res = storingDocument.delete(usr, false, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
+      if (LeverageDocument.needObsoleteDocument(doc.getId(), entityManager)) {
+        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
+        Long toStepId = serviceLeverageDocument.getWorkflowStepId(doc.getId(), statusObsoleteId);
+        if (toStepId == null) {
+          StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+          String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", status.getName());
+          throw new ApplicationException(msg);
+        }
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+          try {
+            wfService.changeStep(StoringDocumentEntity.class, doc.getId(), toStepId, null, null, false, locale);
+          } catch (Exception e) {
+            usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+          }
+        }));
+      } else {
+        StoringDocument storingDocument = dataSource.entity2Model(doc, StoringDocument.class, null, null, entityManager);
+        StormResult res = storingDocument.delete(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
       }
     }
   }
@@ -2745,9 +2761,27 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "Необходимо перевести связанные Документы Исполнения Хранения %s на первый шаг Рабочего процесса.", docCodes));
     }
     for (ShipmentDocument doc : docs) {
-      StormResult res = doc.delete(usr, false, false, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
+      if (LeverageDocument.needObsoleteDocument(doc.id, entityManager)) {
+        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
+        Long toStepId = serviceLeverageDocument.getWorkflowStepId(doc.id, statusObsoleteId);
+        if (toStepId == null) {
+          StatusEntity status = entityManager.find(StatusEntity.class, statusObsoleteId);
+          String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", status.getName());
+          throw new ApplicationException(msg);
+        }
+        Locale locale = HttpRequestHelper.getCurrentLocale();
+        appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+          try {
+            wfService.changeStep(ShipmentDocumentEntity.class, doc.id, toStepId, null, null, false, locale);
+          } catch (Exception e) {
+            usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+          }
+        }));
+      } else {
+        StormResult res = doc.delete(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
       }
     }
   }

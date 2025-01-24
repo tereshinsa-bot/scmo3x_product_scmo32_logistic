@@ -16,29 +16,52 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
  * #L%
  */
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineArchiveEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service(ArchiveDocumentLinesActionImpl.NAME)
 public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
   protected static final String NAME = "ArchiveDocumentLinesActionImpl";
+
+  @Autowired
+  private JobLeverageService jobLeverageService;
+
+  @Autowired
+  protected StatusTransitionService stService;
 
   @Override
   public void updateLang() {
@@ -67,48 +90,230 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
       return;
     }
     LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
-    if (document == null) {
+    if (document == null || document.getLines() == null || document.getLines().isEmpty()) {
       return;
     }
-    document.getLines().forEach(line -> {
-      LeverageDocumentLineArchiveEntity archiveLine = new LeverageDocumentLineArchiveEntity();
-      archiveLine.setDocument(line.getDocument());
-      archiveLine.setJobComponentLogistic(line.getJobComponentLogistic());
-      archiveLine.setNumber(line.getNumber());
-      entityManager.persist(archiveLine);
-    });
+
+    Long statusObsoleteId = stService.getObsoleteStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    if (statusObsoleteId == null) {
+      statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
+    }
+    StatusEntity statusObsolete = JPAHelper.getReference(StatusEntity.class, statusObsoleteId, entityManager);
+    Long statusApprovingId = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+    if (statusApprovingId == null) {
+      statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING); //statusService.getObsoleteStatusId();
+    }
+
     LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, objectId);
     if (doc != null) {
-      doc.streamChildren()
-        .filter(ch -> ch instanceof AbstractLeverageDocumentLine)
-        .forEach(line -> {
-          line.setParentContext(true);
-          StormResult res = ((AbstractLeverageDocumentLine) line).delete(usr, true, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res.getLastMessage());
-          }
-          if (line instanceof TransportationDocumentLine || line instanceof MultipurposeHaulDocumentLine) {
-            Search search = new Search()
-              .eqUnquoted("document_id", ((AbstractLeverageDocumentLine) line).document_id);
-            // Удалить из ДИ тарные места. Эти тарные места не должны удаляться из Заявки и других ДИ.
-            List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
-            for (LeverageDocumentPackage docPck : listDocPck) {
-              res = docPck.delete(usr, true, false, null);
-              if (!res.wasSuccessful()) {
-                throw new ApplicationException(res.getLastMessage());
-              }
+      List<ITreeView> children = doc.streamChildren()
+        .filter(ch
+          -> ch instanceof AbstractLeverageDocumentLine
+          && ((AbstractLeverageDocumentLine) ch).logisticsorder_id != null
+          && ((AbstractLeverageDocumentLine) ch).jobcomponent_id != null)
+        .collect(Collectors.toList());
+      for (ITreeView line : children) {
+        AbstractLeverageDocumentLine docline = (AbstractLeverageDocumentLine) line;
+
+        // Скопировать плечо в архивную заявку и добавить в ДИ строку на эту копию
+        copyLineToArchiveOrder(usr, document, docline, statusObsolete);
+
+        JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, docline.jobcomponent_id);
+        assert jobLeverage != null;
+        jobLeverage.status_id = statusApprovingId;
+        StormResult res = jobLeverage.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+
+        line.setParentContext(true);
+        res = docline.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+
+        if (line instanceof TransportationDocumentLine || line instanceof MultipurposeHaulDocumentLine) {
+          Search search = new Search().eqUnquoted("document_id", docline.document_id);
+          // Удалить из ДИ тарные места. Эти тарные места не должны удаляться из Заявки и других ДИ.
+          List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
+          for (LeverageDocumentPackage docPck : listDocPck) {
+            res = docPck.delete(usr, true, false, null);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res.getLastMessage());
             }
-            // Удалить из ДИ услуги
-            List<LeverageDocumentService> listDocSrv = StormEntity.asList(LeverageDocumentService.class, usr, null, search);
-            for (LeverageDocumentService docSrv : listDocSrv) {
-              res = docSrv.delete(usr, true, false, null);
-              if (!res.wasSuccessful()) {
-                throw new ApplicationException(res.getLastMessage());
-              }
+          }
+          // Удалить из ДИ услуги
+          List<LeverageDocumentService> listDocSrv = StormEntity.asList(LeverageDocumentService.class, usr, null, search);
+          for (LeverageDocumentService docSrv : listDocSrv) {
+            res = docSrv.delete(usr, true, false, null);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res.getLastMessage());
             }
           }
-        });
+        }
+      }
     }
+  }
+
+  private void copyLineToArchiveOrder(UserBase usr, LeverageDocumentEntity document, AbstractLeverageDocumentLine line, StatusEntity status) {
+    LogisticsOrderEntity loArchive = jobLeverageService.findOrCreateArchiveLogisticsOrder(line.logisticsorder_id, usr);
+    JobComponentEntity parentJcArchive = entityManager
+      .createQuery("select e from JobComponentEntity e " +
+        "where e.primarydemand.id = :primarydemandId " +
+        "  and e.bomLevel = 1", JobComponentEntity.class)
+      .setParameter("primarydemandId", loArchive.getId())
+      .getResultStream().findAny().orElse(null);
+    assert parentJcArchive != null;
+    JobStepEntity parentJsArchive = entityManager
+      .createQuery("select e from JobStepEntity e where e.jobcomponent.id = :jcId", JobStepEntity.class)
+      .setParameter("jcId", parentJcArchive.getId())
+      .getResultStream().findAny().orElse(null);
+    assert parentJsArchive != null;
+
+    List<JobComponentEntity> jcs = new ArrayList<>();
+    JobComponentEntity jc = entityManager.find(JobComponentEntity.class, line.jobcomponent_id);
+    JobComponentEntity jcArchive = copyJobComponent(jc, parentJsArchive, loArchive, parentJcArchive);
+    jcs.add(jcArchive);
+
+    JobComponentLogisticEntity jcExtArchive = copyJobComponentLogistic(jc, jcArchive);
+
+    List<JobStepEntity> jobSteps = jc.getJobSteps() != null ? jc.getJobSteps() : new ArrayList<>();
+    for (JobStepEntity js : jobSteps) {
+      boolean firstStep = (js == jobSteps.get(0));
+      boolean lastStep = (js == jobSteps.get(jobSteps.size() - 1));
+      JobStepEntity jsArchive = copyJobStep(js, jcArchive, status);
+      if (lastStep) {
+        jcArchive.setLastJobStepMlmNode(jsArchive.getMlmNode());
+      }
+      if (firstStep) {
+        jcArchive.setFirstJobStepMlmNode(jsArchive.getMlmNode());
+      }
+    }
+
+    parentJsArchive.setJobComponents(jcs);
+
+    createDocumentLine(document, jcExtArchive);
+  }
+
+  private JobComponentEntity copyJobComponent(JobComponentEntity fromJc, JobStepEntity js, LogisticsOrderEntity lo, JobComponentEntity parentJc) {
+    JobComponentEntity jcArchive = new JobComponentEntity();
+    jcArchive.setComponent(fromJc.getComponent());
+    jcArchive.setJobstep(js);
+    jcArchive.setBomLevel(2);
+    jcArchive.setPrimarydemand(lo);
+    jcArchive.setQtyBom(fromJc.getQtyBom());
+    jcArchive.setIsQtyFixed(fromJc.getIsQtyFixed());
+    jcArchive.setItem(fromJc.getItem());
+    jcArchive.setComponentItem(fromJc.getComponentItem());
+    jcArchive.setDescription(fromJc.getDescription());
+    jcArchive.setDwg(fromJc.getDwg());
+    jcArchive.setIsMain(fromJc.getIsMain());
+    jcArchive.setIssueTo(fromJc.getIssueTo());
+    jcArchive.setTechparameter(fromJc.getTechparameter());
+    jcArchive.setIsPrimary(fromJc.getIsPrimary());
+    jcArchive.setQtyDemand(fromJc.getQtyDemand());
+    jcArchive.setSubprimarydemand(parentJc.getSubprimarydemand());
+    jcArchive.setQtyRequired(fromJc.getQtyRequired());
+    jcArchive.setParentJobComponent(parentJc);
+    jcArchive.setRootJobComponent(parentJc);
+    jcArchive.setUnitmeasure(fromJc.getUnitmeasure());
+    jcArchive.setOffsetTime(fromJc.getOffsetTime());
+    jcArchive.setNumber(fromJc.getNumber());
+    jcArchive.setRouterevisionVersion(fromJc.getRouterevisionVersion());
+    jcArchive.setCriticalRatio(fromJc.getCriticalRatio());
+    jcArchive.setDateDue(fromJc.getDateDue());
+    jcArchive.setDateStart(fromJc.getDateStart());
+    jcArchive.setDateCalcStart(fromJc.getDateCalcStart());
+    jcArchive.setDateCalcEnd(fromJc.getDateCalcEnd());
+    jcArchive.setStormSingleString(jcArchive.getItem().getName());
+    entityManager.persist(jcArchive);
+    return jcArchive;
+  }
+
+  private JobComponentLogisticEntity copyJobComponentLogistic(JobComponentEntity fromJc, JobComponentEntity toJc) {
+    JobComponentLogisticEntity fromJcExt = entityManager
+      .createQuery("select e from JobComponentLogisticEntity e " +
+        "where e.jobcomponent.id = :jcId", JobComponentLogisticEntity.class)
+      .setParameter("jcId", fromJc.getId())
+      .getResultStream().findAny().orElse(null);
+
+    JobComponentLogisticEntity toJcExt = new JobComponentLogisticEntity();
+    toJcExt.setJobcomponent(toJc);
+    if (fromJcExt != null) {
+      toJcExt.setForeman(fromJcExt.getForeman());
+      toJcExt.setContractor(fromJcExt.getContractor());
+      toJcExt.setContract(fromJcExt.getContract());
+      toJcExt.setTransportationType(fromJcExt.getTransportationType());
+      toJcExt.setStockNode(fromJcExt.getStockNode());
+      toJcExt.setContractor(fromJcExt.getContractor());
+      toJcExt.setShipperContact(fromJcExt.getShipperContact());
+      toJcExt.setShipperEmails(new HashSet<>(fromJcExt.getShipperEmails()));
+      toJcExt.setShipperPhones(new HashSet<>(fromJcExt.getShipperPhones()));
+      toJcExt.setReceiverContact(fromJcExt.getReceiverContact());
+      toJcExt.setReceiverEmails(new HashSet<>(fromJcExt.getReceiverEmails()));
+      toJcExt.setReceiverPhones(new HashSet<>(fromJcExt.getReceiverPhones()));
+    }
+    entityManager.persist(toJcExt);
+    return toJcExt;
+  }
+
+  private JobStepEntity copyJobStep(JobStepEntity fromJs, JobComponentEntity jc, StatusEntity status) {
+    JobStepEntity toJs = new JobStepEntity();
+    toJs.setJobcomponent(jc);
+    toJs.setQtyProduction(jc.getQtyProduction());
+    toJs.setNumber(fromJs.getNumber());
+    toJs.setDescription(fromJs.getDescription());
+    toJs.setStatus(status);
+    toJs.setManufacturingUnit(fromJs.getManufacturingUnit());
+    toJs.setMlmNode(fromJs.getMlmNode());
+    toJs.setControlPoint(fromJs.getControlPoint());
+    toJs.setConfirmationCP(fromJs.getConfirmationCP());
+    toJs.setSteptype(fromJs.getSteptype());
+    toJs.setFinishTime(fromJs.getFinishTime());
+    toJs.setStepPlaningParms(fromJs.getStepPlaningParms());
+    toJs.setControlIssue(fromJs.getControlIssue());
+    toJs.setAssembly(fromJs.getAssembly());
+    toJs.setResourceTimeMachine(fromJs.getResourceTimeMachine());
+    toJs.setIsSumResourceTimeResourcegroup(fromJs.getIsSumResourceTimeResourcegroup());
+    toJs.setMainResourceType(fromJs.getMainResourceType());
+    toJs.setMainResourcegroup(fromJs.getMainResourcegroup());
+    toJs.setForsetupResourcegroup(fromJs.getForsetupResourcegroup());
+    toJs.setSetupResourcegroup(fromJs.getSetupResourcegroup());
+    toJs.setMoveTime(fromJs.getMoveTime());
+    toJs.setBufferOut(fromJs.getBufferOut());
+    toJs.setBufferIn(fromJs.getBufferIn());
+    toJs.setQueueTime(fromJs.getQueueTime());
+    toJs.setProductionTime(fromJs.getProductionTime());
+    toJs.setIsProductionTimeFixed(fromJs.getIsProductionTimeFixed());
+    toJs.setResourceTime(fromJs.getResourceTime());
+    toJs.setIsSumResourceTime(fromJs.getIsSumResourceTime());
+    toJs.setFixedResourceTime(fromJs.getFixedResourceTime());
+    toJs.setSetupTime(fromJs.getSetupTime());
+    toJs.setOffsetTime(fromJs.getOffsetTime());
+    toJs.setDateDue(fromJs.getDateDue());
+    toJs.setDateMoved(fromJs.getDateMoved());
+    toJs.setDateEnd(fromJs.getDateEnd());
+    toJs.setDateManEnd(fromJs.getDateManEnd());
+    toJs.setDateProcessing(fromJs.getDateProcessing());
+    toJs.setDateManStart(fromJs.getDateManStart());
+    toJs.setDateStart(fromJs.getDateStart());
+    toJs.setDateArrival(fromJs.getDateArrival());
+    toJs.setDateCalcStart(fromJs.getDateCalcStart());
+    toJs.setDateCalcEnd(fromJs.getDateCalcEnd());
+    toJs.setCriticalRatio(fromJs.getCriticalRatio());
+    toJs.setJobOperations(new ArrayList<>());
+    toJs.setJobComponents(new ArrayList<>());
+    String jsSS = jc.getItem().getName() + ": " + toJs.getNumber();
+    toJs.setStormSingleString(jsSS);
+    entityManager.persist(toJs);
+    return toJs;
+  }
+
+  private void createDocumentLine(LeverageDocumentEntity document, JobComponentLogisticEntity jcExt) {
+    LeverageDocumentLineEntity line = new LeverageDocumentLineEntity();
+    line.setDocument(document);
+    line.setJobComponentLogistic(jcExt);
+    entityManager.persist(line);
   }
 
   @Override
