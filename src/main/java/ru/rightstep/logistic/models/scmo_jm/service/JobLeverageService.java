@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_jm.service;
  * #L%
  */
 
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog;
 import ru.rightstep.logistic.models.scmo_jm.StoringLog;
@@ -48,6 +49,14 @@ public interface JobLeverageService {
    * @param usr      пользователь
    */
   void deleteLeverage(JobLeverage leverage, UserBase usr);
+
+  /**
+   * Поиск первой попавшейся аннулированной дочерней заявки. Будет создана, если не найдётся.
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param usr              пользователь
+   */
+  LogisticsOrderEntity findOrCreateArchiveLogisticsOrder(Long logisticsorderId, UserBase usr);
 
   /**
    * Обновление/создание плеча логистической заявки.<br>

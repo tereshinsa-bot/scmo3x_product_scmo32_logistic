@@ -575,6 +575,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           "  and e.bomLevel = 1", JobComponentEntity.class)
         .setParameter("primarydemandId", loArchive.getId())
         .getResultStream().findAny().orElse(null);
+      assert parentJcArchive != null;
       JobStepEntity jsArchive = entityManager
         .createQuery("select e from JobStepEntity e where e.jobcomponent.id = :jcId", JobStepEntity.class)
         .setParameter("jcId", parentJcArchive.getId())
@@ -608,7 +609,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         "where e.bomLevel > 1 and e.primarydemand.id = :pdId", Long.class)
       .setParameter("pdId", pdId)
       .setMaxResults(1).getResultStream().findAny().isPresent();
-    if (!leverageExists && pd.getRouterevision() != null) {
+    if (!leverageExists && pd != null && pd.getRouterevision() != null) {
       pd.setRoute(null);
       pd.setRouterevision(null);
     }
@@ -634,13 +635,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     return toObsolete;
   }
 
-  /**
-   * Поиск первой попавшейся аннулированной дочерней заявки. Создать, если не найдена.
-   *
-   * @param logisticsorderId ID логистической заявки
-   * @param usr              пользователь
-   */
-  private LogisticsOrderEntity findOrCreateArchiveLogisticsOrder(Long logisticsorderId, UserBase usr) {
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public LogisticsOrderEntity findOrCreateArchiveLogisticsOrder(Long logisticsorderId, UserBase usr) {
     LogisticsOrderEntity obsoleteLogisticsOrder = entityManager
       .createQuery("select e from LogisticsOrderEntity  e " +
         "where e.parentPrimaryDemand.id = :parentPDId " +
@@ -677,6 +674,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           "  and e.bomLevel = 1", JobComponentEntity.class)
         .setParameter("primarydemandId", logisticsOrder.id)
         .getResultStream().findAny().orElse(null);
+      assert jc != null;
       if (jc.getDateDue() == null) { //такое возможно если создаем ПСИ в непланируемом статусе
         jc.setDateDue(LocalDateTime.now().withNano(0));
       }
