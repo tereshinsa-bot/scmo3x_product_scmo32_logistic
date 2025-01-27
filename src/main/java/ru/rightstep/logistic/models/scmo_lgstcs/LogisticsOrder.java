@@ -1738,14 +1738,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 				.collect(Collectors.toList());
 		map.put(LogisticsOrderPackages.class, pckList);
 
-    //3. ДИ
+    //3. ДИ, в т.ч. аннулированные
     IDataSource ds = getDataSource();
+    search = new Search()
+      .eqUnquoted("!parent_primarydemand_id", this.getId())
+      .eqUnquoted("!isArchive", true);
+    List<Long> pdIds = StormEntity.asStream(LogisticsOrder.class, null, "", search.clone())
+      .map(StormEntity::getId).collect(Collectors.toList());
+    pdIds.add(this.getId());
     Map<String, List<StormEntity>> docMap = ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select distinct e.document from LeverageDocumentLineEntity e " +
           "join e.jobComponentLogistic jcl " +
           "join jcl.jobcomponent jc " +
-          "where e.document is not null and jc.primarydemand.id = :id", LeverageDocumentEntity.class)
-        .setParameter("id", this.getId())
+          "where e.document is not null and jc.primarydemand.id in (:ids)", LeverageDocumentEntity.class)
+        .setParameter("ids", pdIds)
         .getResultStream()
         .map(doc -> ds.entity2Model(doc, LeverageDocument.class, null, null, em))
         .collect(Collectors.groupingBy(doc -> ((LeverageDocument) doc).documentType))
