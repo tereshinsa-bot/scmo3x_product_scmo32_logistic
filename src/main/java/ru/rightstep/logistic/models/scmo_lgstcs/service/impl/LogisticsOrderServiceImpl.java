@@ -1639,7 +1639,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         JobComponentLogisticViewEntity pjclv0 = parentJclViews.get(0);
         ServiceType.LEVERAGE_TYPE parentLeverageType = pjclv0.getLeverageType();
         if (STORING.equals(parentLeverageType)) {
-          if (parentJclViews.size() < 2 || pjclv0.getStatus() == null || !pjclv0.getStatus().getIsProcessing()) {
+          if (parentJclViews.size() < 2 || pjclv0.getStatus() == null || pjclv0.getStatus().getIsStopped()) {
             return StormResult.processError(StormResult.Action.EXEC, usr, false,
               "Исходная заявка неправильно разделена."
             );
