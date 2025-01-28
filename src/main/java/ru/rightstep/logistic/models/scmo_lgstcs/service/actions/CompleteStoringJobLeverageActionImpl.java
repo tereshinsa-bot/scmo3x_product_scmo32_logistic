@@ -92,7 +92,7 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
       JobComponentLogisticEntity nextJcl = jcl.getNextJobComponentLogistic();
       if (nextJcl != null && TRANSPORT.equals(nextJcl.getLeverageType())) {
         if (nextJcl.getStatus().getIsStopped() && (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
-          JobLeverage leverage = StormEntity.findByID(JobLeverage.class, jcl.getId());
+          JobLeverage leverage = StormEntity.findByID(JobLeverage.class, jcl.getJobcomponent().getId());
           assert leverage != null;
           leverage.status_id = statusCompletedId;
           StormResult res = leverage.save(usr, isSilent, false, null);
