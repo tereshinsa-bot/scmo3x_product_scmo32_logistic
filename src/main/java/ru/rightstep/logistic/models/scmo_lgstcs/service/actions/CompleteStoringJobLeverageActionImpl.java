@@ -22,20 +22,29 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.StoringDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.Locale;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 
@@ -46,7 +55,13 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
   protected static final String NAME = "CompleteStoringJobLeverageActionImpl";
 
   @Autowired
+  private IWorkflowService workflowService;
+
+  @Autowired
   private StatusTransitionService stService;
+
+  @Autowired
+  private LogisticsOrderService logisticsOrderService;
 
 
   @Override
@@ -85,6 +100,9 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
       throw new ApplicationException(StatusTransition.ERR_STATUS_COMPLETED);
     }
 
+    Locale locale = HttpRequestHelper.getCurrentLocale();
+    Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+
     for (JobComponentLogisticEntity jcl : document.getLeverages()) {
       if (jcl.getStatus() != null && jcl.getStatus().getIsCompleted()) {
         continue;
@@ -99,6 +117,8 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
           }
+          Long newStepId = getWfStepId(leverage.logisticsorder_id, statusProcessingId);
+          workflowService.changeStep(LogisticsOrderEntity.class, leverage.logisticsorder_id, newStepId, null, null, false, locale);
         }
       }
     }
@@ -136,6 +156,16 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
         }
       }
     }
+  }
+
+  private Long getWfStepId(Long logisticsOrderId, Long statusId) {
+    Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
+    if (newStepId == null) {
+      StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
+      String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
+      throw new ApplicationException(msg);
+    }
+    return newStepId;
   }
 
 }
