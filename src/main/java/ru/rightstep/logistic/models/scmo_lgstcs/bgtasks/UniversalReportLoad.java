@@ -255,25 +255,49 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
 
             String documentReceipt;
             LocalDateTime dateDocumentReceipt;
+            LocalDateTime dateStart;
+            LocalDateTime dateActualStart;
+            LocalDateTime dateCalcStart;
+            LocalDateTime dateDue;
+            LocalDateTime dateActualEndMan;
+            LocalDateTime dateActualEnd;
             if (storingDoc != null) {
               documentReceipt = storingDoc.documentReceipt;
               dateDocumentReceipt = storingDoc.dateDocumentReceipt;
+              dateStart = doc.dateStart;
+              dateActualStart = doc.dateActualStart;
+              dateCalcStart = findDateCalcStartManual(doc, em);
+              dateDue = null;
+              dateActualEndMan = null;
+              dateActualEnd = null;
             } else if (shippingDoc != null) {
               documentReceipt = shippingDoc.documentIssue;
               dateDocumentReceipt = shippingDoc.dateDocumentIssue;
+              dateStart = null;
+              dateActualStart = null;
+              dateCalcStart = null;
+              dateDue = doc.dateDue;
+              dateActualEndMan = findDateActualEndMan(doc, em);
+              dateActualEnd = doc.dateActualEnd;
             } else {
               documentReceipt = docEnt.getDocumentReceipt() != null ? docEnt.getDocumentReceipt() : docEnt.getDocumentIssue();
               dateDocumentReceipt = docEnt.getDateDocumentReceipt() != null ? docEnt.getDateDocumentReceipt() : docEnt.getDateDocumentIssue();
+              dateStart = doc.dateStart;
+              dateActualStart = doc.dateActualStart;
+              dateCalcStart = findDateCalcStartManual(doc, em);
+              dateDue = doc.dateDue;
+              dateActualEndMan = findDateActualEndMan(doc, em);
+              dateActualEnd = doc.dateActualEnd;
             }
 
             docLine.loObjectType = findLoObjectType(docEnt);
-            docLine.dateStart = doc.dateStart;
-            docLine.dateCalcStart = findDateCalcStartManual(doc, em);
-            docLine.dateActualStart = doc.dateActualStart;
+            docLine.dateStart = dateStart;
+            docLine.dateCalcStart = dateCalcStart;
+            docLine.dateActualStart = dateActualStart;
             docLine.dateActualStartLO = dateActualStartLO;
-            docLine.dateDue = doc.dateDue;
-            docLine.dateActualEndMan = findDateActualEndMan(doc, em);
-            docLine.dateActualEnd = doc.dateActualEnd;
+            docLine.dateDue = dateDue;
+            docLine.dateActualEndMan = dateActualEndMan;
+            docLine.dateActualEnd = dateActualEnd;
             docLine.dateActualEndLO = dateActualEndLO;
             docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) + 1 : null;
             docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) + 1 : null;
