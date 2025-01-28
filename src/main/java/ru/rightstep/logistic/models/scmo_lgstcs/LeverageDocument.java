@@ -1171,22 +1171,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
         LogisticsOrderTypeEntity enMinLogisticsOrderTypePriority = null;
         LocalDateTime maxDateReceive = null;
-        List<String> listLogisticsorderShipments = new ArrayList<String>();
+        Set<String> listLogisticsorderShipments = new HashSet<String>();
         JobComponentLogisticViewEntity enWorstJobComponentLogisticView = null;
-        List<String> listDescription = new ArrayList<String>();
-        List<Long> listSupplierIds = new ArrayList<Long>();
-        List<Long> listSupplierContractIds = new ArrayList<Long>();
-        List<Long> listProgramClassificationIds = new ArrayList<Long>();
-        List<Long> listProjectClassificationIds = new ArrayList<Long>();
-        List<Long> listCustomerorderIds = new ArrayList<Long>();
-        List<Long> listColListIds = new ArrayList<Long>();
-        List<Long> listDeliveryObjectiveIds = new ArrayList<Long>();
-        List<Long> listGoodsOwnerIds = new ArrayList<Long>();
+        Set<String> listDescription = new HashSet<String>();
+        Set<Long> listSupplierIds = new HashSet<Long>();
+        Set<Long> listSupplierContractIds = new HashSet<Long>();
+        Set<Long> listProgramClassificationIds = new HashSet<Long>();
+        Set<Long> listProjectClassificationIds = new HashSet<Long>();
+        Set<Long> listCustomerorderIds = new HashSet<Long>();
+        Set<Long> listColListIds = new HashSet<Long>();
+        Set<Long> listDeliveryObjectiveIds = new HashSet<Long>();
+        Set<Long> listGoodsOwnerIds = new HashSet<>();
         Set<Long> setGovernmentContractIds = new HashSet<>();
-        List<Long> listCostcenterIds = new ArrayList<Long>();
-        List<Long> listAnalyticalObjectIds = new ArrayList<Long>();
-        List<Long> listCashflowbidgetitemIds = new ArrayList<Long>();
-        List<Long> listFundingSourceIds = new ArrayList<Long>();
+        Set<Long> listCostcenterIds = new HashSet<Long>();
+        Set<Long> listAnalyticalObjectIds = new HashSet<Long>();
+        Set<Long> listCashflowbidgetitemIds = new HashSet<Long>();
+        Set<Long> listFundingSourceIds = new HashSet<Long>();
 
         List<JobComponentLogisticEntity> leverages = entity.getLeverages();
         leverages.sort(new Comparator<JobComponentLogisticEntity>() {
@@ -1221,7 +1221,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           }
 
           String shipmentName = enLogisticsOrder.getShipmentName();
-          if (StringUtils.isNotBlank(shipmentName) && !listLogisticsorderShipments.contains(shipmentName)) {
+          if (StringUtils.isNotBlank(shipmentName)) {
             listLogisticsorderShipments.add(shipmentName);
           }
 
@@ -1245,62 +1245,49 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
           if (StringUtils.isNotBlank(enJobComponentLogistic.getDescription())) {
             String description = enLogisticsOrder.getCode() + ": " + enJobComponentLogistic.getDescription();
-            if (!listDescription.contains(description)) {
-              listDescription.add(description);
-            }
+            listDescription.add(description);
           }
 
-          if (enLogisticsOrder.getSupplier() != null && !listSupplierIds.contains(enLogisticsOrder.getSupplier().getId())) {
+          if (enLogisticsOrder.getSupplier() != null) {
             listSupplierIds.add(enLogisticsOrder.getSupplier().getId());
           }
-          if (enLogisticsOrder.getSupplierContract() != null && !listSupplierContractIds.contains(enLogisticsOrder.getSupplierContract().getId())) {
+          if (enLogisticsOrder.getSupplierContract() != null) {
             listSupplierContractIds.add(enLogisticsOrder.getSupplierContract().getId());
           }
-          if (enLogisticsOrder.getProgramClassification() != null && !listProgramClassificationIds.contains(enLogisticsOrder.getProgramClassification().getId())) {
+          if (enLogisticsOrder.getProgramClassification() != null) {
             listProgramClassificationIds.add(enLogisticsOrder.getProgramClassification().getId());
           }
-          if (enLogisticsOrder.getProjectClassification() != null && !listProjectClassificationIds.contains(enLogisticsOrder.getProjectClassification().getId())) {
+          if (enLogisticsOrder.getProjectClassification() != null) {
             listProjectClassificationIds.add(enLogisticsOrder.getProjectClassification().getId());
           }
-          if (
-              enLogisticsOrder.getAnalytics() != null
-              &&
-              enLogisticsOrder.getAnalytics().getCustomerorder() != null
-              &&
-              !listCustomerorderIds.contains(enLogisticsOrder.getAnalytics().getCustomerorder().getId())
-              ) 
-          {
+          if (enLogisticsOrder.getAnalytics() != null && enLogisticsOrder.getAnalytics().getCustomerorder() != null) {
             listCustomerorderIds.add(enLogisticsOrder.getAnalytics().getCustomerorder().getId());
           }
-          if (
-              enLogisticsOrder.getColList() != null
-              &&
-              !enLogisticsOrder.getColList().isEmpty()
-              ) 
-          {
+          if (enLogisticsOrder.getColList() != null) {
             for (CustomerOrderLineEntity enCustomerOrderLineEntity : enLogisticsOrder.getColList()) {
-              if (!listColListIds.contains(enCustomerOrderLineEntity.getId())) {
-                listColListIds.add(enCustomerOrderLineEntity.getId());
-              }
+              listColListIds.add(enCustomerOrderLineEntity.getId());
             }
           }
-          if (enLogisticsOrder.getDeliveryObjective() != null && !listDeliveryObjectiveIds.contains(enLogisticsOrder.getDeliveryObjective().getId())) {
+          if (enLogisticsOrder.getDeliveryObjective() != null) {
             listDeliveryObjectiveIds.add(enLogisticsOrder.getDeliveryObjective().getId());
           }
           if (enLogisticsOrder.getGovernmentContracts() != null) {
             setGovernmentContractIds.addAll(enLogisticsOrder.getGovernmentContracts().stream().map(EntityBase::getId).collect(Collectors.toList()));
           }
-          if (enLogisticsOrder.getCostcenter() != null && !listCostcenterIds.contains(enLogisticsOrder.getCostcenter().getId())) {
+          if (enLogisticsOrder.getCostcenter() != null) {
             listCostcenterIds.add(enLogisticsOrder.getCostcenter().getId());
           }
-          if (enLogisticsOrder.getAnalyticalObject() != null && !listAnalyticalObjectIds.contains(enLogisticsOrder.getAnalyticalObject().getId())) {
+          if (enLogisticsOrder.getAnalyticalObject() != null) {
             listAnalyticalObjectIds.add(enLogisticsOrder.getAnalyticalObject().getId());
           }
-          if (enLogisticsOrder.getCashflowbidgetitem() != null && !listCashflowbidgetitemIds.contains(enLogisticsOrder.getCashflowbidgetitem().getId())) {
+          if (enLogisticsOrder.getCashflowbidgetitem() != null) {
             listCashflowbidgetitemIds.add(enLogisticsOrder.getCashflowbidgetitem().getId());
           }
-          if (enLogisticsOrder.getFundingSource() != null && !listFundingSourceIds.contains(enLogisticsOrder.getFundingSource().getId())) {
+          if (enLogisticsOrder.getFundingSource() != null) {
             listFundingSourceIds.add(enLogisticsOrder.getFundingSource().getId());
+          }
+          if (enLogisticsOrder.getGoodsOwner() != null) {
+            listGoodsOwnerIds.add(enLogisticsOrder.getGoodsOwner().getId());
           }
 
         }

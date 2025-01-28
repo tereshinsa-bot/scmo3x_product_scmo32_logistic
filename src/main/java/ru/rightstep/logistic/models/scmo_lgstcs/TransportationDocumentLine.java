@@ -186,6 +186,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_colList_ids")
   public String colList_ids;
 
+  @StormColumn(orderNum = 910, useOnEdit = false)
+  @StormLang(ru = "Собственник имущества", en = "Goods owner")
+  @StormEntityRef(lazyLinkTo = GoodsOwner.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_goodsOwner_id")
+  public Long goodsOwner_id;
+
 
   /** Служебные поля */
   @StormColumn(useOnTable = false)
