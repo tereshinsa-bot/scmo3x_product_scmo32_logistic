@@ -159,7 +159,7 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
   }
 
   private Long getWfStepId(Long logisticsOrderId, Long statusId) {
-    Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
+    Long newStepId = logisticsOrderService.getLastWorkflowStepId(logisticsOrderId, statusId);
     if (newStepId == null) {
       StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
       String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());

@@ -135,6 +135,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
     for (JobStepEntity jsE : lineSteps) {
       JobStepLog js = StormEntity.findByID(JobStepLog.class, jsE.getId());
+      assert js != null;
       js.status_id = statusTransition.getStatusTo().getId();
       StormResult res = js.save(usr, isSilent, false, null);
       if (!res.wasSuccessful()) {
@@ -158,7 +159,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         .collect(Collectors.toSet());
       Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
       for (Long logisticsOrderId : splittedLoIds) {
-        Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId);
+        Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId, true);
         workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
       }
     }
@@ -198,7 +199,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 //                ;
             if (!notComplete) {
               // Все плечи закрыты - закрываем заявку
-              Long newStepId = getWfStepId(logisticsOrderId, statusCompletedId);
+              Long newStepId = getWfStepId(logisticsOrderId, statusCompletedId, false);
               workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
             } else {
               // Если все плечи закрыты или аннулированы - аннулируем заявку
@@ -211,7 +212,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
               boolean obsoleteOrder = lvStatuses.parallelStream().allMatch(s -> s.getIsCompleted() || s.getIsObsolete());
               obsoleteOrder = obsoleteOrder && lvStatuses.parallelStream().anyMatch(StatusEntity::getIsObsolete);
               if (obsoleteOrder) {
-                Long newStepId = getWfStepId(logisticsOrderId, statusObsoleteId);
+                Long newStepId = getWfStepId(logisticsOrderId, statusObsoleteId, false);
                 workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
               }
             }
@@ -248,6 +249,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     if (fromStatusId != null) {
       for (JobStepEntity jsE : lineSteps) {
         JobStepLog js = StormEntity.findByID(JobStepLog.class, jsE.getId());
+        assert js != null;
         js.status_id = fromStatusId;
         StormResult res = js.save(usr, isSilent, false, null);
         if (!res.wasSuccessful()) {
@@ -274,7 +276,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           if (!notComplete) {
             Locale locale = HttpRequestHelper.getCurrentLocale();
             Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-            Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId);
+            Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId, false);
             workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
           }
         }
@@ -282,8 +284,10 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     }
   }
 
-  private Long getWfStepId(Long logisticsOrderId, Long statusId) {
-    Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
+  private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = getLast
+      ? logisticsOrderService.getLastWorkflowStepId(logisticsOrderId, statusId)
+      : logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
     if (newStepId == null) {
       StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
       String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
