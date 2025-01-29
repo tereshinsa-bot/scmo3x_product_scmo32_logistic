@@ -2,6 +2,8 @@ package ru.rightstep.logistic.domain.entity.jm;
 
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.Subselect;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
@@ -11,6 +13,10 @@ import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Subselect("select * from logistic_jobcomponent_view")
@@ -91,6 +97,24 @@ public class JobComponentLogisticViewEntity {
       return null;
     }
     return this.getItemLogistic().getServiceType().getLeverageType();
+  }
+
+  @Transient
+  public Set<LeverageDocumentLineEntity> getDocumentLines() {
+    if (this.getJobComponentLogistic() == null || this.getJobComponentLogistic().getDocumentLines() == null) {
+      return new HashSet<>();
+    }
+    return this.getJobComponentLogistic().getDocumentLines();
+  }
+
+  @Transient
+  public Set<LeverageDocumentEntity> getDocuments() {
+    if (this.getDocumentLines().isEmpty()) {
+      return new HashSet<>();
+    }
+    return this.getDocumentLines().stream()
+      .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
+      .collect(Collectors.toSet());
   }
 
 

@@ -227,6 +227,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
 
     EntityManager em = entityManager;
+    Locale locale = HttpRequestHelper.getCurrentLocale();
     ChangeJobLeverageStatusActionCfg cfg = (ChangeJobLeverageStatusActionCfg) action;
 
     LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
@@ -246,9 +247,9 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
     StatusTransitionEntity statusTransition = em.find(StatusTransitionEntity.class, cfg.statusTransition_id);
 
-    // Запретить откат плеч родительской заявки из статуса Выполнен,
-    // если есть хотя бы одно ДИ хотя бы в одной дочерней заявке в статусе Выполняется или Выполнен
     if (statusTransition.getStatusTo() != null && statusTransition.getStatusTo().getIsCompleted()) {
+      // Запретить откат плеч родительской заявки из статуса Выполнен,
+      // если есть хотя бы одно ДИ хотя бы в одной дочерней заявке в статусе Выполняется или Выполнен
       document.getLogisticsOrders().stream()
         .map(LogisticsOrderEntity::getChildPrimaryDemands).filter(Objects::nonNull)
         .flatMap(Collection::stream)
@@ -261,9 +262,25 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         .findAny().ifPresent(d -> {
           throw new ApplicationException("В дочерней заявке есть ДИ в статусе Выполняется или Выполнен.");
         });
+
+      // Если все плечи заявки-родителя в статусе Выполнен и Остановлен без ДИ (т.е заявка перешла на шаг Дополнительные заявки),
+      // то при откате любого плеча из статуса Выполнен Заявка возвращается с шага Дополнительные заявки на Исполнение
+      for (JobComponentLogisticEntity jcl : document.getLeverages()) {
+        if (jcl.getLogisticsOrder() != null && jcl.getLogisticsOrder().getParentPrimaryDemand() != null &&
+          jcl.getLogisticsOrder().getParentPrimaryDemand().getJcLogViews() != null) {
+          LogisticsOrderEntity parentLo = jcl.getLogisticsOrder().getParentPrimaryDemand();
+          boolean needRevertStep = parentLo.getJcLogViews().stream()
+            .allMatch(v
+              -> v.getStatus() != null
+              && (v.getStatus().getIsCompleted() || (v.getStatus().getIsStopped() && v.getDocumentLines().isEmpty())));
+          if (needRevertStep) {
+            Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+            Long newStepId = getWfStepId(parentLo.getId(), statusProcessingId, false);
+            workflowService.changeStep(LogisticsOrderEntity.class, parentLo.getId(), newStepId, null, null, false, locale);
+          }
+        }
+      }
     }
-
-
 
     Long fromStatusId = statusTransition.getStatusFrom() != null
       ? statusTransition.getStatusFrom().getId() : stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
@@ -295,7 +312,6 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
               .anyMatch(v -> v.getStatus() == null || !v.getStatus().getIsCompleted());
           }
           if (!notComplete) {
-            Locale locale = HttpRequestHelper.getCurrentLocale();
             Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
             Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId, false);
             workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
