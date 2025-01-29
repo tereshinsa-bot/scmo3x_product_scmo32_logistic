@@ -99,10 +99,10 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
       statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
     }
     StatusEntity statusObsolete = JPAHelper.getReference(StatusEntity.class, statusObsoleteId, entityManager);
-    Long statusApprovingId = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
-    if (statusApprovingId == null) {
-      statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING); //statusService.getObsoleteStatusId();
-    }
+
+    Long statusId = LeverageDocument.DOCUMENT_TYPE.SH.equals(document.getDocumentType())
+      ? stService.getProcessingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr)
+      : stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
 
     LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, objectId);
     if (doc != null) {
@@ -120,7 +120,7 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
 
         JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, docline.jobcomponent_id);
         assert jobLeverage != null;
-        jobLeverage.status_id = statusApprovingId;
+        jobLeverage.status_id = statusId;
         StormResult res = jobLeverage.save(usr, true, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
