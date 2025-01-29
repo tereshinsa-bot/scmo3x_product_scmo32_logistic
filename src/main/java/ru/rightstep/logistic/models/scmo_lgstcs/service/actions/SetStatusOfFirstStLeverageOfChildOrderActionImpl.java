@@ -91,7 +91,8 @@ public class SetStatusOfFirstStLeverageOfChildOrderActionImpl extends ServiceCom
       .filter(jcl
         -> jcl != null && jcl.getJobcomponent() != null
         && ServiceType.LEVERAGE_TYPE.STORING.equals(jcl.getLeverageType())
-        && jcl.getPrevJobComponentLogistic() == null)
+        && jcl.getPrevJobComponentLogistic() == null
+        && jcl.getLogisticsOrder() != null && jcl.getLogisticsOrder().getParentPrimaryDemand() != null)
       .forEach(jcl -> {
         JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, jcl.getJobcomponent().getId());
         assert jobLeverage != null;
