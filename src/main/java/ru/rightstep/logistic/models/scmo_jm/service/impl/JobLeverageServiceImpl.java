@@ -2396,6 +2396,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     if (fromDocument.getTransportationType() == null || !TRUE.equals(fromDocument.getTransportationType().getSelfdelivery())) {
       storingLeverages.stream()
+        .filter(l -> l.getPrevJobComponentLogistic() != null) //только если Хранение не первое плечо
         .filter(l
           -> l.getDocuments() == null || l.getDocuments().isEmpty()
           || l.getDocuments().stream().noneMatch(d -> LeverageDocument.DOCUMENT_TYPE.ST.equals(d.getDocumentType())))
