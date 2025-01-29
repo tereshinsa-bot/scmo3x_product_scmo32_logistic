@@ -25,6 +25,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.ChangeJobLeverageStatusActionCfg;
@@ -66,7 +67,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
 //  @Autowired
 //  private StatusService statusService;
-  
+
   @Autowired
   private IWorkflowService workflowService;
 
@@ -244,6 +245,26 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     }
 
     StatusTransitionEntity statusTransition = em.find(StatusTransitionEntity.class, cfg.statusTransition_id);
+
+    // Запретить откат плеч родительской заявки из статуса Выполнен,
+    // если есть хотя бы одно ДИ хотя бы в одной дочерней заявке в статусе Выполняется или Выполнен
+    if (statusTransition.getStatusTo() != null && statusTransition.getStatusTo().getIsCompleted()) {
+      document.getLogisticsOrders().stream()
+        .map(LogisticsOrderEntity::getChildPrimaryDemands).filter(Objects::nonNull)
+        .flatMap(Collection::stream)
+        .map(LogisticsOrderEntity::getJcLogViews).filter(Objects::nonNull)
+        .flatMap(Collection::stream)
+        .map(JobComponentLogisticViewEntity::getJobComponentLogistic).filter(Objects::nonNull)
+        .map(JobComponentLogisticEntity::getDocuments)
+        .flatMap(Collection::stream)
+        .filter(d -> d.getStatus() != null && (d.getStatus().getIsProcessing() || d.getStatus().getIsCompleted()))
+        .findAny().ifPresent(d -> {
+          throw new ApplicationException("В дочерней заявке есть ДИ в статусе Выполняется или Выполнен.");
+        });
+    }
+
+
+
     Long fromStatusId = statusTransition.getStatusFrom() != null
       ? statusTransition.getStatusFrom().getId() : stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     if (fromStatusId != null) {
