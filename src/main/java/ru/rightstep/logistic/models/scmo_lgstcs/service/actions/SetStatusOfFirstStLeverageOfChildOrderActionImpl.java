@@ -22,10 +22,11 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -36,9 +37,6 @@ import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
-
-import java.util.Collection;
-import java.util.Objects;
 
 /** Действие "Установить статус Выполняется у первого плеча Хранения дочерней заявки" */
 @Service(SetStatusOfFirstStLeverageOfChildOrderActionImpl.NAME)
@@ -70,7 +68,7 @@ public class SetStatusOfFirstStLeverageOfChildOrderActionImpl extends ServiceCom
 
   @Override
   public boolean isSuitableFor(Class<?> c) {
-    return LogisticsOrder.class.isAssignableFrom(c);
+    return TransportationDocument.class.isAssignableFrom(c);
   }
 
   @Override
@@ -78,9 +76,8 @@ public class SetStatusOfFirstStLeverageOfChildOrderActionImpl extends ServiceCom
     if (ScmoTools.isEmptyId(objectId)) {
       return;
     }
-    LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, objectId);
-    if (logisticsOrder == null ||
-      logisticsOrder.getChildPrimaryDemands() == null || logisticsOrder.getChildPrimaryDemands().isEmpty()) {
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
+    if (document == null || document.getLeverages().isEmpty()) {
       return;
     }
 
@@ -89,15 +86,14 @@ public class SetStatusOfFirstStLeverageOfChildOrderActionImpl extends ServiceCom
       throw new ApplicationException(StatusTransition.ERR_STATUS_PROCESSING);
     }
 
-    logisticsOrder.getChildPrimaryDemands().stream()
-      .map(LogisticsOrderEntity::getJcLogViews).filter(Objects::nonNull)
-      .flatMap(Collection::stream)
-      .filter(v
-        -> v.getJobcomponent() != null
-        && ServiceType.LEVERAGE_TYPE.STORING.equals(v.getLeverageType())
-        && v.getPrevJobComponentLogistic() == null)
-      .forEach(v -> {
-        JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, v.getJobcomponent().getId());
+    document.getLeverages().stream()
+      .map(JobComponentLogisticEntity::getPrevJobComponentLogistic)
+      .filter(jcl
+        -> jcl != null && jcl.getJobcomponent() != null
+        && ServiceType.LEVERAGE_TYPE.STORING.equals(jcl.getLeverageType())
+        && jcl.getPrevJobComponentLogistic() == null)
+      .forEach(jcl -> {
+        JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, jcl.getJobcomponent().getId());
         assert jobLeverage != null;
         jobLeverage.status_id = statusProcessingId;
         StormResult res = jobLeverage.save(usr, isSilent, false, null);
