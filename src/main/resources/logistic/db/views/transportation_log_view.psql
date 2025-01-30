@@ -15,13 +15,18 @@ select
       when child is null then true
       else false
     end as is_first_leverage
+  , case
+      when (doc.docline_id is not null or not js.is_stopped)
+       and (jc.bom_level = 2 or next.docline_id is null and pst.is_stopped) then true
+      else false
+    end as is_final_leverage
   , pck.qty as qty_packages
   , pck.gross_weight
   , pck.paid_weight
   , pck.volume
   , pck.volume_m3
   , case
-      when (st.is_approving or st.is_approved or st.is_processing or st.is_completed) then true
+      when (pdst.is_approving or pdst.is_approved or pdst.is_processing or pdst.is_completed) then true
       else false
     end as show_in_transportation_log
 from jm_jobcomponent as jc
@@ -29,15 +34,23 @@ join lgstcs_logisticsorder lo on lo.id = jc.primarydemand_id
 left join mdm_itemlogistic il on il.item_id = jc.item_id
 left join jm_jobcomponentlogistic jcl on jcl.jobcomponent_id = jc.id
 left join dm_primarydemand pd on pd.id = jc.primarydemand_id
-left join mdm_status st on st.id = pd.status_id
+left join mdm_status pdst on pdst.id = pd.status_id
 left join jm_jobstep pjs on pjs.id = jc.jobstep_id and jc.bom_level > 2
+left join mdm_status pst on pst.id = pjs.status_id
 left join lateral (
-  select js.id from jm_jobstep js where js.jobcomponent_id = jc.id order by js.number limit 1
+  select
+    js.id,
+    st.is_stopped
+  from jm_jobstep js
+  left join mdm_status st on st.id = js.status_id
+  where js.jobcomponent_id = jc.id order by js.number limit 1
 ) js on true
 left join lateral (
   select
-    pjcl.id as jobcomponentlogistic_id
+    pjcl.id as jobcomponentlogistic_id,
+    line.id as docline_id
   from jm_jobcomponentlogistic pjcl
+  left join lgstcs_leverage_documentline line on line.jobcomponentlogistic_id = pjcl.id
   where pjcl.jobcomponent_id = jc.parent_jobcomponent_id
   limit 1
 ) next on true
@@ -75,21 +88,11 @@ left join lateral (
   from lgstcs_logisticsorder_packages pck
   where pck.logisticsorder_id = jc.primarydemand_id
 ) pck on true
---left join lateral (
---  select
---    doc.id,
---    case
---      when dst.is_completed = true then 1
---      when dst.is_closed = true then 2
---      when dst.is_stopped = true then 3
---      when dst.is_obsolete = true then 4
---      else 0
---    end as rank
---  from lgstcs_leverage_document doc
---  join lgstcs_leverage_documentline line on line.document_id = doc.id
---  left join mdm_status dst on dst.id = doc.status_id
---  where line.leverage_id = jc.id
---  order by rank
---  limit 1
---) doc on true
+left join lateral (
+  select
+    line.id as docline_id
+  from lgstcs_leverage_documentline line
+  where line.jobcomponentlogistic_id = jcl.id
+  limit 1
+) doc on true
 ;
