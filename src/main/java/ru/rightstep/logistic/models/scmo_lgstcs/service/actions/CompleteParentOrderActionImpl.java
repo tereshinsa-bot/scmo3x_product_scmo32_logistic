@@ -39,6 +39,8 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.Locale;
 
+import static java.lang.Boolean.TRUE;
+
 @Service(CompleteParentOrderActionImpl.NAME)
 public class CompleteParentOrderActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
@@ -82,7 +84,9 @@ public class CompleteParentOrderActionImpl extends ServiceCommon implements IWor
     }
     LogisticsOrderEntity parent = logisticsOrder.getParentPrimaryDemand();
     boolean childUnCompleted = parent.getChildPrimaryDemands().stream()
-      .anyMatch(lo -> !objectId.equals(lo.getId()) && (lo.getStatus() == null || !lo.getStatus().getIsCompleted()));
+      .anyMatch(lo
+        -> !objectId.equals(lo.getId()) && !TRUE.equals(lo.getIsArchive())
+        && (lo.getStatus() == null || !lo.getStatus().getIsCompleted()));
     if (!childUnCompleted) {
       Locale locale = HttpRequestHelper.getCurrentLocale();
       Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getCompletedStatusId();

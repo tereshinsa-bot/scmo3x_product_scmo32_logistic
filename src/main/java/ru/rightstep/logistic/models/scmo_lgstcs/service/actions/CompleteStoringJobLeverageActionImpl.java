@@ -117,7 +117,7 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
           }
-          Long newStepId = getWfStepId(leverage.logisticsorder_id, statusProcessingId);
+          Long newStepId = getWfStepId(leverage.logisticsorder_id, statusProcessingId, true);
           workflowService.changeStep(LogisticsOrderEntity.class, leverage.logisticsorder_id, newStepId, null, null, false, locale);
         }
       }
@@ -139,9 +139,12 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
       throw new ApplicationException(StatusTransition.ERR_STATUS_PROCESSING);
     }
 
+    Locale locale = HttpRequestHelper.getCurrentLocale();
+    Long loStatusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+
     for (JobComponentLogisticEntity jcl : document.getLeverages()) {
       if (jcl.getStatus() != null && jcl.getStatus().getIsCompleted()) {
-        continue;
+        continue; 
       }
       JobComponentLogisticEntity nextJcl = jcl.getNextJobComponentLogistic();
       if (nextJcl != null && TRANSPORT.equals(nextJcl.getLeverageType())) {
@@ -153,13 +156,17 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
           }
+          Long newStepId = getWfStepId(leverage.logisticsorder_id, loStatusProcessingId, false);
+          workflowService.changeStep(LogisticsOrderEntity.class, leverage.logisticsorder_id, newStepId, null, null, false, locale);
         }
       }
     }
   }
 
-  private Long getWfStepId(Long logisticsOrderId, Long statusId) {
-    Long newStepId = logisticsOrderService.getLastWorkflowStepId(logisticsOrderId, statusId);
+  private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = getLast
+      ? logisticsOrderService.getLastWorkflowStepId(logisticsOrderId, statusId)
+      : logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
     if (newStepId == null) {
       StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
       String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());

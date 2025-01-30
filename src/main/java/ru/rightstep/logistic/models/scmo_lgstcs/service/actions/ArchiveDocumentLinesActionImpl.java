@@ -27,7 +27,6 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -99,10 +98,6 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
       statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
     }
     StatusEntity statusObsolete = JPAHelper.getReference(StatusEntity.class, statusObsoleteId, entityManager);
-    Long statusApprovingId = stService.getApprovingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
-    if (statusApprovingId == null) {
-      statusApprovingId = StormCache.findIDByStr(Status.class, Status.APPROVING); //statusService.getObsoleteStatusId();
-    }
 
     LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, objectId);
     if (doc != null) {
@@ -118,16 +113,8 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
         // Скопировать плечо в архивную заявку и добавить в ДИ строку на эту копию
         copyLineToArchiveOrder(usr, document, docline, statusObsolete);
 
-        JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, docline.jobcomponent_id);
-        assert jobLeverage != null;
-        jobLeverage.status_id = statusApprovingId;
-        StormResult res = jobLeverage.save(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
-        }
-
         line.setParentContext(true);
-        res = docline.delete(usr, true, false, null);
+        StormResult res = docline.delete(usr, true, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
         }

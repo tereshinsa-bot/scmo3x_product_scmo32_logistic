@@ -865,8 +865,8 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
 
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, this.document_id);
     if (this.isFromCRUD && this.document_id != null) {
-      LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, this.document_id);
       if (document != null && document.getLines().size() == 1) {
         if (LeverageDocument.needObsoleteDocument(this.document_id, entityManager)) {
           throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
@@ -875,10 +875,13 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       }
     }
     // Изменение статуса плеча заявки
+    StatusTransitionService stService = getStatusTransitionService();
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     if (jobLeverage != null) {
       if (STORING.name().equals(jobLeverage.leverageType)) {
-        jobLeverage.status_id = getStatusTransitionService().getApprovedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+        jobLeverage.status_id = document != null && LeverageDocument.DOCUMENT_TYPE.SH.equals(document.getDocumentType())
+          ? stService.getProcessingStatusId(getStatusAllowedEntityName(), usr)
+          : stService.getApprovedStatusId(getStatusAllowedEntityName(), usr);
       } else {
         Boolean isNewLogisticsorder = StormEntity.byID(LogisticsOrder.class, jobLeverage.logisticsorder_id)
           .flatMap(lo -> StormEntity.byID(Status.class, lo.status_id))

@@ -78,7 +78,7 @@ public class CheckParentOrderLeveragesStatusActionImpl extends ServiceCommon imp
       .map(LogisticsOrderEntity::getJcLogViews).filter(Objects::nonNull)
       .flatMap(Collection::stream)
       .map(JobComponentLogisticViewEntity::getStatus)
-      .filter(s -> s == null || (!s.getIsProcessing() && !s.getIsStopped()))
+      .filter(s -> s == null || (!s.getIsCompleted() && !s.getIsStopped()))
       .findAny().ifPresent(s -> {
         throw new ApplicationException("В родительской заявке есть плечи в статусе не Выполнен и не Остановлен.");
       });

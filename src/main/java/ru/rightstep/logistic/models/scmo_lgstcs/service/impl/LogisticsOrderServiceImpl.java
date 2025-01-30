@@ -1391,7 +1391,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         JobComponentLogisticEntity prevJcl = jcl.getPrevJobComponentLogistic();
         if (prevJcl != null && STORING.equals(prevJcl.getLeverageType()) &&
           prevJcl.getStatus() != null && prevJcl.getStatus().getIsCompleted()) {
-          Long statusProcessingId = stService.getCompletedStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
+          Long statusProcessingId = stService.getProcessingStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
           if (statusProcessingId == null) {
             throw new ApplicationException(StatusTransition.ERR_STATUS_PROCESSING);
           }
