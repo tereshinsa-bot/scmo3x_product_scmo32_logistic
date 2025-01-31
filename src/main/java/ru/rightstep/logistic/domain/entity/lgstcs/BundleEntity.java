@@ -1,0 +1,282 @@
+package ru.rightstep.logistic.domain.entity.lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.hibernate.annotations.ColumnDefault;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.scmo.domain.entity.mdm.*;
+
+import javax.persistence.*;
+import java.time.LocalDateTime;
+import java.util.*;
+
+/** Пакет */
+@Entity
+@Table(name = "lgstcs_bundle",
+  uniqueConstraints = @UniqueConstraint(name = "bk_lgstcs_bundle_code_idx", columnNames = "str_code")
+)
+public class BundleEntity extends EntityBase {
+
+  @Column(name = "str_code")
+  private String code; //Номер пакета
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private StatusEntity status; //Статус пакета
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorEntity contractor; //ТЭК-исполнитель
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractEntity contract; //Договор ТЭК
+
+  @Column(name="contractor_order_number")
+  private String contractorOrderNumber; //Поручение экспедитору
+
+  @Column(name = "contractor_notification")
+  @ColumnDefault("false")
+  private Boolean contractorNotification = false; //Уведомление ТЭК
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "contractorcontact_id")
+  private ContractorContactEntity contractorContact; //Контакт ТЭК (исполнителя)
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_bundle_contractor_phone",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> contractorPhones = new HashSet<>(); //Телефон отв. исполнителя ТЭК
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_bundle_contractor_email",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "email_id")
+  )
+  private Set<ContractorContactEmailEntity> contractorEmails = new HashSet<>(); //E-mail отв. исполнителя ТЭК
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorContactEntity contractorsignatory; //Подписант ТЭК (исполнителя)
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private PowerOfAttorneyEntity contractormandate; //Доверенность ТЭК (исполнителя)
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "drivercontact_id")
+  private ContractorContactEntity driverContact; //ФИО водителя
+
+  @ManyToMany()
+  @JoinTable(name = "lgstcs_bundle_driver_phone",
+    joinColumns = @JoinColumn(name = "document_id"),
+    inverseJoinColumns = @JoinColumn(name = "phone_id")
+  )
+  private Set<ContractorContactPhoneEntity> driverPhones = new HashSet<>(); //Телефон водителя
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private TransportFleetEntity transportfleet; //№ а/м
+
+  @Column(name="document_receipt")
+  private String documentReceipt; //Номер Акта
+
+  @Column(name="date_document_receipt")
+  private LocalDateTime dateDocumentReceipt; //Дата Акта
+
+  @Column
+  private String waybill; //№ ТН
+
+  @Column(name="date_waybill")
+  private LocalDateTime dateWaybill; //Дата ТН
+
+  @Column(name="date_actual_start")
+  private LocalDateTime dateActualStart; //Дата отгрузки (факт)
+
+  @Column(name="date_actual_end")
+  private LocalDateTime dateActualEnd; //Дата доставки (факт)
+
+  @OneToMany(mappedBy = "bundle")
+  private Set<LeverageDocumentEntity> documents = new HashSet<>();
+
+
+  public String getCode() {
+    return code;
+  }
+
+  public void setCode(String code) {
+    this.code = code;
+  }
+
+  public StatusEntity getStatus() {
+    return status;
+  }
+
+  public void setStatus(StatusEntity status) {
+    this.status = status;
+  }
+
+  public ContractorEntity getContractor() {
+    return contractor;
+  }
+
+  public void setContractor(ContractorEntity contractor) {
+    this.contractor = contractor;
+  }
+
+  public ContractEntity getContract() {
+    return contract;
+  }
+
+  public void setContract(ContractEntity contract) {
+    this.contract = contract;
+  }
+
+  public String getContractorOrderNumber() {
+    return contractorOrderNumber;
+  }
+
+  public void setContractorOrderNumber(String contractorOrderNumber) {
+    this.contractorOrderNumber = contractorOrderNumber;
+  }
+
+  public Boolean getContractorNotification() {
+    return contractorNotification;
+  }
+
+  public void setContractorNotification(Boolean contractorNotification) {
+    this.contractorNotification = contractorNotification;
+  }
+
+  public ContractorContactEntity getContractorContact() {
+    return contractorContact;
+  }
+
+  public void setContractorContact(ContractorContactEntity contractorContact) {
+    this.contractorContact = contractorContact;
+  }
+
+  public Set<ContractorContactPhoneEntity> getContractorPhones() {
+    return contractorPhones;
+  }
+
+  public void setContractorPhones(Set<ContractorContactPhoneEntity> contractorPhones) {
+    this.contractorPhones = contractorPhones;
+  }
+
+  public Set<ContractorContactEmailEntity> getContractorEmails() {
+    return contractorEmails;
+  }
+
+  public void setContractorEmails(Set<ContractorContactEmailEntity> contractorEmails) {
+    this.contractorEmails = contractorEmails;
+  }
+
+  public ContractorContactEntity getContractorsignatory() {
+    return contractorsignatory;
+  }
+
+  public void setContractorsignatory(ContractorContactEntity contractorsignatory) {
+    this.contractorsignatory = contractorsignatory;
+  }
+
+  public PowerOfAttorneyEntity getContractormandate() {
+    return contractormandate;
+  }
+
+  public void setContractormandate(PowerOfAttorneyEntity contractormandate) {
+    this.contractormandate = contractormandate;
+  }
+
+  public ContractorContactEntity getDriverContact() {
+    return driverContact;
+  }
+
+  public void setDriverContact(ContractorContactEntity driverContact) {
+    this.driverContact = driverContact;
+  }
+
+  public Set<ContractorContactPhoneEntity> getDriverPhones() {
+    return driverPhones;
+  }
+
+  public void setDriverPhones(Set<ContractorContactPhoneEntity> driverPhones) {
+    this.driverPhones = driverPhones;
+  }
+
+  public TransportFleetEntity getTransportfleet() {
+    return transportfleet;
+  }
+
+  public void setTransportfleet(TransportFleetEntity transportfleet) {
+    this.transportfleet = transportfleet;
+  }
+
+  public String getDocumentReceipt() {
+    return documentReceipt;
+  }
+
+  public void setDocumentReceipt(String documentReceipt) {
+    this.documentReceipt = documentReceipt;
+  }
+
+  public LocalDateTime getDateDocumentReceipt() {
+    return dateDocumentReceipt;
+  }
+
+  public void setDateDocumentReceipt(LocalDateTime dateDocumentReceipt) {
+    this.dateDocumentReceipt = dateDocumentReceipt;
+  }
+
+  public String getWaybill() {
+    return waybill;
+  }
+
+  public void setWaybill(String waybill) {
+    this.waybill = waybill;
+  }
+
+  public LocalDateTime getDateWaybill() {
+    return dateWaybill;
+  }
+
+  public void setDateWaybill(LocalDateTime dateWaybill) {
+    this.dateWaybill = dateWaybill;
+  }
+
+  public LocalDateTime getDateActualStart() {
+    return dateActualStart;
+  }
+
+  public void setDateActualStart(LocalDateTime dateActualStart) {
+    this.dateActualStart = dateActualStart;
+  }
+
+  public LocalDateTime getDateActualEnd() {
+    return dateActualEnd;
+  }
+
+  public void setDateActualEnd(LocalDateTime dateActualEnd) {
+    this.dateActualEnd = dateActualEnd;
+  }
+
+  public Set<LeverageDocumentEntity> getDocuments() {
+    return documents;
+  }
+
+  public void setDocuments(Set<LeverageDocumentEntity> documents) {
+    this.documents = documents;
+  }
+
+}
+

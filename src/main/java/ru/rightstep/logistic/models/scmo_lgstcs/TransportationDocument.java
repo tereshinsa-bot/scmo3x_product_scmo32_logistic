@@ -203,6 +203,10 @@ public class TransportationDocument extends LeverageDocument {
   @StormColumn(useOnTable = false, useOnEdit = false)
   public LocalDateTime now = LocalDateTime.now();
 
+  /** Обновить данные в связанном Пакете */
+  public boolean updateBundle = true;
+
+
   public String getColoredStatusLogisticsorderType() {
     return getDataSource().executeInCommonTransaction((em, l) -> {
       LogisticsOrderTypeEntity loType = null;
@@ -389,6 +393,18 @@ public class TransportationDocument extends LeverageDocument {
       case "storingStockNode_id":
         mef.show_on_table = true;
         break;
+      case "bundle_id":
+        mef.order_num = 200;
+        mef.use_on_table = true;
+        break;
+      case "bundleStatus_id":
+        mef.order_num = 210;
+        mef.use_on_table = true;
+        break;
+      case "bundleSequence":
+        mef.order_num = 220;
+        mef.use_on_table = true;
+        break;
       default:
         mef.use_on_table = false;
         break;
@@ -418,6 +434,15 @@ public class TransportationDocument extends LeverageDocument {
               .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
               .collect(Collectors.toSet()).size() > 1;
           }, null);
+      boolean editBundleFields;
+      if (ScmoTools.isNotEmptyId(this.bundle_id)) {
+        editBundleFields = getDataSource().executeInCommonTransaction((em, l) -> Optional
+          .ofNullable(em.find(BundleEntity.class, this.bundle_id))
+          .filter(b -> b.getDocuments().size() < 2)
+          .isPresent(), null);
+      } else {
+        editBundleFields = true;
+      }
       mefs.forEach(col -> {
         switch (col.field_name) {
           case "ownTransport":
@@ -425,12 +450,12 @@ public class TransportationDocument extends LeverageDocument {
             break;
           case "waybill":
           case "dateWaybill":
-            col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
+            col.is_screen_required = editBundleFields && !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
             break;
           case "contract_id":
           case "contractorNotification":
           case "contractorOrderNumber":
-            col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
             col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
             break;
           case "contractor_id":
@@ -439,14 +464,13 @@ public class TransportationDocument extends LeverageDocument {
           case "contractorPhones_ids":
           case "contractorsignatory_id":
           case "contractormandate_id":
-            col.use_on_edit = !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
             break;
           case "dateActualStart":
-            col.use_on_edit = col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.SH);
+            col.use_on_edit = editBundleFields && col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.SH);
             break;
           case "dateActualEnd":
-            col.use_on_edit = col.use_on_edit &&
-              !docTypes.contains(DOCUMENT_TYPE.ST);
+            col.use_on_edit = editBundleFields && col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.ST);
             break;
           case "shipperContact_id":
           case "shipperEmails_ids":
@@ -457,6 +481,11 @@ public class TransportationDocument extends LeverageDocument {
           case "receiverEmails_ids":
           case "receiverPhones_ids":
             col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
+            break;
+          case "driverContact_id":
+          case "driverPhones_ids":
+          case "transportfleet_id":
+            col.use_on_edit = editBundleFields && col.use_on_edit;
             break;
         }
       });
@@ -662,6 +691,41 @@ public class TransportationDocument extends LeverageDocument {
     this.documentType = DOCUMENT_TYPE.TR.name();
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
+    StormResult res;
+    if (updateBundle) {
+      Bundle bundle = StormEntity.findByID(Bundle.class, this.bundle_id);
+      if (bundle == null) {
+        bundle = new Bundle();
+      }
+      bundle.contractor_id = this.contractor_id;
+      bundle.contract_id = this.contract_id;
+      bundle.contractorOrderNumber = this.contractorOrderNumber;
+      bundle.contractorNotification = this.contractorNotification;
+      bundle.contractorContact_id = this.contractorContact_id;
+      bundle.contractorPhones_ids = this.contractorPhones_ids;
+      bundle.contractorEmails_ids = this.contractorEmails_ids;
+      bundle.contractorsignatory_id = this.contractorsignatory_id;
+      bundle.contractormandate_id = this.contractormandate_id;
+      bundle.driverContact_id = this.driverContact_id;
+      bundle.driverPhones_ids = this.driverPhones_ids;
+      bundle.transportfleet_id = this.transportfleet_id;
+      bundle.waybill = this.waybill;
+      bundle.dateWaybill = this.dateWaybill;
+      bundle.dateActualStart = this.dateActualStart;
+      bundle.dateActualEnd = this.dateActualEnd;
+//    bundle.documentReceipt = this.
+//    bundle.dateDocumentReceipt = this.
+      bundle.updateDocuments = false;
+      res = bundle.save(usr, false, false, context);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+      this.bundle_id = bundle.id;
+      if (this.bundleSequence == null) {
+        this.bundleSequence = 1;
+      }
+    }
+
     if (TRUE.equals(this.ownTransport)) {
       this.contractor_id = null;
       this.contract_id = null;
@@ -680,7 +744,7 @@ public class TransportationDocument extends LeverageDocument {
         !Objects.equals(oldContractId, this.contract_id) || !Objects.equals(oldContractorId, this.contractor_id)) {
         List<LeverageDocumentService> docServices = this.lstLeverageDocumentService();
         for (LeverageDocumentService service : docServices) {
-          StormResult res = service.delete(usr, false, false, context);
+          res = service.delete(usr, false, false, context);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
           }
@@ -781,4 +845,5 @@ public class TransportationDocument extends LeverageDocument {
   private static ExchangeRatesService getExchangeRatesService() {
     return Storm.getBean(ExchangeRatesService.class);
   }
+
 }

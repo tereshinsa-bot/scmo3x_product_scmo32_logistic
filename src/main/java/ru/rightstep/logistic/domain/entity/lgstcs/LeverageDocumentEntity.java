@@ -314,6 +314,12 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @OneToMany(mappedBy = "parentDocument")
   private Set<LeverageDocumentEntity> childDocuments;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  private BundleEntity bundle; //Номер пакета
+
+  @Column(name="bundle_sequence")
+  private Integer bundleSequence; //Номер ДИ в пакете
+
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -962,6 +968,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setChildDocuments(Set<LeverageDocumentEntity> childDocuments) {
     this.childDocuments = childDocuments;
+  }
+
+  public BundleEntity getBundle() {
+    return bundle;
+  }
+
+  public void setBundle(BundleEntity bundle) {
+    this.bundle = bundle;
+  }
+
+  public Integer getBundleSequence() {
+    return bundleSequence;
+  }
+
+  public void setBundleSequence(Integer bundleSequence) {
+    this.bundleSequence = bundleSequence;
   }
 
 }

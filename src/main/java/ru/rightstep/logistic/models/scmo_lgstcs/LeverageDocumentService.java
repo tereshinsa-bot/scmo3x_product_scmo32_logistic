@@ -177,6 +177,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Long rootContract_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("document_bundle_id")
+  public Long bundle_id;
+
   /** Запустить обновление графика платежей */
   private boolean updatePaymentSchedule = false;
 

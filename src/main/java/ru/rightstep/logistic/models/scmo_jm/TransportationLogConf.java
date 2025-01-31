@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
@@ -38,6 +39,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = "TransportationLog", ru = "Журнал транспортировок")
 @StormFieldGroupDef(fieldGroupName = "TransportationDocs", ru = "Документы исполнения")
+@StormFieldGroupDef(fieldGroupName = "Bundles", ru = "Пакеты")
 @StormLang(ru = "Журнал транспортировок. Конфигурация", en = "Transportation log. Preset")
 @StormEntityConfig(liteLoadMode = true)
 public class TransportationLogConf extends AbstractReportConf<TransportationLogConfEntity> {
@@ -182,6 +184,15 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormFieldGroup(fieldGroupName = "TransportationDocs")
   @StormLang(ru = "Документы исполнения", en = "Transportation documents")
   public String documents;
+
+  @StormColumn(orderNum = 920, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      blockDetailedView = false,
+      links = @StormEntityRef(lazyLinkTo = Bundle.class)))
+  @StormFieldGroup(fieldGroupName = "Bundles")
+  @StormLang(ru = "Пакеты", en = "Bundles")
+  public String bundles;
 
 
   @StormColumn(useOnTable = false, widgetType = StormColumn.widget.treeselect)

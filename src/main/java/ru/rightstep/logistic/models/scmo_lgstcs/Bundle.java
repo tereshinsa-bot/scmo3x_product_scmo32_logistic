@@ -1,0 +1,358 @@
+package ru.rightstep.logistic.models.scmo_lgstcs;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
+import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
+import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.SERVICES;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+
+@StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
+@StormLang(ru = "Пакет", en = "Bundle")
+@StormEntityConfig(disableCreate = true, disableCopy = true,
+  defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
+@StormSmartPack(shortPackRef = true)
+public class Bundle extends StormEntityJPA<BundleEntity> {
+
+  public static final String SERVICES = "Services";
+
+  @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
+  @StormLang(ru = "Номер пакета", en = "Bundle number")
+  @StormTBD(prefix = "'К_'")
+  @StormJPA("code")
+  @StormValidator(screenRequired = true)
+  public String str_code;
+
+  @StormColumn(orderNum = 20, useOnEdit = false)
+  @StormLang(ru = "Статус пакета", en = "Bundle status")
+  @StormEntityRef(lazyLinkTo = Status.class)
+  @StormValidator(screenRequired = true)
+  public Long status_id = Storm.getBean(StatusService.class).getInitStatusId();
+
+  @StormColumn(orderNum = 30, refreshFormOnChange = true)
+  @StormLang(ru = "ТЭК", en = "Contractor")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
+  public Long contractor_id;
+
+  @StormColumn(orderNum = 40)
+  @StormLang(ru = "Договор", en = "Contract")
+  @StormEntityRef(lazyLinkTo = Contract.class, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  public Long contract_id;
+
+  @StormColumn(orderNum = 50)
+  @StormLang(ru = "Поручение экспедитору", en = "Contractor order number")
+  public String contractorOrderNumber;
+
+  @StormColumn(orderNum = 60)
+  @StormLang(ru = "Уведомление ТЭК", en = "Contractor notification")
+  public Boolean contractorNotification = false;
+
+  @StormColumn(orderNum = 70, refreshFormOnChange = true)
+  @StormLang(ru = "Контакт ТЭК (исполнителя)", en = "Contact")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, forceShortPack = true,
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.contractor_id)" +
+      ".eqUnq('!driver', false)" +
+      ".eqUnq('!obsoleted', false)" +
+      ".endBf")
+  public Long contractorContact_id;
+
+  @StormColumn(orderNum = 80, showOnTable = false)
+  @StormLang(ru = "Телефон отв. исполнителя ТЭК", en = "Phone")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf")
+  public String contractorPhones_ids;
+
+  @StormColumn(orderNum = 90, showOnTable = false)
+  @StormLang(ru = "E-mail отв. исполнителя ТЭК", en = "E-mail")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.contractorContact_id).eqUnq('!obsoleted', false).endBf")
+  public String contractorEmails_ids;
+
+  @StormColumn(orderNum = 100, refreshFormOnChange = true)
+  @StormLang(ru = "Подписант ТЭК (исполнителя)", en = "Signatory")
+  @StormEntityRef(lazyLinkTo = ContractorContact.class, forceShortPack = true,
+    backFilterJS = "bf()" +
+      ".eqUnq('!contractor_id', O.contractor_id)" +
+      ".eqUnq('!authorized_person', true)" +
+      ".endBf")
+  public Long contractorsignatory_id;
+
+  @StormColumn(orderNum = 110)
+  @StormLang(ru = "Доверенность ТЭК (исполнителя)", en = "Mandate")
+  @StormEntityRef(lazyLinkTo = ContractorContactPowerOfAttorney.class, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!contractorcontact_id', O.contractorsignatory_id).endBf")
+  public Long contractormandate_id;
+
+  @StormColumn(orderNum = 120, refreshFormOnChange = true,
+    widgetParms = @StormWidgetParams(create = true))
+  @StormLang(ru = "ФИО водителя", en = "Driver's full name")
+  @StormEntityRef(lazyLinkTo = ContractorContactLookup.class, forceShortPack = true,
+    backFilterJSGetter = "driverContactBackFilterJS")
+  public Long driverContact_id;
+
+  @StormColumn(orderNum = 130,
+    widgetParms = @StormWidgetParams(create = true))
+  @StormLang(ru = "Телефон водителя", en = "Driver's phone")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhoneLookup.class, isMultiple = true, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!contractorContact_id', O.driverContact_id || 0).eqUnq('!obsoleted', false).endBf")
+  public String driverPhones_ids;
+
+  @StormColumn(orderNum = 140,
+    widgetParms = @StormWidgetParams(create = true))
+  @StormLang(ru = "№ а/м", en = "Vehicle no.")
+  @StormEntityRef(lazyLinkTo = TransportFleet.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf",
+    lookupShowColumns = {"name","stateNumber"})
+  @StormJPA("transportfleet_id")
+  public Long transportfleet_id;
+
+  @StormColumn(orderNum = 150)
+  @StormLang(ru = "Номер Акта", en = "Receipt document")
+  public String documentReceipt;
+
+  @StormColumn(orderNum = 160)
+  @StormLang(ru = "Дата Акта", en = "Receipt document date")
+  public LocalDateTime dateDocumentReceipt;
+
+  @StormColumn(orderNum = 170)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  public String waybill;
+
+  @StormColumn(orderNum = 180,
+    widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
+  @StormLang(ru = "Дата ТН", en = "Waybill date")
+  public LocalDateTime dateWaybill;
+
+  @StormColumn(orderNum = 210,
+    widgetParms = @StormWidgetParams(
+      initDate = StormWidgetParams.CastToOption.startOf,
+      dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME
+    ))
+  @StormLang(ru = "Дата отгрузки (факт)", en = "Actual start date")
+  public LocalDateTime dateActualStart;
+
+  @StormColumn(orderNum = 230, widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
+  @StormLang(ru = "Дата доставки (факт)", en = "Actual end date")
+  @StormValidator(js = "function (x,o,oo) { return " +
+    "isNaN(Date.parse(x.dateActualStart)) || isNaN(Date.parse(x.dateActualEnd)) || Date.parse(x.dateActualEnd) >= Date.parse(x.dateActualStart) ? true : " +
+    "\"@{The actual end date cannot be earlier than the actual start date_@@_Фактическая дата завершения не может быть ранее фактической даты начала}@\";}")
+  public LocalDateTime dateActualEnd;
+
+  @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = LeverageDocumentServiceGenerate.class,
+        backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = SERVICES)
+  @StormLang(ru = "Детализация", en = "Services")
+  public String services;
+
+
+  /** Служебные поля */
+  /** Обновить данные в связанных ДИ */
+  public boolean updateDocuments = true;
+
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isNotEmptyId(entId)) {
+      boolean editDocFields = getDataSource().executeInCommonTransaction((em, l) -> Optional
+        .ofNullable(em.find(BundleEntity.class, entId))
+        .map(BundleEntity::getDocuments)
+        .filter(docs -> docs.size() != 1)
+        .isPresent(), null);
+      mefs.forEach(col -> {
+        switch (col.field_name) {
+          case "contractor_id":
+          case "contract_id":
+          case "contractorNotification":
+          case "contractorOrderNumber":
+          case "contractorContact_id":
+          case "contractorEmails_ids":
+          case "contractorPhones_ids":
+          case "contractorsignatory_id":
+          case "contractormandate_id":
+          case "driverContact_id":
+          case "driverPhones_ids":
+          case "transportfleet_id":
+          case "waybill":
+          case "dateWaybill":
+          case "dateActualStart":
+          case "dateActualEnd":
+            col.use_on_edit = editDocFields && col.use_on_edit;
+            break;
+        }
+      });
+    }
+    return mefs;
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    switch (fieldName) {
+      case "contractorsignatory_id":
+        this.contractormandate_id = null;
+        break;
+      case "contractor_id":
+        this.contract_id = null;
+        this.contractorContact_id = null;
+        this.contractorEmails_ids = null;
+        this.contractorPhones_ids = null;
+        this.contractorsignatory_id = null;
+        this.contractormandate_id = null;
+        this.driverContact_id = null;
+        this.driverPhones_ids = STR_EMPTY;
+        this.transportfleet_id = null;
+        break;
+      case "contractorContact_id":
+        if (this.contractorContact_id == null) {
+          this.contractorEmails_ids = null;
+          this.contractorPhones_ids = null;
+        } else {
+          this.contractorEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.contractorContact_id)).map(Object::toString).orElse(null);
+          this.contractorPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.contractorContact_id)).map(Object::toString).orElse(null);
+        }
+        break;
+      case "driverContact_id":
+        String phoneIds = null;
+        if (this.driverContact_id != null) {
+          ContractorContact mContractorContact = ContractorContact.findByIDRO(ContractorContact.class, this.driverContact_id);
+          if (mContractorContact != null) {
+            phoneIds = mContractorContact.phones_ids;
+          }
+        }
+        this.driverPhones_ids = phoneIds;
+        break;
+    }
+    return cols;
+  }
+
+  @Override
+  protected void afterEntityLoad(EntityManager em, List<? extends BundleEntity> entities, Search search) {
+    super.afterEntityLoad(em, entities, search);
+    int limit = 15000;
+    List<Long> ids = entities.stream().limit(limit).map(EntityBase::getId).collect(Collectors.toList());
+    if (ids.isEmpty()) {
+      ids = new ArrayList<>();
+      ids.add(NumbersHelper.EMPTY_ID);
+    }
+    em.createQuery("select e from BundleEntity e " +
+        "left join fetch e.documents " +
+        "left join fetch e.contractorContact " +
+        "where e.id in (:ids) ", BundleEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    em.createQuery("select e from BundleEntity e " +
+        "left join fetch e.documents doc " +
+        "left join fetch doc.leverageDocumentServices " +
+        "where e.id in (:ids)", BundleEntity.class)
+      .setParameter("ids", ids)
+      .getResultList();
+    em.createQuery("select e from BundleEntity e " +
+        "left join fetch e.contractorPhones contractorPhones " +
+        "left join fetch contractorPhones.contractorContact " +
+        "where e.id in (:ids) ", BundleEntity.class)
+        .setParameter("ids", ids)
+        .getResultList();
+    em.createQuery("select e from BundleEntity e " +
+        "left join fetch e.contractorEmails contractorEmails " +
+        "left join fetch contractorEmails.contractorContact " +
+        "where e.id in (:ids) ", BundleEntity.class)
+        .setParameter("ids", ids)
+        .getResultList();
+  }
+
+  @Override
+  public void validateBeforeSave(BundleEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    if (this.dateActualStart == null && this.dateActualEnd != null) {
+      throw new ApplicationException("Не введена фактическая дата начала.");
+    }
+    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
+      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
+    }
+
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  }
+
+  @Override
+  public void afterSave(BundleEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+
+    if (updateDocuments) {
+      List<TransportationDocument> documents = StormEntity.asList(TransportationDocument.class, usr, "",
+        new Search().eqUnquoted("bundle_id", this.id));
+      for (TransportationDocument doc : documents) {
+        doc.contractor_id = this.contractor_id;
+        doc.contract_id = this.contract_id;
+        doc.contractorOrderNumber = this.contractorOrderNumber;
+        doc.contractorNotification = this.contractorNotification;
+        doc.contractorContact_id = this.contractorContact_id;
+        doc.contractorPhones_ids = this.contractorPhones_ids;
+        doc.contractorEmails_ids = this.contractorEmails_ids;
+        doc.contractorsignatory_id = this.contractorsignatory_id;
+        doc.contractormandate_id = this.contractormandate_id;
+        doc.driverContact_id = this.driverContact_id;
+        doc.driverPhones_ids = this.driverPhones_ids;
+        doc.transportfleet_id = this.transportfleet_id;
+        doc.waybill = this.waybill;
+        doc.dateWaybill = this.dateWaybill;
+        doc.dateActualStart = this.dateActualStart;
+        doc.dateActualEnd = this.dateActualEnd;
+//      doc.documentReceipt = this.documentReceipt;
+//      doc.dateDocumentReceipt = this.documentReceipt;
+        doc.updateBundle = false;
+        StormResult res = doc.save(usr, false, false, context);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+      }
+    }
+  }
+
+}
