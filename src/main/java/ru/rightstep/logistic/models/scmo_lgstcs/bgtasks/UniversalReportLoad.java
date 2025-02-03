@@ -293,7 +293,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
                 waybill = shippingDoc.parentWaybill;
               }
               if (contractorOrderNumber == null) {
-                contractorOrderNumber = storingDoc.parentContractorOrderNumber;
+                contractorOrderNumber = shippingDoc.parentContractorOrderNumber;
               }
             } else {
               documentReceipt = docEnt.getDocumentReceipt() != null ? docEnt.getDocumentReceipt() : docEnt.getDocumentIssue();
