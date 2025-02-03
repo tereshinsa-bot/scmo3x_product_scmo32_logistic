@@ -9,6 +9,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderTableModel;
@@ -86,6 +87,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String amountNotInsurance = totalCurrencyAmountNotIns.entrySet().stream()
             .map(pair -> String.format("%s %s", decimalFormatter.format(pair.getValue()), pair.getKey()))
             .collect(Collectors.joining("\n"));
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
 
 
     //Грузоотправитель
@@ -180,6 +182,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setContractorMandate(contractorMandate != null ? getMandate(contractorMandate, formatter) : TAB);
     model.setRouts(docStorm.findRoute());
     model.setLogisticOrdersAndProjects(getLogisticOrdersAndProjects(docStorm));
+    model.setNoteDefault(defaults.noteDefault);
 
     data.add(model);
 
