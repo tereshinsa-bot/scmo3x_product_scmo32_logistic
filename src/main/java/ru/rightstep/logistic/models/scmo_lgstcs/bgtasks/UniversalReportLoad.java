@@ -39,13 +39,15 @@ import java.util.stream.Collectors;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
 
-public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadConfig> {
+public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.UniversalReportLoadConf> {
 
   @Override
-  public void execute(UniversalReportLoadConfig config, EntityManager em) throws Exception {
+  public void execute(UniversalReportLoadConf config, EntityManager em) throws Exception {
 
-    if (config == null)
-      return;
+    int periodDays = 1;
+    if (config != null) {
+      periodDays = config.getPeriodDays();
+    }
 
 // Находим список id логистических заявок:
 //      со статусом, не равным Выполнено
@@ -53,7 +55,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
 
     List<Long> completedStatusIds = Status.completedStatusIds();
     LocalDateTime endDate = LocalDateTime.now();
-    LocalDateTime startDate = endDate.minus(config.periodDays, ChronoUnit.DAYS);
+    LocalDateTime startDate = endDate.minus(periodDays, ChronoUnit.DAYS);
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     StormResult res;
 
@@ -498,5 +500,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     }
   }
 
-
+  @Override
+  public Class<UniversalReportLoadConf> getConfigClass() {
+    return UniversalReportLoadConf.class;
+  }
 }
