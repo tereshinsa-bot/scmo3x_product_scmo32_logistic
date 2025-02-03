@@ -263,6 +263,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             LocalDateTime dateDue;
             LocalDateTime dateActualEndMan;
             LocalDateTime dateActualEnd;
+            String waybill = doc.waybill;
+            String contractorOrderNumber = doc.contractorOrderNumber;
             if (storingDoc != null) {
               documentReceipt = storingDoc.documentReceipt;
               dateDocumentReceipt = storingDoc.dateDocumentReceipt;
@@ -272,6 +274,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               dateDue = null;
               dateActualEndMan = null;
               dateActualEnd = null;
+              if (waybill == null) {
+                waybill = storingDoc.parentWaybill;
+              }
+              if (contractorOrderNumber == null) {
+                contractorOrderNumber = storingDoc.parentContractorOrderNumber;
+              }
             } else if (shippingDoc != null) {
               documentReceipt = shippingDoc.documentIssue;
               dateDocumentReceipt = shippingDoc.dateDocumentIssue;
@@ -281,6 +289,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               dateDue = doc.dateDue;
               dateActualEndMan = findDateActualEndMan(doc, em);
               dateActualEnd = doc.dateActualEnd;
+              if (waybill == null) {
+                waybill = shippingDoc.parentWaybill;
+              }
+              if (contractorOrderNumber == null) {
+                contractorOrderNumber = storingDoc.parentContractorOrderNumber;
+              }
             } else {
               documentReceipt = docEnt.getDocumentReceipt() != null ? docEnt.getDocumentReceipt() : docEnt.getDocumentIssue();
               dateDocumentReceipt = docEnt.getDateDocumentReceipt() != null ? docEnt.getDateDocumentReceipt() : docEnt.getDateDocumentIssue();
@@ -316,8 +330,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.docDate = doc.created_at;
             docLine.foreman_id = doc.foreman_id;
             docLine.contract_id = doc.contract_id;
-            docLine.contractorOrderNumber = doc.contractorOrderNumber;
-            docLine.waybill = doc.waybill;
+            docLine.contractorOrderNumber = contractorOrderNumber;
+            docLine.waybill = waybill;
             docLine.dateWaybill = doc.dateWaybill;
             docLine.transportationType_id = doc.transportationType_id;
             docLine.contractorNotification = doc.contractorNotification;
