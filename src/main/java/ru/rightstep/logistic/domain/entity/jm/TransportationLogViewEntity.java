@@ -111,6 +111,9 @@ public class TransportationLogViewEntity extends EntityBase {
   @Column(name = "is_first_leverage")
   private Boolean isFirstLeverage; //Первое плечо в заявке
 
+  @Column(name = "is_final_leverage")
+  private Boolean isFinalLeverage; //Финальное плечо - последнее, не остановленное дроблением, плечо в заявке
+
   @Transient
   public LeverageDocumentEntity getDocument() {
     if (this.getJobComponentLogistic() == null) {
@@ -132,6 +135,42 @@ public class TransportationLogViewEntity extends EntityBase {
     return this.getDocumentLines().parallelStream()
       .map(LeverageDocumentLineEntity::getDocument).filter(Objects::nonNull)
       .collect(Collectors.toSet());
+  }
+
+  /** Первый по дате создания документ исполнения */
+  @Transient
+  public LeverageDocumentEntity getFirstDocument() {
+    if (this.getJobComponentLogistic() == null ) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getFirstDocument();
+  }
+
+  /** Последний по дате создания документ исполнения */
+  @Transient
+  public LeverageDocumentEntity getLastDocument() {
+    if (this.getJobComponentLogistic() == null ) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getLastDocument();
+  }
+
+  /** Документ исполнения поступления на СВХ (первый) */
+  @Transient
+  public LeverageDocumentEntity getStoringDocument() {
+    if (this.getJobComponentLogistic() == null ) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getStoringDocument();
+  }
+
+  /** Документ исполнения отгрузки с СВХ (последний) */
+  @Transient
+  public LeverageDocumentEntity getShipmentDocument() {
+    if (this.getJobComponentLogistic() == null ) {
+      return null;
+    }
+    return this.getJobComponentLogistic().getShipmentDocument();
   }
 
 
@@ -309,6 +348,14 @@ public class TransportationLogViewEntity extends EntityBase {
 
   public void setIsFirstLeverage(Boolean isFirstLeverage) {
     this.isFirstLeverage = isFirstLeverage;
+  }
+
+  public Boolean getIsFinalLeverage() {
+    return isFinalLeverage;
+  }
+
+  public void setIsFinalLeverage(Boolean isFinalLeverage) {
+    this.isFinalLeverage = isFinalLeverage;
   }
 
 }

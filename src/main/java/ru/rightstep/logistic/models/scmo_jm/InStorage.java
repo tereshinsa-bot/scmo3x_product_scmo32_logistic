@@ -20,10 +20,14 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.mlm.StorageConditionEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
@@ -43,11 +47,13 @@ import javax.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.logistic.models.scmo_jm.InStorage.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.STORING;
+import static ru.rightstep.logistic.models.scmo_jm.StoringLogConf.*;
 
 @StormFieldGroupDef(fieldGroupName = RECEIPT_ISSUE, ru = "Приемка/Отгрузка", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1001, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Хранитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 1002, headerless = true, collapsable = false)
@@ -131,6 +137,9 @@ public class InStorage extends AbstractLeverageLog {
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public Boolean overdue = false; //Просроченные
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long logisticsorder_parentPrimaryDemand_id;
 
 
   @Override
@@ -321,10 +330,40 @@ public class InStorage extends AbstractLeverageLog {
       .splitInSelect(StorageConditionEntity.class, query, "ids", stockNodeIds, Short.MAX_VALUE, null, null, em)
       .stream().collect(Collectors.groupingBy(e -> e.getStockNode().getId()));
 
+    List<Long> parentLoIds = entities.parallelStream()
+      .filter(v
+        -> v.getIsFirstLeverage()
+        && v.getLogisticsorder() != null && v.getLogisticsorder().getParentPrimaryDemand() != null)
+      .map(v -> v.getLogisticsorder().getParentPrimaryDemand().getId())
+      .distinct().collect(Collectors.toList());
+    query = "select e from TransportationLogViewEntity e " +
+      "left join fetch e.jobComponentLogistic jcl " +
+      "left join fetch jcl.documentLines lines " +
+      "left join fetch lines.document " +
+      "where e.logisticsorder.id in (:ids) " +
+      "  and jcl.extensionType = :jclType " +
+      "  and e.itemLogistic.serviceType.leverageType = :sType " +
+      "  and e.isFinalLeverage = true";
+    Map<String, Object> parms = new HashMap<>();
+    parms.put("jclType", LEVERAGE);
+    parms.put("sType", STORING);
+    Map<Long, List<TransportationLogViewEntity>> parentLeverageMap = JPAHelper
+      .splitInSelect(TransportationLogViewEntity.class, query, "ids", parentLoIds, Short.MAX_VALUE, parms, null, em)
+      .stream().collect(Collectors.groupingBy(e -> e.getLogisticsorder().getId()));
+
     for (StormEntity model : models) {
       InStorage m = (InStorage) model;
-      if (m.dateActualStart != null) {
-        LocalDate dateStart = m.dateActualStart.toLocalDate();
+      LocalDate dateStart = null;
+      if (m.dateActualStart != null && !m.isFirstLeverage) {
+        dateStart = m.dateActualStart.toLocalDate();
+      } else if (m.isFirstLeverage && m.logisticsorder_parentPrimaryDemand_id != null &&
+        parentLeverageMap.containsKey(m.logisticsorder_parentPrimaryDemand_id)) {
+        LeverageDocumentEntity stDoc = parentLeverageMap.get(m.logisticsorder_parentPrimaryDemand_id).get(0).getStoringDocument();
+        if (stDoc != null && stDoc.getDateActualStart() != null) {
+          dateStart = stDoc.getDateActualStart().toLocalDate();
+        }
+      }
+      if (dateStart != null) {
         LocalDate dateEnd = m.dateActualEnd != null ? m.dateActualEnd.toLocalDate() : LocalDate.now();
         m.storagePeriod = Math.toIntExact(ChronoUnit.DAYS.between(dateStart, dateEnd) + 1);
         Integer standardDays = 0;
@@ -376,21 +415,15 @@ public class InStorage extends AbstractLeverageLog {
 
     colSearch.eqUnquoted("leverageType", ServiceType.LEVERAGE_TYPE.STORING.name());
 
-    SearchElement seStatusMode = colSearch.deleteSearchElement("!status_mode");
+    SearchElement seStatusMode = colSearch.getSearchElement("!status_mode");
     String statusMode = (seStatusMode == null) ? StoringLogConf.STATUS_MODE.ALL.name() : seStatusMode.readFilterValFS(StoringLogConf.class);
-    if (StoringLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
-      colSearch
-        .ne("storingDocument_id", (String) null)
-        .eqUnquoted("shipmentDocument_id", null);
-    }
     if (StoringLogConf.STATUS_MODE.OVERDUE_ACTIVE.name().equals(statusMode)) {
       colSearch
-        .ne("storingDocument_id", (String) null)
-        .eqUnquoted("shipmentDocument_id", null)
         .eqUnquoted("dateActualEnd", null)
         .eqUnquoted("overdue", true);
     }
     return colSearch;
+    // Остальные фильтры см. в createJPAQueryMeta
   }
 
   @Override
@@ -410,6 +443,62 @@ public class InStorage extends AbstractLeverageLog {
       default:
         return ret;
     }
+  }
+
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+
+    if (colSearch != null) {
+      SearchElement se = colSearch.getSearchElement("!status_mode");
+      String statusMode = (se == null) ? STATUS_MODE.ALL.name() : se.readFilterValFS(StoringLogConf.class);
+      if (Arrays.asList(STATUS_MODE.TO_LAUNCH.name(), STATUS_MODE.OVERDUE_ACTIVE.name()).contains(statusMode)) { //Активные плечи
+        List<FilterExpression> filters = new ArrayList<>();
+        // Плечи с заполненным значением ДИ поступления и пустым значением ДИ отгрузки,
+        // если у Заявки нет дочерних неаннулированных заявок с первым плечом Хранение
+        filters.add(
+          FilterExpression.and(
+            FilterExpression.isNotNull("docView_storingDocument"),
+            FilterExpression.isNull("docView_shipmentDocument"),
+            FilterExpression.free(new FieldExpression("not exists (select 1 from TransportationLogViewEntity v " +
+              "join v.logisticsorder lo " +
+              "join v.itemLogistic il " +
+              "where v.isFirstLeverage = true " +
+              "  and v.jobComponentLogistic.extensionType = :jclType " +
+              "  and il.serviceType.leverageType = :sType " +
+              "  and lo.parentPrimaryDemand.id = {0} and lo.isArchive = false) ", "logisticsorder_id"))
+          ));
+        // Последнее выполняемое плечо Хранения родительской заявки,
+        // если у Заявки есть дочерние неаннулированные заявки с первым плечом Хранение,
+        // и хотя бы у одного из этих (дочерних) плеч статус не равен Выполнено
+        filters.add(
+          FilterExpression.and(
+            FilterExpression.eq("isFinalLeverage", true),
+            FilterExpression.free(new FieldExpression("exists (select 1 from TransportationLogViewEntity v " +
+              "join v.logisticsorder lo " +
+              "join v.itemLogistic il " +
+              "join v.firstJobstep js " +
+              "join js.status s " +
+              "where v.isFirstLeverage = true " +
+              "  and v.jobComponentLogistic.extensionType = :jclType " +
+              "  and il.serviceType.leverageType = :sType " +
+              "  and lo.parentPrimaryDemand.id = {0} and lo.isArchive = false" +
+              "  and s.isCompleted = false) ", "logisticsorder_id"))
+          ));
+        // Первое плечо Хранения, со статусом не равным Выполнено, в дочерней заявке
+        filters.add(
+          FilterExpression.and(
+            FilterExpression.eq("isFirstLeverage", true),
+            FilterExpression.eq("firstJobstep_status_isCompleted", false),
+            FilterExpression.isNotNull("logisticsorder_parentPrimaryDemand_id")
+          ));
+
+        meta.attachFilterAnd(FilterExpression.or(filters));
+        meta.putBindingParms("jclType", LEVERAGE);
+        meta.putBindingParms("sType", STORING);
+      }
+    }
+    return meta;
   }
 
 }
