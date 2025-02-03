@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
@@ -36,10 +37,12 @@ import ru.rightstep.scmo.storm.base.RowInfo;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -91,6 +94,22 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
   @StormColumn(orderNum = 160, useOnEdit = false)
   @StormLang(ru = "№", en = "Number")
   public Integer number;
+
+  @StormColumn(orderNum = 2000, useOnEdit = false)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  @StormJPA("document_parentDocument_waybill")
+  public String parentWaybill;
+
+  @StormColumn(orderNum = 2020, isPersisted = false)
+  @StormLang(ru = "Город", en = "Receiver city")
+  @StormJPA(value = "receiverCity",
+    fieldExpression = @StormJPAFunction(
+      expression = "coalesce({0}, {1})",
+      fields = {
+        "jobComponentLogistic_jcLogView_logisticsorder_receiverAddress_address_city",
+        "jobComponentLogistic_jcLogView_logisticsorder_receiverAddress_address_region"}))
+  public String receiverCity;
+
 
   @StormColumn(orderNum = 1000, useOnEdit = false, showOnDetail = false, isPersisted = false, disableFilter = true, disableSort = true)
   @StormLang(ru = "Вложения", en = "View attachments")
@@ -158,10 +177,28 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
 
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
+
+    Map<Long, String> receiverAddressMap = entities.parallelStream()
+      .filter(l
+        -> l.getLogisticsOrder() != null
+        && l.getLogisticsOrder().getReceiverAddress() != null
+        && l.getLogisticsOrder().getReceiverAddress().getAddress() != null)
+      .filter(l
+        -> l.getLogisticsOrder().getReceiverAddress().getAddress().getCity() != null
+        || l.getLogisticsOrder().getReceiverAddress().getAddress().getRegion() != null)
+      .collect(Collectors.toMap(EntityBase::getId,
+        l -> ScmoTools.coalesce(
+          l.getLogisticsOrder().getReceiverAddress().getAddress().getCity(),
+          l.getLogisticsOrder().getReceiverAddress().getAddress().getRegion()),
+        (f, s) -> f));
+
     int num = 0;
     for (StormEntity model : models) {
       StoringDocumentLine m = (StoringDocumentLine) model;
       m.amount_basic_currency = invoiceService.getAmountBasicCurrency(m.amount, m.currency_id, m.dateStart, systemParams.currency_id);
+      if (receiverAddressMap.containsKey(m.id)) {
+        m.receiverCity = receiverAddressMap.get(m.id);
+      }
       m.number = ++num;
     }
   }
