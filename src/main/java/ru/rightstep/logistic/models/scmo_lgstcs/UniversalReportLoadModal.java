@@ -40,8 +40,8 @@ public class UniversalReportLoadModal extends StormEntityModal<Long> {
               protected ResponseEntity<?> execute(UniversalReportLoadModal model, UserBase usr) {
                 BackgroundProcessManager bpm = BackgroundProcessManager.getInstance();
                 UniversalReportLoad proc = new UniversalReportLoad();
-                UniversalReportLoadConfig config = new UniversalReportLoadConfig();
-                config.periodDays = model.periodDays;
+                UniversalReportLoad.UniversalReportLoadConf config = new UniversalReportLoad.UniversalReportLoadConf();
+                config.setPeriodDays(model.periodDays);
                 proc.setConfig(config);
                 bpm.submit(proc);
                 return BaseController.ok();

@@ -77,6 +77,16 @@ public class LogisticDefaultsEntity extends EntityBase {
   @ColumnDefault("0")
   private BigDecimal maxWeight = BigDecimal.ZERO; //Макс. вес груза
 
+  @Column(name = "note_default", length = DESCRIPTION_LENGTH)
+  private String noteDefault;
+
+  public String getNoteDefault() {
+    return noteDefault;
+  }
+
+  public void setNoteDefault(String noteDefault) {
+    this.noteDefault = noteDefault;
+  }
 
   public SiteEntity getSite() {
     return site;

@@ -302,7 +302,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormLang(ru = "Стоимость груза с НДС в рублях", en = "Cost of goods with VAT")
   public BigDecimal costOfGoods;
 
-  @StormColumn(orderNum = 540, useOnEdit = false)
+  @StormColumn(orderNum = 540, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Валюта", en = "Currency")
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long currency_id;

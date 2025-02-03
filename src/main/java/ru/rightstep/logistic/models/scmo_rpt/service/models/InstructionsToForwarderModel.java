@@ -24,6 +24,7 @@ public class InstructionsToForwarderModel {
   private String currencyName;
   private String qtyPackages;
   private String note;
+  private String noteDefault;
   private String reportWorkDone;
   private String totalGrossWeight;
   private String totalGrossAmount;
@@ -318,6 +319,14 @@ public class InstructionsToForwarderModel {
 
   public void setNote(String note) {
     this.note = note;
+  }
+
+  public String getNoteDefault() {
+    return noteDefault;
+  }
+
+  public void setNoteDefault(String noteDefault) {
+    this.noteDefault = noteDefault;
   }
 
   public String getReportWorkDone() {
