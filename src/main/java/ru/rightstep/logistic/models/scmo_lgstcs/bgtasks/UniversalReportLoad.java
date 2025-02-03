@@ -39,13 +39,15 @@ import java.util.stream.Collectors;
 import static ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
 
-public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadConfig> {
+public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.UniversalReportLoadConf> {
 
   @Override
-  public void execute(UniversalReportLoadConfig config, EntityManager em) throws Exception {
+  public void execute(UniversalReportLoadConf config, EntityManager em) throws Exception {
 
-    if (config == null)
-      return;
+    int periodDays = 1;
+    if (config != null) {
+      periodDays = config.getPeriodDays();
+    }
 
 // Находим список id логистических заявок:
 //      со статусом, не равным Выполнено
@@ -53,7 +55,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
 
     List<Long> completedStatusIds = Status.completedStatusIds();
     LocalDateTime endDate = LocalDateTime.now();
-    LocalDateTime startDate = endDate.minus(config.periodDays, ChronoUnit.DAYS);
+    LocalDateTime startDate = endDate.minus(periodDays, ChronoUnit.DAYS);
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     StormResult res;
 
@@ -261,6 +263,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             LocalDateTime dateDue;
             LocalDateTime dateActualEndMan;
             LocalDateTime dateActualEnd;
+            String waybill = doc.waybill;
+            String contractorOrderNumber = doc.contractorOrderNumber;
             if (storingDoc != null) {
               documentReceipt = storingDoc.documentReceipt;
               dateDocumentReceipt = storingDoc.dateDocumentReceipt;
@@ -270,6 +274,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
               dateDue = null;
               dateActualEndMan = null;
               dateActualEnd = null;
+              if (waybill == null) {
+                waybill = storingDoc.parentWaybill;
+              }
+              if (contractorOrderNumber == null) {
+                contractorOrderNumber = storingDoc.parentContractorOrderNumber;
+              }
             } else if (shippingDoc != null) {
               documentReceipt = shippingDoc.documentIssue;
               dateDocumentReceipt = shippingDoc.dateDocumentIssue;
@@ -279,6 +289,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
               dateDue = doc.dateDue;
               dateActualEndMan = findDateActualEndMan(doc, em);
               dateActualEnd = doc.dateActualEnd;
+              if (waybill == null) {
+                waybill = shippingDoc.parentWaybill;
+              }
+              if (contractorOrderNumber == null) {
+                contractorOrderNumber = shippingDoc.parentContractorOrderNumber;
+              }
             } else {
               documentReceipt = docEnt.getDocumentReceipt() != null ? docEnt.getDocumentReceipt() : docEnt.getDocumentIssue();
               dateDocumentReceipt = docEnt.getDateDocumentReceipt() != null ? docEnt.getDateDocumentReceipt() : docEnt.getDateDocumentIssue();
@@ -314,8 +330,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
             docLine.docDate = doc.created_at;
             docLine.foreman_id = doc.foreman_id;
             docLine.contract_id = doc.contract_id;
-            docLine.contractorOrderNumber = doc.contractorOrderNumber;
-            docLine.waybill = doc.waybill;
+            docLine.contractorOrderNumber = contractorOrderNumber;
+            docLine.waybill = waybill;
             docLine.dateWaybill = doc.dateWaybill;
             docLine.transportationType_id = doc.transportationType_id;
             docLine.contractorNotification = doc.contractorNotification;
@@ -498,5 +514,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoadCo
     }
   }
 
-
+  @Override
+  public Class<UniversalReportLoadConf> getConfigClass() {
+    return UniversalReportLoadConf.class;
+  }
 }

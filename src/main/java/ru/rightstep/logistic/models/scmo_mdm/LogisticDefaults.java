@@ -44,10 +44,13 @@ import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PACKAGES;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PACKAGES_RU;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PRINTED_FORMS;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PRINTED_FORMS_RU;
 import static ru.rightstep.scmo.models.scmo_pdm.Route.ROUTE_TYPE.LOGISTIC_ROUTE;
 import static ru.rightstep.scmo.storm.annotation.StormFieldGroupDef.GroupType.PANE;
 
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = PACKAGES_RU, type = PANE, orderNum = 1000)
+@StormFieldGroupDef(fieldGroupName = PRINTED_FORMS, ru = PRINTED_FORMS_RU, type = PANE, orderNum = 1001)
 @StormLang(ru = "Параметры по умолчанию", en = "Logistic defaults")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableEdit = true, disableDelete = true, disableBulkUpdate = true)
 @StormCachedEntity
@@ -57,6 +60,8 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
 
   public static final String PACKAGES = "Packages";
   public static final String PACKAGES_RU = " Тарные места";
+  public static final String PRINTED_FORMS = "Printed forms";
+  public static final String PRINTED_FORMS_RU = "Печатные формы";
 
   public static final String ERR_EMPTY_DEFAULTS = "Default settings are not set.";
 
@@ -141,6 +146,12 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormValidator(valGE = 0)
   public BigDecimal maxWeight = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 260, widgetType = StormColumn.widget.textArea)
+  @StormLang(ru = "Примечание", en = "Note")
+  @StormFieldGroup(fieldGroupName = PRINTED_FORMS)
+  @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
+  public String noteDefault;
 
 
   private Long oldModel_id;
