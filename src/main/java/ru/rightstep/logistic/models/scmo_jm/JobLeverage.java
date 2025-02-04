@@ -24,6 +24,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
@@ -40,18 +41,20 @@ import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.IScmoSecurity;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
+import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
-import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -89,7 +92,7 @@ import static ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic.JS_VAL
   })
 @StormLang(ru = "Маршрут", en = "Order route")
 @StormSmartPack(shortPackRef = true)
-public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IOverrideMetaEntityRefs {
+public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IWorkflowObjectLine, ITreeView, IOverrideMetaEntityRefs {
 
   public static final String ERR_DELETE_DOCUMENT_EXISTS = "You cannot delete the leverage, as it is used in the document.";
   public static final String SPLIT_LOGISTICS_ORDER_ACTION = "splitLogisticsOrder";
@@ -875,16 +878,18 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
       if (usr != null) {
         Long pdId = colSearch.getSearchElementLongValue("!primarydemand_id");
         if (ScmoTools.isEmptyId(pdId)) {
+          pdId = colSearch.getSearchElementLongValue("!logisticsorder_id");
+        }
+        if (ScmoTools.isEmptyId(pdId)) {
           Long id = colSearch.getSearchElementLongValue("!id");
           if (ScmoTools.isNotEmptyId(id)) {
             pdId = StormEntity.byIDRO(JobComponent.class, id).map(jc -> jc.primarydemand_id).orElse(null);
           }
         }
         if (ScmoTools.isNotEmptyId(pdId)) {
-          Boolean isApproved = StormEntity.byIDRO(PrimaryDemand.class, pdId)
-            .flatMap(pd -> StormEntity.byIDRO(Status.class, pd.status_id))
-            .map(s -> s.is_approved).orElse(false);
-          if (!isApproved) {
+          IScmoSecurity scmoSecurityService = Storm.getBean(IScmoSecurity.class);
+          boolean disableEdit = !scmoSecurityService.getDisabledByAuthConditions(LogisticsOrder.class, Arrays.asList(pdId), SecurityACLs.EDIT, usr.id).isEmpty();
+          if (disableEdit) {
             entityConfigMeta.setDisableCreate(true);
             entityConfigMeta.setDisableEdit(true);
             entityConfigMeta.setDisableSave(true);
@@ -917,6 +922,39 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IO
         }
       }
     );
+  }
+
+  @Override
+  public Long getWorkflowStep_id(Search colSearch) {
+    Long parentId = this.logisticsorder_id;
+    if (parentId == null && colSearch != null) {
+      parentId = colSearch.getSearchElementLongValue("!primarydemand_id");
+      if (ScmoTools.isEmptyId(parentId)) {
+        parentId = colSearch.getSearchElementLongValue("!logisticsorder_id");
+      }
+    }
+    LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, parentId);
+    return (parent == null) ? null : parent.getWorkflowStep_id();
+  }
+
+  @Override
+  public Search getSearchByMainObjectId(Long id) {
+    return new Search().eqUnquoted("!logisticsorder_id", id);
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return StormEntity.findByID(LogisticsOrder.class, this.logisticsorder_id);
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    return Stream.empty();
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
   }
 
 }
