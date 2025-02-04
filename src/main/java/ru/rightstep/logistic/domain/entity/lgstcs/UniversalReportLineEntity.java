@@ -242,7 +242,7 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private LocalDateTime docDate;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private EmployeeEntity foreman;
+  private ContractorContactEntity contractorContact;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractEntity contract;
@@ -928,12 +928,12 @@ public class UniversalReportLineEntity extends DictEntityBase {
     this.docDate = docDate;
   }
 
-  public EmployeeEntity getForeman() {
-    return foreman;
+  public ContractorContactEntity getContractorContact() {
+    return contractorContact;
   }
 
-  public void setForeman(EmployeeEntity foreman) {
-    this.foreman = foreman;
+  public void setContractorContact(ContractorContactEntity contractorContact) {
+    this.contractorContact = contractorContact;
   }
 
   public ContractEntity getContract() {

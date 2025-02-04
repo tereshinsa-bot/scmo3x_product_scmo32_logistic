@@ -99,10 +99,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               .map(EntityBase::getId)
               .findAny().orElse(null);
       Long lastDocId = leverageList.stream()
-              .filter(lv -> lv.getDocument() != null)
-              .max(Comparator.comparing(TransportationLogViewEntity::getCreateDate))
+              .filter(lv -> lv.getIsFinalLeverage() && lv.getDocument() != null)
               .map(TransportationLogViewEntity::getDocument)
-              .map(EntityBase::getId).orElse(null);
+              .map(EntityBase::getId)
+              .findAny().orElse(null);
       LeverageDocument firstDoc = LeverageDocument.findByID(LeverageDocument.class, firstDocId);
       LeverageDocument lastDoc = LeverageDocument.findByID(LeverageDocument.class, lastDocId);
       List<LogisticsOrderPackagesEntity> packages = em
@@ -203,8 +203,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
       loLine.dateActualEndMan = lastDoc != null ? findDateActualEndMan(lastDoc, em) : null;
       loLine.dateActualEnd = dateActualEndLO;
       loLine.dateActualEndLO = dateActualEndLO;
-      loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.abs(Period.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()).getDays()) + 1 : null;
-      loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.abs(Period.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate()).getDays()) + 1 : null;
+      loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()) + 1) : null;
+      loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate())) + 1 : null;
       loLine.shipperCountry_id = lo.shipper_address_id;
       loLine.shipper_id = lo.shipper_id;
       loLine.shipperAddress_id = lo.shipper_address_id;
@@ -315,8 +315,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.dateActualEndMan = dateActualEndMan;
             docLine.dateActualEnd = dateActualEnd;
             docLine.dateActualEndLO = dateActualEndLO;
-            docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.abs(Period.between(docLine.dateDue.toLocalDate(), docLine.dateStart.toLocalDate()).getDays()) + 1 : null;
-            docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.abs(Period.between(docLine.dateActualEnd.toLocalDate(), docLine.dateActualStart.toLocalDate()).getDays()) + 1 : null;
+            loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()) + 1) : null;
+            loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate())) + 1 : null;
             docLine.shipperCountry_id = doc.shipperCountry_id;
             docLine.shipper_id = doc.shipper_id;
             docLine.shipperAddress_id = doc.shipperAddress_id;
@@ -328,7 +328,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.docCode = doc.str_code;
             docLine.document_id = doc.id;
             docLine.docDate = doc.created_at;
-            docLine.foreman_id = doc.foreman_id;
+            docLine.contractorContact_id = doc.contractorContact_id;
             docLine.contract_id = doc.contract_id;
             docLine.contractorOrderNumber = contractorOrderNumber;
             docLine.waybill = waybill;
