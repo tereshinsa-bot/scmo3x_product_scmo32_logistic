@@ -90,7 +90,7 @@ public class CompleteParentOrderActionImpl extends ServiceCommon implements IWor
     if (!childUnCompleted) {
       Locale locale = HttpRequestHelper.getCurrentLocale();
       Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getCompletedStatusId();
-      Long newStepId = getWfStepId(parent.getId(), statusCompletedId);
+      Long newStepId = getWfStepId(parent.getId(), statusCompletedId, false);
       workflowService.changeStep(LogisticsOrderEntity.class, parent.getId(), newStepId, null, null, false, locale);
 
     }
@@ -109,13 +109,15 @@ public class CompleteParentOrderActionImpl extends ServiceCommon implements IWor
     if (parent.getStatus() != null && parent.getStatus().getIsCompleted()) {
       Locale locale = HttpRequestHelper.getCurrentLocale();
       Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-      Long newStepId = getWfStepId(parent.getId(), statusProcessingId);
+      Long newStepId = getWfStepId(parent.getId(), statusProcessingId, true);
       workflowService.changeStep(LogisticsOrderEntity.class, parent.getId(), newStepId, null, null, false, locale);
     }
   }
 
-  private Long getWfStepId(Long logisticsOrderId, Long statusId) {
-    Long newStepId = logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
+  private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = getLast
+      ? logisticsOrderService.getLastWorkflowStepId(logisticsOrderId, statusId)
+      : logisticsOrderService.getWorkflowStepId(logisticsOrderId, statusId);
     if (newStepId == null) {
       StatusEntity enStatus = entityManager.find(StatusEntity.class, statusId);
       String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus.getName());
