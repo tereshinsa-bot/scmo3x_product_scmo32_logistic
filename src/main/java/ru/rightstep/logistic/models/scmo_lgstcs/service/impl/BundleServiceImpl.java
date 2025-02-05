@@ -1,0 +1,145 @@
+package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
+import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service(BundleService.NAME)
+public class BundleServiceImpl extends ServiceCommon implements BundleService {
+
+  @Autowired
+  private IDataSource ds;
+
+  @Autowired
+  private StatusService statusService;
+
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void CombineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr) {
+    if (ScmoTools.isEmptyId(bundleId) || documentIds == null || documentIds.isEmpty()) {
+      return;
+    }
+    BundleEntity bundleE = entityManager.find(BundleEntity.class, bundleId);
+    if (bundleE == null) {
+      throw new ApplicationException(String.format("Не найден Пакет с ID=%s.", bundleId));
+    }
+    documentIds.stream()
+      .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+      .map(LeverageDocumentEntity::getBundle)
+      .filter(b -> b != null && b.getStatus() != null && b.getStatus().getIsCompleted())
+      .findAny().ifPresent(b -> {
+        throw new ApplicationException("Нельзя объединять ДИ транспортировки из выполненного Пакета.");
+      });
+
+    StormResult res;
+    Long obsoleteStatusId = statusService.getObsoleteStatusId();
+    Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
+    Integer num = bundleE.getDocuments().stream()
+      .map(LeverageDocumentEntity::getBundleSequence).filter(Objects::nonNull).max(Integer::compareTo).orElse(0);
+    Set<Long> oldBundleIds = new HashSet<>();
+
+    for (Long docId : documentIds) {
+      TransportationDocument doc = StormEntity.findByID(TransportationDocument.class, docId);
+      if (doc != null && !bundleId.equals(doc.bundle_id)) {
+        oldBundleIds.add(doc.bundle_id);
+
+        // Перенести документ в Пакет
+        doc.bundle_id = bundleId;
+        doc.contractor_id = bundle.contractor_id;
+        doc.contract_id = bundle.contract_id;
+        doc.contractorOrderNumber = bundle.contractorOrderNumber;
+        doc.contractorNotification = bundle.contractorNotification;
+        doc.contractorContact_id = bundle.contractorContact_id;
+        doc.contractorPhones_ids = bundle.contractorPhones_ids;
+        doc.contractorEmails_ids = bundle.contractorEmails_ids;
+        doc.contractorsignatory_id = bundle.contractorsignatory_id;
+        doc.contractormandate_id = bundle.contractormandate_id;
+        doc.driverContact_id = bundle.driverContact_id;
+        doc.driverPhones_ids = bundle.driverPhones_ids;
+        doc.transportfleet_id = bundle.transportfleet_id;
+        doc.waybill = bundle.waybill;
+        doc.dateWaybill = bundle.dateWaybill;
+//      doc.dateActualStart = bundle.dateActualStart;
+//      doc.dateActualEnd = bundle.dateActualEnd;
+//      doc.documentReceipt = bundle.documentReceipt;
+//      doc.dateDocumentReceipt = bundle.documentReceipt;
+        doc.bundleSequence = ++num;
+        doc.updateBundle = false;
+        res = doc.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+      }
+    }
+
+    // Удалить пустые пакеты
+    List<BundleEntity> oldBudles = oldBundleIds.stream()
+      .filter(Objects::nonNull)
+      .map(id -> entityManager.find(BundleEntity.class, id))
+      .filter(b -> b.getDocuments() == null || b.getDocuments().isEmpty())
+      .collect(Collectors.toList());
+    for (BundleEntity oldBundleE : oldBudles) {
+      Bundle oldBundle = ds.entity2Model(oldBundleE, Bundle.class, null, null, entityManager);
+      if (needObsoleteBundle(oldBundle.id)) {
+        oldBundle.status_id = obsoleteStatusId;
+        res = oldBundle.save(usr, true, false, null);
+      } else {
+        res = oldBundle.delete(usr, true, false, null);
+      }
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public boolean needObsoleteBundle(Long objectId) {
+    // Есть сообщения
+    boolean toObsolete = entityManager
+      .createQuery("select e.id from ObjectMessageEntity e where e.objectId = :objectId", Long.class)
+      .setParameter("objectId", objectId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    // Есть вложения
+    toObsolete = toObsolete || entityManager
+      .createQuery("select e.id from FileToEntityBaseEntity e where e.entityId = :entityId", Long.class)
+      .setParameter("entityId", objectId)
+      .setMaxResults(1).getResultStream().findAny().isPresent();
+    return toObsolete;
+  }
+
+}

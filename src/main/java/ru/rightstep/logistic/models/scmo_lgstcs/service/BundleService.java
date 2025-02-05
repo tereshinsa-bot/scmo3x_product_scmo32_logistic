@@ -1,0 +1,44 @@
+package ru.rightstep.logistic.models.scmo_lgstcs.service;
+
+/*-
+ * #%L
+ * RightStep SCMO
+ * %%
+ * Copyright (C) ООО «Райтстеп»
+ * %%
+ * Права на данное программное обеспечение (программу для ЭВМ) защищены законодательно.
+ *
+ * Запуск, копирование, модификация, доработка, передача программы, целиком или частично, в том числе ее
+ * исполнимых или исходных кодов  и  сопроводительной  документации  и  других элементов,  а также любое
+ * другое использование программы, возможны только с разрешения правообладателя.
+ *
+ * Любое нарушение прав правообладателя может повлечь серьезную гражданскую и уголовную ответственность.
+ * #L%
+ */
+
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+
+import java.util.List;
+
+public interface BundleService {
+
+  String NAME = "BundleService";
+
+  /**
+   * Объединение документов исполнения транспортировки в Пакет
+   *
+   * @param bundleId    ID Пакета, в который будут объеденины документы исполнения
+   * @param documentIds список ID документов исполнения транспортировки для объединения
+   * @param usr         пользователь
+   */
+  void CombineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Проверка необходимости аннулирования Пакета вместо удаления
+   *
+   * @param bundleId ID документа исполнения
+   * @return TRUE - Пакет необходимо аннулировать, FALSE - Пакет можно удалить
+   */
+  boolean needObsoleteBundle(Long bundleId);
+
+}

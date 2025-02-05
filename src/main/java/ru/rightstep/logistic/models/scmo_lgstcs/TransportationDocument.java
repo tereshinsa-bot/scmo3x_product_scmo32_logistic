@@ -91,12 +91,14 @@ public class TransportationDocument extends LeverageDocument {
   public static final String FINANCIAL_ANALYSTS = "Financial analysts";
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
+  public static final String COMBINE_INTO_BUNDLE_ACTION = "combineIntoBundle";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), COMBINE_INTO_BUNDLE_ACTION), "Объединить в Пакет", "Combine documents into a Bundle");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
   }
 
@@ -804,6 +806,12 @@ public class TransportationDocument extends LeverageDocument {
         CONSOLIDATE_DOCUMENTS_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION)),
         ConsolidateTransportationDocumentsModal.class
+      ),
+
+      new StormModalAction(
+        COMBINE_INTO_BUNDLE_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), COMBINE_INTO_BUNDLE_ACTION)),
+        CombineTransportationDocsIntoBundleModal.class
       ),
 
       new StormModalAction(
