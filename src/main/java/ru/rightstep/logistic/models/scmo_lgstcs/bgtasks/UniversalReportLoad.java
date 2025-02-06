@@ -518,4 +518,9 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
   public Class<UniversalReportLoadConf> getConfigClass() {
     return UniversalReportLoadConf.class;
   }
+
+  @Override
+  public boolean isShouldPersist() {
+    return true;
+  }
 }
