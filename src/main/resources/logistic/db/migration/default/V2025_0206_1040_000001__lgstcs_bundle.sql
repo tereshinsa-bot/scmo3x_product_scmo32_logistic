@@ -11,7 +11,7 @@ begin
     cur cursor for
       select doc.id from lgstcs_leverage_document doc
       where doc.document_type = 'TR' and doc.bundle_id is null
-      order by id
+      order by doc.id
       ;
     _code text;
     _docId bigint;
