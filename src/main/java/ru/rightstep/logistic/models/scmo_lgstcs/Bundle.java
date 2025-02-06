@@ -310,13 +310,12 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
 
   @Override
   public void validateBeforeSave(BundleEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    if (this.dateActualStart == null && this.dateActualEnd != null) {
-      throw new ApplicationException("Не введена фактическая дата начала.");
-    }
-    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
-      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
-    }
-
+//    if (this.dateActualStart == null && this.dateActualEnd != null) {
+//      throw new ApplicationException("Не введена фактическая дата начала.");
+//    }
+//    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
+//      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
+//    }
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
@@ -342,10 +341,10 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
         doc.transportfleet_id = this.transportfleet_id;
         doc.waybill = this.waybill;
         doc.dateWaybill = this.dateWaybill;
-        doc.dateActualStart = this.dateActualStart;
-        doc.dateActualEnd = this.dateActualEnd;
-//      doc.documentReceipt = this.documentReceipt;
-//      doc.dateDocumentReceipt = this.documentReceipt;
+        doc.documentReceipt = this.documentReceipt;
+        doc.dateDocumentReceipt = this.dateDocumentReceipt;
+//        doc.dateActualStart = this.dateActualStart;
+//        doc.dateActualEnd = this.dateActualEnd;
         doc.updateBundle = false;
         StormResult res = doc.save(usr, false, false, context);
         if (!res.wasSuccessful()) {

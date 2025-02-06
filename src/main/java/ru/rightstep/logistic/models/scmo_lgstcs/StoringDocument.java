@@ -54,7 +54,6 @@ import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -116,34 +115,6 @@ public class StoringDocument extends LeverageDocument {
   @StormLang(ru = "№ ТН", en = "Waybill number")
   @StormJPA("parentDocument_waybill")
   public String parentWaybill;
-
-/*TODO Удалить после тестирования #16491
-  @StormColumn(orderNum = 100, showOnTable = false)
-  @StormLang(ru = "Документы на выдачу", en = "Issue documents")
-  public Boolean issueDocuments;
-*/
-
-  @StormColumn(orderNum = 170)
-  @StormLang(ru = "Акт приема, №", en = "Receipt document")
-  @StormFieldGroup(fieldGroupName = RECEIPT)
-  public String documentReceipt;
-
-  @StormColumn(orderNum = 180)
-  @StormLang(ru = "Дата Акта приема", en = "Receipt document date")
-  @StormFieldGroup(fieldGroupName = RECEIPT)
-  public LocalDateTime dateDocumentReceipt;
-
-/*TODO Удалить после тестирования #16491
-  @StormColumn(orderNum = 190)
-  @StormLang(ru = "Акт выдачи, №", en = "Issue document")
-  @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
-  public String documentIssue;
-
-  @StormColumn(orderNum = 200)
-  @StormLang(ru = "Дата Акта выдачи", en = "Issue document date")
-  @StormFieldGroup(fieldGroupName = RECEIPT_ISSUE)
-  public LocalDateTime dateDocumentIssue;
-*/
 
   @StormColumn(orderNum = 950, useOnEdit = false)
   @StormLang(ru = "ТЭК", en = "Parent contractor")
@@ -301,7 +272,13 @@ public class StoringDocument extends LeverageDocument {
         mef.group_name = RECEIPT;
         break;
       case "documentReceipt":
+        mef.order_num = 170;
+        mef.group_name = RECEIPT;
+        break;
       case "dateDocumentReceipt":
+        mef.order_num = 180;
+        mef.group_name = RECEIPT;
+        break;
       case "documentIssue":
       case "dateDocumentIssue":
         mef.group_name = RECEIPT;

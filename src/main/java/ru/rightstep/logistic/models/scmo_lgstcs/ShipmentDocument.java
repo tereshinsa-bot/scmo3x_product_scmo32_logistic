@@ -95,22 +95,6 @@ public class ShipmentDocument extends LeverageDocument {
   @StormJPA("parentDocument_waybill")
   public String parentWaybill;
 
-/*TODO Удалить после тестирования #16491
-  @StormColumn(orderNum = 100, showOnTable = false)
-  @StormLang(ru = "Документы на выдачу", en = "Issue documents")
-  public Boolean issueDocuments;
-*/
-
-  @StormColumn(orderNum = 170)
-  @StormLang(ru = "Акт приема, №", en = "Receipt document")
-  @StormFieldGroup(fieldGroupName = RECEIPT)
-  public String documentReceipt;
-
-  @StormColumn(orderNum = 180)
-  @StormLang(ru = "Дата Акта приема", en = "Receipt document date")
-  @StormFieldGroup(fieldGroupName = RECEIPT)
-  public LocalDateTime dateDocumentReceipt;
-
   @StormColumn(orderNum = 190)
   @StormLang(ru = "Акт выдачи, №", en = "Issue document")
   @StormFieldGroup(fieldGroupName = RECEIPT)
@@ -266,7 +250,13 @@ public class ShipmentDocument extends LeverageDocument {
         mef.group_name = RECEIPT;
         break;
       case "documentReceipt":
+        mef.order_num = 170;
+        mef.group_name = RECEIPT;
+        break;
       case "dateDocumentReceipt":
+        mef.order_num = 180;
+        mef.group_name = RECEIPT;
+        break;
       case "documentIssue":
       case "dateDocumentIssue":
         mef.group_name = RECEIPT;
