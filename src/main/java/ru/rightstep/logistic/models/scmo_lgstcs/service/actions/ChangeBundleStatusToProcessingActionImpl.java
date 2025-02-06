@@ -85,6 +85,28 @@ public class ChangeBundleStatusToProcessingActionImpl extends ServiceCommon impl
 
   @Override
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
+    if (ScmoTools.isEmptyId(objectId)) {
+      return;
+    }
+    TransportationDocumentEntity document = entityManager.find(TransportationDocumentEntity.class, objectId);
+    if (document == null || document.getBundle() == null) {
+      return;
+    }
+
+    Long initStatusId = StormCache.findIDByStr(Status.class, Status.NEW); //statusService.getProcessingStatusId();
+
+    boolean docsApproved = document.getBundle().getDocuments().stream()
+      .filter(doc -> !objectId.equals(doc.getId()))
+      .allMatch(doc -> doc.getStatus() != null && doc.getStatus().getIsApproved());
+    if (docsApproved) {
+      Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
+      assert bundle != null;
+      bundle.status_id = initStatusId;
+      StormResult res = bundle.save(usr, isSilent, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
   }
 
 }

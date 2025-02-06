@@ -43,8 +43,10 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
 
   @Override
   public void updateLang() {
-    LangRU.put(NAME + ".name", "Проверка по Собственному транспорту - Определение ТЭК", "Own Transport Check - Contractor");
-    LangRU.put(NAME + ".description", "Проверка по Собственному транспорту - Определение ТЭК", "Own Transport Check - Contractor");
+    LangRU.put(NAME + ".name", "Проверка по Собственному транспорту - Определение ТЭК - проверка Детализации",
+      "Own Transport check - Contractor - Services check");
+    LangRU.put(NAME + ".description", "Проверка по Собственному транспорту - Определение ТЭК - проверка Детализации",
+      "Own Transport check - Contractor - Services check");
   }
 
   @Override
@@ -87,7 +89,8 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
         throw new ApplicationException("Необходимо заполнить ТЭК и сопутствующие реквизиты.");
       }
       List<LeverageDocumentServiceEntity> services = document.getLeverageDocumentServices();
-      if (services == null || services.isEmpty()) {
+      boolean checkServices = document.getBundle() == null || document.getBundle().getDocuments().size() < 2;
+      if (checkServices && (services == null || services.isEmpty())) {
         throw new ApplicationException("Необходимо заполнить вкладку \"Детализация\".");
       }
       services.stream().filter(s -> s.getQty() == null || BigDecimal.ZERO.equals(s.getQty()) || s.getCost() == null)

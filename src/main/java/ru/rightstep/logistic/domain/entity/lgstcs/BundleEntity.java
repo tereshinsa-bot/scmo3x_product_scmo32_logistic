@@ -101,6 +101,7 @@ public class BundleEntity extends EntityBase {
   private LocalDateTime dateWaybill; //Дата ТН
 
   @OneToMany(mappedBy = "bundle")
+  @OrderBy("bundle, bundleSequence")
   private Set<LeverageDocumentEntity> documents = new HashSet<>();
 
 

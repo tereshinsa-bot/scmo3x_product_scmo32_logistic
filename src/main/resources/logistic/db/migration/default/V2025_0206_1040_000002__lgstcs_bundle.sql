@@ -42,7 +42,7 @@ begin
           changed_at = now(),
           changed_by = _userId
       ;
-      _code := (select right('00000000'||cast(lk.last_number as varchar(10)), 8)
+      _code := (select 'К_' || right('00000000'||cast(lk.last_number as varchar(10)), 8)
               from sys_lastfieldkey lk
               where lk.table_name = 'lgstcs_bundle'
                 and lk.field_name = 'str_code'

@@ -409,6 +409,26 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       .collect(Collectors.toList());
   }
 
+  @Transient
+  public String getShipperCity() {
+    if (this.getShipperAddress() == null || this.getShipperAddress().getAddress() == null) {
+      return null;
+    }
+    return this.getShipperAddress().getAddress().getCity() != null
+      ? this.getShipperAddress().getAddress().getCity()
+      : this.getShipperAddress().getAddress().getRegion();
+  }
+
+  @Transient
+  public String getReceiverCity() {
+    if (this.getReceiverAddress() == null || this.getReceiverAddress().getAddress() == null) {
+      return null;
+    }
+    return this.getReceiverAddress().getAddress().getCity() != null
+      ? this.getReceiverAddress().getAddress().getCity()
+      : this.getReceiverAddress().getAddress().getRegion();
+  }
+
 
   public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
     return documentType;

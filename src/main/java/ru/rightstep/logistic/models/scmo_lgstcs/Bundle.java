@@ -69,7 +69,8 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
 
   @StormColumn(orderNum = 30, refreshFormOnChange = true)
   @StormLang(ru = "ТЭК", en = "Contractor")
-  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!is_logistic', true).endBf")
   public Long contractor_id;
 
   @StormColumn(orderNum = 40)
@@ -290,10 +291,10 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
         "where e.id in (:ids) ", BundleEntity.class)
       .setParameter("ids", ids)
       .getResultList();
-    em.createQuery("select e from BundleEntity e " +
-        "left join fetch e.documents doc " +
-        "left join fetch doc.leverageDocumentServices " +
-        "where e.id in (:ids)", BundleEntity.class)
+    em.createQuery("select e from LeverageDocumentServiceEntity e " +
+        "join fetch e.document doc " +
+        "join fetch doc.bundle bundle " +
+        "where bundle.id in (:ids)", LeverageDocumentServiceEntity.class)
       .setParameter("ids", ids)
       .getResultList();
     em.createQuery("select e from BundleEntity e " +
