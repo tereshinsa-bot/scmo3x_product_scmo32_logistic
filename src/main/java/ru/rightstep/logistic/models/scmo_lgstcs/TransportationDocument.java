@@ -702,6 +702,7 @@ public class TransportationDocument extends LeverageDocument {
     if (updateBundle) {
       Bundle bundle = StormEntity.findByID(Bundle.class, this.bundle_id);
       if (bundle == null) {
+        this.bundleSequence = 1;
         bundle = new Bundle();
       }
       bundle.contractor_id = this.contractor_id;
@@ -728,8 +729,12 @@ public class TransportationDocument extends LeverageDocument {
         throw new ApplicationException(res);
       }
       this.bundle_id = bundle.id;
-      if (this.bundleSequence == null) {
-        this.bundleSequence = 1;
+    }
+    if (this.bundle_id != null && this.bundleSequence == null) {
+      BundleEntity bundle = em.find(BundleEntity.class, this.bundle_id);
+      if (bundle != null) {
+        this.bundleSequence = 1 + bundle.getDocuments().stream()
+          .map(LeverageDocumentEntity::getBundleSequence).filter(Objects::nonNull).max(Integer::compareTo).orElse(0);
       }
     }
 
@@ -822,6 +827,12 @@ public class TransportationDocument extends LeverageDocument {
       new StormAction<TransportationDocument>(
         REMOVE_FROM_BUNDLE_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), REMOVE_FROM_BUNDLE_ACTION))) {
+        @Override
+        protected void init() {
+          super.init();
+          this.setNeedConfirm(true);
+        }
+
         @Override
         protected ResponseEntity<?> execute(TransportationDocument model, UserBase usr) {
           try {
