@@ -49,7 +49,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
-  public void CombineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr) {
+  public void combineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr) {
     if (ScmoTools.isEmptyId(bundleId) || documentIds == null || documentIds.isEmpty()) {
       return;
     }
@@ -123,6 +123,25 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
       }
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void removeTransportationDocumentFromBundle(Long documentId, UserBase usr) {
+    TransportationDocument doc = StormEntity.findByID(TransportationDocument.class, documentId);
+    if (doc == null || doc.bundle_id == null) {
+      return;
+    }
+    BundleEntity bundle = entityManager.find(BundleEntity.class, doc.bundle_id);
+    if (bundle == null || bundle.getDocuments().size() < 2) {
+      return;
+    }
+    doc.bundle_id = null;
+    doc.updateBundle = true;
+    StormResult res = doc.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
     }
   }
 

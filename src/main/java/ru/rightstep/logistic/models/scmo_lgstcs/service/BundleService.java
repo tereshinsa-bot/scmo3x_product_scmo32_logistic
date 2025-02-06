@@ -31,7 +31,16 @@ public interface BundleService {
    * @param documentIds список ID документов исполнения транспортировки для объединения
    * @param usr         пользователь
    */
-  void CombineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr);
+  void combineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr);
+
+  /**
+   * Выделение документа исполнения транспортировки из Пакета в отдельный новый Пакет.</br>
+   * Будет выполнено, только если существующий Пакет объединяет несколько ДИ.
+   *
+   * @param documentId ID документов исполнения транспортировки, который будет исключен из Пакета
+   * @param usr        пользователь
+   */
+  void removeTransportationDocumentFromBundle(Long documentId, UserBase usr);
 
   /**
    * Проверка необходимости аннулирования Пакета вместо удаления

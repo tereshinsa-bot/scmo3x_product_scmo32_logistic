@@ -20,12 +20,15 @@ import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
@@ -92,6 +95,7 @@ public class TransportationDocument extends LeverageDocument {
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
   public static final String COMBINE_INTO_BUNDLE_ACTION = "combineIntoBundle";
+  public static final String REMOVE_FROM_BUNDLE_ACTION = "removeFromBundle";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
 
   @Override
@@ -99,6 +103,7 @@ public class TransportationDocument extends LeverageDocument {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), COMBINE_INTO_BUNDLE_ACTION), "Объединить в Пакет", "Combine documents into a Bundle");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), REMOVE_FROM_BUNDLE_ACTION), "Выделить из Пакета", "Combine documents into a Bundle");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
   }
 
@@ -800,7 +805,7 @@ public class TransportationDocument extends LeverageDocument {
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-//    ApplicationContext appContext = Storm.getInstance().getApplicationContext();
+    BundleService bundleService = Storm.getBean(BundleService.class);
     return Lists.newArrayList(
       new StormModalAction(
         CONSOLIDATE_DOCUMENTS_ACTION,
@@ -813,6 +818,22 @@ public class TransportationDocument extends LeverageDocument {
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), COMBINE_INTO_BUNDLE_ACTION)),
         CombineTransportationDocsIntoBundleModal.class
       ),
+
+      new StormAction<TransportationDocument>(
+        REMOVE_FROM_BUNDLE_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), REMOVE_FROM_BUNDLE_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(TransportationDocument model, UserBase usr) {
+          try {
+            bundleService.removeTransportationDocumentFromBundle(model.id, usr);
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      },
 
       new StormModalAction(
         MESSAGE_TO_CUSTOMER_ACTION,

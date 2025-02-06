@@ -62,7 +62,6 @@ public class CombineTransportationDocsIntoBundleModal extends StormEntityModal<L
   public StormEntity initModalRecord(List<? extends StormEntity> parentRecords, UserBase usr, Locale locale) {
     CombineTransportationDocsIntoBundleModal model = (CombineTransportationDocsIntoBundleModal) super.initModalRecord(parentRecords, usr, locale);
     if (!parentRecords.isEmpty()) {
-      List<Long> parentIds = parentRecords.stream().map(StormEntity::getId).collect(Collectors.toList());
       model.bundle_ids = parentRecords.stream()
         .map(m -> ((TransportationDocument) m).bundle_id).filter(Objects::nonNull)
         .distinct().map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
@@ -79,7 +78,7 @@ public class CombineTransportationDocsIntoBundleModal extends StormEntityModal<L
           BundleService bundleService = Storm.getBean(BundleService.class);
           try {
             List<Long> documentIds = obtainParentData(model._parentData, Long.class, usr);
-            bundleService.CombineTransportationDocumentsIntoBundle(model.bundle_id, documentIds, usr);
+            bundleService.combineTransportationDocumentsIntoBundle(model.bundle_id, documentIds, usr);
             return BaseController.ok();
           } catch (Exception e) {
             log.error(e.getLocalizedMessage(), e);
