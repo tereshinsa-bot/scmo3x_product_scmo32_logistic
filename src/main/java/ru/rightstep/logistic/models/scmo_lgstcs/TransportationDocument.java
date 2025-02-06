@@ -723,8 +723,6 @@ public class TransportationDocument extends LeverageDocument {
       bundle.dateWaybill = this.dateWaybill;
       bundle.documentReceipt = this.documentReceipt;
       bundle.dateDocumentReceipt = this.dateDocumentReceipt;
-//      bundle.dateActualStart = this.dateActualStart;
-//      bundle.dateActualEnd = this.dateActualEnd;
       bundle.updateDocuments = false;
       res = bundle.save(usr, false, false, context);
       if (!res.wasSuccessful()) {

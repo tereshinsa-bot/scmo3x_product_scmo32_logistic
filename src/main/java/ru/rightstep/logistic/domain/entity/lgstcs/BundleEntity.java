@@ -100,14 +100,29 @@ public class BundleEntity extends EntityBase {
   @Column(name="date_waybill")
   private LocalDateTime dateWaybill; //Дата ТН
 
-  @Column(name="date_actual_start")
-  private LocalDateTime dateActualStart; //Дата отгрузки (факт)
-
-  @Column(name="date_actual_end")
-  private LocalDateTime dateActualEnd; //Дата доставки (факт)
-
   @OneToMany(mappedBy = "bundle")
   private Set<LeverageDocumentEntity> documents = new HashSet<>();
+
+
+  @Transient
+  public LocalDateTime getDateActualStart() {
+    if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
+      return null;
+    }
+    return this.getDocuments().stream()
+      .map(LeverageDocumentEntity::getDateActualStart).filter(Objects::nonNull)
+      .min(LocalDateTime::compareTo).orElse(null);
+  }
+
+  @Transient
+  public LocalDateTime getDateActualEnd() {
+    if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
+      return null;
+    }
+    return this.getDocuments().stream()
+      .map(LeverageDocumentEntity::getDateActualEnd).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null);
+  }
 
 
   public String getCode() {
@@ -252,22 +267,6 @@ public class BundleEntity extends EntityBase {
 
   public void setDateWaybill(LocalDateTime dateWaybill) {
     this.dateWaybill = dateWaybill;
-  }
-
-  public LocalDateTime getDateActualStart() {
-    return dateActualStart;
-  }
-
-  public void setDateActualStart(LocalDateTime dateActualStart) {
-    this.dateActualStart = dateActualStart;
-  }
-
-  public LocalDateTime getDateActualEnd() {
-    return dateActualEnd;
-  }
-
-  public void setDateActualEnd(LocalDateTime dateActualEnd) {
-    this.dateActualEnd = dateActualEnd;
   }
 
   public Set<LeverageDocumentEntity> getDocuments() {

@@ -95,8 +95,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         doc.dateWaybill = bundle.dateWaybill;
         doc.documentReceipt = bundle.documentReceipt;
         doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
-//      doc.dateActualStart = bundle.dateActualStart;
-//      doc.dateActualEnd = bundle.dateActualEnd;
         doc.bundleSequence = ++num;
         doc.updateBundle = false;
         res = doc.save(usr, true, false, null);

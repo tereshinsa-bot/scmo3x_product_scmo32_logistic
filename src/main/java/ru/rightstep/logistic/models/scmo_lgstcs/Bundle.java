@@ -163,19 +163,20 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   public LocalDateTime dateWaybill;
 
-  @StormColumn(orderNum = 210,
-    widgetParms = @StormWidgetParams(
-      initDate = StormWidgetParams.CastToOption.startOf,
-      dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME
-    ))
+  @StormColumn(orderNum = 210, useOnEdit = false,
+    widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
   @StormLang(ru = "Дата отгрузки (факт)", en = "Actual start date")
+  @StormJPA(value = "dateActualStart", fieldExpression = @StormJPAFunction(
+    expression = "(select min(doc.dateActualStart) from LeverageDocumentEntity doc where doc.bundle.id = {0}) ",
+    fields = "id"))
   public LocalDateTime dateActualStart;
 
-  @StormColumn(orderNum = 230, widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
+  @StormColumn(orderNum = 230, useOnEdit = false,
+    widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
   @StormLang(ru = "Дата доставки (факт)", en = "Actual end date")
-  @StormValidator(js = "function (x,o,oo) { return " +
-    "isNaN(Date.parse(x.dateActualStart)) || isNaN(Date.parse(x.dateActualEnd)) || Date.parse(x.dateActualEnd) >= Date.parse(x.dateActualStart) ? true : " +
-    "\"@{The actual end date cannot be earlier than the actual start date_@@_Фактическая дата завершения не может быть ранее фактической даты начала}@\";}")
+  @StormJPA(value = "dateActualEnd", fieldExpression = @StormJPAFunction(
+    expression = "(select max(doc.dateActualEnd) from LeverageDocumentEntity doc where doc.bundle.id = {0}) ",
+    fields = "id"))
   public LocalDateTime dateActualEnd;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
@@ -192,7 +193,8 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
   public String services;
 
 
-  /** Служебные поля */
+  /* Служебные поля */
+
   /** Обновить данные в связанных ДИ */
   public boolean updateDocuments = true;
 
@@ -343,8 +345,6 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
         doc.dateWaybill = this.dateWaybill;
         doc.documentReceipt = this.documentReceipt;
         doc.dateDocumentReceipt = this.dateDocumentReceipt;
-//        doc.dateActualStart = this.dateActualStart;
-//        doc.dateActualEnd = this.dateActualEnd;
         doc.updateBundle = false;
         StormResult res = doc.save(usr, false, false, context);
         if (!res.wasSuccessful()) {
