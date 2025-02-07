@@ -638,6 +638,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Закрыто", en = "Is closed")
   public Boolean isClosed = false;
 
+  @StormColumn(orderNum = 490)
+  @StormLang(ru = "Акт приема, №", en = "Receipt document")
+  public String documentReceipt;
+
+  @StormColumn(orderNum = 491)
+  @StormLang(ru = "Дата Акта приема", en = "Receipt document date")
+  public LocalDateTime dateDocumentReceipt;
+
   @StormColumn(orderNum = 500, useOnEdit = false, isPersisted = false,
     widgetParms = @StormWidgetParams(
       contexts = @StormContext(context = @StormContextItem(

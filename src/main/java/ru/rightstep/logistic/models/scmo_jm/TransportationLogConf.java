@@ -18,7 +18,7 @@ package ru.rightstep.logistic.models.scmo_jm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.logistic.models.scmo_lgstcs.BundlePivot;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
@@ -189,7 +189,9 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       blockDetailedView = false,
-      links = @StormEntityRef(lazyLinkTo = Bundle.class)))
+      links = @StormEntityRef(
+        lazyLinkTo = BundlePivot.class,
+        crudType = StormEntityRef.CrudType.TREETABLE)))
   @StormFieldGroup(fieldGroupName = "Bundles")
   @StormLang(ru = "Пакеты", en = "Bundles")
   public String bundles;

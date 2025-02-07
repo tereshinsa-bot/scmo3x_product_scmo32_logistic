@@ -93,10 +93,8 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         doc.transportfleet_id = bundle.transportfleet_id;
         doc.waybill = bundle.waybill;
         doc.dateWaybill = bundle.dateWaybill;
-//      doc.dateActualStart = bundle.dateActualStart;
-//      doc.dateActualEnd = bundle.dateActualEnd;
-//      doc.documentReceipt = bundle.documentReceipt;
-//      doc.dateDocumentReceipt = bundle.documentReceipt;
+        doc.documentReceipt = bundle.documentReceipt;
+        doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
         doc.bundleSequence = ++num;
         doc.updateBundle = false;
         res = doc.save(usr, true, false, null);

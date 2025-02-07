@@ -278,6 +278,8 @@ public class TransportationDocument extends LeverageDocument {
       case "dateWaybill":
       case "services_total_amount":
       case "services_currency_id":
+      case "documentReceipt":
+      case "dateDocumentReceipt":
         break;
       case "str_code":
       	mef.TBDprefix = "'Т_'";
@@ -720,10 +722,8 @@ public class TransportationDocument extends LeverageDocument {
       bundle.transportfleet_id = this.transportfleet_id;
       bundle.waybill = this.waybill;
       bundle.dateWaybill = this.dateWaybill;
-      bundle.dateActualStart = this.dateActualStart;
-      bundle.dateActualEnd = this.dateActualEnd;
-//    bundle.documentReceipt = this.
-//    bundle.dateDocumentReceipt = this.
+      bundle.documentReceipt = this.documentReceipt;
+      bundle.dateDocumentReceipt = this.dateDocumentReceipt;
       bundle.updateDocuments = false;
       res = bundle.save(usr, false, false, context);
       if (!res.wasSuccessful()) {
