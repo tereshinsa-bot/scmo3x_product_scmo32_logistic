@@ -19,18 +19,23 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.iface.ITreeTable;
 import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 
 import javax.persistence.EntityManager;
 import java.util.List;
 
-public class TransportationDocumentPivot extends TransportationDocument implements ITreeTable {
+public class TransportationDocumentPivot extends TransportationDocument implements ITreeTable, IOverrideMetaEntityRefs {
 
   @Override
   protected boolean useInLeverageDocumentStreamChildren() {
@@ -106,6 +111,19 @@ public class TransportationDocumentPivot extends TransportationDocument implemen
     // Поэтому сортируем так.
     orderBy = "bundle_id desc, bundleSequence";
     return super.createJPAQueryMeta(colSearch, orderBy);
+  }
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("document_id")) {
+      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+      documentService.findAndAddMetaEntityRef(this.document_id, this.documentType, refs);
+      return true;
+    }
+    return false;
   }
 
 }

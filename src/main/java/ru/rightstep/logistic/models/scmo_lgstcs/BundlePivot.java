@@ -91,6 +91,9 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormFieldGroup(headerName = CITY)
   public String receiverCity;
 
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public String documentType;
+
 
   @JsonIgnore
   private TreeModel treeModel;
