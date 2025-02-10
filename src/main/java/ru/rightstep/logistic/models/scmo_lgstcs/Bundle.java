@@ -43,9 +43,12 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.SERVICES;
+import static ru.rightstep.logistic.models.scmo_lgstcs.Bundle.*;
+import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.LINES;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
+@StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация")
+@StormFieldGroupDef(fieldGroupName = DOCUMENTS, ru = "Документы исполнения")
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormLang(ru = "Пакет", en = "Bundle")
 @StormEntityConfig(disableCreate = true, disableCopy = true,
@@ -53,6 +56,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormSmartPack(shortPackRef = true)
 public class Bundle extends StormEntityJPA<BundleEntity> {
 
+  public static final String LINES = "Lines";
+  public static final String DOCUMENTS = "Documents";
   public static final String SERVICES = "Services";
 
   @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
@@ -186,7 +191,40 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
   @StormEntityRef(lazyLinkTo = Employee.class, forceShortPack = true)
   public Long foreman_id;
 
+
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(
+        context = @StormContextItem(
+          key = TransportationDocumentLine.CONTEXT_MODE, value = TransportationDocumentLine.DISABLE_EDIT)),
+      links = @StormEntityRef(
+        lazyLinkTo = TransportationDocumentLine.class,
+        backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = LINES)
+  @StormLang(ru = "Консолидация", en = "Transportation document lines")
+  public String lines;
+
+  @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      contexts = @StormContext(
+        context = @StormContextItem(
+          key = TransportationDocument.CONTEXT_MODE, value = TransportationDocument.DISABLE_EDIT)),
+      links = @StormEntityRef(
+        lazyLinkTo = TransportationDocument.class,
+        backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = DOCUMENTS)
+  @StormLang(ru = "Документы исполнения", en = "Documents")
+  public String documents;
+
+  @StormColumn(orderNum = 1030, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(

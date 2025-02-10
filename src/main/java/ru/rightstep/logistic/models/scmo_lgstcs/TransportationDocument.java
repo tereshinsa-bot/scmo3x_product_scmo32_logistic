@@ -48,6 +48,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -82,6 +83,9 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(shortPackRef = true)
 public class TransportationDocument extends LeverageDocument {
+
+  public static final String CONTEXT_MODE = "mode";
+  public static final String DISABLE_EDIT = "DisableEdit";
 
   public static final String SHIPPER_RECEIVER = "Shipper&Receiver";
   public static final String DATES = "Dates";
@@ -186,7 +190,7 @@ public class TransportationDocument extends LeverageDocument {
       }
     ))
   @StormFieldGroup(fieldGroupName = LINES)
-  @StormLang(ru = "Консолидация в ДИ", en = "Transportation document line")
+  @StormLang(ru = "Консолидация в ДИ", en = "Transportation document lines")
   public String lines;
 
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
@@ -504,6 +508,20 @@ public class TransportationDocument extends LeverageDocument {
       });
     }
     return mefs;
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    boolean disableEdit = contextWp != null && DISABLE_EDIT.equals(contextWp.getString(CONTEXT_MODE));
+    if (disableEdit) {
+      entityConfigMeta.setDisableCreate(true);
+      entityConfigMeta.setDisableEdit(true);
+      entityConfigMeta.setDisableSave(true);
+      entityConfigMeta.setDisableDelete(true);
+      entityConfigMeta.setDisableCopy(true);
+    }
   }
 
   @Override
