@@ -31,40 +31,64 @@ import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 import javax.persistence.EntityManager;
 import java.util.List;
 
+import static ru.rightstep.logistic.models.scmo_lgstcs.BundlePivot.*;
+
+@StormFieldGroupDef(fieldGroupName = BUNDLE, ru = "Пакет", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 1)
+@StormFieldGroupDef(fieldGroupName = DOCUMENT, ru = "Документ исполнения", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 2)
+@StormFieldGroupDef(fieldGroupName = CITY, ru = "Город/населенный пункт", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 3)
+@StormFieldGroupDef(fieldGroupName = CONTRACTOR, ru = "ТЭК", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 4)
+@StormFieldGroupDef(fieldGroupName = DRIVER, ru = "Водитель", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 5)
+@StormFieldGroupDef(fieldGroupName = START_DATE, ru = "Дата отгрузки", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 6)
+@StormFieldGroupDef(fieldGroupName = END_DATE, ru = "Дата доставки", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 7)
 public class BundlePivot extends Bundle implements ITreeTable {
 
+  public static final String BUNDLE = "Bundle";
+  public static final String DOCUMENT = "Document";
+  public static final String CONTRACTOR = "Contractor";
+  public static final String DRIVER = "Driver";
+  public static final String CITY = "City";
+  public static final String START_DATE = "Start date";
+  public static final String END_DATE = "End date";
+
   @StormColumn(orderNum = 5, useOnEdit = false)
-  @StormLang(ru = "Номер пакета", en = "Bundle number")
+  @StormLang(ru = "№", en = "#")
+  @StormFieldGroup(headerName = BUNDLE)
   @StormEntityRef(lazyLinkTo = Bundle.class)
   @StormJPA("id")
   public Long bundle_id;
 
   @StormColumn(orderNum = 10, useOnEdit = false)
-  @StormLang(ru = "Статус пакета", en = "Bundle status")
+  @StormLang(ru = "Статус", en = "Bundle")
+  @StormFieldGroup(headerName = BUNDLE)
   @StormEntityRef(lazyLinkTo = Status.class)
   @StormJPA("status_id")
   public Long bundleStatus_id;
 
   @StormColumn(orderNum = 20, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Номер ДИ в пакете", en = "Bundle sequence")
+  @StormLang(ru = "№ п/п", en = "No.")
+  @StormFieldGroup(headerName = DOCUMENT)
   public Integer bundleSequence;
 
   @StormColumn(orderNum = 21, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Документ исполнения", en = "Document")
+  @StormLang(ru = "№", en = "#")
+  @StormFieldGroup(headerName = DOCUMENT)
   @StormEntityRef(lazyLinkTo = TransportationDocument.class)
   public Long document_id;
 
   @StormColumn(orderNum = 22, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Статус ДИ", en = "Document status")
+  @StormLang(ru = "Статус", en = "Bundle")
+  @StormFieldGroup(headerName = DOCUMENT)
   @StormEntityRef(lazyLinkTo = Status.class)
   public Long documentStatus_id;
 
   @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Город/населенный пункт грузоотправителя", en = "Shipper city")
+  @StormLang(ru = "Грузоотправитель", en = "Shipper ")
+  @StormFieldGroup(headerName = CITY)
   public String shipperCity;
 
   @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Город/населенный пункт грузополучателя", en = "Receiver city")
+  @StormLang(ru = "Грузополучатель", en = "Receiver")
+  @StormFieldGroup(headerName = CITY)
   public String receiverCity;
 
 
@@ -103,6 +127,36 @@ public class BundlePivot extends Bundle implements ITreeTable {
       case "str_code":
       case "status_id":
         mef.use_on_table = false;
+        break;
+      case "contractor_id":
+      case "contract_id":
+      case "contractorOrderNumber":
+      case "contractorNotification":
+      case "contractorContact_id":
+      case "contractorEmails_ids":
+      case "contractorPhones_ids":
+      case "contractorsignatory_id":
+      case "contractormandate_id":
+        mef.header_groupName = CONTRACTOR;
+        break;
+      case "driverContact_id":
+        mef.columnNameRU = "ФИО";
+        mef.header_groupName = DRIVER;
+        break;
+      case "driverPhones_ids":
+        mef.columnNameRU = "Телефон";
+        mef.header_groupName = DRIVER;
+        break;
+      case "transportfleet_id":
+        mef.header_groupName = DRIVER;
+        break;
+      case "dateActualStart":
+        mef.columnNameRU = "Факт";
+        mef.header_groupName = START_DATE;
+        break;
+      case "dateActualEnd":
+        mef.columnNameRU = "Факт";
+        mef.header_groupName = END_DATE;
         break;
     }
   }
