@@ -188,7 +188,6 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormColumn(orderNum = 920, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
-      blockDetailedView = false,
       links = @StormEntityRef(
         lazyLinkTo = BundlePivot.class,
         crudType = StormEntityRef.CrudType.TREETABLE,
