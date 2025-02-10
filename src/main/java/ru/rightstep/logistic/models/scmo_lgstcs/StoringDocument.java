@@ -101,6 +101,11 @@ public class StoringDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
   }
 
+  @Override
+  protected boolean useInLeverageDocumentStreamChildren() {
+    return true;
+  }
+
 
   @StormColumn(orderNum = 90, showOnTable = false)
   @StormLang(ru = "Документы на хранение", en = "Storage documents")

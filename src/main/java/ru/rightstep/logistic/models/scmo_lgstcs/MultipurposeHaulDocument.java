@@ -71,6 +71,10 @@ public class MultipurposeHaulDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
   }
 
+  @Override
+  protected boolean useInLeverageDocumentStreamChildren() {
+    return true;
+  }
 
   @StormColumn(orderNum = 950, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Тип услуги", en = "Service type")

@@ -32,6 +32,11 @@ import java.util.List;
 
 public class TransportationDocumentPivot extends TransportationDocument implements ITreeTable {
 
+  @Override
+  protected boolean useInLeverageDocumentStreamChildren() {
+    return false;
+  }
+
   @StormColumn(orderNum = 21, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Document")
   @StormEntityRef(lazyLinkTo = TransportationDocument.class)

@@ -107,6 +107,10 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
   }
 
+  @Override
+  protected boolean useInLeverageDocumentStreamChildren() {
+    return true;
+  }
 
   @StormColumn(orderNum = 171, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Сумма услуг с НДС", en = "Total amount of services")
