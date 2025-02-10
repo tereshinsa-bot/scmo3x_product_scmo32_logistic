@@ -25,6 +25,7 @@ import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.storm.Storm;
@@ -179,6 +180,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
     expression = "(select max(doc.dateActualEnd) from LeverageDocumentEntity doc where doc.bundle.id = {0}) ",
     fields = "id"))
   public LocalDateTime dateActualEnd;
+
+  @StormColumn(orderNum = 250, refreshFormOnChange = true)
+  @StormLang(ru = "Ответственный исполнитель", en = "Foreman")
+  @StormEntityRef(lazyLinkTo = Employee.class, forceShortPack = true)
+  public Long foreman_id;
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -342,6 +348,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
         doc.driverContact_id = this.driverContact_id;
         doc.driverPhones_ids = this.driverPhones_ids;
         doc.transportfleet_id = this.transportfleet_id;
+        doc.foreman_id = this.foreman_id;
         doc.waybill = this.waybill;
         doc.dateWaybill = this.dateWaybill;
         doc.documentReceipt = this.documentReceipt;

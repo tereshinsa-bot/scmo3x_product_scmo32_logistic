@@ -191,7 +191,11 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
       blockDetailedView = false,
       links = @StormEntityRef(
         lazyLinkTo = BundlePivot.class,
-        crudType = StormEntityRef.CrudType.TREETABLE)))
+        crudType = StormEntityRef.CrudType.TREETABLE,
+        backFilterJS = "bf()" +
+          ".eqUnq('!foreman_id', O.employee_id)" +
+          ".endBf"
+    )))
   @StormFieldGroup(fieldGroupName = "Bundles")
   @StormLang(ru = "Пакеты", en = "Bundles")
   public String bundles;

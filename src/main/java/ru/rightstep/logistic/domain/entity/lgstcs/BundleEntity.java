@@ -18,6 +18,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 
 import javax.persistence.*;
@@ -99,6 +100,9 @@ public class BundleEntity extends EntityBase {
 
   @Column(name="date_waybill")
   private LocalDateTime dateWaybill; //Дата ТН
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private EmployeeEntity foreman;
 
   @OneToMany(mappedBy = "bundle")
   @OrderBy("bundle, bundleSequence")
@@ -268,6 +272,14 @@ public class BundleEntity extends EntityBase {
 
   public void setDateWaybill(LocalDateTime dateWaybill) {
     this.dateWaybill = dateWaybill;
+  }
+
+  public EmployeeEntity getForeman() {
+    return foreman;
+  }
+
+  public void setForeman(EmployeeEntity foreman) {
+    this.foreman = foreman;
   }
 
   public Set<LeverageDocumentEntity> getDocuments() {

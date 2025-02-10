@@ -98,6 +98,7 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @Override
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);
+    mef.disable_sort = true;
     switch (mef.field_name) {
       case "str_code":
       case "status_id":

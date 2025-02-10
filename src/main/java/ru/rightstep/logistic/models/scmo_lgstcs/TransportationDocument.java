@@ -723,6 +723,7 @@ public class TransportationDocument extends LeverageDocument {
       bundle.driverContact_id = this.driverContact_id;
       bundle.driverPhones_ids = this.driverPhones_ids;
       bundle.transportfleet_id = this.transportfleet_id;
+      bundle.foreman_id = this.foreman_id;
       bundle.waybill = this.waybill;
       bundle.dateWaybill = this.dateWaybill;
       bundle.documentReceipt = this.documentReceipt;
