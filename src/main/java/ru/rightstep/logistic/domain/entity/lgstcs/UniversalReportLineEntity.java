@@ -4,7 +4,7 @@ import org.hibernate.annotations.Type;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.UniversalReportLine;
-import ru.rightstep.scmo.domain.entity.dm.CustomerOrderEntity;
+import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
@@ -67,10 +67,10 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private Integer executionTimeFact;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private StatusEntity orderStatus;
+  private WorkflowStepEntity orderStep;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private StatusEntity leverageStatus;
+  private WorkflowStepEntity leverageStep;
 
   @ManyToOne(fetch = FetchType.LAZY)
   private StatusEntity docStatus;
@@ -200,8 +200,7 @@ public class UniversalReportLineEntity extends DictEntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   private ClassifierEntity projectClassification;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  private CustomerOrderEntity customerorder;
+  private String customerorderDesc;
 
   private String colLists;
 
@@ -464,20 +463,20 @@ public class UniversalReportLineEntity extends DictEntityBase {
     this.executionTimeFact = executionTimeFact;
   }
 
-  public StatusEntity getOrderStatus() {
-    return orderStatus;
+  public WorkflowStepEntity getOrderStep() {
+    return orderStep;
   }
 
-  public void setOrderStatus(StatusEntity orderStatus) {
-    this.orderStatus = orderStatus;
+  public void setOrderStep(WorkflowStepEntity orderStep) {
+    this.orderStep = orderStep;
   }
 
-  public StatusEntity getLeverageStatus() {
-    return leverageStatus;
+  public WorkflowStepEntity getLeverageStep() {
+    return leverageStep;
   }
 
-  public void setLeverageStatus(StatusEntity leverageStatus) {
-    this.leverageStatus = leverageStatus;
+  public void setLeverageStep(WorkflowStepEntity leverageStep) {
+    this.leverageStep = leverageStep;
   }
 
   public StatusEntity getDocStatus() {
@@ -808,12 +807,12 @@ public class UniversalReportLineEntity extends DictEntityBase {
     this.projectClassification = projectClassification;
   }
 
-  public CustomerOrderEntity getCustomerorder() {
-    return customerorder;
+  public String getCustomerorderDesc() {
+    return customerorderDesc;
   }
 
-  public void setCustomerorder(CustomerOrderEntity customerorder) {
-    this.customerorder = customerorder;
+  public void setCustomerorderDesc(String customerorderDesc) {
+    this.customerorderDesc = customerorderDesc;
   }
 
   public String getColLists() {
