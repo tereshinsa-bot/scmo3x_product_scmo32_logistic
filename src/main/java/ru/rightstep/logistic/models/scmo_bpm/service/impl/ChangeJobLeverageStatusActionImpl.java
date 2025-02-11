@@ -264,19 +264,18 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         });
 
       // Если все плечи заявки-родителя в статусе Выполнен и Остановлен без ДИ (т.е заявка перешла на шаг Дополнительные заявки),
-      // то при откате любого плеча из статуса Выполнен Заявка возвращается с шага Дополнительные заявки на Исполнение
+      // то при откате любого плеча родительской заявки из статуса Выполнен Заявка возвращается с шага Дополнительные заявки на Исполнение
       for (JobComponentLogisticEntity jcl : document.getLeverages()) {
-        if (jcl.getLogisticsOrder() != null && jcl.getLogisticsOrder().getParentPrimaryDemand() != null &&
-          jcl.getLogisticsOrder().getParentPrimaryDemand().getJcLogViews() != null) {
-          LogisticsOrderEntity parentLo = jcl.getLogisticsOrder().getParentPrimaryDemand();
-          boolean needRevertStep = parentLo.getJcLogViews().stream()
+        if (jcl.getLogisticsOrder() != null && jcl.getLogisticsOrder().getJcLogViews() != null) {
+          LogisticsOrderEntity lo = jcl.getLogisticsOrder();
+          boolean needRevertStep = lo.getJcLogViews().stream()
             .allMatch(v
-              -> v.getStatus() != null
+              -> v.getStatus() != null && !jcl.equals(v.getJobComponentLogistic())
               && (v.getStatus().getIsCompleted() || (v.getStatus().getIsStopped() && v.getDocumentLines().isEmpty())));
           if (needRevertStep) {
             Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-            Long newStepId = getWfStepId(parentLo.getId(), statusProcessingId, false);
-            workflowService.changeStep(LogisticsOrderEntity.class, parentLo.getId(), newStepId, null, null, false, locale);
+            Long newStepId = getWfStepId(lo.getId(), statusProcessingId, false);
+            workflowService.changeStep(LogisticsOrderEntity.class, lo.getId(), newStepId, null, null, false, locale);
           }
         }
       }

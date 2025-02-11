@@ -18,6 +18,7 @@ import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -31,7 +32,6 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.time.Period;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -130,7 +130,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               : null;
       String colList = loEnt.getColList() != null ? loEnt.getColList().stream().filter(Objects::nonNull).distinct().map(EntityBase::getStormSingleString)
               .collect(Collectors.joining(", ")) : null;
-      String leader = loEnt.getLeader() != null && loEnt.getLeader().getPersonRole() != null ? loEnt.getLeader().getPersonRole().getStormSingleString() : null;
+//      String leader = loEnt.getLeader() != null && loEnt.getLeader().getPersonRole() != null ? loEnt.getLeader().getPersonRole().getStormSingleString() : null;
       SystemParams systemParams = SystemParams.obtainRO();
       BigDecimal productionTimeTotal = leverageList.stream()
               .map(l -> l.getFirstJobstep().getProductionTime()).filter(Objects::nonNull)
@@ -191,7 +191,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               .findAny().orElse(null);
 
       fillGeneralAttributes(loLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-              colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+              colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
 
       loLine.loObjectType = UniversalReportLine.OBJECT_TYPE.OR.name();
       loLine.number = 0;
@@ -241,7 +241,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
         if (docs.isEmpty()) {
           UniversalReportLine docLine = createBaseDocLine(leverage);
           fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                  colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+                  colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
           res = docLine.save(true, true);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
@@ -250,11 +250,11 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
           for (LeverageDocumentEntity docEnt : docs) {
             UniversalReportLine docLine = createBaseDocLine(leverage);
             fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                    colList, leader, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+                    colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
             LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, docEnt.getId());
             StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, docEnt.getId()) : null;
             ShipmentDocument shippingDoc = doc != null ? ShipmentDocument.findByID(ShipmentDocument.class, docEnt.getId()) : null;
-
+            Employee foreman = doc != null && doc.foreman_id != null ? Employee.findByID(Employee.class, doc.foreman_id) : null;
             String documentReceipt;
             LocalDateTime dateDocumentReceipt;
             LocalDateTime dateStart;
@@ -315,8 +315,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.dateActualEndMan = dateActualEndMan;
             docLine.dateActualEnd = dateActualEnd;
             docLine.dateActualEndLO = dateActualEndLO;
-            loLine.executionTime = loLine.dateDue != null && loLine.dateStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(loLine.dateStart.toLocalDate(), loLine.dateDue.toLocalDate()) + 1) : null;
-            loLine.executionTimeFact = loLine.dateActualEnd != null && loLine.dateActualStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(loLine.dateActualStart.toLocalDate(), loLine.dateActualEnd.toLocalDate())) + 1 : null;
+            docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(docLine.dateStart.toLocalDate(), docLine.dateDue.toLocalDate()) + 1) : null;
+            docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(docLine.dateActualStart.toLocalDate(), docLine.dateActualEnd.toLocalDate())) + 1 : null;
             docLine.shipperCountry_id = doc.shipperCountry_id;
             docLine.shipper_id = doc.shipper_id;
             docLine.shipperAddress_id = doc.shipperAddress_id;
@@ -328,7 +328,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.docCode = doc.str_code;
             docLine.document_id = doc.id;
             docLine.docDate = doc.created_at;
-            docLine.contractorContact_id = doc.contractorContact_id;
+            docLine.contractor_id = doc.contractor_id;
             docLine.contract_id = doc.contract_id;
             docLine.contractorOrderNumber = contractorOrderNumber;
             docLine.waybill = waybill;
@@ -347,6 +347,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.description = description;
             docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
             docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
+            docLine.foremanContact = foreman.getShortFullName();
             if (docLine.storingArea != null) {
               totalStoringArea = totalStoringArea.add(docLine.storingArea);
             }
@@ -383,13 +384,13 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     docLine.keeperContract_id = leverage.contract_id;
     docLine.number = leverage.index;
     docLine.dateApprovalStart = leverage.date_approval_start;
-    docLine.leverageStatus_id = leverage.status_id;
+    docLine.leverageStatus_id = leverage.document_workflowStep_id;
     return docLine;
   }
 
   private void fillGeneralAttributes(UniversalReportLine line, LogisticsOrder lo, LogisticsOrderEntity loEnt, Integer qty, BigDecimal total_gross_weight,
                                      BigDecimal volume, BigDecimal paid_weight, BigDecimal total_net_weight, String governmentContracts,
-                                     String colList, String leader, SystemParams systemParams, BigDecimal completion_rate, BigDecimal cost_of_goods,
+                                     String colList, SystemParams systemParams, BigDecimal completion_rate, BigDecimal cost_of_goods,
                                      MlmNodeEntity mlmNode, Long currencyId, EntityManager em) {
     line.logisticsorder_id = lo.id;
     line.dateReceive = lo.date_receive;
@@ -399,7 +400,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.completionRate = completion_rate;
     line.dateReadyToShip = lo.date_ready_to_ship;
     line.requestedDate = lo.requested_date;
-    line.orderStatus_id = lo.status_id;
+    line.orderStatus_id = lo.workflowStep_id;
     line.shipmentRF = lo.shipment_RF;
     line.shipmentAbroad = lo.shipment_abroad;
     line.customs = lo.customs;
@@ -411,10 +412,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.supplierContract_id = lo.supplier_contract_id;
     line.incoterm_id = lo.incoterm_id;
     line.qty = qty;
-    line.totalNetWeight = total_net_weight;
-    line.totalGrossWeight = total_gross_weight;
-    line.volume = volume;
-    line.paidWeight = paid_weight;
+    line.totalNetWeight = total_net_weight.setScale(3, RoundingMode.HALF_UP);
+    line.totalGrossWeight = total_gross_weight.setScale(3, RoundingMode.HALF_UP);
+    line.volume = volume.setScale(3, RoundingMode.HALF_UP);
+    line.paidWeight = paid_weight.setScale(3, RoundingMode.HALF_UP);
     line.fragile = lo.fragile;
     line.proneToBroke = lo.prone_to_broke;
     line.doNotTilt = lo.do_not_tilt;
@@ -436,15 +437,16 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.companyCode = findCompanyCode(lo, em);
     line.programClassification_id = lo.programClassification_id;
     line.projectClassification_id = lo.projectClassification_id;
-    if (!loEnt.getColList().isEmpty()) {
-      List<Long> coIds = em.createQuery("select distinct e.customerorder.id from CustomerOrderLineEntity e " +
-                      "where e.id in (:ids)", Long.class)
-              .setParameter("ids", loEnt.getColList().stream().map(EntityBase::getId).collect(Collectors.toList()))
-              .getResultList();
-      if (coIds.size() == 1) {
-        line.customerorder_id = coIds.get(0);
-      }
-    }
+//    if (!loEnt.getColList().isEmpty()) {
+//      List<Long> coIds = em.createQuery("select distinct e.customerorder.id from CustomerOrderLineEntity e " +
+//                      "where e.id in (:ids)", Long.class)
+//              .setParameter("ids", loEnt.getColList().stream().map(EntityBase::getId).collect(Collectors.toList()))
+//              .getResultList();
+//      if (coIds.size() == 1) {
+//        line.customerorder_id = coIds.get(0);
+//      }
+//    }
+    line.customerorder_id = findProductionOrderId(lo, em);
     line.colLists = colList;
     line.costReclaim = lo.cost_reclaim;
     line.customerMlmnode_id = lo.customer_mlmnode_id;
@@ -453,7 +455,6 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.plannerContact_id = lo.planner_contact_id;
     line.economistMlmnode_id = mlmNode != null ? mlmNode.getId() : null;
     line.economist = lo.economist;
-    line.foremanContact = leader;
     line.servicesCurrency_id = systemParams.currency_id;
   }
 
@@ -470,6 +471,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
   }
 
   protected LocalDateTime findDateActualEndMan(LeverageDocument doc, EntityManager em) {
+    return null;
+  }
+
+  protected Long findProductionOrderId (LogisticsOrder lo, EntityManager em) {
     return null;
   }
 

@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
+import org.jfree.util.Log;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -109,9 +110,22 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     LangRU.put(ERR_DELETE_NEED_OBSOLETE, "Удалить Документ исполнения %s нельзя, так как у него есть Вложения или Комментарии. Используйте аннулирование ДИ.");
   }
 
-  public static List<Class<? extends LeverageDocument>> getSubClasses() {
+  /** Учитывать класс в LeverageDocument::streamChildren */
+  protected boolean useInLeverageDocumentStreamChildren() {
+    return false;
+  }
+
+  private List<Class<? extends LeverageDocument>> getSubClasses() {
     return ClassFindUtils.getInstance().getNonAbstractClasses(LeverageDocument.class).stream()
-      .filter(c -> !c.equals(LeverageDocument.class))
+      .filter(clazz -> {
+        try {
+          LeverageDocument doc = clazz.getDeclaredConstructor().newInstance();
+          return doc.useInLeverageDocumentStreamChildren();
+        } catch (Exception e) {
+          Log.error(e.getLocalizedMessage(), e);
+          throw new ApplicationException(e.getLocalizedMessage(), e);
+        }
+      })
       .collect(Collectors.toList());
   }
 
