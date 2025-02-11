@@ -80,6 +80,10 @@ public class ShipmentDocument extends LeverageDocument {
   public static final String GROUP3 = "Group3";
   public static final String GROUP4 = "Group4";
 
+  @Override
+  protected boolean useInLeverageDocumentStreamChildren() {
+    return true;
+  }
 
   @StormColumn(orderNum = 90, showOnTable = false)
   @StormLang(ru = "Документы на хранение", en = "Storage documents")

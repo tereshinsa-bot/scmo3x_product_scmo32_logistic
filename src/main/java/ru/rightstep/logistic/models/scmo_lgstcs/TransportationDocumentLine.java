@@ -57,6 +57,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
@@ -79,6 +80,9 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
         defaultOrder = {@StormDefaultOrder(column = "number")})
 @StormSmartPack(shortPackRef = true)
 public class TransportationDocumentLine extends AbstractLeverageDocumentLine implements IWorkflowObjectLine, ITreeView, IHaveTableFooter {
+
+  public static final String CONTEXT_MODE = "mode";
+  public static final String DISABLE_EDIT = "DisableEdit";
 
   public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
   public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
@@ -295,6 +299,20 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       default:
         mef.use_on_table = false;
         break;
+    }
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+
+    boolean disableEdit = contextWp != null && DISABLE_EDIT.equals(contextWp.getString(CONTEXT_MODE));
+    if (disableEdit) {
+      entityConfigMeta.setDisableCreate(true);
+      entityConfigMeta.setDisableEdit(true);
+      entityConfigMeta.setDisableSave(true);
+      entityConfigMeta.setDisableDelete(true);
+      entityConfigMeta.setDisableCopy(true);
     }
   }
 

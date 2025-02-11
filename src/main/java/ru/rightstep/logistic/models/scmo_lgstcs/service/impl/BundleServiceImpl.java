@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -57,6 +58,13 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     if (bundleE == null) {
       throw new ApplicationException(String.format("Не найден Пакет с ID=%s.", bundleId));
     }
+    long cntForemans = documentIds.stream()
+      .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+      .map(LeverageDocumentEntity::getForeman).filter(Objects::nonNull)
+      .map(EntityBase::getId).distinct().count();
+    if (cntForemans > 1) {
+      throw new ApplicationException("Объединение в пакет Документов Исполнения с разными исполнителями невозможно.");
+    }
     documentIds.stream()
       .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
       .map(LeverageDocumentEntity::getBundle)
@@ -91,6 +99,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         doc.driverContact_id = bundle.driverContact_id;
         doc.driverPhones_ids = bundle.driverPhones_ids;
         doc.transportfleet_id = bundle.transportfleet_id;
+        doc.foreman_id = bundle.foreman_id;
         doc.waybill = bundle.waybill;
         doc.dateWaybill = bundle.dateWaybill;
         doc.documentReceipt = bundle.documentReceipt;
