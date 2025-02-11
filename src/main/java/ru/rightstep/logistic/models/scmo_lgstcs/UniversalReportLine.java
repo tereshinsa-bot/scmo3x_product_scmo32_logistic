@@ -439,8 +439,8 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
 
   @StormColumn(orderNum = 800, useOnEdit = false)
   @StormLang(ru = "Исполнитель (ТЭК, хранитель, исполнитель)", en = "Foreman")
-  @StormEntityRef(lazyLinkTo = ContractorContact.class)
-  public Long contractorContact_id;
+  @StormEntityRef(lazyLinkTo = Contractor.class)
+  public Long contractor_id;
 
   @StormColumn(orderNum = 810, useOnEdit = false)
   @StormLang(ru = "Договор с исполнителем (ТЭК, хранитель, исполнитель)", en = "Contract")
@@ -490,7 +490,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormEntityRef(lazyLinkTo = WarehouseLog.class)
   public Long storingStockNode_id;
 
-  @StormColumn(orderNum = 920, useOnEdit = false)
+  @StormColumn(orderNum = 920, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Хранитель", en = "Keeper")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   public Long keeper_id;
