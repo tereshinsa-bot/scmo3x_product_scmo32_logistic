@@ -263,7 +263,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             LocalDateTime dateDue;
             LocalDateTime dateActualEndMan;
             LocalDateTime dateActualEnd;
-            String waybill = doc.waybill;
+            String waybill = doc != null ? doc.waybill : null;
             String contractorOrderNumber = doc.contractorOrderNumber;
             if (storingDoc != null) {
               documentReceipt = storingDoc.documentReceipt;
@@ -347,7 +347,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.description = description;
             docLine.foremanMlmnode_id = doc.foreman_mlmNode_id;
             docLine.storingArea = storingDoc != null ? storingDoc.storingArea : null;
-            docLine.foremanContact = foreman.getShortFullName();
+            docLine.foremanContact = foreman != null ? foreman.getShortFullName() : null;
             if (docLine.storingArea != null) {
               totalStoringArea = totalStoringArea.add(docLine.storingArea);
             }
@@ -384,7 +384,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     docLine.keeperContract_id = leverage.contract_id;
     docLine.number = leverage.index;
     docLine.dateApprovalStart = leverage.date_approval_start;
-    docLine.leverageStatus_id = leverage.document_workflowStep_id;
+    docLine.leverageStep_id = leverage.document_workflowStep_id;
     return docLine;
   }
 
@@ -400,7 +400,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.completionRate = completion_rate;
     line.dateReadyToShip = lo.date_ready_to_ship;
     line.requestedDate = lo.requested_date;
-    line.orderStatus_id = lo.workflowStep_id;
+    line.orderStep_id = lo.workflowStep_id;
     line.shipmentRF = lo.shipment_RF;
     line.shipmentAbroad = lo.shipment_abroad;
     line.customs = lo.customs;
@@ -412,10 +412,10 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.supplierContract_id = lo.supplier_contract_id;
     line.incoterm_id = lo.incoterm_id;
     line.qty = qty;
-    line.totalNetWeight = total_net_weight.setScale(3, RoundingMode.HALF_UP);
-    line.totalGrossWeight = total_gross_weight.setScale(3, RoundingMode.HALF_UP);
-    line.volume = volume.setScale(3, RoundingMode.HALF_UP);
-    line.paidWeight = paid_weight.setScale(3, RoundingMode.HALF_UP);
+    line.totalNetWeight = total_net_weight != null ? total_net_weight.setScale(3, RoundingMode.HALF_UP) : null;
+    line.totalGrossWeight = total_gross_weight != null ? total_gross_weight.setScale(3, RoundingMode.HALF_UP) : null;
+    line.volume = volume != null ? volume.setScale(3, RoundingMode.HALF_UP) : null;
+    line.paidWeight = paid_weight != null ? paid_weight.setScale(3, RoundingMode.HALF_UP) : null;
     line.fragile = lo.fragile;
     line.proneToBroke = lo.prone_to_broke;
     line.doNotTilt = lo.do_not_tilt;
@@ -446,7 +446,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
 //        line.customerorder_id = coIds.get(0);
 //      }
 //    }
-    line.customerorder_id = findProductionOrderId(lo, em);
+    line.customerorderDesc = findProductionOrder(lo, em);
     line.colLists = colList;
     line.costReclaim = lo.cost_reclaim;
     line.customerMlmnode_id = lo.customer_mlmnode_id;
@@ -474,7 +474,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     return null;
   }
 
-  protected Long findProductionOrderId (LogisticsOrder lo, EntityManager em) {
+  protected String findProductionOrder(LogisticsOrder lo, EntityManager em) {
     return null;
   }
 

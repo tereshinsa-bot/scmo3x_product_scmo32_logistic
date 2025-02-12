@@ -9,7 +9,7 @@ import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -150,13 +150,13 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
 
   @StormColumn(orderNum = 200, useOnEdit = false)
   @StormLang(ru = "Статус Заявки", en = "Status order")
-  @StormEntityRef(lazyLinkTo = Status.class)
-  public Long orderStatus_id;
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long orderStep_id;
 
   @StormColumn(orderNum = 210, useOnEdit = false)
   @StormLang(ru = "Статус плеча", en = "Leverage order")
-  @StormEntityRef(lazyLinkTo = Status.class)
-  public Long leverageStatus_id;
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long leverageStep_id;
 
   @StormColumn(orderNum = 220, useOnEdit = false)
   @StormLang(ru = "Статус документа исполнения", en = "Document order")
@@ -361,8 +361,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
 
   @StormColumn(orderNum = 650, useOnEdit = false)
   @StormLang(en = "Customer order", ru = "Номер заказа")
-  @StormEntityRef(lazyLinkTo = CustomerOrder.class)
-  public Long customerorder_id;
+  public String customerorderDesc;
 
   @StormColumn(orderNum = 660, useOnEdit = false)
   @StormLang(ru = "№ ВС", en = "Customer order line")
