@@ -16,12 +16,12 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
-import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.BundlePivot;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
+import ru.rightstep.scmo.domain.entity.mdm.ClassifierEntityCodes;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
@@ -203,7 +203,7 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
   @StormColumn(useOnTable = false, widgetType = StormColumn.widget.treeselect)
   @StormLang(ru = "Программа", en = "Program")
   @StormEntityRef(lazyLinkTo = Classifier.class,
-    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf")
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntityCodes.PR_CL + "').endBf")
   public Long programClassification_id;
 
 

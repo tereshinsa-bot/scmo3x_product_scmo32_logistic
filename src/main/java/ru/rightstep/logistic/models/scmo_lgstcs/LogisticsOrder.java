@@ -601,7 +601,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Программа", en = "Program")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = Classifier.class,
-    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntity.Codes.PR_CL + "').endBf",
+    backFilterJS = "bf().eq('!parent_code', '" + ClassifierEntityCodes.PR_CL + "').endBf",
     forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
   @StormValidator(screenRequired = true)
   public Long programClassification_id;
@@ -612,7 +612,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormEntityRef(lazyLinkTo = Classifier.class,
     backFilterJS = "bf()" +
       ".eqUnq('!top_id', O.programClassification_id)" +
-      ".eq('!root_code', '" + ClassifierEntity.Codes.PR_CL + "')" +
+      ".eq('!root_code', '" + ClassifierEntityCodes.PR_CL + "')" +
       ".endBf",
     forceShortPack = true, shortPackFields = {"parent_code","id","top_id","root_code"})
   @StormValidator(screenRequired = true)
