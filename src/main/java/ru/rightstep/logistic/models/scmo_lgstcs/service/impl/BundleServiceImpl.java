@@ -69,6 +69,12 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     }
     documentIds.stream()
       .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+      .filter(doc -> doc != null && doc.getStatus() != null && doc.getStatus().getIsObsolete())
+      .findAny().ifPresent(b -> {
+        throw new ApplicationException("Нельзя добавлять в Пакет ДИ транспортировки в статусе Аннулирован.");
+      });
+    documentIds.stream()
+      .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
       .map(LeverageDocumentEntity::getBundle)
       .filter(b -> b != null && b.getStatus() != null && b.getStatus().getIsCompleted())
       .findAny().ifPresent(b -> {
