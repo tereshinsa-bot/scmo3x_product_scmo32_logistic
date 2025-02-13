@@ -23,6 +23,7 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -42,6 +43,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.Bundle.*;
 import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.LINES;
@@ -54,7 +56,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(shortPackRef = true)
-public class Bundle extends StormEntityJPA<BundleEntity> {
+public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
 
   public static final String LINES = "Lines";
   public static final String DOCUMENTS = "Documents";
@@ -228,7 +230,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
-        lazyLinkTo = LeverageDocumentServiceGenerate.class,
+        lazyLinkTo = ServiceOfBundleGenerate.class,
         backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
       )
     )
@@ -398,6 +400,29 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
         }
       }
     }
+  }
+
+  public List<ServiceOfBundle> lstServiceOfBundle() {
+    return StormEntity.asList(ServiceOfBundle.class, null, "",
+      new Search().eqUnquoted("bundle_id", this.id));
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    Stream<ITreeView> res = lstServiceOfBundle()
+      .stream()
+      .map(s -> s);
+    return res;
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
   }
 
 }
