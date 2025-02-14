@@ -577,7 +577,8 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
 
   @Override
   public String presentAsSingleString() {
-    return String.format("%s: %s", this.number, this.serviceType_sss);
+    if (this.number == null) return null;
+    return this.serviceType_sss == null ? this.number.toString() : String.format("%s: %s", this.number, this.serviceType_sss);
   }
 
 }
