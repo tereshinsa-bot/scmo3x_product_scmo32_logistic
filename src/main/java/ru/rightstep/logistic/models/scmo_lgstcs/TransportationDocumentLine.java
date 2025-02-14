@@ -303,6 +303,24 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   }
 
   @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    boolean fromBundle = contextWp != null && contextWp.getLookupMef() != null &&
+      Bundle.class.getSimpleName().equals(contextWp.getLookupMef().entity_entityName);
+
+    mefs.forEach(col -> {
+      switch (col.field_name) {
+        case "document_id":
+          col.use_on_table = fromBundle;
+          break;
+      }
+    });
+
+    return mefs;
+  }
+
+  @Override
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
