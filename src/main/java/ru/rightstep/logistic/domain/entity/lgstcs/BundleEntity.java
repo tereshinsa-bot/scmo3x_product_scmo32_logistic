@@ -151,6 +151,16 @@ public class BundleEntity extends EntityBase {
       .max(LocalDateTime::compareTo).orElse(null);
   }
 
+  @Transient
+  public Boolean getOwnTransport() {
+    if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
+      return false;
+    }
+    return this.getDocuments().stream()
+      .map(LeverageDocumentEntity::getOwnTransport).filter(Objects::nonNull)
+      .min(Boolean::compareTo).orElse(false);
+  }
+
 
   public String getCode() {
     return code;
