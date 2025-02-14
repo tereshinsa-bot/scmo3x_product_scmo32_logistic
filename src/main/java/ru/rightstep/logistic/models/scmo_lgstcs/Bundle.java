@@ -23,6 +23,8 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
+import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -42,23 +44,25 @@ import javax.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.Bundle.*;
-import static ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument.LINES;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация")
 @StormFieldGroupDef(fieldGroupName = DOCUMENTS, ru = "Документы исполнения")
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
+@StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormLang(ru = "Пакет", en = "Bundle")
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(shortPackRef = true)
-public class Bundle extends StormEntityJPA<BundleEntity> {
+public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
 
   public static final String LINES = "Lines";
   public static final String DOCUMENTS = "Documents";
   public static final String SERVICES = "Services";
+  public static final String PACKAGES = "Packages";
 
   @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "Номер пакета", en = "Bundle number")
@@ -170,6 +174,14 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   public LocalDateTime dateWaybill;
 
+  @StormColumn(orderNum = 205, useOnEdit = false,
+    widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
+  @StormLang(ru = "Дата отгрузки (план)", en = "Start date")
+  @StormJPA(value = "dateStart", fieldExpression = @StormJPAFunction(
+    expression = "(select min(doc.view.dateStart) from LeverageDocumentEntity doc where doc.bundle.id = {0}) ",
+    fields = "id"))
+  public LocalDateTime dateStart;
+
   @StormColumn(orderNum = 210, useOnEdit = false,
     widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
   @StormLang(ru = "Дата отгрузки (факт)", en = "Actual start date")
@@ -177,6 +189,14 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
     expression = "(select min(doc.dateActualStart) from LeverageDocumentEntity doc where doc.bundle.id = {0}) ",
     fields = "id"))
   public LocalDateTime dateActualStart;
+
+  @StormColumn(orderNum = 225, useOnEdit = false,
+    widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
+  @StormLang(ru = "Дата доставки (план)", en = "Due date")
+  @StormJPA(value = "dateDue", fieldExpression = @StormJPAFunction(
+    expression = "(select max(doc.view.dateDue) from LeverageDocumentEntity doc where doc.bundle.id = {0}) ",
+    fields = "id"))
+  public LocalDateTime dateDue;
 
   @StormColumn(orderNum = 230, useOnEdit = false,
     widgetParms = @StormWidgetParams(dateDisplayMode = StormWidgetParams.DateDisplayMode.DATETIME))
@@ -190,6 +210,26 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
   @StormLang(ru = "Ответственный исполнитель", en = "Foreman")
   @StormEntityRef(lazyLinkTo = Employee.class, forceShortPack = true)
   public Long foreman_id;
+
+  @StormColumn(orderNum = 260, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Грузоотправитель", en = "Shipper")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
+  public Long shipper_id;
+
+  @StormColumn(orderNum = 270, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class, forceShortPack = true)
+  public Long shipperAddress_id;
+
+  @StormColumn(orderNum = 280, useOnEdit = false, isPersisted = false)
+  @StormEntityRef(lazyLinkTo = ContractorLog.class, forceShortPack = true)
+  @StormLang(ru = "Грузополучатель", en = "Receiver")
+  public Long receiver_id;
+
+  @StormColumn(orderNum = 290, useOnEdit = false,isPersisted = false)
+  @StormLang(ru = "Адрес доставки", en = "Receiver address")
+  @StormEntityRef(lazyLinkTo = ContractorAddress.class, forceShortPack = true)
+  public Long receiverAddress_id;
 
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
@@ -228,7 +268,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
-        lazyLinkTo = LeverageDocumentServiceGenerate.class,
+        lazyLinkTo = ServiceOfBundleGenerate.class,
         backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
       )
     )
@@ -236,6 +276,19 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
   @StormFieldGroup(fieldGroupName = SERVICES)
   @StormLang(ru = "Детализация", en = "Services")
   public String services;
+
+  @StormColumn(orderNum = 1040, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = LeverageDocumentPackage.class,
+        backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = PACKAGES)
+  @StormLang(ru = "Тарные места", en = "Packages")
+  public String packages;
 
 
   /* Служебные поля */
@@ -398,6 +451,29 @@ public class Bundle extends StormEntityJPA<BundleEntity> {
         }
       }
     }
+  }
+
+  public List<ServiceOfBundle> lstServiceOfBundle() {
+    return StormEntity.asList(ServiceOfBundle.class, null, "",
+      new Search().eqUnquoted("bundle_id", this.id));
+  }
+
+  @Override
+  public ITreeView findParent() {
+    return null;
+  }
+
+  @Override
+  public Stream<ITreeView> streamChildren() {
+    Stream<ITreeView> res = lstServiceOfBundle()
+      .stream()
+      .map(s -> s);
+    return res;
+  }
+
+  @Override
+  public boolean getParentContext() {
+    return false;
   }
 
 }

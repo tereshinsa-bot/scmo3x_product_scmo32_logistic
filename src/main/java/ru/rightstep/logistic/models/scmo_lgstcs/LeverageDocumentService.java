@@ -22,12 +22,10 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
-import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
-import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -63,27 +61,6 @@ import static java.lang.Boolean.TRUE;
 
 @StormLang(ru = "Услуги документа исполнения", en = "Document services")
 public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter, ITreeView {
-
-  public final static String ERR_SHIPPER = "Shipper does not correspond to the document.";
-  public final static String ERR_SHIPPER_ADDRESS = "Shipper's address does not correspond to the document.";
-  public final static String ERR_RECEIVER = "Receiver does not correspond to the document.";
-  public final static String ERR_RECEIVER_ADDRESS = "Receiver's address does not correspond to the document.";
-  public final static String ERR_TRANSPORTATION_TYPE = "Transportation type does not correspond to the document.";
-  public final static String ERR_CONTRACTOR = "Contractor does not correspond to the document.";
-  public final static String ERR_CONTRACT = "Contract does not correspond to the document.";
-
-  @Override
-  public void checkEntityStructure() {
-    super.checkEntityStructure();
-    LangRU.put(ERR_SHIPPER, "Грузоотправитель не соответствует документу.");
-    LangRU.put(ERR_SHIPPER_ADDRESS, "Адрес грузоотправителя не соответствует документу.");
-    LangRU.put(ERR_RECEIVER, "Грузополучатель не соответствует документу.");
-    LangRU.put(ERR_RECEIVER_ADDRESS, "Адрес грузополучателя не соответствует документу.");
-    LangRU.put(ERR_TRANSPORTATION_TYPE, "Вид транспорта не соответствует документу.");
-    LangRU.put(ERR_CONTRACTOR, "Исполнитель не соответствует документу.");
-    LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
-  }
-
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
@@ -241,8 +218,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   public static BigDecimal calcQty(Long documentId, EntityManager em) {
     return em
       .createQuery("select coalesce(sum(e.paidWeight), 0) from LogisticsOrderPackagesEntity e " +
-        "where exists(select 1 from TransportationLogViewEntity tl " +
-        "             where tl.logisticsorder = e.logisticsOrder and tl.document.id = :docId)", BigDecimal.class)
+        "where exists(select 1 from LeverageDocumentLineEntity l " +
+        "             join l.jobComponentLogistic.jobcomponent jc " +
+        "             where jc.primarydemand.id = e.logisticsOrder.id " +
+        "               and l.document.id = :docId)", BigDecimal.class)
       .setParameter("docId", documentId)
       .getSingleResult();
   }

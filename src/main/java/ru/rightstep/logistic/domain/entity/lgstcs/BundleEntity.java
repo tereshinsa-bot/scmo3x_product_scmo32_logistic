@@ -110,6 +110,17 @@ public class BundleEntity extends EntityBase {
 
 
   @Transient
+  public LocalDateTime getDateStart() {
+    if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
+      return null;
+    }
+    return this.getDocuments().stream()
+      .map(LeverageDocumentEntity::getView).filter(Objects::nonNull)
+      .map(LeverageDocumentViewEntity::getDateStart).filter(Objects::nonNull)
+      .min(LocalDateTime::compareTo).orElse(null); //TODO уточнить min или max
+  }
+
+  @Transient
   public LocalDateTime getDateActualStart() {
     if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
       return null;
@@ -117,6 +128,17 @@ public class BundleEntity extends EntityBase {
     return this.getDocuments().stream()
       .map(LeverageDocumentEntity::getDateActualStart).filter(Objects::nonNull)
       .min(LocalDateTime::compareTo).orElse(null);
+  }
+
+  @Transient
+  public LocalDateTime getDateDue() {
+    if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
+      return null;
+    }
+    return this.getDocuments().stream()
+      .map(LeverageDocumentEntity::getView).filter(Objects::nonNull)
+      .map(LeverageDocumentViewEntity::getDateDue).filter(Objects::nonNull)
+      .max(LocalDateTime::compareTo).orElse(null); //TODO уточнить min или max
   }
 
   @Transient

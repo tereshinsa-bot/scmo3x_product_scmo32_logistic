@@ -26,6 +26,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -33,6 +34,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.*;
@@ -65,6 +67,12 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     if (cntForemans > 1) {
       throw new ApplicationException("Объединение в пакет Документов Исполнения с разными исполнителями невозможно.");
     }
+    documentIds.stream()
+      .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+      .filter(doc -> doc != null && doc.getStatus() != null && doc.getStatus().getIsObsolete())
+      .findAny().ifPresent(b -> {
+        throw new ApplicationException("Нельзя добавлять в Пакет ДИ транспортировки в статусе Аннулирован.");
+      });
     documentIds.stream()
       .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
       .map(LeverageDocumentEntity::getBundle)
@@ -143,6 +151,16 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     BundleEntity bundle = entityManager.find(BundleEntity.class, doc.bundle_id);
     if (bundle == null || bundle.getDocuments().size() < 2) {
       return;
+    }
+    if (bundle.getDocuments().size() == 2) {
+      List<ServiceOfBundle> services = StormEntity.asList(ServiceOfBundle.class, usr, "",
+        new Search().eqUnquoted("bundle_id", bundle.getId()));
+      for (ServiceOfBundle service : services) {
+        StormResult res = service.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+      }
     }
     doc.bundle_id = null;
     doc.updateBundle = true;

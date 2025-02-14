@@ -40,6 +40,8 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.BundlePivot.*;
 @StormFieldGroupDef(fieldGroupName = DRIVER, ru = "Водитель", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 5)
 @StormFieldGroupDef(fieldGroupName = START_DATE, ru = "Дата отгрузки", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 6)
 @StormFieldGroupDef(fieldGroupName = END_DATE, ru = "Дата доставки", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 7)
+@StormFieldGroupDef(fieldGroupName = SHIPPER, ru = "Грузоотправитель", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 8)
+@StormFieldGroupDef(fieldGroupName = RECEIVER, ru = "Грузополучатель", type = StormFieldGroupDef.GroupType.HEADER, orderNum = 9)
 public class BundlePivot extends Bundle implements ITreeTable {
 
   public static final String BUNDLE = "Bundle";
@@ -49,6 +51,8 @@ public class BundlePivot extends Bundle implements ITreeTable {
   public static final String CITY = "City";
   public static final String START_DATE = "Start date";
   public static final String END_DATE = "End date";
+  public static final String SHIPPER = "Shipper";
+  public static final String RECEIVER = "Receiver";
 
   @StormColumn(orderNum = 5, useOnEdit = false)
   @StormLang(ru = "№", en = "#")
@@ -153,13 +157,33 @@ public class BundlePivot extends Bundle implements ITreeTable {
       case "transportfleet_id":
         mef.header_groupName = DRIVER;
         break;
+      case "dateStart":
+        mef.columnNameRU = "План";
+        mef.header_groupName = START_DATE;
+        break;
       case "dateActualStart":
         mef.columnNameRU = "Факт";
         mef.header_groupName = START_DATE;
         break;
+      case "dateDue":
+        mef.columnNameRU = "План";
+        mef.header_groupName = END_DATE;
+        break;
       case "dateActualEnd":
         mef.columnNameRU = "Факт";
         mef.header_groupName = END_DATE;
+        break;
+      case "shipper_id":
+        mef.header_groupName = SHIPPER;
+        break;
+      case "shipperAddress_id":
+        mef.header_groupName = SHIPPER;
+        break;
+      case "receiver_id":
+        mef.header_groupName = RECEIVER;
+        break;
+      case "receiverAddress_id":
+        mef.header_groupName = RECEIVER;
         break;
     }
   }
