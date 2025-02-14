@@ -431,81 +431,105 @@ public class TransportationDocument extends LeverageDocument {
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+
+    boolean fromBundle = contextWp != null && contextWp.getLookupMef() != null &&
+      Bundle.class.getSimpleName().equals(contextWp.getLookupMef().entity_entityName);
+
+    boolean editBundleFields = true;
+    List<DOCUMENT_TYPE> docTypes = new ArrayList<>();
+    boolean disableEditShipperContact = false;
+    boolean disableEditReceiverContact = false;
     if (ScmoTools.isNotEmptyId(entId)) {
-      List<DOCUMENT_TYPE> docTypes = getDataSource().executeInCommonTransaction((em, l) -> em
+      docTypes = getDataSource().executeInCommonTransaction((em, l) -> em
         .createQuery("select e.documentType from LeverageDocumentEntity e " +
           "where e.parentDocument.id = :id and e.documentType is not null", DOCUMENT_TYPE.class)
         .setParameter("id", this.id)
         .getResultList(), null);
-      boolean disableEditShipperContact = this.shipper_id != null && this.shipperAddress_id != null && this.shipperContact_id == null &&
+       disableEditShipperContact = this.shipper_id != null && this.shipperAddress_id != null && this.shipperContact_id == null &&
         getDataSource().executeInCommonTransaction((em, l) -> {
           TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
           return doc != null && doc.getLeverages().stream()
             .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
             .collect(Collectors.toSet()).size() > 1;
         }, null);
-      boolean disableEditReceiverContact = this.receiver_id != null && this.receiverAddress_id != null && this.receiverContact_id == null &&
+       disableEditReceiverContact = this.receiver_id != null && this.receiverAddress_id != null && this.receiverContact_id == null &&
         getDataSource().executeInCommonTransaction((em, l) -> {
-            TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
+          TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
           return doc != null && doc.getLeverages().stream()
-              .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
-              .collect(Collectors.toSet()).size() > 1;
-          }, null);
-      boolean editBundleFields;
+            .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
+            .collect(Collectors.toSet()).size() > 1;
+        }, null);
       if (ScmoTools.isNotEmptyId(this.bundle_id)) {
         editBundleFields = getDataSource().executeInCommonTransaction((em, l) -> Optional
           .ofNullable(em.find(BundleEntity.class, this.bundle_id))
           .filter(b -> b.getDocuments().size() < 2)
           .isPresent(), null);
-      } else {
-        editBundleFields = true;
       }
-      mefs.forEach(col -> {
-        switch (col.field_name) {
-          case "ownTransport":
+    }
+    for (MetaEntityField col : mefs) {
+      switch (col.field_name) {
+        case "document_id":
+          col.use_on_table = fromBundle;
+          break;
+        case "ownTransport":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = !TRUE.equals(this.transportationType_selfdelivery) && col.use_on_edit;
-            break;
-          case "waybill":
-          case "dateWaybill":
+          }
+          break;
+        case "waybill":
+        case "dateWaybill":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.is_screen_required = editBundleFields && !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
-            break;
-          case "contract_id":
-          case "contractorNotification":
-          case "contractorOrderNumber":
+          }
+          break;
+        case "contract_id":
+        case "contractorNotification":
+        case "contractorOrderNumber":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
             col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
-            break;
-          case "contractor_id":
-          case "contractorContact_id":
-          case "contractorEmails_ids":
-          case "contractorPhones_ids":
-          case "contractorsignatory_id":
-          case "contractormandate_id":
+          }
+          break;
+        case "contractor_id":
+        case "contractorContact_id":
+        case "contractorEmails_ids":
+        case "contractorPhones_ids":
+        case "contractorsignatory_id":
+        case "contractormandate_id":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
-            break;
-          case "dateActualStart":
+          }
+          break;
+        case "dateActualStart":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = editBundleFields && col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.SH);
-            break;
-          case "dateActualEnd":
+          }
+          break;
+        case "dateActualEnd":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = editBundleFields && col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.ST);
-            break;
-          case "shipperContact_id":
-          case "shipperEmails_ids":
-          case "shipperPhones_ids":
+          }
+          break;
+        case "shipperContact_id":
+        case "shipperEmails_ids":
+        case "shipperPhones_ids":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = col.use_on_edit && !disableEditShipperContact;
-            break;
-          case "receiverContact_id":
-          case "receiverEmails_ids":
-          case "receiverPhones_ids":
+          }
+          break;
+        case "receiverContact_id":
+        case "receiverEmails_ids":
+        case "receiverPhones_ids":
+          if (ScmoTools.isNotEmptyId(entId)) {
             col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
-            break;
-          case "driverContact_id":
-          case "driverPhones_ids":
-          case "transportfleet_id":
-            col.use_on_edit = editBundleFields && col.use_on_edit;
-            break;
-        }
-      });
+          }
+          break;
+        case "driverContact_id":
+        case "driverPhones_ids":
+        case "transportfleet_id":
+          col.use_on_edit = editBundleFields && col.use_on_edit;
+          break;
+      }
     }
     return mefs;
   }
