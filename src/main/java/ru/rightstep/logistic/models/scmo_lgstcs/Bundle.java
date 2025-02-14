@@ -23,7 +23,6 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -230,6 +229,13 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
   @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class, forceShortPack = true)
   public Long receiverAddress_id;
+
+  @StormColumn(orderNum = 300, useOnEdit = false)
+  @StormLang(ru = "Собственный транспорт", en = "Own transport")
+  @StormJPA(value = "ownTransport", fieldExpression = @StormJPAFunction(
+    expression = "(select case when count(doc) > 0 then true else false end " +
+      "from LeverageDocumentEntity doc where doc.bundle.id = {0} and doc.ownTransport = true) ", fields = "id"))
+  public Boolean ownTransport = false;
 
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,

@@ -39,23 +39,13 @@ import java.util.stream.Stream;
 @StormSmartPack(shortPackRef = true)
 public class DocumentsOfLeverage extends LeverageDocument implements IOverrideMetaEntityRefs {
 
-  @StormColumn(orderNum = 10, useOnEdit = false)
-  @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef()
-  @StormJPA("id")
-  public Long document_id;
-
   @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
       case "document_id":
+        mef.order_num = 10;
+        mef.use_on_table = true;
         break;
-//      case "str_code":
-//        mef.order_num = 10;
-//        mef.use_on_table = true;
-//        mef.show_on_table = true;
-//        mef.use_on_edit = false;
-//        break;
       case "workflowStep_id":
         mef.order_num = 20;
         mef.use_on_table = true;

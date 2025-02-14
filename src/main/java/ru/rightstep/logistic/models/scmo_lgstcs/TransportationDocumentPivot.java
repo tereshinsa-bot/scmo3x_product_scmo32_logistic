@@ -19,34 +19,26 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
-import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.iface.ITreeTable;
 import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 
 import javax.persistence.EntityManager;
 import java.util.List;
+import java.util.Optional;
 
-public class TransportationDocumentPivot extends TransportationDocument implements ITreeTable, IOverrideMetaEntityRefs {
+public class TransportationDocumentPivot extends TransportationDocument implements ITreeTable {
 
   @Override
   protected boolean useInLeverageDocumentStreamChildren() {
     return false;
   }
-
-  @StormColumn(orderNum = 21, useOnEdit = false)
-  @StormLang(ru = "Документ исполнения", en = "Document")
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
-  @StormJPA("id")
-  public Long document_id;
 
   @StormColumn(orderNum = 22, useOnEdit = false)
   @StormLang(ru = "Статус ДИ", en = "Document status")
@@ -93,6 +85,18 @@ public class TransportationDocumentPivot extends TransportationDocument implemen
   }
 
   @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "document_id":
+        mef.order_num = 21;
+        mef.use_on_table = true;
+        mef.ref_entity = Optional.ofNullable(MetaEntity.getForEntityClass(TransportationDocument.class)).map(StormEntity::getId).orElse(null);
+        break;
+    }
+  }
+
+  @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
     for (StormEntity model : models) {
@@ -111,19 +115,6 @@ public class TransportationDocumentPivot extends TransportationDocument implemen
     // Поэтому сортируем так.
     orderBy = "bundle_id desc, bundleSequence";
     return super.createJPAQueryMeta(colSearch, orderBy);
-  }
-
-  @Override
-  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
-    if (mef == null || mef.field_name == null) {
-      return false;
-    }
-    if (mef.field_name.equals("document_id")) {
-      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
-      documentService.findAndAddMetaEntityRef(this.document_id, this.documentType, refs);
-      return true;
-    }
-    return false;
   }
 
 }

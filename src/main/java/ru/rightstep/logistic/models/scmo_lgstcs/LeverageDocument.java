@@ -51,6 +51,7 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
@@ -72,6 +73,7 @@ import ru.rightstep.scmo.storm.base.StormEntityWorkflow;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -96,7 +98,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Документы исполнения", en = "Documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 @StormSmartPack(shortPackRef = true)
-public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView {
+public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView, IOverrideMetaEntityRefs {
 
   public static final String SERVICES = "Services";
 
@@ -169,11 +171,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     }
   }
 
-  private static final String JS_DRIVERPHONE = "function (x,o,oo) {"
-     + "return o.driverPhone == null || o.driverPhone == undefined || o.driverPhone == '' || /^\\+?[1-9][0-9()-]{7,14}$/.test(o.driverPhone) "
-     + "? true : \"@{input format +7(900)111-11-11_@@_формат ввода +7(900)111-11-11}@\";"
-     + "}";
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Документ исполнения", en = "Document")
+  @StormEntityRef()
+  @StormJPA("id")
+  public Long document_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Тип документа", en = "Document type")
@@ -877,7 +880,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @Deprecated
   @StormColumn(useOnTable = false)
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
-//  @StormValidator(js = JS_DRIVERPHONE)
   public String driverPhone;
 
 
@@ -2259,6 +2261,19 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 		}
 		return meta;
 	}
+
+  @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("document_id")) {
+      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+      documentService.findAndAddMetaEntityRef(this.document_id, this.documentType, refs);
+      return true;
+    }
+    return false;
+  }
 
   public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {
     return StormEntity.asList(LeverageDocumentPackage.class, null, "",
