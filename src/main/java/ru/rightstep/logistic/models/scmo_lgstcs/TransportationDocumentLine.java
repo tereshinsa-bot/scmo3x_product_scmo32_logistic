@@ -306,13 +306,14 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
-    boolean fromBundle = contextWp != null && contextWp.getLookupMef() != null &&
-      Bundle.class.getSimpleName().equals(contextWp.getLookupMef().entity_entityName);
+    List<String> fromEntityNames = Arrays.asList(Bundle.class.getSimpleName(), BundlePivot.class.getSimpleName());
+    boolean useOnTable = contextWp != null && contextWp.getLookupMef() != null &&
+      fromEntityNames.contains(contextWp.getLookupMef().entity_entityName);
 
     mefs.forEach(col -> {
       switch (col.field_name) {
         case "document_id":
-          col.use_on_table = fromBundle;
+          col.use_on_table = useOnTable;
           break;
       }
     });
