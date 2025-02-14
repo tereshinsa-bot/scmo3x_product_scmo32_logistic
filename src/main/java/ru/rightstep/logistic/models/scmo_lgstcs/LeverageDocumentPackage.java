@@ -169,6 +169,10 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormColumn(useOnTable = false, useOnEdit = false)
   public String logisticsOrders_ids;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("document_bundle_id")
+  public Long bundle_id;
+
 
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
