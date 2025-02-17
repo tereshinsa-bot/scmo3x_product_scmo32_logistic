@@ -772,7 +772,7 @@ public class TransportationDocument extends LeverageDocument {
       bundle.documentReceipt = this.documentReceipt;
       bundle.dateDocumentReceipt = this.dateDocumentReceipt;
       bundle.updateDocuments = false;
-      res = bundle.save(usr, false, false, context);
+      res = bundle.save(usr, false, true, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
