@@ -433,8 +433,9 @@ public class TransportationDocument extends LeverageDocument {
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
-    boolean fromBundle = contextWp != null && contextWp.getLookupMef() != null &&
-      Bundle.class.getSimpleName().equals(contextWp.getLookupMef().entity_entityName);
+    List<String> fromEntityNames = Arrays.asList(Bundle.class.getSimpleName(), BundlePivot.class.getSimpleName());
+    boolean useOnTable = contextWp != null && contextWp.getLookupMef() != null &&
+      fromEntityNames.contains(contextWp.getLookupMef().entity_entityName);
 
     boolean editBundleFields = true;
     List<DOCUMENT_TYPE> docTypes = new ArrayList<>();
@@ -470,7 +471,7 @@ public class TransportationDocument extends LeverageDocument {
     for (MetaEntityField col : mefs) {
       switch (col.field_name) {
         case "document_id":
-          col.use_on_table = fromBundle;
+          col.use_on_table = useOnTable;
           break;
         case "ownTransport":
           if (ScmoTools.isNotEmptyId(entId)) {
@@ -772,7 +773,7 @@ public class TransportationDocument extends LeverageDocument {
       bundle.documentReceipt = this.documentReceipt;
       bundle.dateDocumentReceipt = this.dateDocumentReceipt;
       bundle.updateDocuments = false;
-      res = bundle.save(usr, false, false, context);
+      res = bundle.save(usr, false, true, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }

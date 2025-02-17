@@ -18,8 +18,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -29,7 +32,10 @@ import ru.rightstep.scmo.storm.meta.StormEntityRefMeta;
 import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 
 import javax.persistence.EntityManager;
-import java.util.List;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.BundlePivot.*;
 
@@ -86,14 +92,41 @@ public class BundlePivot extends Bundle implements ITreeTable {
   public Long documentStatus_id;
 
   @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Шаг", en = "Step")
+  @StormFieldGroup(headerName = DOCUMENT)
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long documentWorkflowStep_id;
+
+  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Грузоотправитель", en = "Shipper ")
   @StormFieldGroup(headerName = CITY)
   public String shipperCity;
 
-  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormFieldGroup(headerName = CITY)
   public String receiverCity;
+
+  @StormColumn(orderNum = 310, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
+  public BigDecimal logisticsorder_packages_volum = BigDecimal.ZERO;
+
+  @StormColumn(orderNum = 320, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
+  public BigDecimal logisticsorder_packages_total_gross_weight;
+
+  @StormColumn(orderNum = 330, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
+  public BigDecimal logisticsorder_packages_paid_weight;
+
+  @StormColumn(orderNum = 340, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Количество мест", en = "Number of packages")
+  public Integer number_of_packages;
+
+  @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Стоимость груза", en = "Amount basic currency")
+  public BigDecimal amountBasicCurrency;
+
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String documentType;
@@ -191,8 +224,32 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
+
+    Map<Long, List<LeverageDocumentPackageEntity>> mapPackages = entities.stream()
+      .map(BundleEntity::getDocuments).filter(Objects::nonNull)
+      .flatMap(Collection::stream)
+      .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
+      .flatMap(Collection::stream)
+      .collect(Collectors.groupingBy(pck -> pck.getDocument().getBundle().getId()));
+
     for (StormEntity model : models) {
       BundlePivot m = (BundlePivot) model;
+
+      if (mapPackages.containsKey(m.id)) {
+        List<LeverageDocumentPackageEntity> pcks = mapPackages.get(m.id);
+        m.logisticsorder_packages_volum = pcks.stream()
+          .map(pck -> pck.getVolume().setScale(3, RoundingMode.HALF_UP))
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.logisticsorder_packages_paid_weight = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getPaidWeight).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        m.logisticsorder_packages_total_gross_weight = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        m.number_of_packages = pcks.size();
+      }
+
+      // Модель для элемента дерева
       TreeModel tree = new TreeModel();
       tree.setParentId(null);
       tree.setHasChildren(true);
