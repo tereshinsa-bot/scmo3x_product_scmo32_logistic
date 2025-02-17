@@ -20,6 +20,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -86,11 +87,17 @@ public class BundlePivot extends Bundle implements ITreeTable {
   public Long documentStatus_id;
 
   @StormColumn(orderNum = 23, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Шаг", en = "Step")
+  @StormFieldGroup(headerName = DOCUMENT)
+  @StormEntityRef(lazyLinkTo = WorkflowStep.class)
+  public Long documentWorkflowStep_id;
+
+  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Грузоотправитель", en = "Shipper ")
   @StormFieldGroup(headerName = CITY)
   public String shipperCity;
 
-  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 25, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
   @StormFieldGroup(headerName = CITY)
   public String receiverCity;
