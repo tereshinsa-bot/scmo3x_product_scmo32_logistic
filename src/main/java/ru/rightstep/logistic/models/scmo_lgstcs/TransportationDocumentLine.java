@@ -464,6 +464,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION))) {
 
         @Override
+        protected void init() {
+          super.init();
+          this.setNeedConfirm(true);
+        }
+
+        @Override
         protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
           try {
             jobLeverageService.moveTransportationDocumentLinesToNewDoc(models, usr, false);
@@ -478,6 +484,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
       new StormMultiLineAction<TransportationDocumentLine>(MOVE_LINES_CONSOLIDATE_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION))) {
+
+        @Override
+        protected void init() {
+          super.init();
+          this.setNeedConfirm(true);
+        }
 
         @Override
         protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
