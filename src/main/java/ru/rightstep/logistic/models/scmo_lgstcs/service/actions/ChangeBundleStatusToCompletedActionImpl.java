@@ -82,7 +82,7 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
       Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
       assert bundle != null;
       bundle.status_id = statusCompletedId;
-      StormResult res = bundle.save(usr, isSilent, false, null);
+      StormResult res = bundle.save(usr, isSilent, true, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
@@ -104,7 +104,7 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
     Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
     assert bundle != null;
     bundle.status_id = statusProcessingId;
-    StormResult res = bundle.save(usr, isSilent, false, null);
+    StormResult res = bundle.save(usr, isSilent, true, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res);
     }
