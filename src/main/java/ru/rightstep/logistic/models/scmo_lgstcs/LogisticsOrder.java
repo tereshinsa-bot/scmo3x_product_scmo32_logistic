@@ -89,6 +89,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -1564,96 +1565,54 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     // Проверка актуальности справочных данных
     if (this.copyFrom_id != null) {
-      this.insurance_id = checkIfObsoleted(this.insurance_id, InsuranceEntity.class, em);
-      this.logisticsorder_type_id = checkIfObsoleted(this.logisticsorder_type_id, LogisticsOrderTypeEntity.class, em);
-      this.hazard_class_id = checkIfObsoleted(this.hazard_class_id, DangerClassesEntity.class, em);
-      this.analytical_object_id = checkIfObsoleted(this.analytical_object_id, AnalyticalObjectEntity.class, em);
-      this.cashflowbidgetitem_id = checkIfObsoleted(this.cashflowbidgetitem_id, CashFlowBidgetItemEntity.class, em);
-      this.costcenter_id = checkIfObsoleted(this.costcenter_id, CostCenterEntity.class, em);
-      this.funding_source_id = checkIfObsoleted(this.funding_source_id, FundingSourceEntity.class, em);
-      this.incoterm_id = checkIfObsoleted(this.incoterm_id, IncotermEntity.class, em);
-      this.delivery_objective_id = checkIfObsoleted(this.delivery_objective_id, DeliveryObjectiveEntity.class, em);
-      this.goods_owner_id = checkIfObsoleted(this.goods_owner_id, GoodsOwnerEntity.class, em);
-
-      this.supplier_contract_id = checkIfObsoletedContract(this.supplier_contract_id);
-
-      this.shipper_id = checkIfObsoletedContractor(this.shipper_id, em);
-      this.receiver_id = checkIfObsoletedContractor(this.receiver_id, em);
-      this.supplier_id = checkIfObsoletedContractor(this.supplier_id, em);
-
-      this.shipper_contact_id = checkIfObsoletedContractorContact(this.shipper_contact_id, em);
-      this.receiver_contact_id = checkIfObsoletedContractorContact(this.receiver_contact_id, em);
-
-      this.shipper_address_id = checkIfObsoletedContractorAddress(this.shipper_address_id, em);
-      this.receiver_address_id = checkIfObsoletedContractorAddress(this.receiver_address_id, em);
-
-      this.programClassification_id = checkIfObsoletedClassifier(this.programClassification_id, em);
-      this.projectClassification_id = checkIfObsoletedClassifier(this.projectClassification_id, em);
+      this.insurance_id = checkIfActive(this.insurance_id, InsuranceEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.logisticsorder_type_id = checkIfActive(this.logisticsorder_type_id, LogisticsOrderTypeEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.hazard_class_id = checkIfActive(this.hazard_class_id, DangerClassesEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.analytical_object_id = checkIfActive(this.analytical_object_id, AnalyticalObjectEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.cashflowbidgetitem_id = checkIfActive(this.cashflowbidgetitem_id, CashFlowBidgetItemEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.costcenter_id = checkIfActive(this.costcenter_id, CostCenterEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.funding_source_id = checkIfActive(this.funding_source_id, FundingSourceEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.incoterm_id = checkIfActive(this.incoterm_id, IncotermEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.delivery_objective_id = checkIfActive(this.delivery_objective_id, DeliveryObjectiveEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.goods_owner_id = checkIfActive(this.goods_owner_id, GoodsOwnerEntity.class, DictEntityBase::isObsoleted, true, em);
+      this.shipper_id = checkIfActive(this.shipper_id, ContractorEntity.class, ContractorEntity::getActive, false, em);
+      this.receiver_id = checkIfActive(this.receiver_id, ContractorEntity.class, ContractorEntity::getActive, false, em);
+      this.supplier_id = checkIfActive(this.supplier_id, ContractorEntity.class, ContractorEntity::getActive, false, em);
+      this.shipper_contact_id = checkIfActive(this.shipper_contact_id, ContractorContactEntity.class, ContractorContactEntity::isObsoleted, true, em);
+      this.receiver_contact_id = checkIfActive(this.receiver_contact_id, ContractorContactEntity.class, ContractorContactEntity::isObsoleted, true, em);
+      this.shipper_address_id = checkIfActive(this.shipper_address_id, ContractorAddressEntity.class, ContractorAddressEntity::getActive, false, em);
+      this.receiver_address_id = checkIfActive(this.receiver_address_id, ContractorAddressEntity.class, ContractorAddressEntity::getActive, false, em);
+      this.programClassification_id = checkIfActive(this.programClassification_id, ClassifierEntity.class, ClassifierEntity::isObsoleted, true, em);
+      this.projectClassification_id = checkIfActive(this.projectClassification_id, ClassifierEntity.class, ClassifierEntity::isObsoleted, true, em);
+      this.supplier_contract_id = checkIfActive(this.supplier_contract_id, Contract.class, Contract::getIsActual, false);
     }
 
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
-  private <T extends DictEntityBase> Long checkIfObsoleted(Long objectId, Class<T> entityClass, EntityManager em) {
+
+  private <T extends EntityBase> Long checkIfActive(Long objectId, Class<T> entityClass,
+                                                    Function<T, Boolean> statusCheckFunction, boolean isStatusInverted, EntityManager em) {
     if (objectId != null) {
-      Boolean obsoleted = Optional.ofNullable(em.find(entityClass, objectId))
-        .map(T::isObsoleted).orElse(false);
-      if (obsoleted) {
+      Boolean status = Optional.ofNullable(em.find(entityClass, objectId))
+        .map(statusCheckFunction)
+        .orElse(false);
+      boolean isObsolete = isStatusInverted == status;
+      if (isObsolete) {
         return null;
       }
     }
     return objectId;
   }
 
-  private Long checkIfObsoletedContract(Long objectId) {
+  private <T extends StormEntity> Long checkIfActive(Long objectId, Class<T> clazz,
+                                                     Function<T, Boolean> statusCheckFunction, boolean isStatusInverted) {
     if (objectId != null) {
-      Boolean obsoleted = StormEntity.byIDRO(Contract.class, objectId)
-        .map(Contract::getIsActual).orElse(false);
-      if (obsoleted) {
-        return null;
-      }
-    }
-    return objectId;
-  }
-
-  private Long checkIfObsoletedContractor(Long objectId, EntityManager em) {
-    if (objectId != null) {
-      Boolean obsoleted = Optional.ofNullable(em.find(ContractorEntity.class, objectId))
-        .map(ContractorEntity::getActive).orElse(false);
-      if (obsoleted) {
-        return null;
-      }
-    }
-    return objectId;
-  }
-
-  private Long checkIfObsoletedContractorContact(Long objectId, EntityManager em) {
-    if (objectId != null) {
-      Boolean obsoleted = Optional.ofNullable(em.find(ContractorContactEntity.class, objectId))
-        .map(ContractorContactEntity::isObsoleted).orElse(false);
-      if (obsoleted) {
-        return null;
-      }
-    }
-    return objectId;
-  }
-
-  private Long checkIfObsoletedContractorAddress(Long objectId, EntityManager em) {
-    if (objectId != null) {
-      Boolean obsoleted = Optional.ofNullable(em.find(ContractorAddressEntity.class, objectId))
-        .map(ContractorAddressEntity::getActive).orElse(false);
-      if (obsoleted) {
-        return null;
-      }
-    }
-    return objectId;
-  }
-
-  private Long checkIfObsoletedClassifier(Long objectId, EntityManager em) {
-    if (objectId != null) {
-      Boolean obsoleted = Optional.ofNullable(em.find(ClassifierEntity.class, objectId))
-        .map(ClassifierEntity::isObsoleted).orElse(false);
-      if (obsoleted) {
+      Boolean status = StormEntity.byIDRO(clazz, objectId)
+        .map(statusCheckFunction)
+        .orElse(false);
+      boolean isObsolete = isStatusInverted == status;
+      if (isObsolete) {
         return null;
       }
     }

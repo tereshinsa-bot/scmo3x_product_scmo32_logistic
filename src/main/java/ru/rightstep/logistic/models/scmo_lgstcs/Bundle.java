@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
@@ -28,6 +29,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
+import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -205,10 +207,30 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
     fields = "id"))
   public LocalDateTime dateActualEnd;
 
-  @StormColumn(orderNum = 250, refreshFormOnChange = true)
+  @StormColumn(orderNum = 250)
   @StormLang(ru = "Ответственный исполнитель", en = "Foreman")
   @StormEntityRef(lazyLinkTo = Employee.class, forceShortPack = true)
   public Long foreman_id;
+
+  @StormColumn(orderNum = 251, refreshFormOnChange = true)
+  @StormLang(ru = "Подписант ответственного", en = "Foreman signatory")
+  @StormEntityRef(
+    lazyLinkTo = ContractorContact.class, forceShortPack = true,
+    backFilterJS = "bf()"
+      + ".eqUnq('!contractor_id', O.foreman_mlmNode_site_contractor_id)"
+      + ".eqUnq('!authorized_person', true)"
+      + ".eqUnq('!obsoleted', false)"
+      + ".endBf"
+  )
+  public Long foremansignatory_id;
+
+  @StormColumn(orderNum = 252)
+  @StormLang(ru = "Доверенность ответственного", en = "Foreman mandate")
+  @StormEntityRef(
+    lazyLinkTo = ContractorContactPowerOfAttorney.class, forceShortPack = true,
+    backFilterJS = "bf().eqUnq('!contractorcontact_id', O.foremansignatory_id).endBf"
+  )
+  public Long foremanmandate_id;
 
   @StormColumn(orderNum = 260, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
@@ -299,6 +321,14 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
 
   /* Служебные поля */
 
+  /** Дата, на которую проверяется срок действия доверенности */
+  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
+  public LocalDateTime mandateCheckDate;
+
+  public LocalDateTime getMandateCheckDate() {
+    return this.created_at;
+  }
+
   /** Обновить данные в связанных ДИ */
   public boolean updateDocuments = true;
 
@@ -375,6 +405,9 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
         }
         this.driverPhones_ids = phoneIds;
         break;
+      case "foremansignatory_id":
+        this.foremanmandate_id = null;
+        break;
     }
     return cols;
   }
@@ -422,6 +455,25 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
 //    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
 //      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
 //    }
+
+    // Проверки, если меняем непосредственно в Пакете.
+    // В противном случае проверки выполняются в ДИ.
+    if (this.updateDocuments) {
+      if (this.foremansignatory_id == null) {
+        this.foremanmandate_id = null;
+      }
+      if (this.foremanmandate_id != null &&
+        (entity.getForemanmandate() == null || !Objects.equals(this.foremanmandate_id, entity.getForemanmandate().getId()))) {
+        PowerOfAttorneyService poaService = Storm.getBean(PowerOfAttorneyService.class);
+        LocalDateTime checkDate = ScmoTools.coalesce(this.mandateCheckDate, this.created_at);
+        Boolean checkOk = poaService.checkPowerOfAttorney(this.foremanmandate_id, checkDate);
+        if (!checkOk) {
+          String msg = String.format("На дату %s срок действия доверенности истекает.",
+            DateHelper.dateToString(checkDate, DateHelper.DATETIME_FORMAT_DD_MM_YYYY));
+          throw new ApplicationException(msg);
+        }
+      }
+    }
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
@@ -446,6 +498,8 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
         doc.driverPhones_ids = this.driverPhones_ids;
         doc.transportfleet_id = this.transportfleet_id;
         doc.foreman_id = this.foreman_id;
+        doc.foremansignatory_id = this.foremansignatory_id;
+        doc.foremanmandate_id = this.foremanmandate_id;
         doc.waybill = this.waybill;
         doc.dateWaybill = this.dateWaybill;
         doc.documentReceipt = this.documentReceipt;
