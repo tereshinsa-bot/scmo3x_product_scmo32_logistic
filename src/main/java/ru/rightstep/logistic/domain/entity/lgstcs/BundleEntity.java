@@ -102,7 +102,14 @@ public class BundleEntity extends EntityBase {
   private LocalDateTime dateWaybill; //Дата ТН
 
   @ManyToOne(fetch = FetchType.LAZY)
-  private EmployeeEntity foreman;
+  private EmployeeEntity foreman; //Ответственный исполнитель
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private ContractorContactEntity foremansignatory; //Подписант ответственного
+
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  private PowerOfAttorneyEntity foremanmandate; //Доверенность ответственного
 
   @OneToMany(mappedBy = "bundle")
   @OrderBy("bundle, bundleSequence")
@@ -308,6 +315,22 @@ public class BundleEntity extends EntityBase {
 
   public EmployeeEntity getForeman() {
     return foreman;
+  }
+
+  public ContractorContactEntity getForemansignatory() {
+    return foremansignatory;
+  }
+
+  public void setForemansignatory(ContractorContactEntity foremansignatory) {
+    this.foremansignatory = foremansignatory;
+  }
+
+  public PowerOfAttorneyEntity getForemanmandate() {
+    return foremanmandate;
+  }
+
+  public void setForemanmandate(PowerOfAttorneyEntity foremanmandate) {
+    this.foremanmandate = foremanmandate;
   }
 
   public void setForeman(EmployeeEntity foreman) {
