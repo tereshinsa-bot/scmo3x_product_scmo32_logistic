@@ -989,7 +989,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         if (statusCompletedId == null) {
           throw new ApplicationException(StatusTransition.ERR_STATUS_COMPLETED);
         }
-        JobLeverage prevLeverage = StormEntity.findByID(JobLeverage.class, prevJcl.getId());
+        JobLeverage prevLeverage = StormEntity.findByID(JobLeverage.class, prevJcl.getJobcomponent().getId());
         assert prevLeverage != null;
         prevLeverage.status_id = statusCompletedId;
         res = prevLeverage.save(usr, true, false, null);
