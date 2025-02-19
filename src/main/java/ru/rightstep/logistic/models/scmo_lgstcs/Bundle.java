@@ -356,7 +356,6 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
           case "contractorEmails_ids":
           case "contractorPhones_ids":
           case "contractorsignatory_id":
-          case "contractormandate_id":
           case "driverContact_id":
           case "driverPhones_ids":
           case "transportfleet_id":
@@ -370,6 +369,9 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
             break;
           case "foremanmandate_id":
             col.use_on_edit = editDocFields && this.foremansignatory_id != null && col.use_on_edit;
+            break;
+          case "contractormandate_id":
+            col.use_on_edit = editDocFields && this.contractorsignatory_id != null && col.use_on_edit;
             break;
         }
       });
@@ -419,8 +421,13 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
         break;
     }
     cols.parallelStream().forEach(col -> {
-      if (col.field_name.equals("foremanmandate_id")) {
-        col.use_on_edit = col.use_on_edit && this.foremansignatory_id != null;
+      switch (col.field_name) {
+        case "contractormandate_id":
+          col.use_on_edit = col.use_on_edit && this.contractorsignatory_id != null;
+          break;
+        case "foremanmandate_id":
+          col.use_on_edit = col.use_on_edit && this.foremansignatory_id != null;
+          break;
       }
     });
     return cols;
