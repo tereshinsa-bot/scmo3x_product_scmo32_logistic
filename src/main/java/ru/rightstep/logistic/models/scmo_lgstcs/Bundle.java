@@ -321,6 +321,10 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
 
   /* Служебные поля */
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("foreman_mlmNode_view_site_contractor_id")
+  public Long foreman_mlmNode_site_contractor_id;
+
   /** Дата, на которую проверяется срок действия доверенности */
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public LocalDateTime mandateCheckDate;
@@ -360,7 +364,12 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
           case "dateWaybill":
           case "dateActualStart":
           case "dateActualEnd":
+          case "foreman_id":
+          case "foremansignatory_id":
             col.use_on_edit = editDocFields && col.use_on_edit;
+            break;
+          case "foremanmandate_id":
+            col.use_on_edit = editDocFields && this.foremansignatory_id != null && col.use_on_edit;
             break;
         }
       });
@@ -409,6 +418,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
         this.foremanmandate_id = null;
         break;
     }
+    cols.parallelStream().forEach(col -> {
+      if (col.field_name.equals("foremanmandate_id")) {
+        col.use_on_edit = col.use_on_edit && this.foremansignatory_id != null;
+      }
+    });
     return cols;
   }
 
