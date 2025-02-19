@@ -17,13 +17,17 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -125,7 +129,7 @@ public class BundlePivot extends Bundle implements ITreeTable {
 
   @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза", en = "Amount basic currency")
-  public BigDecimal amountBasicCurrency;
+  public BigDecimal amount_basic_currency;
 
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
@@ -224,6 +228,8 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+    SystemParams systemParams = SystemParams.obtainRO();
 
     Map<Long, List<LeverageDocumentPackageEntity>> mapPackages = entities.stream()
       .map(BundleEntity::getDocuments).filter(Objects::nonNull)
@@ -231,6 +237,16 @@ public class BundlePivot extends Bundle implements ITreeTable {
       .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
       .flatMap(Collection::stream)
       .collect(Collectors.groupingBy(pck -> pck.getDocument().getBundle().getId()));
+
+    Map<Long, List<LeverageDocumentEntity>> mapDoc = entities.stream()
+      .map(BundleEntity::getDocuments).filter(Objects::nonNull)
+      .flatMap(Collection::stream)
+      .collect(Collectors.groupingBy(doc -> doc.getBundle().getId()));
+    List<Long> docIds = mapDoc.values().parallelStream()
+      .flatMap(Collection::stream)
+      .map(EntityBase::getId).collect(Collectors.toList());
+    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(docIds, systemParams.currency_id);
+
 
     for (StormEntity model : models) {
       BundlePivot m = (BundlePivot) model;
@@ -247,6 +263,11 @@ public class BundlePivot extends Bundle implements ITreeTable {
           .map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
           .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
         m.number_of_packages = pcks.size();
+        if (mapDoc.containsKey(m.id)) {
+          m.amount_basic_currency = mapDoc.get(m.id).stream()
+            .map(doc -> amountMap.get(doc.getId())).filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
       }
 
       // Модель для элемента дерева
