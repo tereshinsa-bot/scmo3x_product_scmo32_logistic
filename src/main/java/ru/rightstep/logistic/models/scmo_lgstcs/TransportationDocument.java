@@ -526,6 +526,9 @@ public class TransportationDocument extends LeverageDocument {
             col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
           }
           break;
+        case "foreman_id":
+        case "foremansignatory_id":
+        case "foremanmandate_id":
         case "driverContact_id":
         case "driverPhones_ids":
         case "transportfleet_id":

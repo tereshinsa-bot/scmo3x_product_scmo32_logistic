@@ -37,6 +37,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
@@ -1146,6 +1147,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+    SystemParams systemParams = SystemParams.obtainRO();
 
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 
@@ -1184,10 +1187,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
     Set<Long> siteContractors = lstSiteContractors(em);
 
+    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(ids, systemParams.currency_id);
+
     for (StormEntity model : models) {
       LeverageDocument m = (LeverageDocument) model;
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
 
+      m.amount_basic_currency = amountMap.get(model.id);
       m.isSiteContractor = m.contractor_id != null && siteContractors.contains(m.contractor_id);
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);

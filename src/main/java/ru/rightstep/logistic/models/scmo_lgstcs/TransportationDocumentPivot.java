@@ -17,7 +17,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.google.common.collect.Lists;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -133,13 +132,15 @@ public class TransportationDocumentPivot extends TransportationDocument implemen
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    return Lists.newArrayList(
+    List<StormAction<?>> actions = super.getAvailableActions(usr);
+    actions.add(
       new StormModalAction(
         CHANGE_STEP_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION)),
         LeverageDocumentChangeStepModal.class
       )
     );
+    return actions;
   }
 
   @Override
