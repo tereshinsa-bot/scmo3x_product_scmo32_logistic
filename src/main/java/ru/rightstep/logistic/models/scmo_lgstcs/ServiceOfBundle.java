@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
@@ -25,6 +26,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceSer
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
@@ -36,6 +38,7 @@ import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
@@ -59,6 +62,14 @@ import static java.lang.Boolean.TRUE;
 
 @StormLang(ru = "Услуги Пакета", en = "Bundle services")
 public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> implements IHaveTableFooter, ITreeView {
+
+  public static final String ERR_CURRENCY = "The currency of the selected service %s does not correspond to the Currency of the Bundle services.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_CURRENCY, "Валюта выбранной услуги %s не соответствует Валюте услуг Пакета.");
+  }
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Номер пакета", en = "Bundle number")
@@ -317,14 +328,32 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
     return res;
   }
 
-	@Override
-	public void validateBeforeSave(ServiceOfBundleEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  @Override
+  public void validateBeforeSave(ServiceOfBundleEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    BundleEntity bundle = null;
+    if (this.bundle_id != null) {
+      bundle = em.find(BundleEntity.class, this.bundle_id);
+    }
+    if (bundle == null) {
+      throw new ApplicationException(
+        StormResult.dbError(StormResult.Action.SAVE, usr, false, this.presentAsSingleString()));
+    }
     if (this.isJustCreated) {
-      if (this.cost == null && this.service2Contract_id != null) {
+      CurrencyEntity currency = null;
+      if (this.service2Contract_id != null) {
         Service2ContractEntity s2c = em.find(Service2ContractEntity.class, this.service2Contract_id);
         if (s2c != null) {
-          this.cost = s2c.getCost();
+          if (this.cost == null) {
+            this.cost = s2c.getCost();
+          }
+          currency = s2c.getCurrency();
         }
+      }
+      CurrencyEntity bundleServicesCurrency = bundle.getServicesCurrency();
+      if (currency != null && bundleServicesCurrency != null && !currency.equals(bundleServicesCurrency)) {
+        throw new ApplicationException(
+          StormResult.validationError(StormResult.Action.SAVE, usr, false, ERR_CURRENCY, null,
+            this.presentAsSingleString(), currency.getStormSingleString()));
       }
     }
 //		if (this.isJustCreated || NumbersHelper.ne(entity.getQty(), this.qty)) {
@@ -345,15 +374,15 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
 		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 	}
 
-	@Override
-	public void afterSave(ServiceOfBundleEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  @Override
+  public void afterSave(ServiceOfBundleEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
 //		if (this.updatePaymentSchedule) {
 //			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 //			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
 //		}
-	}
+  }
 
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
