@@ -60,21 +60,27 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     if (bundleE == null) {
       throw new ApplicationException(String.format("Не найден Пакет с ID=%s.", bundleId));
     }
-    long cntForemans = documentIds.stream()
+    List<LeverageDocumentEntity> documents = documentIds.stream()
       .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+      .collect(Collectors.toList());
+    long cntForemans = documents.stream()
       .map(LeverageDocumentEntity::getForeman).filter(Objects::nonNull)
       .map(EntityBase::getId).distinct().count();
     if (cntForemans > 1) {
       throw new ApplicationException("Объединение в пакет Документов Исполнения с разными исполнителями невозможно.");
     }
-    documentIds.stream()
-      .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+    long cntCurrencies = documents.stream()
+      .map(LeverageDocumentEntity::getServicesCurrency).filter(Objects::nonNull)
+      .map(EntityBase::getId).distinct().count();
+    if (cntCurrencies > 1) {
+      throw new ApplicationException("Объединение в пакет Документов Исполнения с разными валютами услуг невозможно.");
+    }
+    documents.stream()
       .filter(doc -> doc != null && doc.getStatus() != null && doc.getStatus().getIsObsolete())
       .findAny().ifPresent(b -> {
         throw new ApplicationException("Нельзя добавлять в Пакет ДИ транспортировки в статусе Аннулирован.");
       });
-    documentIds.stream()
-      .map(docId -> entityManager.find(LeverageDocumentEntity.class, docId))
+    documents.stream()
       .map(LeverageDocumentEntity::getBundle)
       .filter(b -> b != null && b.getStatus() != null && b.getStatus().getIsCompleted())
       .findAny().ifPresent(b -> {
