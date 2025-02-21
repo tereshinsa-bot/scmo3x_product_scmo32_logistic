@@ -19,6 +19,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IParent;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
 
 import javax.persistence.*;
@@ -64,6 +65,15 @@ public class ServiceOfBundleEntity extends EntityBase implements IParent {
   @Override
   public EntityBase getParent() {
     return bundle;
+  }
+
+
+  @Transient
+  public CurrencyEntity getCurrency() {
+    if (this.getService2Contract() == null || this.getService2Contract().getContract() == null) {
+      return null;
+    }
+    return this.getService2Contract().getContract().getCurrency();
   }
 
 

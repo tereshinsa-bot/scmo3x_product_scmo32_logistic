@@ -112,8 +112,11 @@ public class BundleEntity extends EntityBase {
   private PowerOfAttorneyEntity foremanmandate; //Доверенность ответственного
 
   @OneToMany(mappedBy = "bundle")
-  @OrderBy("bundle, bundleSequence")
+//  @OrderBy("bundle, bundleSequence")
   private Set<LeverageDocumentEntity> documents = new HashSet<>();
+
+  @OneToMany(mappedBy = "bundle")
+  private Set<ServiceOfBundleEntity> services  = new HashSet<>(); //Услуги Пакета
 
 
   @Transient
@@ -166,6 +169,20 @@ public class BundleEntity extends EntityBase {
     return this.getDocuments().stream()
       .map(LeverageDocumentEntity::getOwnTransport).filter(Objects::nonNull)
       .min(Boolean::compareTo).orElse(false);
+  }
+
+  @Transient
+  public CurrencyEntity getServicesCurrency() {
+    if (this.getServices() != null && !this.getServices().isEmpty()) {
+      return this.getServices().stream()
+        .map(ServiceOfBundleEntity::getCurrency).filter(Objects::nonNull)
+        .findAny().orElse(null);
+    } else if (this.getDocuments() != null && !this.getDocuments().isEmpty()) {
+      return this.getDocuments().stream()
+        .map(LeverageDocumentEntity::getServicesCurrency).filter(Objects::nonNull)
+        .findAny().orElse(null);
+    }
+    return null;
   }
 
 
@@ -343,6 +360,14 @@ public class BundleEntity extends EntityBase {
 
   public void setDocuments(Set<LeverageDocumentEntity> documents) {
     this.documents = documents;
+  }
+
+  public Set<ServiceOfBundleEntity> getServices() {
+    return services;
+  }
+
+  public void setServices(Set<ServiceOfBundleEntity> services) {
+    this.services = services;
   }
 
 }

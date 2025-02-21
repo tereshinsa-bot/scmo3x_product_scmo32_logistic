@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -343,13 +344,33 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     return false;
   }
 
-	@Override
-	public void validateBeforeSave(LeverageDocumentServiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+  @Override
+  public void validateBeforeSave(LeverageDocumentServiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    LeverageDocumentEntity document = null;
+    if (this.document_id != null) {
+      document = em.find(LeverageDocumentEntity.class, this.document_id);
+    }
+    if (document == null) {
+      throw new ApplicationException(
+        StormResult.dbError(StormResult.Action.SAVE, usr, false, this.presentAsSingleString()));
+    }
     if (this.isJustCreated) {
-      if (this.cost == null && this.service2Contract_id != null) {
+      CurrencyEntity currency = null;
+      if (this.service2Contract_id != null) {
         Service2ContractEntity s2c = em.find(Service2ContractEntity.class, this.service2Contract_id);
         if (s2c != null) {
-          this.cost = s2c.getCost();
+          if (this.cost == null) {
+            this.cost = s2c.getCost();
+          }
+          currency = s2c.getCurrency();
+        }
+      }
+      if (document.getBundle() != null) {
+        CurrencyEntity bundleServicesCurrency = document.getBundle().getServicesCurrency();
+        if (currency != null && bundleServicesCurrency != null && !currency.equals(bundleServicesCurrency)) {
+          throw new ApplicationException(
+            StormResult.validationError(StormResult.Action.SAVE, usr, false, ServiceOfBundle.ERR_CURRENCY, null,
+              this.presentAsSingleString(), currency.getStormSingleString()));
         }
       }
     }
