@@ -429,6 +429,16 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       : this.getReceiverAddress().getAddress().getRegion();
   }
 
+  @Transient
+  public CurrencyEntity getServicesCurrency() {
+    if (this.getLeverageDocumentServices() == null || this.getLeverageDocumentServices().isEmpty()) {
+      return null;
+    }
+    return this.getLeverageDocumentServices().stream()
+      .map(LeverageDocumentServiceEntity::getCurrency).filter(Objects::nonNull)
+      .findAny().orElse(null);
+  }
+
 
   public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
     return documentType;

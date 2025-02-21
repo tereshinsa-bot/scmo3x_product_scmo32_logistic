@@ -25,6 +25,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceSer
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
+import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -130,6 +131,11 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза", en = "Amount basic currency")
   public BigDecimal amount_basic_currency;
+
+  @StormColumn(orderNum = 460, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Валюта услуг", en = "Currency of services")
+  @StormEntityRef(lazyLinkTo = Currency.class)
+  public Long services_currency_id;
 
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
@@ -247,6 +253,9 @@ public class BundlePivot extends Bundle implements ITreeTable {
       .map(EntityBase::getId).collect(Collectors.toList());
     Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(docIds, systemParams.currency_id);
 
+    Map<Long, Long> currencyMap = entities.stream()
+      .filter(b -> b.getServicesCurrency() != null)
+      .collect(Collectors.toMap(EntityBase::getId, b -> b.getServicesCurrency().getId()));
 
     for (StormEntity model : models) {
       BundlePivot m = (BundlePivot) model;
@@ -268,6 +277,7 @@ public class BundlePivot extends Bundle implements ITreeTable {
             .map(doc -> amountMap.get(doc.getId())).filter(Objects::nonNull)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
+        m.services_currency_id = currencyMap.get(m.id);
       }
 
       // Модель для элемента дерева
