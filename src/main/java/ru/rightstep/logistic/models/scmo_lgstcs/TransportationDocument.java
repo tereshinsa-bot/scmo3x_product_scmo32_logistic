@@ -503,12 +503,12 @@ public class TransportationDocument extends LeverageDocument {
           break;
         case "dateActualStart":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = editBundleFields && col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.SH);
+            col.use_on_edit = col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.SH);
           }
           break;
         case "dateActualEnd":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = editBundleFields && col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.ST);
+            col.use_on_edit = col.use_on_edit && !docTypes.contains(DOCUMENT_TYPE.ST);
           }
           break;
         case "shipperContact_id":
