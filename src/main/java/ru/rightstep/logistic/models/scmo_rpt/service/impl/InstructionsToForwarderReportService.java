@@ -57,21 +57,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
 
     List<TransportationDocumentLine> lines = TransportationDocument.lstTransportationDocumentLine(docId);
-    Map<Integer, TransportationDocumentLine> loNumbersAndLines = new TreeMap<>();
-    for (TransportationDocumentLine line : lines) {
-      LogisticsOrder logisticsOrder = LogisticsOrder.findByID(LogisticsOrder.class, line.logisticsorder_id);
-      String loNumber = "0";
-      if (logisticsOrder != null) {
-        loNumber = logisticsOrder.str_code;
-      }
 
-      loNumbersAndLines.put(Integer.valueOf(loNumber), line);
-    }
-
-    AtomicReference<Integer> count = new AtomicReference<>(0);
-
-    Map<Integer, TransportationDocumentLine> mapLines = loNumbersAndLines.entrySet().stream()
-            .collect(Collectors.toMap(pair -> count.updateAndGet(c -> c + 1), Map.Entry::getValue));
+    Map<Integer, TransportationDocumentLine> mapLines = lines.stream()
+            .collect(Collectors.toMap(line -> line.number, line -> line));
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
