@@ -11,8 +11,16 @@ public class InstructionsToForwarderTableModel {
   private BigDecimal width;
   private BigDecimal height;
   private String grossWeight;
-
   private Integer numberOfLine;
+  private String note;
+
+  public String getNote() {
+    return note;
+  }
+
+  public void setNote(String note) {
+    this.note = note;
+  }
 
   public Integer getNumberOfLine() {
     return numberOfLine;

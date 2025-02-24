@@ -136,12 +136,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setCurrencyNames(findCurrency(docStorm, mapLines));
     model.setCurrencyName(findCurrencyCodeService(docId).getCodeEn());
     model.setShipmentName(findShipmentName(mapLines));
+
     model.setHasInsurance(!insuranceServices.isEmpty());
     model.setContractName(contract != null ? getContractName(contract, formatter) : TAB);
     model.setContractDate(contract != null && contract.getContractDate() != null ? contract.getContractDate().format(formatter) : TAB);
-    model.setContractSiteName(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
-            ? String.format("\"%s\"", contract.getSite().getContractor().getName())
-            : TAB);
+    model.setContractSiteName(getContractSiteName(contract));
     model.setContractorName(contractor != null ? String.format("\"%s\"", contractor.getName()) : TAB);
 
     model.setShipperNameAndTaxpayerNumber(findNamesAndTaxpayerNumbers(shippers));
@@ -160,7 +159,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setReceiverEmail(findReceiverEmail(receiversContacts, mapLines));
     model.setReceiverAddress(findAddress(receiversAddresses));
 
-    model.setContractorFullName(docStorm.findContractorContactShortFullName() != null ? docStorm.findContractorContactShortFullName() : TAB);
+    model.setContractorFullName(docStorm.findContractorContactFullName());
     model.setContractorPhone(contractorContact != null ? contractorContact.getPhones().stream()
             .map(this::getPhoneNumberWithExtension)
             .collect(Collectors.joining(", "))
@@ -172,7 +171,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setContractorPosition(contractorContact != null ? contractorContact.getPosition() : TAB);
     model.setContractorSignatoryPosition(contractorSignatory != null ? contractorSignatory.getPosition() : TAB);
     model.setForemanSignatoryPosition(foremanSignatory != null ? foremanSignatory.getPosition() : TAB);
-    model.setForemanFullName(docStorm.findEmployeeShortFullName());
+    model.setForemanFullName(docStorm.findEmployeeFullName());
     model.setForemanPhone(foremanUser != null && foremanUser.getPhone() != null ? foremanUser.getPhone() : TAB);
     model.setForemanEmail(foremanUser != null && foremanUser.getEmail() != null ? foremanUser.getEmail() : TAB);
     model.setForemanPosition(foremanEmpl != null && foremanEmpl.getPosition() != null ? foremanEmpl.getPosition() : TAB);
@@ -189,7 +188,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return data;
   }
 
-  private String getPhoneNumberWithExtension(ContractorContactPhoneEntity phone) {
+  protected String getPhoneNumberWithExtension(ContractorContactPhoneEntity phone) {
     return String.format("%s%s",phone.getPhone(), phone.getExtention() != null ? " доб. " + phone.getExtention() : "");
   }
 
@@ -577,14 +576,14 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
   }
 
-  private String getContractName(ContractEntity contract, DateTimeFormatter formatter) {
+  protected String getContractName(ContractEntity contract, DateTimeFormatter formatter) {
     String code = contract.getCode() != null ? contract.getCode() : "";
     String contractType = contract.getContractClass() != null ? contract.getContractClass().getStormSingleString() : "";
     String date = contract.getContractDate() != null ? "от " + contract.getContractDate().format(formatter) + " г." : "";
     return String.format("%s %s %s", contractType, code, date);
   }
 
-  private String getMandate(PowerOfAttorneyEntity mandate, DateTimeFormatter formatter) {
+  protected String getMandate(PowerOfAttorneyEntity mandate, DateTimeFormatter formatter) {
     String code = mandate.getCode();
     String date = mandate.getDateDocument() != null ? "от " + mandate.getDateDocument().format(formatter) + " г." : null;
     ClassifierEntity classifier = mandate.getClassifier();
@@ -845,5 +844,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       return super.getReportFileName(scmoReport, params);
     }
     return scmoReport.name + "_" + doc.getCode();
+  }
+
+  protected String getContractSiteName(ContractEntity contract) {
+    return contract != null && contract.getSite() != null && contract.getSite().getContractor() != null
+            ? String.format("\"%s\"", contract.getSite().getContractor().getName())
+            : null;
   }
 }
