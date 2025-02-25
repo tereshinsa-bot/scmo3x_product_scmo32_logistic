@@ -80,6 +80,17 @@ public class LogisticDefaultsEntity extends EntityBase {
   @Column(name = "note_default", length = DESCRIPTION_LENGTH)
   private String noteDefault;
 
+  @Column(name = "service_name", length = DESCRIPTION_LENGTH)
+  private String serviceName;
+
+  public String getServiceName() {
+    return serviceName;
+  }
+
+  public void setServiceName(String serviceName) {
+    this.serviceName = serviceName;
+  }
+
   public String getNoteDefault() {
     return noteDefault;
   }
