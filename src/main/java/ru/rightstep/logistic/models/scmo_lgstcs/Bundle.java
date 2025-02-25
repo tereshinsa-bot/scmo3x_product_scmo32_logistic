@@ -24,6 +24,7 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -58,7 +59,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(shortPackRef = true)
-public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
+public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, IOverrideFileToEntitySummary {
 
   public static final String LINES = "Lines";
   public static final String DOCUMENTS = "Documents";
@@ -532,6 +533,25 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView {
         }
       }
     }
+  }
+
+  @Override
+  public Map<Class<? extends StormEntity>, List<StormEntity>> buildLinkedObjectList() {
+    Map<Class<? extends StormEntity>, List<StormEntity>> map = new HashMap<>();
+
+    Search search = new Search().eqUnquoted("!bundle_id", this.getId());
+
+    //1. Тарные места
+    List<StormEntity> pckList = StormEntity.asStream(LeverageDocumentPackage.class, null, "", search.clone())
+      .collect(Collectors.toList());
+    map.put(LeverageDocumentPackage.class, pckList);
+
+    //2. ДИ
+    List<StormEntity> docList = StormEntity.asStream(TransportationDocument.class, null, "", search.clone())
+      .collect(Collectors.toList());
+    map.put(TransportationDocument.class, docList);
+
+    return map;
   }
 
   public List<ServiceOfBundle> lstServiceOfBundle() {
