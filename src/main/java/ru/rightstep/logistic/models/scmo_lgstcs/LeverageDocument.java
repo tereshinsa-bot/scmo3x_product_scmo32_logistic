@@ -1771,68 +1771,28 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return shipmentInformation;
   }
 
-  public String findEmployeeShortFullName() {
+  public String findEmployeeFullName() {
     EmployeeEntity foreman = this.foreman_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(EmployeeEntity.class, this.foreman_id), null) : null;
     return foreman != null ? String.format("%s%s%s",
             foreman.getLastName() != null ? foreman.getLastName() : StormEntity.STR_EMPTY,
             foreman.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getFirstName(),
             foreman.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getMiddleName()) : null;
-//            foreman.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getFirstName().charAt(0) + Storm.STR_DOT,
-//            foreman.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + foreman.getMiddleName().charAt(0) + Storm.STR_DOT) : null;
   }
 
-  public String findShipperContactShortFullName() {
-    ContractorContactEntity shipperContact = this.shipperContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorContactEntity.class, this.shipperContact_id), null) : null;
-    return shipperContact != null ? findContactShortFullName(shipperContact) : null;
+  public String findShipperContactFullName() {
+    ContractorContact shipperContact = this.shipperContact_id != null ? ContractorContact.findByID(ContractorContact.class, this.shipperContact_id) : null;
+    return shipperContact != null ? shipperContact.findFullName() : null;
   }
 
-  public String findReceiverContactShortFullName() {
-    ContractorContactEntity receiverContact = this.receiverContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorContactEntity.class, this.receiverContact_id), null) : null;
-    return receiverContact != null ? findContactShortFullName(receiverContact) : null;
+  public String findReceiverContactFullName() {
+    ContractorContact receiverContact = this.receiverContact_id != null ? ContractorContact.findByID(ContractorContact.class, this.receiverContact_id) : null;
+    return receiverContact != null ? receiverContact.findFullName() : null;
   }
 
-  public String findContractorContactShortFullName() {
-    ContractorContactEntity contractorContact = this.contractorContact_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorContactEntity.class, this.contractorContact_id), null) : null;
-    return contractorContact != null ? findContactShortFullName(contractorContact) : null;
-  }
-
-
-  private String findContactShortFullName(ContractorContactEntity contact) {
-    return String.format("%s%s%s",
-            contact.getLastName() != null ? contact.getLastName() : StormEntity.STR_EMPTY,
-            contact.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getFirstName(),
-            contact.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getMiddleName());
-//            contact.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getFirstName().charAt(0) + Storm.STR_DOT,
-//            contact.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getMiddleName().charAt(0) + Storm.STR_DOT);
-
-  }
-
-  public String findRecieverNameAndTaxpayerNumberAndLegalAddress() {
-    ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
-    return findNameAndTaxpayerNumberAndLegalAddressByContractor(receiver);
-  }
-
-  public String findRecieverNameAndTaxpayerNumber() {
-    ContractorEntity receiver = this.receiver_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorEntity.class, this.receiver_id), null) : null;
-    return findNameAndTaxpayerNumberByContractor(receiver);
-  }
-
-  public String findShipperNameAndTaxpayerNumber() {
-    ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
-    return findNameAndTaxpayerNumberByContractor(shipper);
-  }
-
-  public String findShipperNameAndTaxpayerNumberAndLegalAddress() {
-    ContractorEntity shipper = this.shipper_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
-            entityManager.find(ContractorEntity.class, this.shipper_id), null) : null;
-    return findNameAndTaxpayerNumberAndLegalAddressByContractor(shipper);
+  public String findContractorContactFullName() {
+    ContractorContact contractorContact = this.contractorContact_id != null ? ContractorContact.findByID(ContractorContact.class, this.contractorContact_id) : null;
+    return contractorContact != null ? contractorContact.findFullName() : null;
   }
 
   private String mapToStringWithCount(Map<Integer, String> map, String delimiter) {
@@ -2153,7 +2113,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   public String fillForemanContact() {
   	IEmployeeService empService = Storm.getBean(IEmployeeService.class);
-    String name = this.findEmployeeShortFullName();
+    String name = this.findEmployeeFullName();
 
     User foremanUser = null;
     Long usrId = empService.getUserByEmployee(this.foreman_id);
