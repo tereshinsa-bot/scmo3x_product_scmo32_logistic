@@ -16,9 +16,12 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  * #L%
  */
 
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 
 import java.util.List;
+import java.util.Set;
 
 public interface BundleService {
 
@@ -49,5 +52,7 @@ public interface BundleService {
    * @return TRUE - Пакет необходимо аннулировать, FALSE - Пакет можно удалить
    */
   boolean needObsoleteBundle(Long bundleId);
+
+  void saveObjectMessageLink(ObjectMessage objectMessage, Set<BundleEntity> bundles);
 
 }
