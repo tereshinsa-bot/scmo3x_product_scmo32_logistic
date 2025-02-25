@@ -50,6 +50,7 @@ import java.util.stream.Stream;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.Bundle.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация")
 @StormFieldGroupDef(fieldGroupName = DOCUMENTS, ru = "Документы исполнения")
@@ -259,6 +260,10 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     expression = "(select case when count(doc) > 0 then true else false end " +
       "from LeverageDocumentEntity doc where doc.bundle.id = {0} and doc.ownTransport = true) ", fields = "id"))
   public Boolean ownTransport = false;
+
+  @StormColumn(orderNum = 1000, widgetType = textArea)
+  @StormLang(ru = "Комментарии", en = "Comments")
+  public String reportWorkDone;
 
 
   @StormColumn(orderNum = 1010, showOnTable = false, isPersisted = false, useOnEdit = false,
