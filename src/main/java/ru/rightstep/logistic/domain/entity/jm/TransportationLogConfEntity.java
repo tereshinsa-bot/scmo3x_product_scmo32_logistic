@@ -17,6 +17,9 @@ package ru.rightstep.logistic.domain.entity.jm;
  */
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf.*;
@@ -87,6 +90,18 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "logisticorder_type", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
 	private LogisticsOrderTypeEntity logisticsorderType; //Вид заявки
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+	private LogisticsOrderEntity logisticsorder; //Логистическая заявка
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+	private LeverageDocumentEntity document; //Документ исполнения
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+	private BundleEntity bundle; //Пакет
 
 
 	public LocalDateTime getPeriodFrom() {
@@ -183,6 +198,30 @@ public class TransportationLogConfEntity extends AbstractMonitoringConfEntity {
 
 	public void setLogisticsorderType(LogisticsOrderTypeEntity logisticsorderType) {
 		this.logisticsorderType = logisticsorderType;
+	}
+
+	public LogisticsOrderEntity getLogisticsorder() {
+		return logisticsorder;
+	}
+
+	public void setLogisticsorder(LogisticsOrderEntity logisticsorder) {
+		this.logisticsorder = logisticsorder;
+	}
+
+	public LeverageDocumentEntity getDocument() {
+		return document;
+	}
+
+	public void setDocument(LeverageDocumentEntity document) {
+		this.document = document;
+	}
+
+	public BundleEntity getBundle() {
+		return bundle;
+	}
+
+	public void setBundle(BundleEntity bundle) {
+		this.bundle = bundle;
 	}
 
 }

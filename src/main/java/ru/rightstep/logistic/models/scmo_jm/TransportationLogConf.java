@@ -17,9 +17,7 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogConfEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.BundlePivot;
-import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_mlm.WarehouseLog;
 import ru.rightstep.scmo.domain.entity.mdm.ClassifierEntityCodes;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -135,6 +133,22 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
     backFilterJS = LOGISTICS_ORDER_TYPE_BACK_FILTER_JS)
   public Long logisticsorderType_id;
 
+  @StormColumn(orderNum = 120, useOnCreate = true)
+  @StormLang(ru = "№ заявки", en = "Logistics order")
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, forceShortPack = true)
+  public Long logisticsorder_id;
+
+  @StormColumn(orderNum = 130, useOnCreate = true)
+  @StormLang(ru = "№ ДИ", en = "Transportation document")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class, forceShortPack = true)
+  public Long document_id;
+
+  @StormColumn(orderNum = 140, useOnCreate = true)
+  @StormLang(ru = "№ пакета", en = "Bundle number")
+  @StormEntityRef(lazyLinkTo = Bundle.class, forceShortPack = true)
+  public Long bundle_id;
+
+
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
@@ -194,6 +208,11 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
         crudType = StormEntityRef.CrudType.TREETABLE,
         backFilterJS = "bf()" +
           ".eqUnq('!foreman_id', O.employee_id)" +
+          ".eqUnq('!logisticsorderId', O.logisticsorder_id)" +
+          ".eqUnq('!documentId', O.document_id)" +
+          ".eqUnq('!id', O.bundle_id)" +
+          ".gte('!created_at', O.period_from)" +
+          ".lte('!created_at', O.period_to)" +
           ".endBf"
     )))
   @StormFieldGroup(fieldGroupName = "Bundles")

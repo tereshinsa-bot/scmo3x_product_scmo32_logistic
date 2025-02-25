@@ -19,6 +19,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
@@ -538,6 +541,34 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         }
       }
     }
+  }
+
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    Search search = colSearch != null ? colSearch.clone() : new Search();
+    Long documentId = search.getSearchElementLongValue("!documentId");
+    Long logisticsorderId = search.getSearchElementLongValue("!logisticsorderId");
+    QueryMeta meta = super.createJPAQueryMeta(search, orderBy);
+    if (documentId != null) {
+      FilterExpression fltExp = FilterExpression.free(
+        new FieldExpression(
+          "exists (select 1 from LeverageDocumentEntity doc " +
+            "where doc.bundle.id = {0} and doc.id = :docId)", "id")
+      );
+      meta.putBindingParms("docId", documentId);
+      meta.attachFilterAnd(fltExp);
+    }
+    if (logisticsorderId != null) {
+      FilterExpression fltExp = FilterExpression.free(
+        new FieldExpression(
+          "exists (select 1 from LeverageDocumentLineEntity line " +
+            "join line.jobComponentLogistic.jobcomponent jc " +
+            "where line.document.bundle.id = {0} and jc.primarydemand.id = :loId)", "id")
+      );
+      meta.putBindingParms("loId", logisticsorderId);
+      meta.attachFilterAnd(fltExp);
+    }
+    return meta;
   }
 
   @Override
