@@ -5,17 +5,24 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
 public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsMessageOverride {
+
+	@Autowired
+	protected BundleService bundleService;
+
 
 	/** {@inheritDoc} */
 	@Transactional(transactionManager="transactionManager", propagation=Propagation.REQUIRED)
@@ -23,8 +30,13 @@ public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsM
 	public void saveLinks(ObjectMessage objectMessage) {
 		LeverageDocumentEntity doc = JPAHelper.getReference(LeverageDocumentEntity.class, objectMessage.objectId, entityManager);
 		if (doc!=null && doc.getLines()!=null) {
-			Set<LogisticsOrderEntity> set = new HashSet<>(doc.getLogisticsOrders());
-			logisticsOrderService.saveObjectMessageLink(objectMessage, set);
+			Set<LogisticsOrderEntity> setOrders = new HashSet<>(doc.getLogisticsOrders());
+			logisticsOrderService.saveObjectMessageLink(objectMessage, setOrders);
+			if (doc.getBundle() != null) {
+				Set<BundleEntity> setBundles = new HashSet<>();
+				setBundles.add(doc.getBundle());
+				bundleService.saveObjectMessageLink(objectMessage, setBundles);
+			}
 		}
 	}
 

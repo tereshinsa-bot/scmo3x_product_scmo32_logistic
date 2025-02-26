@@ -1060,6 +1060,79 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }));
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void splitChildLogisticsOrder(Long logisticsorderId, UserBase usr) {
+    LogisticsOrderEntity loE = null;
+    if (ScmoTools.isNotEmptyId(logisticsorderId)) {
+      loE = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    }
+    if (loE == null) {
+      throw new ApplicationException("Не найдена логистическая заявка.");
+    }
+    if (loE.getParentPrimaryDemand() == null) {
+      throw new ApplicationException("Логистическая заявка должна быть дочерней.");
+    }
+    if (loE.getLogOrderPackageList() == null || loE.getLogOrderPackageList().isEmpty()) {
+      throw new ApplicationException("У дочерней заявки отсутствуют тарные места.");
+    }
+    long markedPcks = loE.getLogOrderPackageList().stream().filter(LogisticsOrderPackagesEntity::getMark).count();
+    if (markedPcks == 0 || markedPcks == loE.getLogOrderPackageList().size()) {
+      throw new ApplicationException("Для разделения дочерней заявки нужно отметить выделяемые тарные места.");
+    }
+    if (loE.getJcLogViews() != null) {
+      loE.getJcLogViews().stream()
+        .filter(v -> v.getStatus() == null || !v.getStatus().getIsNew())
+        .findAny().ifPresent( v -> {
+          throw new ApplicationException("Для разделения дочерней заявки нужно перевести все плечи исходной заявки в статус Новый.");
+        });
+    }
+
+    LogisticsOrder logisticsOrder = dataSource.entity2Model(loE, LogisticsOrder.class, null, null, entityManager);
+    LogisticsOrder parent = StormEntity.findByID(LogisticsOrder.class, logisticsOrder.parent_primarydemand_id);
+    assert parent != null;
+    Integer codeNumber = getLastChildOrderCodeNumber(parent, entityManager);
+    // Дочерняя заявка N
+    codeNumber++;
+    LogisticsOrder childLoN = StormEntity.copyEntity(logisticsOrder, new LogisticsOrder(), f -> true);
+    childLoN.str_code = parent.str_code + "_" + codeNumber;
+    StormResult res = childLoN.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
+    }
+
+    // Копирование плеч в ДЗ N
+    if (loE.getJcLogViews() != null) {
+      int maxBomLevel = loE.getJcLogViews().stream()
+        .map(JobComponentLogisticViewEntity::getBomLevel).filter(Objects::nonNull)
+        .max(Integer::compareTo).orElse(1);
+      copyJobBOM(logisticsOrder.id, childLoN.id, maxBomLevel, 0, usr, entityManager);
+    }
+
+    // Перенос тарных мест в новую дочернюю заявку. Берутся тарные места только с Отметка=Нет.
+    List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "number",
+      new Search()
+        .eqUnquoted("logisticsorder_id", logisticsOrder.id)
+        .eqUnquoted("mark", false)
+    );
+    int num = 1;
+    for (LogisticsOrderPackages fromPck : packageList) {
+      LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
+      toPck.logisticsorder_id = childLoN.id;
+      toPck.number = num++;
+      toPck.mark = true;
+      res = toPck.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+      // Исходная заявка
+      res = fromPck.delete(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+    }
+  }
+
   private Long getWfStepId(Long logisticsorderId, String statusCode, boolean getLast) {
     Long statusId = StormCache.findIDByStr(Status.class, statusCode);
     Long wfStepId = getLast
@@ -1430,7 +1503,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       jclViews = lo.getJcLogViews().stream()
         .filter(v
           -> v.getBomLevel() != null && v.getBomLevel() > 1
-          && JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.equals(v.getJobComponentLogistic().getExtensionType()))
+          && LEVERAGE.equals(v.getJobComponentLogistic().getExtensionType()))
         .sorted(Comparator.comparing(v -> ((JobComponentLogisticViewEntity) v).getBomLevel()).reversed())
         .collect(Collectors.toList());
     }
@@ -1630,7 +1703,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       List<JobComponentLogisticViewEntity> parentJclViews = lo.getParentPrimaryDemand().getJcLogViews().stream()
         .filter(v
           -> v.getBomLevel() != null && v.getBomLevel() > 1
-          && JobComponentLogisticEntity.EXTENSION_TYPE.LEVERAGE.equals(v.getJobComponentLogistic().getExtensionType())
+          && LEVERAGE.equals(v.getJobComponentLogistic().getExtensionType())
           && (v.getStatus() != null && v.getStatus().getIsStopped()
           || STORING.equals(v.getLeverageType()) && v.getNextStatus() != null && v.getNextStatus().getIsStopped()))
         .sorted(Comparator.comparing(v -> ((JobComponentLogisticViewEntity) v).getBomLevel()).reversed())

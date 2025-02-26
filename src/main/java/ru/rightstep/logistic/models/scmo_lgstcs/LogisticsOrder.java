@@ -154,6 +154,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
   public static final String CREATE_ROUTE_ACTION = "createRoute";
   public static final String CANCEL_SPLIT_LOGISTICS_ORDER_ACTION = "cancelSplitLogisticsOrder";
+  public static final String SPLIT_CHILD_LOGISTICS_ORDER_ACTION = "splitChildLogisticsOrder";
 
   public static final String ERR_DELETE_ARCHIVE = "You cannot delete the archive logistics order.";
 
@@ -178,6 +179,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     LangRU.put(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION), "Планировать заявку", "Plan logistics order");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_ROUTE_ACTION), "Создать Эталонный маршрут", "Create Standard Route");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CANCEL_SPLIT_LOGISTICS_ORDER_ACTION), "Отменить разделение заявки", "Cancel split logistics order");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), SPLIT_CHILD_LOGISTICS_ORDER_ACTION), "Разделить дочернюю заявку", "Split child logistics order");
   }
 
 
@@ -1622,6 +1624,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
+    if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+        ERR_DELETE_ARCHIVE, null));
+    }
+    if (this.parent_primarydemand_id != null) {
+      LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, this.id);
+      if (logisticsOrder != null &&
+        logisticsOrder.getChildPrimaryDemands() != null && logisticsOrder.getParentPrimaryDemand() != null) {
+        List<LogisticsOrderEntity> childList = logisticsOrder.getChildPrimaryDemands();
+        List<LogisticsOrderEntity> archChild = childList.stream()
+          .filter(LogisticsOrderEntity::getIsArchive).collect(Collectors.toList());
+        for (LogisticsOrderEntity lo : archChild) {
+          lo.setParentPrimaryDemand(logisticsOrder.getParentPrimaryDemand());
+        }
+        childList.removeAll(archChild);
+        logisticsOrder.setChildPrimaryDemands(childList);
+      }
+    }
     UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", this.id))
             .forEach(line -> {
               StormResult res = line.delete(usr, true, true, context);
@@ -1629,10 +1649,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
                 throw new ApplicationException(res);
               }
             });
-    if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
-      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
-        ERR_DELETE_ARCHIVE, null));
-    }
   }
 
   private void setCustomerOrderId(IDataSource ds) {
@@ -1740,9 +1756,34 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             return BaseController.internalServerError(usr, false, aex);
           }
         }
+      },
+
+      new StormAction<JobLeverage>(
+        SPLIT_CHILD_LOGISTICS_ORDER_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), SPLIT_CHILD_LOGISTICS_ORDER_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(JobLeverage model, UserBase usr) {
+          try {
+            loService.splitChildLogisticsOrder(model.id, usr);
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
       }
 
     );
+  }
+
+  @Override
+  public List<String> getDisabledActions() {
+    List<String> disabledActions = new ArrayList<>(super.getDisabledActions());
+    if (this.parent_primarydemand_id == null) {
+      disabledActions.add(SPLIT_CHILD_LOGISTICS_ORDER_ACTION);
+    }
+    return disabledActions;
   }
 
   public List<JobLeverage> lstJobLeverage() {

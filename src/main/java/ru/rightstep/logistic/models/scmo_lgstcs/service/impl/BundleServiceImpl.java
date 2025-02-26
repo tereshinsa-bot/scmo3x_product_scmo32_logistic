@@ -30,8 +30,13 @@ import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -192,6 +197,24 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       .setParameter("entityId", objectId)
       .setMaxResults(1).getResultStream().findAny().isPresent();
     return toObsolete;
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void saveObjectMessageLink(ObjectMessage objectMessage, Set<BundleEntity> bundles) {
+    if (bundles == null || bundles.isEmpty()) {
+      return;
+    }
+    ObjectMessageEntity msg = entityManager.getReference(ObjectMessageEntity.class, objectMessage.getId());
+    Long meId = MetaEntity.getForEntityClass(Bundle.class).getId();
+    StormMetaEntity me = entityManager.getReference(StormMetaEntity.class, meId);
+    for (BundleEntity bundle : bundles) {
+      ObjectMessageLinkEntity link = new ObjectMessageLinkEntity();
+      link.setMessage(msg);
+      link.setMe(me);
+      link.setObjectId(bundle.getId());
+      entityManager.persist(link);
+    }
   }
 
 }

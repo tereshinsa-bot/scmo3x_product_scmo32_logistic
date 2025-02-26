@@ -107,9 +107,11 @@ public class BundleEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   private ContractorContactEntity foremansignatory; //Подписант ответственного
 
-
   @ManyToOne(fetch = FetchType.LAZY)
   private PowerOfAttorneyEntity foremanmandate; //Доверенность ответственного
+
+  @Column(name="report_work_done", length = 4000)
+  private String reportWorkDone; //Комментарии
 
   @OneToMany(mappedBy = "bundle")
 //  @OrderBy("bundle, bundleSequence")
@@ -352,6 +354,14 @@ public class BundleEntity extends EntityBase {
 
   public void setForeman(EmployeeEntity foreman) {
     this.foreman = foreman;
+  }
+
+  public String getReportWorkDone() {
+    return reportWorkDone;
+  }
+
+  public void setReportWorkDone(String reportWorkDone) {
+    this.reportWorkDone = reportWorkDone;
   }
 
   public Set<LeverageDocumentEntity> getDocuments() {

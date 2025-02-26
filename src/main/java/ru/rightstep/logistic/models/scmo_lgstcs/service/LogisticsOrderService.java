@@ -59,6 +59,14 @@ public interface LogisticsOrderService {
   void splitLogisticsOrder(Long jobComponentLogisticId, UserBase usr);
 
   /**
+   * Разделение дочерней логистической заявки
+   *
+   * @param logisticsorderId ID дочерней логистической заявки
+   * @param usr              пользователь
+   */
+  void splitChildLogisticsOrder(Long logisticsorderId, UserBase usr);
+
+  /**
    * Отменить разделение логистической заявки
    *
    * @param logisticsorderId ID логистической заявки
