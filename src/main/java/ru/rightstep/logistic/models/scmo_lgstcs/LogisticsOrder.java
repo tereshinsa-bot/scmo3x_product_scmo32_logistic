@@ -1615,6 +1615,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @Override
   public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.beforeDelete(request, context, entityManager, appContext, usr);
+    if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
+      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
+        ERR_DELETE_ARCHIVE, null));
+    }
+    if (this.parent_primarydemand_id != null) {
+      LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, this.id);
+      if (logisticsOrder != null &&
+        logisticsOrder.getChildPrimaryDemands() != null && logisticsOrder.getParentPrimaryDemand() != null) {
+        List<LogisticsOrderEntity> childList = logisticsOrder.getChildPrimaryDemands();
+        List<LogisticsOrderEntity> archChild = childList.stream()
+          .filter(LogisticsOrderEntity::getIsArchive).collect(Collectors.toList());
+        for (LogisticsOrderEntity lo : archChild) {
+          lo.setParentPrimaryDemand(logisticsOrder.getParentPrimaryDemand());
+        }
+        childList.removeAll(archChild);
+        logisticsOrder.setChildPrimaryDemands(childList);
+      }
+    }
     UniversalReportLine.asList(UniversalReportLine.class, null, "", new Search().eqUnquoted("logisticsorder_id", this.id))
             .forEach(line -> {
               StormResult res = line.delete(usr, true, true, context);
@@ -1622,10 +1640,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
                 throw new ApplicationException(res);
               }
             });
-    if (this.isFromCRUD && TRUE.equals(this.isArchive)) {
-      throw new ApplicationException(StormResult.validationError(StormResult.Action.DELETE, usr, true,
-        ERR_DELETE_ARCHIVE, null));
-    }
   }
 
   private void setCustomerOrderId(IDataSource ds) {
