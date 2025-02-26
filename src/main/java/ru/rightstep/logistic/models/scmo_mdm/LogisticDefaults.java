@@ -154,7 +154,7 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   public String noteDefault;
 
   @StormColumn(orderNum = 270)
-  @StormLang(ru = "Наименования услуги", en = "Service name")
+  @StormLang(ru = "Наименование услуги", en = "Service name")
   @StormFieldGroup(fieldGroupName = PRINTED_FORMS)
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
   public String serviceName;
