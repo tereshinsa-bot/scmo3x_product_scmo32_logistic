@@ -185,13 +185,16 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".eqUnq('!foreman_id', O.employee_id)" +
             ".eqUnq('!stockNode_id', O.shippingStockNode_id)" +
 //            ".eqUnq('!programClassification_id', O.programClassification_id)" +
-            ".gte('!dateStart', O.period_from)" +
-            ".lte('!dateStart', O.period_to)" +
+            ".gte('!created_at', O.period_from)" +
+            ".lte('!created_at', O.period_to)" +
             ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
             ".in('!workflowStep_id', O.workflowSteps_ids)" +
             ".eqUnq('!own_transport', O.ownTransport)" +
             ".eqUnq('!storingStockNode_id', O.storingStockNode_id)" +
             ".eqUnq('!logisticsorder_type_id', O.logisticsorderType_id)" +
+            ".eqUnq('!logisticsorderId', O.logisticsorder_id)" +
+            ".eqUnq('!id', O.document_id)" +
+            ".eqUnq('!bundle_id', O.bundle_id)" +
             ".endBf")
       }
     ))

@@ -2224,6 +2224,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           meta.putBindingParms("priority", priority);
         }
       }
+      Long logisticsorderId = colSearch.getSearchElementLongValue("!logisticsorderId");
+      if (logisticsorderId != null) {
+        FilterExpression fltExp = FilterExpression.free(
+          new FieldExpression(
+            "exists (select 1 from LeverageDocumentLineEntity line " +
+              "join line.jobComponentLogistic.jobcomponent jc " +
+              "where line.document.id = {0} and jc.primarydemand.id = :loId)", "id")
+        );
+        meta.putBindingParms("loId", logisticsorderId);
+        meta.attachFilterAnd(fltExp);
+      }
 		}
 		return meta;
 	}
