@@ -115,7 +115,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setTable(getTable(docId, mapLines));
     model.setServices(getNotInsurenceServiceModels(notInsuranceServices, amountNotInsurance));
-    model.setComment(docStorm.findShipmentInformation(", \n"));
+    model.setComment(docStorm.findShipmentInformation(", \n", null));
     model.setInsuranceAmount(amountInsurance);
     model.setNotInsuranceAmount(amountNotInsurance);
     model.setTotalGrossAmount(findTotalGrossAmount(docStorm, mapLines, decimalFormatter));

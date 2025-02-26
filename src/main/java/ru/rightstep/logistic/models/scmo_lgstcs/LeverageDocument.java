@@ -1733,8 +1733,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return sumAmount;
   }
 
-  public String findShipmentInformation(String delimiter) {
-    List<LogisticsOrderEntity> logisticsOrders = findLogisticsOrders();
+  public String findShipmentInformation(String delimiter, List<LogisticsOrderEntity> logisticsOrders) {
+    logisticsOrders = logisticsOrders != null ? logisticsOrders : findLogisticsOrders();
     String isFragile = isFragile(logisticsOrders)  ? "Хрупкий" : null;
     String isProneToBroke = isProneToBroke(logisticsOrders) ? "Подвержен бою" : null;
     String isDoNotTilt = isDoNotTilt(logisticsOrders) ? "Не кантовать" : null;
@@ -2135,8 +2135,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   public String findRoute() {
-    String shipperAddress = findFullAddress(this.shipperAddress_id) != null ? findFullAddress(this.shipperAddress_id) : null;
-    String receiverAddress = findFullAddress(this.receiverAddress_id) != null ? findFullAddress(this.receiverAddress_id) : null;
+    String shipperAddress = this.shipperAddress_id != null ? findFullAddress(this.shipperAddress_id) : null;
+    String receiverAddress = this.receiverAddress_id != null ? findFullAddress(this.receiverAddress_id) : null;
     return shipperAddress != null && receiverAddress != null ? shipperAddress + " - \n" + receiverAddress : "";
   }
 
