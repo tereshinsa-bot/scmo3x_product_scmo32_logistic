@@ -74,11 +74,23 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     if (cntForemans > 1) {
       throw new ApplicationException("Объединение в пакет Документов Исполнения с разными исполнителями невозможно.");
     }
-    long cntCurrencies = documents.stream()
+    long cnt = documents.stream()
       .map(LeverageDocumentEntity::getServicesCurrency).filter(Objects::nonNull)
       .map(EntityBase::getId).distinct().count();
-    if (cntCurrencies > 1) {
+    if (cnt > 1) {
       throw new ApplicationException("Объединение в пакет Документов Исполнения с разными валютами услуг невозможно.");
+    }
+    cnt = documents.stream()
+      .map(LeverageDocumentEntity::getContractor).filter(Objects::nonNull)
+      .map(EntityBase::getId).distinct().count();
+    if (cnt > 1) {
+      throw new ApplicationException("Объединение в пакет Документов Исполнения с разными ТЭК невозможно.");
+    }
+    cnt = documents.stream()
+      .map(LeverageDocumentEntity::getContract).filter(Objects::nonNull)
+      .map(EntityBase::getId).distinct().count();
+    if (cnt > 1) {
+      throw new ApplicationException("Объединение в пакет Документов Исполнения с разными договорами ТЭК невозможно.");
     }
     documents.stream()
       .filter(doc -> doc != null && doc.getStatus() != null && doc.getStatus().getIsObsolete())
