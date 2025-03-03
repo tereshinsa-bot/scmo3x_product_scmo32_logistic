@@ -264,6 +264,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
       "from LeverageDocumentEntity doc where doc.bundle.id = {0} and doc.ownTransport = true) ", fields = "id"))
   public Boolean ownTransport = false;
 
+  @StormColumn(orderNum = 310, useOnEdit = false)
+  @StormLang(ru = "Документы исполнения", en = "Documents")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class, isMultiple = true, forceShortPack = true)
+  public String documents_ids;
+
   @StormColumn(orderNum = 1000, widgetType = textArea)
   @StormLang(ru = "Комментарии", en = "Comments")
   public String reportWorkDone;
