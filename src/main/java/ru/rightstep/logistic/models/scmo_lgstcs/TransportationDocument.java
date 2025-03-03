@@ -133,46 +133,9 @@ public class TransportationDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public String shipmentNames;
 
-//  @StormColumn(orderNum = 705, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Хрупкий", en = "Fragile")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public Boolean fragile;
-
-//  @StormColumn(orderNum = 710, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Подвержен бою", en = "Prone to Broke")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public Boolean prone_to_broke;
-
-//  @StormColumn(orderNum = 720, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public Boolean do_not_tilt;
-
-//  @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Класс опасности", en = "Hazard class")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, forceShortPack = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
-//  public String hazard_class_ids;
-
-//  @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Кол-во ярусов штабелирования", en = "Number of stacking tiers")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public Integer number_stacking_tiers;
-
-//  @StormColumn(orderNum = 750, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Минимальная температура, °C", en = "Minimum temperature, °C")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public BigDecimal temperature_min;
-
-//  @StormColumn(orderNum = 760, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Максимальная температура, °C", en = "Maximum temperature, °C")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public BigDecimal temperature_max;
-
-//  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
-//  @StormLang(ru = "Количество мест", en = "Number of packages")
-//  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-//  public BigInteger number_of_packages;
+  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Ставка согласована", en = "Price confirmed")
+  public Boolean priceconfirmed = false;
 
   @StormColumn(orderNum = 780, useOnEdit = false, isPersisted = false, showOnTable = false, widgetType = textArea)
   @StormLang(ru = "Особые отметки", en = "Special notes")
@@ -573,40 +536,12 @@ public class TransportationDocument extends LeverageDocument {
           .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
           .collect(Collectors.toList())
       ));
-/*
-    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
-      .createQuery(""
-          + "select"
-          + " e.document.id, loi"
-          + " from LeverageDocumentLineEntity e"
-          + " join e.jobComponentLogistic jcl"
-          + " join jcl.jcLogView v"
-          + " join v.logisticsorder lo"
-          + " join LogisticsOrderInvoiceEntity loi on loi.logisticsOrder.id = lo.id"
-          + " where e.document.id in (:ids)"
-        , Object[].class)
-      .setParameter("ids", ids)
-      .getResultStream()
-      .collect(Collectors.groupingBy(
-        (o) -> (Long) o[0],
-        Collectors.mapping((o) -> (LogisticsOrderInvoiceEntity) o[1], Collectors.toList())
-      ))
-    ;
-*/
 
     // Услуги
     Map<Long, List<LeverageDocumentService>> servicesMap = entities.stream()
       .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull).flatMap(List::parallelStream)
       .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
       .collect(Collectors.groupingBy(s -> s.document_id));
-/*
-    Map<Long, List<LeverageDocumentService>> servicesMap = em
-      .createQuery("select e from LeverageDocumentServiceEntity e where e.document.id in (:ids)", LeverageDocumentServiceEntity.class)
-      .setParameter("ids", ids)
-      .getResultStream().parallel()
-      .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
-      .collect(Collectors.groupingBy(s -> s.document_id));
-*/
 
     SystemParams systemParams = SystemParams.obtainRO();
 
@@ -711,6 +646,8 @@ public class TransportationDocument extends LeverageDocument {
           .map(s -> s.currency_id).filter(Objects::nonNull).findAny().orElse(null);
         m.services_total_amount = servicesMap.get(m.id).stream()
           .map(s -> s.total_amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.priceconfirmed = servicesMap.get(m.id).stream()
+          .allMatch(s -> s.priceconfirmed != null && s.priceconfirmed);
       }
     }
   }
