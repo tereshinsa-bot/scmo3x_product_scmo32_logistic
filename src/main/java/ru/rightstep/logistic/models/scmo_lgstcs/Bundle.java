@@ -264,6 +264,15 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
       "from LeverageDocumentEntity doc where doc.bundle.id = {0} and doc.ownTransport = true) ", fields = "id"))
   public Boolean ownTransport = false;
 
+  @StormColumn(orderNum = 310, useOnEdit = false)
+  @StormLang(ru = "Документы исполнения", en = "Documents")
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class, isMultiple = true, forceShortPack = true)
+  public String documents_ids;
+
+  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Ставка согласована", en = "Price confirmed")
+  public Boolean priceconfirmed = false;
+
   @StormColumn(orderNum = 1000, widgetType = textArea)
   @StormLang(ru = "Комментарии", en = "Comments")
   public String reportWorkDone;
@@ -475,6 +484,29 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         "where e.id in (:ids) ", BundleEntity.class)
         .setParameter("ids", ids)
         .getResultList();
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+    if (models == null || models.isEmpty()) {
+      return;
+    }
+
+    // Услуги
+    Map<Long, List<ServiceOfBundleEntity>> servicesMap = entities.stream()
+      .map(BundleEntity::getServices).filter(Objects::nonNull)
+      .flatMap(Collection::stream)
+      .collect(Collectors.groupingBy(s -> s.getBundle().getId()));
+
+    for (StormEntity model : models) {
+      Bundle m = (Bundle) model;
+
+      if (servicesMap.containsKey(m.id)) {
+        m.priceconfirmed = servicesMap.get(m.id).stream()
+          .allMatch(s -> s.getPriceconfirmed() != null && s.getPriceconfirmed());
+      }
+    }
   }
 
   @Override

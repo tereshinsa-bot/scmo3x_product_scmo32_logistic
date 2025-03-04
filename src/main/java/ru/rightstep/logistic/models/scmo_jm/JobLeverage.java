@@ -521,8 +521,15 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
     }
     Status status = Status.findByIDRO(Status.class, this.status_id);
     boolean disableEdit = status != null && (status.is_processing || status.is_completed);
+    boolean disableEditSoft = status != null && status.is_completed;
     cols.forEach(mef -> {
         switch (mef.field_name) {
+          case "date_due":
+          case "production_time_edit":
+            if (disableEditSoft) {
+              mef.use_on_edit = false;
+            }
+            break;
           case "stockNode_id":
             mef.use_on_edit = !disableEdit && ServiceType.LEVERAGE_TYPE.STORING.name().equals(this.leverageType);
             break;

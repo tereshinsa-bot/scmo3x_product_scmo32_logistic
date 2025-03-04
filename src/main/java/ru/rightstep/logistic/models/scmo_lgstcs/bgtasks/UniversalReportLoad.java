@@ -265,6 +265,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             LocalDateTime dateActualEnd;
             String waybill = doc != null ? doc.waybill : null;
             String contractorOrderNumber = doc.contractorOrderNumber;
+            LocalDateTime dateWaybill = null;
             if (storingDoc != null) {
               documentReceipt = storingDoc.documentReceipt;
               dateDocumentReceipt = storingDoc.dateDocumentReceipt;
@@ -274,6 +275,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               dateDue = null;
               dateActualEndMan = null;
               dateActualEnd = null;
+              LeverageDocument parentDoc = LeverageDocument.findByID(LeverageDocument.class, doc.parentDocument_id);
+              dateWaybill = parentDoc != null ? parentDoc.dateWaybill : null;
               if (waybill == null) {
                 waybill = storingDoc.parentWaybill;
               }
@@ -289,6 +292,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               dateDue = doc.dateDue;
               dateActualEndMan = findDateActualEndMan(doc, em);
               dateActualEnd = doc.dateActualEnd;
+              LeverageDocument parentDoc = LeverageDocument.findByID(LeverageDocument.class, doc.parentDocument_id);
+              dateWaybill = parentDoc != null ? parentDoc.dateWaybill : null;
               if (waybill == null) {
                 waybill = shippingDoc.parentWaybill;
               }
@@ -304,6 +309,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               dateDue = doc.dateDue;
               dateActualEndMan = findDateActualEndMan(doc, em);
               dateActualEnd = doc.dateActualEnd;
+              dateWaybill = doc.dateWaybill;
             }
 
             docLine.loObjectType = findLoObjectType(docEnt);
@@ -332,7 +338,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.contract_id = doc.contract_id;
             docLine.contractorOrderNumber = contractorOrderNumber;
             docLine.waybill = waybill;
-            docLine.dateWaybill = doc.dateWaybill;
+            docLine.dateWaybill = dateWaybill;
             docLine.transportationType_id = doc.transportationType_id;
             docLine.contractorNotification = doc.contractorNotification;
             docLine.inHouseExecution = doc.inHouseExecution;

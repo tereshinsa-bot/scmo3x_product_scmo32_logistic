@@ -19,9 +19,11 @@ package ru.rightstep.logistic.models.scmo_lgstcs.bgtasks;
 import ru.rightstep.core.bgtasks.BackgroundProcess;
 import ru.rightstep.core.bgtasks.IBackgroundProcess;
 import ru.rightstep.core.components.security.Security;
+import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_pln.bgtasks.Planning;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -86,16 +88,24 @@ public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateT
 	}
 
 	@Override
-	public void execute(CreateTransportationDocumentAsync.Config config, EntityManager em) throws Exception {
+	public void execute(Config config, EntityManager em) throws Exception {
 		if (config == null || config.getIds() == null) {
 			return;
 		}
-		UserBase usr = config.getUsr();
-		List<Long> ids = config.getIds();
-		List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
-			new Search().in("id", ids));
-		JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
-		jobLeverageService.createTransportationDocuments(models, usr);
+		try {
+			UserBase usr = config.getUsr();
+			List<Long> ids = config.getIds();
+			List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
+				new Search().in("id", ids));
+			JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+			jobLeverageService.createTransportationDocuments(models, usr);
+		} catch (Exception e) {
+			if (config.usr != null) {
+				config.usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+			}
+			log.error(e.getLocalizedMessage(), e);
+			throw new ApplicationException(e.getLocalizedMessage());
+		}
 	}
 
 	private String getCurrentUserLogin(){
