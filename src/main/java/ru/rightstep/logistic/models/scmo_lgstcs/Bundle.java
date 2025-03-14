@@ -171,11 +171,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormLang(ru = "Дата Акта", en = "Receipt document date")
   public LocalDateTime dateDocumentReceipt;
 
-  @StormColumn(orderNum = 170)
+  @StormColumn(orderNum = 170, showOnTable = false)
   @StormLang(ru = "№ ТН", en = "Waybill number")
   public String waybill;
 
-  @StormColumn(orderNum = 180,
+  @StormColumn(orderNum = 180, showOnTable = false,
     widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
   @StormLang(ru = "Дата ТН", en = "Waybill date")
   public LocalDateTime dateWaybill;
@@ -562,8 +562,6 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         doc.foreman_id = this.foreman_id;
         doc.foremansignatory_id = this.foremansignatory_id;
         doc.foremanmandate_id = this.foremanmandate_id;
-        doc.waybill = this.waybill;
-        doc.dateWaybill = this.dateWaybill;
         doc.documentReceipt = this.documentReceipt;
         doc.dateDocumentReceipt = this.dateDocumentReceipt;
         doc.updateBundle = false;

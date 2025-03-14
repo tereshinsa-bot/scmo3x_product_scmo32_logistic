@@ -161,8 +161,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         doc.foreman_id = bundle.foreman_id;
         doc.foremansignatory_id = bundle.foremansignatory_id;
         doc.foremanmandate_id = bundle.foremanmandate_id;
-        doc.waybill = bundle.waybill;
-        doc.dateWaybill = bundle.dateWaybill;
         doc.documentReceipt = bundle.documentReceipt;
         doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
         doc.bundleSequence = ++num;
