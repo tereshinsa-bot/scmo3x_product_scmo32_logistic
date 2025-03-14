@@ -152,6 +152,9 @@ public class ShipmentDocument extends LeverageDocument {
   @StormJPA("parentDocument_transportationType_selfdelivery")
   public Boolean parentSelfdelivery;
 
+  @StormColumn(orderNum = 960)
+  @StormLang(ru = "Пломба", en = "Seal")
+  public String seal;
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -171,6 +174,7 @@ public class ShipmentDocument extends LeverageDocument {
       case "prevStatus_id":
       case "description":
       case "parentContractor_id":
+      case "seal":
         break;
       case "str_code":
       	mef.TBDprefix = "'О_'";
