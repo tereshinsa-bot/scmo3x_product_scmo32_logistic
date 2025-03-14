@@ -320,6 +320,15 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="bundle_sequence")
   private Integer bundleSequence; //Номер ДИ в пакете
 
+  private String seal;
+
+  public String getSeal() {
+    return seal;
+  }
+
+  public void setSeal(String seal) {
+    this.seal = seal;
+  }
 
   @Transient
   public LocalDateTime getDateStart() {
