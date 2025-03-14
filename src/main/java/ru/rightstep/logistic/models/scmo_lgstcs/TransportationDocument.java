@@ -177,6 +177,10 @@ public class TransportationDocument extends LeverageDocument {
   public Boolean isApproved;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("status_isObsolete")
+  public Boolean isObsolete;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   public Boolean transportationType_selfdelivery;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -679,6 +683,11 @@ public class TransportationDocument extends LeverageDocument {
           colSearch.eqUnquoted("ownTransport", false);
           break;
       }
+    }
+    se = colSearch.deleteSearchElement("!status_mode");
+    String statusMode = (se == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : se.readFilterValFS(TransportationLogConf.class);
+    if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      colSearch.eqUnquoted("isObsolete", false);
     }
     return colSearch;
   }
