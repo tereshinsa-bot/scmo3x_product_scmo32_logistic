@@ -70,7 +70,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     super.checkEntityStructure();
     LangRU.put(ERR_STANDARD_ROUTE, "Не задан эталонный маршрут.");
     LangRU.put(ERR_STANDARD_ROUTE_STEP, "У эталонного маршрута отсутствует заход.");
-    LangRU.put(ERR_STANDARD_ROUTE_SN, "Пустой или недопустимый З/Н. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
+    LangRU.put(ERR_STANDARD_ROUTE_SN, "Пустой или недопустимый ЗН. Проверьте номенклатурный номер ТМЦ эталонного маршрута.");
     LangRU.put(ERR_NUMBER, "Пустой № п/п не допустим.");
   }
 
@@ -184,7 +184,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Integer bom_level;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormLang(ru = "З/Н", en = "SN")
+  @StormLang(ru = "ЗН", en = "SN")
   public Integer sn;
 
   @StormColumn(useOnTable = false, useOnEdit = false)

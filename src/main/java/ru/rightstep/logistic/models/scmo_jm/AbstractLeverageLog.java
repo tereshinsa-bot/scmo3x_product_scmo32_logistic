@@ -46,6 +46,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.interfaces.IStormStatusModel;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
@@ -56,7 +57,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
-import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -88,7 +88,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
   defaultOrder = @StormDefaultOrder(column = "logisticsorder_id", isDesc = true))
 @StormSmartPack(shortPackRef = true)
-public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs {
+public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs, IStormStatusModel {
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
@@ -225,7 +225,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatus")
     ))
   @StormLang(ru = "Статус", en = "Status")
-  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('status_from_id', OO.status_id).eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "').endBf")
+  @StormEntityRef(lazyLinkTo = StatusAllowed.class)
   @StormValidator(screenRequired = true)
   @StormJPA("firstJobstep_status_id")
   public Long status_id;
@@ -396,7 +396,7 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
     colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
   ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
-  @StormEntityRef(lazyLinkTo = StatusAllowed.class, backFilterJS = "bf().eqUnq('entity_name', '" + StatusAllowed.ENTITY_NAME_JOBSTEPLOG + "')")
+  @StormEntityRef(lazyLinkTo = Status.class)
   public Long prevStatus_id;
 
   @StormColumn(orderNum = 420, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -669,6 +669,9 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         mef.show_on_detail = true;
         mef.columnNameRU = "Дата создания плеча";
         break;
+      case "status_id":
+        mef.back_filter_js = getStatusAllowedBackFilterTo();
+        break;
     }
   }
 
@@ -735,10 +738,9 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
     User usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
-    StatusTransitionService stService = getStatusTransitionService();
     String documentStatusIds = Stream.of(
-        stService.getNewStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr),
-        stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT, usr)
+        getStatusTransitionService().getNewStatusId(TransportationDocument.getStatusAllowed(), usr),
+        getStatusTransitionService().getApprovedStatusId(TransportationDocument.getStatusAllowed(), usr)
       )
       .filter(Objects::nonNull).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
 
@@ -852,10 +854,6 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         "where e.jobcomponent.id in (:ids)", JobComponentLogisticDocViewEntity.class)
       .setParameter("ids", ids)
       .getResultList();
-  }
-
-  private static StatusTransitionService getStatusTransitionService() {
-    return Storm.getBean(StatusTransitionService.class);
   }
 
   @Override
@@ -972,5 +970,10 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         RejectJobLeverageModal.class)
     );
   }
+
+	@Override
+	public String getStatusAllowedEntityName() {
+		return StatusAllowed.ENTITY_NAME_JOBSTEPLOG;
+	}
 
 }
