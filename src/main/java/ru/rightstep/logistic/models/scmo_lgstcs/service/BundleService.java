@@ -28,6 +28,14 @@ public interface BundleService {
   String NAME = "BundleService";
 
   /**
+   * Удаление Пакетов у которых нет документов исполнения
+   *
+   * @param bundleIds список ID Пакетов для удаления
+   * @param usr       пользователь
+   */
+  void deleteEmptyBundles(List<Long> bundleIds, UserBase usr);
+
+  /**
    * Объединение документов исполнения транспортировки в Пакет
    *
    * @param bundleId    ID Пакета, в который будут объеденины документы исполнения

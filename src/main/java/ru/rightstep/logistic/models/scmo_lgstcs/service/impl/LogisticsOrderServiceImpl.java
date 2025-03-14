@@ -1728,10 +1728,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           JobComponentLogisticEntity jcl = jclv0.getJobComponentLogistic();
           JobComponentLogisticEntity pjcl = pjclv0.getJobComponentLogistic();
           ServiceType.LEVERAGE_TYPE leverageType = jclv0.getLeverageType();
-          BigDecimal productionTime = jclv0.getFirstJobstep().getProductionTime();
-          BigDecimal parentProductionTime = pjclv0.getFirstJobstep().getProductionTime();
           if (!Objects.equals(leverageType, parentLeverageType) ||
-            !Objects.equals(productionTime, parentProductionTime) ||
             !Objects.equals(il.getShipper(), pil.getShipper()) ||
             !Objects.equals(il.getShipperAddress(), pil.getShipperAddress()) ||
             !Objects.equals(il.getReceiver(), pil.getReceiver()) ||

@@ -57,6 +57,35 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void deleteEmptyBundles(List<Long> bundleIds, UserBase usr) {
+    if (bundleIds == null || bundleIds.isEmpty()) {
+      return;
+    }
+    StormResult res;
+    Long obsoleteStatusId = statusService.getObsoleteStatusId();
+    // Удалить пустые пакеты
+    List<BundleEntity> budles = bundleIds.stream()
+      .filter(Objects::nonNull)
+      .map(id -> entityManager.find(BundleEntity.class, id)).filter(Objects::nonNull)
+      .peek(b -> entityManager.refresh(b)) //если ДИ удалили из Пакета в этой же транзакции, то список ДИ может быть не пуст
+      .filter(b -> b.getDocuments() == null || b.getDocuments().isEmpty())
+      .collect(Collectors.toList());
+    for (BundleEntity bundleE : budles) {
+      Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
+      if (needObsoleteBundle(bundle.id)) {
+        bundle.status_id = obsoleteStatusId;
+        res = bundle.save(usr, true, false, null);
+      } else {
+        res = bundle.delete(usr, true, false, null);
+      }
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void combineTransportationDocumentsIntoBundle(Long bundleId, List<Long> documentIds, UserBase usr) {
     if (ScmoTools.isEmptyId(bundleId) || documentIds == null || documentIds.isEmpty()) {
       return;
@@ -105,7 +134,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       });
 
     StormResult res;
-    Long obsoleteStatusId = statusService.getObsoleteStatusId();
     Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
     Integer num = bundleE.getDocuments().stream()
       .map(LeverageDocumentEntity::getBundleSequence).filter(Objects::nonNull).max(Integer::compareTo).orElse(0);
@@ -133,8 +161,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         doc.foreman_id = bundle.foreman_id;
         doc.foremansignatory_id = bundle.foremansignatory_id;
         doc.foremanmandate_id = bundle.foremanmandate_id;
-        doc.waybill = bundle.waybill;
-        doc.dateWaybill = bundle.dateWaybill;
         doc.documentReceipt = bundle.documentReceipt;
         doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
         doc.bundleSequence = ++num;
@@ -146,24 +172,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       }
     }
 
-    // Удалить пустые пакеты
-    List<BundleEntity> oldBudles = oldBundleIds.stream()
-      .filter(Objects::nonNull)
-      .map(id -> entityManager.find(BundleEntity.class, id))
-      .filter(b -> b.getDocuments() == null || b.getDocuments().isEmpty())
-      .collect(Collectors.toList());
-    for (BundleEntity oldBundleE : oldBudles) {
-      Bundle oldBundle = ds.entity2Model(oldBundleE, Bundle.class, null, null, entityManager);
-      if (needObsoleteBundle(oldBundle.id)) {
-        oldBundle.status_id = obsoleteStatusId;
-        res = oldBundle.save(usr, true, false, null);
-      } else {
-        res = oldBundle.delete(usr, true, false, null);
-      }
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res.getLastMessage());
-      }
-    }
+    deleteEmptyBundles(new ArrayList<>(oldBundleIds), usr);
   }
 
   @Override

@@ -177,6 +177,10 @@ public class TransportationDocument extends LeverageDocument {
   public Boolean isApproved;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("status_isObsolete")
+  public Boolean isObsolete;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   public Boolean transportationType_selfdelivery;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -444,7 +448,7 @@ public class TransportationDocument extends LeverageDocument {
         case "waybill":
         case "dateWaybill":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.is_screen_required = editBundleFields && !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
+            col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
           }
           break;
         case "contract_id":
@@ -680,6 +684,11 @@ public class TransportationDocument extends LeverageDocument {
           break;
       }
     }
+    se = colSearch.deleteSearchElement("!status_mode");
+    String statusMode = (se == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : se.readFilterValFS(TransportationLogConf.class);
+    if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
+      colSearch.eqUnquoted("isObsolete", false);
+    }
     return colSearch;
   }
 
@@ -710,8 +719,6 @@ public class TransportationDocument extends LeverageDocument {
       bundle.foreman_id = this.foreman_id;
       bundle.foremansignatory_id = this.foremansignatory_id;
       bundle.foremanmandate_id = this.foremanmandate_id;
-      bundle.waybill = this.waybill;
-      bundle.dateWaybill = this.dateWaybill;
       bundle.documentReceipt = this.documentReceipt;
       bundle.dateDocumentReceipt = this.dateDocumentReceipt;
       bundle.updateDocuments = false;
