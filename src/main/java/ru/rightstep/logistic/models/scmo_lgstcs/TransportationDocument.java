@@ -101,6 +101,7 @@ public class TransportationDocument extends LeverageDocument {
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
   public static final String COMBINE_INTO_BUNDLE_ACTION = "combineIntoBundle";
   public static final String REMOVE_FROM_BUNDLE_ACTION = "removeFromBundle";
+  private static final String CHANGE_STEP_ACTION = "changeStep";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
 
   @Override
@@ -109,6 +110,7 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), COMBINE_INTO_BUNDLE_ACTION), "Объединить в Пакет", "Combine documents into a Bundle");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), REMOVE_FROM_BUNDLE_ACTION), "Выделить из Пакета", "Combine documents into a Bundle");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION), "Сменить шаг", "Change Step");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
   }
 
@@ -401,7 +403,7 @@ public class TransportationDocument extends LeverageDocument {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
     List<String> fromEntityNames = Arrays.asList(Bundle.class.getSimpleName(), BundlePivot.class.getSimpleName());
-    boolean useOnTable = contextWp != null && contextWp.getLookupMef() != null &&
+    boolean fromBundle = contextWp != null && contextWp.getLookupMef() != null &&
       fromEntityNames.contains(contextWp.getLookupMef().entity_entityName);
 
     boolean editBundleFields = true;
@@ -438,24 +440,26 @@ public class TransportationDocument extends LeverageDocument {
     for (MetaEntityField col : mefs) {
       switch (col.field_name) {
         case "document_id":
-          col.use_on_table = useOnTable;
+          col.use_on_table = fromBundle;
+          col.use_on_edit = !fromBundle && col.use_on_edit;
           break;
         case "ownTransport":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !TRUE.equals(this.transportationType_selfdelivery) && col.use_on_edit;
+            col.use_on_edit = !fromBundle && !TRUE.equals(this.transportationType_selfdelivery) && col.use_on_edit;
           }
           break;
         case "waybill":
         case "dateWaybill":
           if (ScmoTools.isNotEmptyId(entId)) {
             col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
+            col.use_on_edit = !fromBundle && col.use_on_edit;
           }
           break;
         case "contract_id":
         case "contractorNotification":
         case "contractorOrderNumber":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = !fromBundle && editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
             col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
           }
           break;
@@ -466,7 +470,7 @@ public class TransportationDocument extends LeverageDocument {
         case "contractorsignatory_id":
         case "contractormandate_id":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = !fromBundle && editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
           }
           break;
         case "dateActualStart":
@@ -483,14 +487,14 @@ public class TransportationDocument extends LeverageDocument {
         case "shipperEmails_ids":
         case "shipperPhones_ids":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = col.use_on_edit && !disableEditShipperContact;
+            col.use_on_edit = !fromBundle && col.use_on_edit && !disableEditShipperContact;
           }
           break;
         case "receiverContact_id":
         case "receiverEmails_ids":
         case "receiverPhones_ids":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
+            col.use_on_edit = !fromBundle && col.use_on_edit && !disableEditReceiverContact;
           }
           break;
         case "foreman_id":
@@ -499,7 +503,10 @@ public class TransportationDocument extends LeverageDocument {
         case "driverContact_id":
         case "driverPhones_ids":
         case "transportfleet_id":
-          col.use_on_edit = editBundleFields && col.use_on_edit;
+          col.use_on_edit = !fromBundle && editBundleFields && col.use_on_edit;
+          break;
+        default:
+          col.use_on_edit = !fromBundle && col.use_on_edit;
           break;
       }
     }
@@ -843,6 +850,12 @@ public class TransportationDocument extends LeverageDocument {
           }
         }
       },
+
+      new StormModalAction(
+        CHANGE_STEP_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION)),
+        LeverageDocumentChangeStepModal.class
+      ),
 
       new StormModalAction(
         MESSAGE_TO_CUSTOMER_ACTION,

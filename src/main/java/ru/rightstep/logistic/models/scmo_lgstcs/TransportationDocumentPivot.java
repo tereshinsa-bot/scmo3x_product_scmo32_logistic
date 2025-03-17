@@ -17,38 +17,24 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
-import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.ITreeTable;
 import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 
-import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 
 public class TransportationDocumentPivot extends TransportationDocument implements ITreeTable {
-
-  private static final String CHANGE_STEP_ACTION = "changeStep";
-
-  @Override
-  public void checkEntityStructure() {
-    super.checkEntityStructure();
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION), "Сменить шаг", "Change Step");
-  }
 
   @Override
   protected boolean useInLeverageDocumentStreamChildren() {
@@ -128,19 +114,6 @@ public class TransportationDocumentPivot extends TransportationDocument implemen
       tree.set_leafNode(true);
       m.setTreeModel(tree);
     }
-  }
-
-  @Override
-  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    List<StormAction<?>> actions = super.getAvailableActions(usr);
-    actions.add(
-      new StormModalAction(
-        CHANGE_STEP_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION)),
-        LeverageDocumentChangeStepModal.class
-      )
-    );
-    return actions;
   }
 
   @Override
