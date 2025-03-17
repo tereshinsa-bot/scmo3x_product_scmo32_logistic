@@ -190,6 +190,7 @@ public class TransportationLogConf extends AbstractReportConf<TransportationLogC
             ".eqUnq('!doc_closed_mode', O.doc_closed_mode)" +
             ".in('!workflowStep_id', O.workflowSteps_ids)" +
             ".eqUnq('!own_transport', O.ownTransport)" +
+            ".eqUnq('!status_mode', O.status_mode)" +
             ".eqUnq('!storingStockNode_id', O.storingStockNode_id)" +
             ".eqUnq('!logisticsorder_type_id', O.logisticsorderType_id)" +
             ".eqUnq('!logisticsorderId', O.logisticsorder_id)" +
