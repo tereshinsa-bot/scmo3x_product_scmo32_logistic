@@ -706,7 +706,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       serviceModel.setCurrencyCode(currencyTotalAmount.keySet().stream().findAny().orElse(null));
       serviceModel.setCost(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost : BigDecimal.ZERO));
       serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
-      serviceModel.setTotalAmount(decimalFormatter.format(total_amount));
+      serviceModel.setTotalAmount(total_amount != null ? decimalFormatter.format(total_amount) : null);
       serviceModel.setNumber(String.valueOf(++count));
       serviceModel.setAmountNotInsurance(amountNotInsurance);
       table.add(serviceModel);
@@ -766,7 +766,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       total_amount = invoiceService.getAmountBasicCurrency(serviceStorm.total_amount, serviceStorm.currency_id, serviceStorm.created_at, systemParams.currency_id);
     }
     Map<String, BigDecimal> map = new HashMap<>();
-    map.put(currency.getCodeEn(), total_amount);
+    map.put(currency.getCodeEn(), total_amount != null ? total_amount : BigDecimal.ZERO);
     return map;
   }
 
