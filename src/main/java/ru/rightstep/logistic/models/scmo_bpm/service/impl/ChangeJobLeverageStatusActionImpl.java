@@ -36,6 +36,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
@@ -201,7 +202,8 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
             if (!notComplete) {
               // Все плечи закрыты - закрываем заявку
               Long newStepId = getWfStepId(logisticsOrderId, statusCompletedId, false);
-              workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+              appContext.publishEvent(new TransactionAfterCommitEvent(() ->
+                workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale)));
             } else {
               // Если все плечи закрыты или аннулированы - аннулируем заявку
               List<StatusEntity> lvStatuses = listJobLeverage.parallelStream()
@@ -214,7 +216,8 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
               obsoleteOrder = obsoleteOrder && lvStatuses.parallelStream().anyMatch(StatusEntity::getIsObsolete);
               if (obsoleteOrder) {
                 Long newStepId = getWfStepId(logisticsOrderId, statusObsoleteId, false);
-                workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
+                appContext.publishEvent(new TransactionAfterCommitEvent(() ->
+                  workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale)));
               }
             }
           }

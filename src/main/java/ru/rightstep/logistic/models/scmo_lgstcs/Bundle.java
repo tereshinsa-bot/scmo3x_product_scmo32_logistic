@@ -297,9 +297,6 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
-      contexts = @StormContext(
-        context = @StormContextItem(
-          key = TransportationDocument.CONTEXT_MODE, value = TransportationDocument.DISABLE_EDIT)),
       links = @StormEntityRef(
         lazyLinkTo = TransportationDocument.class,
         backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
