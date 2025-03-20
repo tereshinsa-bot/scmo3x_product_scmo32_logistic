@@ -46,11 +46,14 @@ import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PACKAGES;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PACKAGES_RU;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PRINTED_FORMS;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.PRINTED_FORMS_RU;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.DOCUMENT_FORMS;
+import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.DOCUMENT_FORMS_RU;
 import static ru.rightstep.scmo.models.scmo_pdm.Route.ROUTE_TYPE.LOGISTIC_ROUTE;
 import static ru.rightstep.scmo.storm.annotation.StormFieldGroupDef.GroupType.PANE;
 
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = PACKAGES_RU, type = PANE, orderNum = 1000)
 @StormFieldGroupDef(fieldGroupName = PRINTED_FORMS, ru = PRINTED_FORMS_RU, type = PANE, orderNum = 1001)
+@StormFieldGroupDef(fieldGroupName = DOCUMENT_FORMS, ru = DOCUMENT_FORMS_RU, type = PANE, orderNum = 1002)
 @StormLang(ru = "Параметры по умолчанию", en = "Logistic defaults")
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableEdit = true, disableDelete = true, disableBulkUpdate = true)
 @StormCachedEntity
@@ -62,6 +65,8 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   public static final String PACKAGES_RU = " Тарные места";
   public static final String PRINTED_FORMS = "Printed forms";
   public static final String PRINTED_FORMS_RU = "Печатные формы";
+  public static final String DOCUMENT_FORMS = "Leverage Documents";
+  public static final String DOCUMENT_FORMS_RU = "Документы исполнения";
 
   public static final String ERR_EMPTY_DEFAULTS = "Default settings are not set.";
 
@@ -159,6 +164,10 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   @StormValidator(stdTypes = StormValidator.StdJS.scrvDescription)
   public String serviceName;
 
+  @StormColumn(orderNum = 270,useOnEdit = true,useOnTable = true, showOnTable = true)
+  @StormLang(ru = "Ограничение отката, дней", en = "Reverse limit, days")
+  @StormFieldGroup(fieldGroupName = DOCUMENT_FORMS)
+  public Integer reverseLimit;
 
   private Long oldModel_id;
 
