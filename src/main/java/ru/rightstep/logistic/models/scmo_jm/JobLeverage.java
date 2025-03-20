@@ -164,6 +164,18 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "receiverId", queryField="il_receiver_id")
   public Long receiver_id;
 
+  @StormColumn(orderNum = 53, useOnEdit = false)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA(value = "shippingAreaId", queryField="il_shipperAddress_area_id")
+  public Long shippingArea_id;
+
+  @StormColumn(orderNum = 54, useOnEdit = false)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA(value = "deliveryAreaId", queryField="il_receiverAddress_area_id")
+  public Long deliveryArea_id;
+
   @StormColumn(orderNum = 60, useOnCreate = true)
   @StormLang(ru = "Адрес грузополучателя", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
@@ -648,9 +660,13 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
         this.shipper_id = itemLogistic.getShipper() != null ? itemLogistic.getShipper().getId() : null;
         this.shipperAddress_id = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getId() : null;
         this.shipperAddressComment = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getComment() : null;
+        this.shippingArea_id = itemLogistic.getShipperAddress() != null && itemLogistic.getShipperAddress().getArea() != null
+          ? itemLogistic.getShipperAddress().getArea().getId() : null;
         this.receiver_id = itemLogistic.getReceiver() != null ? itemLogistic.getReceiver().getId() : null;
         this.receiverAddress_id = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getId() : null;
         this.receiverAddressComment = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getComment() : null;
+        this.deliveryArea_id = itemLogistic.getReceiverAddress() != null && itemLogistic.getReceiverAddress().getArea() != null
+          ? itemLogistic.getReceiverAddress().getArea().getId() : null;
       }
     }
     JobComponentLogisticEntity jcLogistic = em

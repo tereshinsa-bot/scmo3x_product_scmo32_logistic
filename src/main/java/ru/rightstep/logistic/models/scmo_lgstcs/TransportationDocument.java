@@ -36,6 +36,7 @@ import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Area;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
@@ -129,6 +130,20 @@ public class TransportationDocument extends LeverageDocument {
   @StormEntityRef(lazyLinkTo = Currency.class)
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   public Long services_currency_id;
+
+  @StormColumn(orderNum = 381, useOnEdit = false)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("shipperAddress_area_id")
+  public Long shippingArea_id;
+
+  @StormColumn(orderNum = 382, useOnEdit = false)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("receiverAddress_area_id")
+  public Long deliveryArea_id;
 
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false, isPersisted = false)

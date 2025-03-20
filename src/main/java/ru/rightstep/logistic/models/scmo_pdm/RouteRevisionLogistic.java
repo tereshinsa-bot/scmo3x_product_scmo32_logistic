@@ -125,6 +125,16 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     return service.hasAttributes(classifierId);
   }
 
+  @StormColumn(orderNum = 160)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  public Long shippingArea_id;
+
+  @StormColumn(orderNum = 170)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  public Long deliveryArea_id;
+
   @StormColumn(orderNum = 720, useOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)

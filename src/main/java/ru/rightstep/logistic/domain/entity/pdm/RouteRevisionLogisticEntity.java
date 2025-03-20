@@ -3,6 +3,7 @@ package ru.rightstep.logistic.domain.entity.pdm;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.AreaEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
@@ -41,6 +42,14 @@ public class RouteRevisionLogisticEntity extends EntityBase {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "stock_node_id")
   private StockNodeEntity stockNode; //Склад
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipping_area_id")
+  private AreaEntity shippingArea; //Зона отгрузки
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "delivery_area_id")
+  private AreaEntity deliveryArea; //Зона доставки
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "id", insertable = false, updatable = false)
@@ -109,6 +118,22 @@ public class RouteRevisionLogisticEntity extends EntityBase {
 
   public void setStockNode(StockNodeEntity stockNode) {
     this.stockNode = stockNode;
+  }
+
+  public AreaEntity getShippingArea() {
+    return shippingArea;
+  }
+
+  public void setShippingArea(AreaEntity shippingArea) {
+    this.shippingArea = shippingArea;
+  }
+
+  public AreaEntity getDeliveryArea() {
+    return deliveryArea;
+  }
+
+  public void setDeliveryArea(AreaEntity deliveryArea) {
+    this.deliveryArea = deliveryArea;
   }
 
   public RouteRevisionLeverageViewEntity getViewLeverage() {

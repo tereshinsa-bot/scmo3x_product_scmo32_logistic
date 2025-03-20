@@ -121,6 +121,20 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormJPA(value = "jobComponentLogistic_lastDocument_foremansignatory_id", queryField = "docView_lastDocument_foremansignatory_id")
   public Long foremansignatory_id;
 
+  @StormColumn(orderNum = 180, useOnEdit = false)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormFieldGroup(fieldGroupName = SHIPPER)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("itemLogistic_shipperAddress_area_id")
+  public Long shippingArea_id;
+
+  @StormColumn(orderNum = 181, useOnEdit = false)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormFieldGroup(fieldGroupName = SHIPPER)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("itemLogistic_receiverAddress_area_id")
+  public Long deliveryArea_id;
+
   @StormColumn(orderNum = 212, useOnEdit = false)
   @StormLang(ru = "Номер заказа", en = "Customer order")
   @StormFieldGroup(fieldGroupName = ANALYTICS)
