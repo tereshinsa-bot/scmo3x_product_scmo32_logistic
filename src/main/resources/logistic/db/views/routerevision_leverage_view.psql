@@ -7,7 +7,9 @@ select
   il.shipper_id,
   il.shipper_address_id,
   il.receiver_id,
-  il.receiver_address_id
+  il.receiver_address_id,
+  il.shipping_area_id,
+  il.delivery_area_id
 from pdm_routerevisionlogistic rrl
 left join pdm_routerevision rr on rr.id = rrl.revision_id
 left join pdm_route r on r.id = rr.route_id

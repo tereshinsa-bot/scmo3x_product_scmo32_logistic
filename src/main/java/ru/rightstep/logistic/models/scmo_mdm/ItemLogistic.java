@@ -51,7 +51,6 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
   @StormColumn(useOnTable = false)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormValidator(screenRequired = true)
   public Long shipper_id;
 
   @StormColumn(useOnTable = false)
@@ -62,13 +61,12 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
       ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
       ".eqUnq('!active', true)" +
       ".endBf")
-  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_SHIPPER)
+  @StormValidator(js = JS_VALID_ADDRESS_BY_SHIPPER)
   public Long shipperAddress_id;
 
   @StormColumn(useOnTable = false)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
-  @StormValidator(screenRequired = true)
   public Long receiver_id;
 
   @StormColumn(useOnTable = false)
@@ -79,8 +77,18 @@ public class ItemLogistic extends AbstractStormExtension<ItemLog> {
       ".eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "')" +
       ".eqUnq('!active', true)" +
       ".endBf")
-  @StormValidator(screenRequired = true, js = JS_VALID_ADDRESS_BY_RECEIVER)
+  @StormValidator(js = JS_VALID_ADDRESS_BY_RECEIVER)
   public Long receiverAddress_id;
+
+  @StormColumn(useOnTable = false)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  public Long shippingArea_id;
+
+  @StormColumn(useOnTable = false)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  public Long deliveryArea_id;
 
 
   @Override

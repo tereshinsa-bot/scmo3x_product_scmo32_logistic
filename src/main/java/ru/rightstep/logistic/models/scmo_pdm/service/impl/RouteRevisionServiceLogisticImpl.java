@@ -150,13 +150,20 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public Long findOrCreateRoute(RouteRevisionLog routeRevision, UserBase usr) {
-    if (routeRevision == null ||
-      StringUtils.isBlank(routeRevision.name) ||
-      routeRevision.externalCols.get("logisticOrderType_id") == null ||
-      routeRevision.externalCols.get("shipper_id") == null ||
-      routeRevision.externalCols.get("shipperAddress_id") == null ||
-      routeRevision.externalCols.get("receiver_id") == null ||
-      routeRevision.externalCols.get("receiverAddress_id") == null) {
+    if (routeRevision == null || StringUtils.isBlank(routeRevision.name) ||
+      routeRevision.externalCols.get("logisticOrderType_id") == null) {
+      return null;
+    }
+    boolean useArea = routeRevision.externalCols.get("shippingArea_id") != null || routeRevision.externalCols.get("deliveryArea_id") != null;
+    if (useArea &&
+      (routeRevision.externalCols.get("shippingArea_id") == null || routeRevision.externalCols.get("deliveryArea_id") == null)) {
+      return null;
+    }
+    if (!useArea &&
+      (routeRevision.externalCols.get("shipper_id") == null ||
+        routeRevision.externalCols.get("shipperAddress_id") == null ||
+        routeRevision.externalCols.get("receiver_id") == null ||
+        routeRevision.externalCols.get("receiverAddress_id") == null)) {
       return null;
     }
     StormResult res;
@@ -239,12 +246,21 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (StringUtils.isBlank(routeRevision.name)) {
       throw new ApplicationException("Не заполнено наименование маршрута.");
     }
-    if (routeRevision.externalCols.get("logisticOrderType_id") == null ||
-      routeRevision.externalCols.get("shipper_id") == null ||
-      routeRevision.externalCols.get("shipperAddress_id") == null ||
-      routeRevision.externalCols.get("receiver_id") == null ||
-      routeRevision.externalCols.get("receiverAddress_id") == null) {
-      throw new ApplicationException("Должны быть заполнены атрибуты: Вид заявки, Грузоотправитель, Адрес отгрузки, Грузополучатель, Адрес доставки.");
+    if (routeRevision.externalCols.get("logisticOrderType_id") == null) {
+      throw new ApplicationException("Вид заявки должен быть заполнен.");
+    }
+    boolean useArea = routeRevision.externalCols.get("shippingArea_id") != null || routeRevision.externalCols.get("deliveryArea_id") != null;
+    if (useArea &&
+      (routeRevision.externalCols.get("shippingArea_id") == null || routeRevision.externalCols.get("deliveryArea_id") == null)) {
+      throw new ApplicationException("Должны быть заполнены атрибуты: Зона отгрузки, Зона доставки.");
+    }
+    if (!useArea &&
+      (routeRevision.externalCols.get("shipper_id") == null ||
+        routeRevision.externalCols.get("shipperAddress_id") == null ||
+        routeRevision.externalCols.get("receiver_id") == null ||
+        routeRevision.externalCols.get("receiverAddress_id") == null
+      )) {
+      throw new ApplicationException("Должны быть заполнены атрибуты: Грузоотправитель, Адрес отгрузки, Грузополучатель, Адрес доставки.");
     }
     boolean otherExists = entityManager
       .createQuery("select e.id from RouteRevisionLogisticEntity e " +
@@ -285,11 +301,14 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     }
 
     Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
+    Long shippingAreaId = (Long) routeRevision.externalCols.get("shippingArea_id");
+    Long deliveryAreaId = (Long) routeRevision.externalCols.get("deliveryArea_id");
     Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
     Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
     Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
     Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
-    if (shipperId == null || shipperAddressId == null || receiverId == null || receiverAddressId == null) {
+    boolean useArea = shippingAreaId != null || deliveryAreaId != null;
+    if (!useArea && (shipperId == null || shipperAddressId == null || receiverId == null || receiverAddressId == null)) {
       throw new ApplicationException("В эталонном маршруте должны быть заполнены атрибуты: Грузоотправитель, Адрес отгрузки, Грузополучатель, Адрес доставки.");
     }
 
@@ -312,8 +331,8 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
           "join e.componentItemLogistic cil " +
           "join ItemLogisticEntity il on il.item = e.item " +
           "where e.topRevision.id = :id " +
-          "  and (e.number = 1 and (cil.shipper.id <> :shipperId or cil.shipperAddress.id <> :shipperAddressId) " +
-          "    or e.bomLevel = 1 and (cil.receiver.id <> :receiverId or cil.receiverAddress.id <> :receiverAddressId) " +
+          "  and (e.number = 1 and (cil.shipper.id <> :shipperId or cil.shipperAddress.id <> :shipperAddressId) and :useArea = false " +
+          "    or e.bomLevel = 1 and (cil.receiver.id <> :receiverId or cil.receiverAddress.id <> :receiverAddressId) and :useArea = false " +
           "    or e.bomLevel > 1 and (cil.receiver <> il.shipper or cil.receiverAddress <> il.shipperAddress) " +
           "    or cil.serviceType.leverageType <> :transport and (cil.receiver <> cil.shipper or cil.receiverAddress <> cil.shipperAddress) " +
           "    or cil.serviceType.leverageType = :transport and cil.receiver = cil.shipper and cil.receiverAddress = cil.shipperAddress) " +
@@ -324,6 +343,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         .setParameter("receiverId", receiverId)
         .setParameter("receiverAddressId", receiverAddressId)
         .setParameter("transport", TRANSPORT)
+        .setParameter("useArea", useArea)
         .getResultStream().findFirst().orElse(null);
       if (wrongLeverage != null) {
         String msg = "Не соблюдается правило:";
@@ -332,18 +352,22 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         Long wlShipperAddressId = itemLogistic.getShipperAddress().getId();
         Long wlReceiverId = itemLogistic.getReceiver().getId();
         Long wlReceiverAddressId = itemLogistic.getReceiverAddress().getId();
-        if (wrongLeverage.getNumber() == 1 && (!Objects.equals(wlShipperId, shipperId) || !Objects.equals(wlShipperAddressId, shipperAddressId))) {
+        if (!useArea && wrongLeverage.getNumber() == 1 &&
+          (!Objects.equals(wlShipperId, shipperId) || !Objects.equals(wlShipperAddressId, shipperAddressId))) {
           throw new ApplicationException(String.format(
             "%s Грузоотправитель и его адрес в плече с номером 1 не равны Грузоотправителю и его адресу в эталонном маршруте.",
             msg));
-        } else if (wrongLeverage.getBomLevel() == 1 && (!Objects.equals(wlReceiverId, receiverId) || !Objects.equals(wlReceiverAddressId, receiverAddressId))) {
+        } else if (!useArea && wrongLeverage.getBomLevel() == 1 &&
+          (!Objects.equals(wlReceiverId, receiverId) || !Objects.equals(wlReceiverAddressId, receiverAddressId))) {
           throw new ApplicationException(String.format(
             "%s Грузополучатель и его адрес в плече с номером %s не равны Грузополучателю и его адресу в эталонном маршруте.",
             msg, wrongLeverage.getNumber()));
-        } else if (!TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) && (!Objects.equals(wlReceiverId, wlShipperId) || !Objects.equals(wlReceiverAddressId, wlShipperAddressId))) {
+        } else if (!TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) &&
+          (!Objects.equals(wlReceiverId, wlShipperId) || !Objects.equals(wlReceiverAddressId, wlShipperAddressId))) {
           throw new ApplicationException(String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес не равны Грузополучателю и его адресу.",
             msg, wrongLeverage.getNumber(), itemLogistic.getServiceType().getStormSingleString()));
-        } else if (TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) && Objects.equals(wlReceiverId, wlShipperId) && Objects.equals(wlReceiverAddressId, wlShipperAddressId)) {
+        } else if (TRANSPORT.equals(itemLogistic.getServiceType().getLeverageType()) &&
+          Objects.equals(wlReceiverId, wlShipperId) && Objects.equals(wlReceiverAddressId, wlShipperAddressId)) {
           throw new ApplicationException(String.format("%s В плече с номером %s с типом услуги %s Грузоотправитель и его адрес равны Грузополучателю и его адресу.",
             msg, wrongLeverage.getNumber(), itemLogistic.getServiceType().getStormSingleString()));
         } else {
@@ -457,27 +481,47 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         .setMaxResults(1).getResultStream().findAny().orElse(null);
     }
     Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
-    Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
-    Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
-    Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
-    Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
-    if (logisticOrderTypeId != null &&
-      shipperId != null && shipperAddressId != null && receiverId != null && receiverAddressId != null) {
-      return entityManager
-        .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
-            "join e.viewLeverage v " +
-            "where e.logisticOrderType.id = :loTypeId " +
-            "  and v.shipper.id = :shipperId " +
-            "  and v.shipperAddress.id = :shipperAddressId " +
-            "  and v.receiver.id = :receiverId " +
-            "  and v.receiverAddress.id = :receiverAddressId"
-          , Long.class)
-        .setParameter("loTypeId", logisticOrderTypeId)
-        .setParameter("shipperId", shipperId)
-        .setParameter("shipperAddressId", shipperAddressId)
-        .setParameter("receiverId", receiverId)
-        .setParameter("receiverAddressId", receiverAddressId)
-        .setMaxResults(1).getResultStream().findAny().orElse(null);
+
+    Long shippingAreaId = (Long) routeRevision.externalCols.get("shippingArea_id");
+    Long deliveryAreaId = (Long) routeRevision.externalCols.get("deliveryArea_id");
+    boolean useArea = shippingAreaId != null || deliveryAreaId != null;
+    if (useArea) {
+      if (logisticOrderTypeId != null && shippingAreaId != null && deliveryAreaId != null) {
+        return entityManager
+          .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
+              "join e.viewLeverage v " +
+              "where e.logisticOrderType.id = :loTypeId " +
+              "  and v.shippingArea.id = :shippingAreaId " +
+              "  and v.deliveryArea.id = :deliveryAreaId "
+            , Long.class)
+          .setParameter("loTypeId", logisticOrderTypeId)
+          .setParameter("shippingAreaId", shippingAreaId)
+          .setParameter("deliveryAreaId", deliveryAreaId)
+          .setMaxResults(1).getResultStream().findAny().orElse(null);
+      }
+    } else {
+      Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
+      Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
+      Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
+      Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
+      if (logisticOrderTypeId != null &&
+        shipperId != null && shipperAddressId != null && receiverId != null && receiverAddressId != null) {
+        return entityManager
+          .createQuery("select e.revision.route.id from RouteRevisionLogisticEntity e " +
+              "join e.viewLeverage v " +
+              "where e.logisticOrderType.id = :loTypeId " +
+              "  and v.shipper.id = :shipperId " +
+              "  and v.shipperAddress.id = :shipperAddressId " +
+              "  and v.receiver.id = :receiverId " +
+              "  and v.receiverAddress.id = :receiverAddressId"
+            , Long.class)
+          .setParameter("loTypeId", logisticOrderTypeId)
+          .setParameter("shipperId", shipperId)
+          .setParameter("shipperAddressId", shipperAddressId)
+          .setParameter("receiverId", receiverId)
+          .setParameter("receiverAddressId", receiverAddressId)
+          .setMaxResults(1).getResultStream().findAny().orElse(null);
+      }
     }
     return null;
   }

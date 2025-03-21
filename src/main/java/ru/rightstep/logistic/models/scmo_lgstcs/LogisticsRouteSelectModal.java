@@ -26,15 +26,13 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
+import ru.rightstep.scmo.models.scmo_mdm.Area;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
-import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
@@ -105,6 +103,20 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
       ".endBf")
   public Long receiverAddress_id;
 
+  @StormColumn(orderNum = 70)
+  @StormFieldGroup(fieldGroupName = FILTER)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("shipperAddress_area_id")
+  public Long shippingArea_id;
+
+  @StormColumn(orderNum = 80)
+  @StormFieldGroup(fieldGroupName = FILTER)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("receiverAddress_area_id")
+  public Long deliveryArea_id;
+
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
@@ -114,6 +126,8 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
         ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
         ".eqUnq('!receiver_id', O.receiver_id)" +
         ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
+        ".eqUnq('!shippingArea_id', O.shippingArea_id)" +
+        ".eqUnq('!deliveryArea_id', O.deliveryArea_id)" +
         ".eqUnq('!logisticOrderType_id', O.logisticsorder_type_id)" +
         ".eqUnq('!isApproved', true)" +
         ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
@@ -138,6 +152,8 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
       rec.shipperAddress_id = logisticsOrder.shipper_address_id;
       rec.receiver_id = logisticsOrder.receiver_id;
       rec.receiverAddress_id = logisticsOrder.receiver_address_id;
+      rec.shippingArea_id = logisticsOrder.shippingArea_id;
+      rec.deliveryArea_id = logisticsOrder.deliveryArea_id;
     }
     return rec;
   }

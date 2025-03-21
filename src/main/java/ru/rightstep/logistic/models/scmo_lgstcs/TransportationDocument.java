@@ -29,16 +29,17 @@ import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
+import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_mdm.Area;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
-import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
@@ -145,6 +146,18 @@ public class TransportationDocument extends LeverageDocument {
   @StormJPA("receiverAddress_area_id")
   public Long deliveryArea_id;
 
+  @StormColumn(orderNum = 383)
+  @StormLang(ru = "Зона вылета", en = "Departure area")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  public Long departureArea_id;
+
+  @StormColumn(orderNum = 384)
+  @StormLang(ru = "Зона прилета", en = "Arrival area")
+  @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  public Long arrivalArea_id;
+
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Наименование груза", en = "Shipment name")
@@ -201,6 +214,9 @@ public class TransportationDocument extends LeverageDocument {
   public Boolean transportationType_selfdelivery;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  public String transportationType_serviceAllocation;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   public LocalDateTime now = LocalDateTime.now();
 
   /** Обновить данные в связанном Пакете */
@@ -252,7 +268,6 @@ public class TransportationDocument extends LeverageDocument {
       case "status_id":
       case "prevStatus_id":
       case "contractorNotification":
-      case "transportationType_id":
       case "amount_basic_currency":
       case "documentsReceived":
       case "isClosed":
@@ -272,6 +287,9 @@ public class TransportationDocument extends LeverageDocument {
       case "services_currency_id":
       case "documentReceipt":
       case "dateDocumentReceipt":
+        break;
+      case "transportationType_id":
+        mef.refreshFormOnChange = true;
         break;
       case "str_code":
       	mef.TBDprefix = "'Т_'";
@@ -520,12 +538,42 @@ public class TransportationDocument extends LeverageDocument {
         case "transportfleet_id":
           col.use_on_edit = !fromBundle && editBundleFields && col.use_on_edit;
           break;
+        case "departureArea_id":
+        case "arrivalArea_id":
+          if (ScmoTools.isNotEmptyId(entId)) {
+            col.is_screen_required = TransportationType.SERVICE_ALLOCATION.PAID_WEIGHT.name().equals(this.transportationType_serviceAllocation);
+          }
+          break;
         default:
           col.use_on_edit = !fromBundle && col.use_on_edit;
           break;
       }
     }
     return mefs;
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    IDataSource ds = getDataSource();
+    if (fieldName.equals("transportationType_id")) {
+      boolean isPaidWeight = false;
+      if (this.transportationType_id != null) {
+        isPaidWeight = ds.executeInCommonTransaction((em, l) -> Optional
+          .ofNullable(em.find(TransportationTypeEntity.class, this.transportationType_id))
+          .filter(tt -> TransportationType.SERVICE_ALLOCATION.PAID_WEIGHT.equals(tt.getServiceAllocation()))
+          .isPresent(), null);
+      }
+      for (MetaEntityField col : cols) {
+        switch (col.field_name) {
+          case "departureArea_id":
+          case "arrivalArea_id":
+            col.is_screen_required = isPaidWeight;
+            break;
+        }
+      }
+    }
+    return cols;
   }
 
   @Override
