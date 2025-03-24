@@ -18,6 +18,7 @@ package ru.rightstep.logistic.domain.entity.pdm;
 
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.AreaEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
@@ -51,6 +52,14 @@ public class RouteRevisionLeverageViewEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "receiver_address_id")
   private ContractorAddressEntity receiverAddress;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipping_area_id")
+  private AreaEntity shippingArea; //Зона отгрузки
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "delivery_area_id")
+  private AreaEntity deliveryArea; //Зона доставки
 
 
   public Long getId() {
@@ -107,6 +116,22 @@ public class RouteRevisionLeverageViewEntity {
 
   public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
     this.receiverAddress = receiverAddress;
+  }
+
+  public AreaEntity getShippingArea() {
+    return shippingArea;
+  }
+
+  public void setShippingArea(AreaEntity shippingArea) {
+    this.shippingArea = shippingArea;
+  }
+
+  public AreaEntity getDeliveryArea() {
+    return deliveryArea;
+  }
+
+  public void setDeliveryArea(AreaEntity deliveryArea) {
+    this.deliveryArea = deliveryArea;
   }
 
 }

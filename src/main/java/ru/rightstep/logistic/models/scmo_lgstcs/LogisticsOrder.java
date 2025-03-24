@@ -453,6 +453,20 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("receiverPhones_ids")
   public String receiver_phone_ids;
 
+  @StormColumn(orderNum = 450, useOnEdit = false)
+  @StormLang(ru = "Зона отгрузки", en = "Shipping area")
+  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("shipperAddress_area_id")
+  public Long shippingArea_id;
+
+  @StormColumn(orderNum = 460, useOnEdit = false)
+  @StormLang(ru = "Зона доставки", en = "Delivery area")
+  @StormFieldGroup(fieldGroupName = CONTRACTORS)
+  @StormEntityRef(lazyLinkTo = Area.class)
+  @StormJPA("receiverAddress_area_id")
+  public Long deliveryArea_id;
+
 
   /* Заказчик */
   @StormColumn(orderNum = 510, useOnEdit = false)

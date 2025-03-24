@@ -320,6 +320,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @Column(name="bundle_sequence")
   private Integer bundleSequence; //Номер ДИ в пакете
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "departure_area_id")
+  private AreaEntity departureArea; //Зона вылета
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "arrival_area_id")
+  private AreaEntity arrivalArea; //Зона прилета
+
   private String seal;
 
   public String getSeal() {
@@ -1023,6 +1031,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setBundleSequence(Integer bundleSequence) {
     this.bundleSequence = bundleSequence;
+  }
+
+  public AreaEntity getDepartureArea() {
+    return departureArea;
+  }
+
+  public void setDepartureArea(AreaEntity departureArea) {
+    this.departureArea = departureArea;
+  }
+
+  public AreaEntity getArrivalArea() {
+    return arrivalArea;
+  }
+
+  public void setArrivalArea(AreaEntity arrivalArea) {
+    this.arrivalArea = arrivalArea;
   }
 
 }
