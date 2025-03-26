@@ -114,7 +114,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     expression = "(select il.receiverAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 160, useOnCreate = true, refreshFormOnChange = true)
+  @StormColumn(orderNum = 160, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Зона отгрузки", en = "Shipping area")
   @StormEntityRef(lazyLinkTo = Area.class)
   @StormJPA(value = "viewLeverage_shippingArea_id",
@@ -122,7 +122,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
       expression = "(select il.shippingArea.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
   public Long shippingArea_id;
 
-  @StormColumn(orderNum = 170, useOnCreate = true, refreshFormOnChange = true)
+  @StormColumn(orderNum = 170, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Зона доставки", en = "Delivery area")
   @StormEntityRef(lazyLinkTo = Area.class)
   @StormJPA(value = "viewLeverage_deliveryArea_id",
@@ -379,7 +379,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     routeRevision.copyRouteRevisionRestrictions = false;
 
     if (standardRoute) {
-      if (model.externalCols.get("shippingArea_id") != null || model.externalCols.get("deliveryArea_id") != null) {
+      if (model.externalCols.get("shippingArea_id") != null && model.externalCols.get("deliveryArea_id") != null) {
         model.externalCols.remove("shipper_id");
         model.externalCols.remove("shipperAddress_id");
         model.externalCols.remove("receiver_id");

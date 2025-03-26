@@ -246,22 +246,36 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (StringUtils.isBlank(routeRevision.name)) {
       throw new ApplicationException("Не заполнено наименование маршрута.");
     }
-    if (routeRevision.externalCols.get("logisticOrderType_id") == null) {
+
+    Object logisticOrderTypeId = routeRevision.externalCols.get("logisticOrderType_id");
+    Object shippingAreaId = routeRevision.externalCols.get("shippingArea_id");
+    Object deliveryAreaId = routeRevision.externalCols.get("deliveryArea_id");
+    Object shipperId = routeRevision.externalCols.get("shipper_id");
+    Object shipperAddressId = routeRevision.externalCols.get("shipperAddress_id");
+    Object receiverId = routeRevision.externalCols.get("receiver_id");
+    Object receiverAddressId = routeRevision.externalCols.get("receiverAddress_id");
+
+    if (logisticOrderTypeId == null) {
       throw new ApplicationException("Вид заявки должен быть заполнен.");
     }
-    boolean useArea = routeRevision.externalCols.get("shippingArea_id") != null || routeRevision.externalCols.get("deliveryArea_id") != null;
+
+    boolean useArea = shippingAreaId != null || deliveryAreaId != null;
+    boolean useAddress = shipperId != null || shipperAddressId != null || receiverId != null || receiverAddressId != null;
     if (useArea &&
-      (routeRevision.externalCols.get("shippingArea_id") == null || routeRevision.externalCols.get("deliveryArea_id") == null)) {
-      throw new ApplicationException("Должны быть заполнены атрибуты: Зона отгрузки, Зона доставки.");
+      (shippingAreaId == null || deliveryAreaId == null) &&
+      useAddress &&
+      (shipperId == null || shipperAddressId == null || receiverId == null || receiverAddressId == null)) {
+      throw new ApplicationException("Необходимо полностью заполнить информацию по адресам или зонам.");
     }
-    if (!useArea &&
-      (routeRevision.externalCols.get("shipper_id") == null ||
-        routeRevision.externalCols.get("shipperAddress_id") == null ||
-        routeRevision.externalCols.get("receiver_id") == null ||
-        routeRevision.externalCols.get("receiverAddress_id") == null
-      )) {
-      throw new ApplicationException("Должны быть заполнены атрибуты: Грузоотправитель, Адрес отгрузки, Грузополучатель, Адрес доставки.");
+    if (useArea &&
+      (shippingAreaId == null || deliveryAreaId == null)) {
+      throw new ApplicationException("Необходимо полностью заполнить информацию по зонам.");
     }
+    if (useAddress &&
+      (shipperId == null || shipperAddressId == null || receiverId == null || receiverAddressId == null)) {
+      throw new ApplicationException("Необходимо полностью заполнить информацию по адресам.");
+    }
+
     boolean otherExists = entityManager
       .createQuery("select e.id from RouteRevisionLogisticEntity e " +
         "join e.revision.route.item i " +
