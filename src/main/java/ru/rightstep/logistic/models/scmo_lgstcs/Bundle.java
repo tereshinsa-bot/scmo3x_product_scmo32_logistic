@@ -371,9 +371,6 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
           case "contractorEmails_ids":
           case "contractorPhones_ids":
           case "contractorsignatory_id":
-          case "driverContact_id":
-          case "driverPhones_ids":
-          case "transportfleet_id":
           case "waybill":
           case "dateWaybill":
           case "dateActualStart":
