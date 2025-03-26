@@ -2,12 +2,14 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
 import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.models.scmo_bpm.ReverseLimitActionCfg;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -26,7 +28,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service(ReverseLimitActionImpl.NAME)
-public class ReverseLimitActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
+public class ReverseLimitActionImpl extends ServiceCommon implements IWorkflowAction<ReverseLimitActionCfg, StormEntity>, IUpdateLang {
   public static final String NAME = "ReverseLimitActionImpl";
   public static final String ERROR = NAME + ".error";
   @Autowired
@@ -45,8 +47,8 @@ public class ReverseLimitActionImpl extends ServiceCommon implements IWorkflowAc
   }
 
   @Override
-  public Class<ActionAbstract<?>> getActionClass() {
-    return null;
+  public Class<ReverseLimitActionCfg> getActionClass() {
+    return ReverseLimitActionCfg.class;
   }
 
   @Override
@@ -56,7 +58,11 @@ public class ReverseLimitActionImpl extends ServiceCommon implements IWorkflowAc
 
   @Override
   public <E extends EntityBase> void revertAction(Class<E> entityClass, Long objectId, ActionAbstract<?> action, UserBase usr, boolean isSilent) {
-    Integer limit = LogisticDefaults.obtainRO().reverseLimit;
+    if(action == null){
+      return;
+    }
+    ReverseLimitActionCfg cfg = (ReverseLimitActionCfg) action;
+    Integer limit = cfg.reverseLimit;
     if(limit != null && !usr.isAdmin()){
       if (ScmoTools.isEmptyId(objectId)) {
         return;
@@ -75,7 +81,6 @@ public class ReverseLimitActionImpl extends ServiceCommon implements IWorkflowAc
       }
     }
   }
-
   @Override
   public boolean isSuitableFor(Class<?> c) {
     return LeverageDocument.class.isAssignableFrom(c);
