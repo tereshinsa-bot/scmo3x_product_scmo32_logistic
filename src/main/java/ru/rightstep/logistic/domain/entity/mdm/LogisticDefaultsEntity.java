@@ -83,7 +83,6 @@ public class LogisticDefaultsEntity extends EntityBase {
   @Column(name = "service_name", length = DESCRIPTION_LENGTH)
   private String serviceName;
 
-  private Integer reverseLimit;
 
   public String getServiceName() {
     return serviceName;
@@ -213,11 +212,4 @@ public class LogisticDefaultsEntity extends EntityBase {
     this.maxWeight = maxWeight;
   }
 
-  public Integer getReverseLimit() {
-    return reverseLimit;
-  }
-
-  public void setReverseLimit(Integer reverseLimit) {
-    this.reverseLimit = reverseLimit;
-  }
 }
