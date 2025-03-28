@@ -1145,7 +1145,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       return;
     }
 
-    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
+    ServiceLeverageDocument serviceLeverageDocument = getServiceLeverageDocument();
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
@@ -1446,6 +1446,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
     }
 
+  }
+
+  @JsonIgnore
+  private static ServiceLeverageDocument getServiceLeverageDocument() {
+    return Storm.getBean(ServiceLeverageDocument.class);
   }
 
   /** Получить список плеч по документу исполнения */
@@ -2241,15 +2246,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
-    if (mef == null || mef.field_name == null) {
-      return false;
-    }
-    if (mef.field_name.equals("document_id")) {
-      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
-      documentService.findAndAddMetaEntityRef(this.document_id, this.documentType, refs);
-      return true;
-    }
-    return false;
+    return getServiceLeverageDocument().overrideMetaEntityRefs(mef, refs, this);
   }
 
   public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {

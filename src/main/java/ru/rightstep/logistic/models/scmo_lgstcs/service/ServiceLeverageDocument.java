@@ -16,7 +16,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  * #L%
  */
 
+import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 
@@ -103,5 +105,15 @@ public interface ServiceLeverageDocument {
    * @param usr        пользователь
    */
   void recalcLineNumbers(Long documentId, UserBase usr);
+
+  /**
+   * Переопределение контекстных переходов документа исполнения. Используется для возможности переопределить в специфике.
+   *
+   * @param mef   MEF для определения колонки
+   * @param refs  набор контекстных переходов для этой колонки
+   * @param model модель, для которой переопределяется переход
+   * @return true, если есть переопределение, false - если нет
+   */
+  <T extends LeverageDocument> boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, T model);
 
 }

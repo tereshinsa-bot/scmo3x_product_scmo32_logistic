@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -25,11 +26,13 @@ import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
@@ -41,6 +44,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
@@ -63,7 +67,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
 @StormSmartPack(shortPackRef = true)
-public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, IOverrideFileToEntitySummary {
+public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, IOverrideFileToEntitySummary, IOverrideMetaEntityRefs {
 
   public static final String LINES = "Lines";
   public static final String DOCUMENTS = "Documents";
@@ -568,6 +572,16 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   }
 
   @Override
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
+    return getBundleService().overrideMetaEntityRefs(mef, refs, this);
+  }
+
+  @JsonIgnore
+  private static BundleService getBundleService() {
+    return Storm.getBean(BundleService.class);
+  }
+
+  @Override
   public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
     Search search = colSearch != null ? colSearch.clone() : new Search();
     Long documentId = search.getSearchElementLongValue("!documentId");
@@ -636,5 +650,4 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public boolean getParentContext() {
     return false;
   }
-
 }
