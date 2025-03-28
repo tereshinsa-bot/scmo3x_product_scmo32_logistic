@@ -638,21 +638,24 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (leverage == null) {
       return 0L;
     }
-    if (ScmoTools.isEmptyId(leverage.serviceType_id) ||
-      ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
-      ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
-      throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
-    }
     StormResult res;
-    if (ScmoTools.isEmptyId(leverage.top_revision_id)) {
+    RouteRevisionLog rrTop = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
+    if (rrTop == null) {
       res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
-      throw new ApplicationException(res.getLastMessage());
+      throw new ApplicationException(res);
+    }
+    if (ScmoTools.isEmptyId(leverage.serviceType_id)) {
+      throw new ApplicationException("Тип услуги не должен быть пустыми.");
+    }
+    boolean useArea = rrTop.externalCols.get("shippingArea_id") != null || rrTop.externalCols.get("deliveryArea_id") != null;
+    if (!useArea &&
+      (ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
+       ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id))) {
+      throw new ApplicationException("Атрибуты \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
     }
 
     Long itemId;
     Route route;
-    Long vertexItemClassificationId = null;
-
     RouteEntity routeEn = entityManager
       .createQuery("select r from RouteRevisionLogisticEntity e " +
         "join e.revision.route r " +
@@ -755,12 +758,22 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (leverage == null) {
       return 0L;
     }
-    if (ScmoTools.isEmptyId(leverage.serviceType_id) ||
-      ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
-      ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
-      throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
-    }
     StormResult res;
+    if (ScmoTools.isEmptyId(leverage.serviceType_id)) {
+      throw new ApplicationException("Тип услуги не должен быть пустыми.");
+    }
+    RouteRevisionLog rrTop = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
+    if (rrTop == null) {
+      res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
+      throw new ApplicationException(res);
+    }
+    boolean useArea = rrTop.externalCols.get("shippingArea_id") != null || rrTop.externalCols.get("deliveryArea_id") != null;
+    if (!useArea &&
+      (ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
+       ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id))) {
+      throw new ApplicationException("Атрибуты \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
+    }
+
     Long routeRevisionId = leverage.id;
     RouteRevisionLog routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevisionId);
     if (routeRevision == null) {
@@ -1050,7 +1063,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
     } else if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
       // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
-      StormCache.remove(RouteRevision.class, routeRevision.id);
+      StormCache.remove(RouteRevisionLog.class, routeRevision.id);
       routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id); //запись могла измениться
       routeRevision.status_id = obsoleteStatusId;
       res = routeRevision.save(usr, true, false, null);
