@@ -55,6 +55,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static java.lang.Boolean.TRUE;
 import static ru.rightstep.logistic.models.scmo_lgstcs.Bundle.*;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
@@ -388,6 +389,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
             break;
           case "contractormandate_id":
             col.use_on_edit = editDocFields && this.contractorsignatory_id != null && col.use_on_edit;
+            break;
+          case "driverContact_id":
+          case "driverPhones_ids":
+          case "transportfleet_id":
+            col.use_on_edit = editDocFields && TRUE.equals(this.ownTransport) && col.use_on_edit;
             break;
         }
       });
