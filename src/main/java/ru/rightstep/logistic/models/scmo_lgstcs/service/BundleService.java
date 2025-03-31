@@ -17,6 +17,9 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  */
 
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 
@@ -62,5 +65,15 @@ public interface BundleService {
   boolean needObsoleteBundle(Long bundleId);
 
   void saveObjectMessageLink(ObjectMessage objectMessage, Set<BundleEntity> bundles);
+
+  /**
+   * Переопределение контекстных переходов Пакета. Используется для возможности переопределить в специфике.
+   *
+   * @param mef   MEF для определения колонки
+   * @param refs  набор контекстных переходов для этой колонки
+   * @param model модель, для которой переопределяется переход
+   * @return true, если есть переопределение, false - если нет
+   */
+  boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, Bundle model);
 
 }

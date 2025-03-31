@@ -34,6 +34,8 @@ import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
@@ -236,6 +238,12 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       link.setObjectId(bundle.getId());
       entityManager.persist(link);
     }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, Bundle model) {
+    return false;
   }
 
 }

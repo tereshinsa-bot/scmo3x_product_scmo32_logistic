@@ -46,8 +46,9 @@ public interface IRouteRevisionServiceLogistic {
    * Валидация плеч эталонного маршрута
    *
    * @param routeRevision модель эталонного маршрута
+   * @param usr           пользователь
    */
-  void validateStandardRouteLeverages(RouteRevisionLog routeRevision);
+  void validateStandardRouteLeverages(RouteRevisionLog routeRevision, UserBase usr);
 
   /**
    * Получение логистической площадки по умолчанию
