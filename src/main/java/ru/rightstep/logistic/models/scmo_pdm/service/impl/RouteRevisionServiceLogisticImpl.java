@@ -338,13 +338,16 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
 
       if (useArea) {
         LogisticLeverage firstLeverage = leverages.get(0);
+        boolean singleSeverage = leverages.size() == 1;
         boolean updFstLev = firstLeverage.shipper_id != null || firstLeverage.shipperAddress_id != null ||
-          (leverages.size() == 1 && (firstLeverage.receiver_id != null || firstLeverage.receiverAddress_id != null));
+          (singleSeverage && (firstLeverage.receiver_id != null || firstLeverage.receiverAddress_id != null));
         if (updFstLev) {
           firstLeverage.shipper_id = null;
           firstLeverage.shipperAddress_id = null;
-          firstLeverage.receiver_id = null;
-          firstLeverage.receiverAddress_id = null;
+          if (singleSeverage) {
+            firstLeverage.receiver_id = null;
+            firstLeverage.receiverAddress_id = null;
+          }
           StormResult res = firstLeverage.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
@@ -355,7 +358,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
           }
         }
         LogisticLeverage lastLeverage = leverages.get(leverages.size() - 1);
-        boolean updLastLev = leverages.size() > 1 && (lastLeverage.receiver_id != null || lastLeverage.receiverAddress_id != null);
+        boolean updLastLev = !singleSeverage && (lastLeverage.receiver_id != null || lastLeverage.receiverAddress_id != null);
         if (updLastLev) {
           lastLeverage.receiver_id = null;
           lastLeverage.receiverAddress_id = null;
@@ -769,8 +772,6 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       item.iteminventorygroup_id = defaults.iteminventorygroup_id;
       item.unitmeasure_id = defaults.unitmeasure_id;
       setItemExternalCols(leverage, item); // Заполним значения атрибутов ItemLogistic из соответствующих атрибутов LogisticLeverage
-      item.externalCols.put("shippingArea_id", shippingAreaId);
-      item.externalCols.put("deliveryArea_id", deliveryAreaId);
       item.name = self.calcLeverageName(item);
       res = item.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
@@ -1188,19 +1189,13 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         serviceTypeName = serviceType.getName();
       }
     }
-    if (item.externalCols.get("shippingArea_id") != null || item.externalCols.get("deliveryArea_id") != null) {
-      return String.format("%s: %s - %s", serviceTypeName,
-        item.externalCols.get("shippingArea_id"),
-        item.externalCols.get("deliveryArea_id")
-      );
-    } else {
-      return String.format("%s: %s %s - %s %s", serviceTypeName,
-        item.externalCols.get("shipper_id"),
-        item.externalCols.get("shipperAddress_id"),
-        item.externalCols.get("receiver_id"),
-        item.externalCols.get("receiverAddress_id")
-      );
-    }
+    Long emptyId = 0L;
+    String shipperId = ScmoTools.coalesce(item.externalCols.get("shipper_id"), emptyId).toString();
+    String shipperAddressId = ScmoTools.coalesce(item.externalCols.get("shipperAddress_id"), emptyId).toString();
+    String receiverId = ScmoTools.coalesce(item.externalCols.get("receiver_id"), emptyId).toString();
+    String receiverAddressId = ScmoTools.coalesce(item.externalCols.get("receiverAddress_id"), emptyId).toString();
+    return String.format("%s: %s %s - %s %s",
+      serviceTypeName, shipperId, shipperAddressId, receiverId, receiverAddressId);
   }
 
   private static boolean isStandardRoute(Long routeRevisionId, EntityManager em) {
