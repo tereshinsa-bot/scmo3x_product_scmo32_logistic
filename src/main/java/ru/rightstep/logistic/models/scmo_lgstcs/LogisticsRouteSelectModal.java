@@ -122,12 +122,12 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   public void overrideColEach(MetaEntityField mef) {
     if (mef.field_name.equals("routerevision_id")) {
       mef.back_filter_js = "bf()" +
-        ".eqUnq('!shipper_id', O.shipper_id)" +
-        ".eqUnq('!shipperAddress_id', O.shipperAddress_id)" +
-        ".eqUnq('!receiver_id', O.receiver_id)" +
-        ".eqUnq('!receiverAddress_id', O.receiverAddress_id)" +
-        ".eqUnq('!shippingArea_id', O.shippingArea_id)" +
-        ".eqUnq('!deliveryArea_id', O.deliveryArea_id)" +
+        ".eqUnqOrNull('!shipper_id', O.shipper_id)" +
+        ".eqUnqOrNull('!shipperAddress_id', O.shipperAddress_id)" +
+        ".eqUnqOrNull('!receiver_id', O.receiver_id)" +
+        ".eqUnqOrNull('!receiverAddress_id', O.receiverAddress_id)" +
+        ".eqUnqOrNull('!shippingArea_id', O.shippingArea_id)" +
+        ".eqUnqOrNull('!deliveryArea_id', O.deliveryArea_id)" +
         ".eqUnq('!logisticOrderType_id', O.logisticsorder_type_id)" +
         ".eqUnq('!isApproved', true)" +
         ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
