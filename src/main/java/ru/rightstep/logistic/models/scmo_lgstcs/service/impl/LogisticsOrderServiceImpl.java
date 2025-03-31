@@ -35,6 +35,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLeverageViewEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
@@ -1798,20 +1799,36 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
     }
+    // При создании плеча ищется эталонный маршрут (ЭМ).
+    // А т.к. Зоны в ЭМ определяются из представления, то для получения их значений в Storm модели, необходимо сбросить кэши.
+    StormCache.remove(routeRevision);
+    RouteRevisionLogisticEntity rrl = entityManager
+      .createQuery("select e from RouteRevisionLogisticEntity e where e.revision.id = :id", RouteRevisionLogisticEntity.class)
+      .setParameter("id", routeRevision.id)
+      .getResultStream().findAny().orElse(null);
+    if (rrl != null) {
+      RouteRevisionLeverageViewEntity rrlView = entityManager.find(RouteRevisionLeverageViewEntity.class, rrl.getId());
+      if (rrlView != null) {
+        entityManager.refresh(rrlView);
+      }
+      entityManager.refresh(rrl);
+    }
 
     // Плечи эталонного маршрута
     List<JobLeverage> jobLeverages = StormEntity.asList(JobLeverage.class, usr, "index",
       new Search()
         .eqUnquoted("primarydemand_id", logisticsorderId)
         .gt("bom_level", "1"));
-    for (JobLeverage jobLeverage : jobLeverages) {
+    int lastIdx = jobLeverages.size() - 1;
+    for (int i = 0; i < jobLeverages.size(); i++) {
+      JobLeverage jobLeverage = jobLeverages.get(i);
       LogisticLeverage logisticLeverage = new LogisticLeverage();
       logisticLeverage.top_revision_id = routeRevision.id;
       logisticLeverage.serviceType_id = jobLeverage.serviceType_id;
-      logisticLeverage.shipper_id = jobLeverage.shipper_id;
-      logisticLeverage.shipperAddress_id = jobLeverage.shipperAddress_id;
-      logisticLeverage.receiver_id = jobLeverage.receiver_id;
-      logisticLeverage.receiverAddress_id = jobLeverage.receiverAddress_id;
+      logisticLeverage.shipper_id = i > 0 ? jobLeverage.shipper_id : null;
+      logisticLeverage.shipperAddress_id = i > 0 ? jobLeverage.shipperAddress_id : null;
+      logisticLeverage.receiver_id = i < lastIdx ? jobLeverage.receiver_id : null;
+      logisticLeverage.receiverAddress_id = i < lastIdx ? jobLeverage.receiverAddress_id : null;
       logisticLeverage.transportationType_id = jobLeverage.transportationType_id;
       logisticLeverage.contractor_id = jobLeverage.contractor_id;
       logisticLeverage.contract_id = jobLeverage.contract_id;
