@@ -309,7 +309,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
   /** {@inheritDoc} */
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   @Override
-  public void validateStandardRouteLeverages(RouteRevisionLog routeRevision) {
+  public void validateStandardRouteLeverages(RouteRevisionLog routeRevision, UserBase usr) {
     if (routeRevision == null || routeRevision.isJustCreated) {
       return;
     }
@@ -330,16 +330,49 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     Long oldStatusId = dbRouteRevision != null ? dbRouteRevision.status_id : null;
     Status status = StormEntity.findByIDRO(Status.class, routeRevision.status_id);
     if (status != null && status.is_approved && !Objects.equals(oldStatusId, routeRevision.status_id)) {
-      boolean hasLeverages = entityManager
-        .createQuery("select e from LogisticLeverageEntity e " +
-          "join e.componentItemLogistic cil " +
-          "join ItemLogisticEntity il on il.item = e.item " +
-          "where e.topRevision.id = :id ", LogisticLeverageEntity.class)
-        .setParameter("id", routeRevision.id)
-        .getResultStream().findAny().isPresent();
-      if (!hasLeverages) {
+      List<LogisticLeverage> leverages = StormEntity.asList(LogisticLeverage.class, usr, "number",
+        new Search().eqUnquoted("top_revision_id", routeRevision.id));
+      if (leverages.isEmpty()) {
         throw new ApplicationException("Перевод в статус \"Утвержден\" запрещен. У эталонного маршрута нет плеч.");
       }
+
+      if (useArea) {
+        LogisticLeverage firstLeverage = leverages.get(0);
+        boolean singleSeverage = leverages.size() == 1;
+        boolean updFstLev = firstLeverage.shipper_id != null || firstLeverage.shipperAddress_id != null ||
+          (singleSeverage && (firstLeverage.receiver_id != null || firstLeverage.receiverAddress_id != null));
+        if (updFstLev) {
+          firstLeverage.shipper_id = null;
+          firstLeverage.shipperAddress_id = null;
+          if (singleSeverage) {
+            firstLeverage.receiver_id = null;
+            firstLeverage.receiverAddress_id = null;
+          }
+          StormResult res = firstLeverage.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+          LogisticLeverageEntity leverage = entityManager.find(LogisticLeverageEntity.class, firstLeverage.id);
+          if (leverage != null) {
+            entityManager.refresh(leverage);
+          }
+        }
+        LogisticLeverage lastLeverage = leverages.get(leverages.size() - 1);
+        boolean updLastLev = !singleSeverage && (lastLeverage.receiver_id != null || lastLeverage.receiverAddress_id != null);
+        if (updLastLev) {
+          lastLeverage.receiver_id = null;
+          lastLeverage.receiverAddress_id = null;
+          StormResult res = lastLeverage.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+          LogisticLeverageEntity leverage = entityManager.find(LogisticLeverageEntity.class, lastLeverage.id);
+          if (leverage != null) {
+            entityManager.refresh(leverage);
+          }
+        }
+      }
+
       LogisticLeverageEntity wrongLeverage = entityManager
         .createQuery("select e from LogisticLeverageEntity e " +
           "join e.componentItemLogistic cil " +
@@ -638,38 +671,90 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (leverage == null) {
       return 0L;
     }
-    if (ScmoTools.isEmptyId(leverage.serviceType_id) ||
-      ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
-      ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
-      throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
-    }
     StormResult res;
-    if (ScmoTools.isEmptyId(leverage.top_revision_id)) {
+    RouteRevisionLog rrTop = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
+    if (rrTop == null) {
       res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
-      throw new ApplicationException(res.getLastMessage());
+      throw new ApplicationException(res);
+    }
+    if (ScmoTools.isEmptyId(leverage.shipper_id)) {
+      leverage.shipperAddress_id = null;
+    }
+    if (ScmoTools.isEmptyId(leverage.receiver_id)) {
+      leverage.receiverAddress_id = null;
+    }
+    if (ScmoTools.isEmptyId(leverage.serviceType_id)) {
+      throw new ApplicationException("Тип услуги не должен быть пустыми.");
+    }
+    Object shippingAreaId = rrTop.externalCols.get("shippingArea_id");
+    Object deliveryAreaId = rrTop.externalCols.get("deliveryArea_id");
+    boolean useArea = shippingAreaId != null || deliveryAreaId != null;
+    if (!useArea &&
+      (ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
+       ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id))) {
+      throw new ApplicationException("Атрибуты \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
+    }
+    if (ScmoTools.isNotEmptyId(leverage.shipper_id) && ScmoTools.isEmptyId(leverage.shipperAddress_id)) {
+      throw new ApplicationException("Адрес грузоотправителя не должны быть пустыми.");
+    }
+    if (ScmoTools.isNotEmptyId(leverage.receiver_id) && ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
+      throw new ApplicationException("Адрес грузополучателя не должны быть пустыми.");
     }
 
     Long itemId;
     Route route;
-    Long vertexItemClassificationId = null;
-
-    RouteEntity routeEn = entityManager
-      .createQuery("select r from RouteRevisionLogisticEntity e " +
-        "join e.revision.route r " +
-        "join ItemLogisticEntity il on il.item = r.item " +
-        "where il.serviceType.id = :serviceTypeId " +
-        "  and il.shipper.id = :shipperId " +
-        "  and il.shipperAddress.id = :shipperAddressId " +
-        "  and il.receiver.id = :receiverId " +
-        "  and il.receiverAddress.id = :receiverAddressId " +
-        "  and r.item.itemtype.code = :itemType", RouteEntity.class)
-      .setParameter("serviceTypeId", leverage.serviceType_id)
-      .setParameter("shipperId", leverage.shipper_id)
-      .setParameter("shipperAddressId", leverage.shipperAddress_id)
-      .setParameter("receiverId", leverage.receiver_id)
-      .setParameter("receiverAddressId", leverage.receiverAddress_id)
-      .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
-      .getResultStream().findAny().orElse(null);
+    RouteEntity routeEn;
+    if (ScmoTools.isNotEmptyId(leverage.shipper_id) && ScmoTools.isNotEmptyId(leverage.receiver_id)) {
+      routeEn = entityManager
+        .createQuery("select r from RouteRevisionLogisticEntity e " +
+          "join e.revision.route r " +
+          "join ItemLogisticEntity il on il.item = r.item " +
+          "where il.serviceType.id = :serviceTypeId " +
+          "  and il.shipper.id = :shipperId " +
+          "  and il.shipperAddress.id = :shipperAddressId " +
+          "  and il.receiver.id = :receiverId " +
+          "  and il.receiverAddress.id = :receiverAddressId " +
+          "  and r.item.itemtype.code = :itemType", RouteEntity.class)
+        .setParameter("serviceTypeId", leverage.serviceType_id)
+        .setParameter("shipperId", leverage.shipper_id)
+        .setParameter("shipperAddressId", leverage.shipperAddress_id)
+        .setParameter("receiverId", leverage.receiver_id)
+        .setParameter("receiverAddressId", leverage.receiverAddress_id)
+        .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+        .getResultStream().findAny().orElse(null);
+    } else if (ScmoTools.isNotEmptyId(leverage.shipper_id)) {
+      routeEn = entityManager
+        .createQuery("select r from RouteRevisionLogisticEntity e " +
+          "join e.revision.route r " +
+          "join ItemLogisticEntity il on il.item = r.item " +
+          "where il.serviceType.id = :serviceTypeId " +
+          "  and il.shipper.id = :shipperId " +
+          "  and il.shipperAddress.id = :shipperAddressId " +
+          "  and il.receiver.id is null " +
+          "  and il.receiverAddress.id is null " +
+          "  and r.item.itemtype.code = :itemType", RouteEntity.class)
+        .setParameter("serviceTypeId", leverage.serviceType_id)
+        .setParameter("shipperId", leverage.shipper_id)
+        .setParameter("shipperAddressId", leverage.shipperAddress_id)
+        .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+        .getResultStream().findAny().orElse(null);
+    } else {
+      routeEn = entityManager
+        .createQuery("select r from RouteRevisionLogisticEntity e " +
+          "join e.revision.route r " +
+          "join ItemLogisticEntity il on il.item = r.item " +
+          "where il.serviceType.id = :serviceTypeId " +
+          "  and il.shipper.id is null " +
+          "  and il.shipperAddress.id is null " +
+          "  and il.receiver.id = :receiverId " +
+          "  and il.receiverAddress.id = :receiverAddressId " +
+          "  and r.item.itemtype.code = :itemType", RouteEntity.class)
+        .setParameter("serviceTypeId", leverage.serviceType_id)
+        .setParameter("receiverId", leverage.receiver_id)
+        .setParameter("receiverAddressId", leverage.receiverAddress_id)
+        .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+        .getResultStream().findAny().orElse(null);
+    }
     if (routeEn != null) {
       itemId = routeEn.getItem().getId();
       route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
@@ -755,12 +840,22 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (leverage == null) {
       return 0L;
     }
-    if (ScmoTools.isEmptyId(leverage.serviceType_id) ||
-      ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
-      ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id)) {
-      throw new ApplicationException("Атрибуты \"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
-    }
     StormResult res;
+    if (ScmoTools.isEmptyId(leverage.serviceType_id)) {
+      throw new ApplicationException("Тип услуги не должен быть пустыми.");
+    }
+    RouteRevisionLog rrTop = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
+    if (rrTop == null) {
+      res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
+      throw new ApplicationException(res);
+    }
+    boolean useArea = rrTop.externalCols.get("shippingArea_id") != null || rrTop.externalCols.get("deliveryArea_id") != null;
+    if (!useArea &&
+      (ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
+       ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id))) {
+      throw new ApplicationException("Атрибуты \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" не должны быть пустыми.");
+    }
+
     Long routeRevisionId = leverage.id;
     RouteRevisionLog routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevisionId);
     if (routeRevision == null) {
@@ -1050,7 +1145,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
     } else if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
       // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
-      StormCache.remove(RouteRevision.class, routeRevision.id);
+      StormCache.remove(RouteRevisionLog.class, routeRevision.id);
       routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id); //запись могла измениться
       routeRevision.status_id = obsoleteStatusId;
       res = routeRevision.save(usr, true, false, null);
@@ -1094,12 +1189,13 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         serviceTypeName = serviceType.getName();
       }
     }
-    return String.format("%s: %s %s - %s %s", serviceTypeName,
-      item.externalCols.get("shipper_id"),
-      item.externalCols.get("shipperAddress_id"),
-      item.externalCols.get("receiver_id"),
-      item.externalCols.get("receiverAddress_id")
-    );
+    Long emptyId = 0L;
+    String shipperId = ScmoTools.coalesce(item.externalCols.get("shipper_id"), emptyId).toString();
+    String shipperAddressId = ScmoTools.coalesce(item.externalCols.get("shipperAddress_id"), emptyId).toString();
+    String receiverId = ScmoTools.coalesce(item.externalCols.get("receiver_id"), emptyId).toString();
+    String receiverAddressId = ScmoTools.coalesce(item.externalCols.get("receiverAddress_id"), emptyId).toString();
+    return String.format("%s: %s %s - %s %s",
+      serviceTypeName, shipperId, shipperAddressId, receiverId, receiverAddressId);
   }
 
   private static boolean isStandardRoute(Long routeRevisionId, EntityManager em) {

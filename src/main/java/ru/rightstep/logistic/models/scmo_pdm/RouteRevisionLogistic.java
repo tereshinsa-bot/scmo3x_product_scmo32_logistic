@@ -401,7 +401,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     }
 
     if (standardRoute && !routeRevision.isJustCreated) {
-      revisionLogisticService.validateStandardRouteLeverages(routeRevision);
+      revisionLogisticService.validateStandardRouteLeverages(routeRevision, usr);
     }
   }
 

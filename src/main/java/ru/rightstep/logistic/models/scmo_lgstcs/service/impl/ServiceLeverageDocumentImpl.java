@@ -365,6 +365,20 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
 //    entityManager.flush();
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public <T extends LeverageDocument> boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, T model) {
+    if (mef == null || mef.field_name == null) {
+      return false;
+    }
+    if (mef.field_name.equals("document_id")) {
+      ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
+      documentService.findAndAddMetaEntityRef(model.document_id, model.documentType, refs);
+      return true;
+    }
+    return false;
+  }
+
   private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
     Class<? extends StormEntity> pubClass;
     if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
