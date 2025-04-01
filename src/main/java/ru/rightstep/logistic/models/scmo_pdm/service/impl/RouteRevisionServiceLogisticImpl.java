@@ -338,8 +338,26 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       }
 
       if (useArea) {
-        LogisticLeverage firstLeverage = leverages.get(0);
         boolean singleSeverage = leverages.size() == 1;
+        // Изменение Грузоотправителя/Грузополучателя приведут к перестройке ТСИ эталонного маршрута.
+        // Чтобы минимизировать ошибки, типа "object references an unsaved transient instance - save the transient instance before flushing... ",
+        // начнем менять ТСИ с головы
+        LogisticLeverage lastLeverage = leverages.get(leverages.size() - 1);
+        boolean updLastLev = !singleSeverage && (lastLeverage.receiver_id != null || lastLeverage.receiverAddress_id != null);
+        if (updLastLev) {
+          lastLeverage.receiver_id = null;
+          lastLeverage.receiverAddress_id = null;
+          StormResult res = lastLeverage.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+          LogisticLeverageEntity leverage = entityManager.find(LogisticLeverageEntity.class, lastLeverage.id);
+          if (leverage != null) {
+            entityManager.refresh(leverage);
+          }
+        }
+        // А теперь поменяем хвост ТСИ
+        LogisticLeverage firstLeverage = leverages.get(0);
         boolean updFstLev = firstLeverage.shipper_id != null || firstLeverage.shipperAddress_id != null ||
           (singleSeverage && (firstLeverage.receiver_id != null || firstLeverage.receiverAddress_id != null));
         if (updFstLev) {
@@ -354,20 +372,6 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
             throw new ApplicationException(res);
           }
           LogisticLeverageEntity leverage = entityManager.find(LogisticLeverageEntity.class, firstLeverage.id);
-          if (leverage != null) {
-            entityManager.refresh(leverage);
-          }
-        }
-        LogisticLeverage lastLeverage = leverages.get(leverages.size() - 1);
-        boolean updLastLev = !singleSeverage && (lastLeverage.receiver_id != null || lastLeverage.receiverAddress_id != null);
-        if (updLastLev) {
-          lastLeverage.receiver_id = null;
-          lastLeverage.receiverAddress_id = null;
-          StormResult res = lastLeverage.save(usr, true, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res);
-          }
-          LogisticLeverageEntity leverage = entityManager.find(LogisticLeverageEntity.class, lastLeverage.id);
           if (leverage != null) {
             entityManager.refresh(leverage);
           }
@@ -719,8 +723,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
 
     Long itemId;
     Route route;
-    RouteEntity routeEn;
-    routeEn = entityManager
+    RouteEntity routeEn = entityManager
       .createQuery("select r from RouteRevisionLogisticEntity e " +
         "join e.revision.route r " +
         "join ItemLogisticEntity il on il.item = r.item " +
