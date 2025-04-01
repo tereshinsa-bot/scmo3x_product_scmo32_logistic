@@ -1822,51 +1822,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     ContractorEntity contractor = foreman != null
             && foreman.getMlmNode() != null
             && foreman.getMlmNode().getSite() != null ? foreman.getMlmNode().getSite().getContractor() : null;
-    return findNameAndTaxpayerNumberAndLegalAddressByContractor(contractor);
+    return contractor != null ? contractor.findNameAndTaxpayerNumberAndLegalAddressByContractor() : null;
   }
 
   public String findContractorNameAndTaxpayerNumberAndLegalAddress() {
     ContractorEntity contractor = this.contractor_id != null ? getDataSource().executeInCommonTransaction((entityManager, locale) ->
             entityManager.find(ContractorEntity.class, this.contractor_id), null) : null;
-    return findNameAndTaxpayerNumberAndLegalAddressByContractor(contractor);
-  }
-
-  private String findNameAndTaxpayerNumberAndLegalAddressByContractor(ContractorEntity contractor) {
-    StringBuilder builder = new StringBuilder();
-    String nameAndTaxpayerNumber = findNameAndTaxpayerNumberByContractor(contractor);
-    String legalAddress = null;
-    if (contractor != null) {
-      ContractorAddressEntity address = Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) -> entityManager.createQuery("select e from ContractorAddressEntity e " +
-                      "where e.contractor.id =:cId and e.addressType =:type", ContractorAddressEntity.class)
-              .setParameter("cId", contractor.getId())
-              .setParameter("type", ContractorAddressEntity.ADDRESS_TYPE.LEGAL)
-              .getResultStream().findAny().orElse(null), null);
-      legalAddress = address != null ? address.getFullAddress() : null;
-    }
-    if (!nameAndTaxpayerNumber.equals("")) {
-      builder.append(nameAndTaxpayerNumber);
-    }
-    if (legalAddress != null) {
-      builder.append(", ").append(legalAddress);
-    }
-    return builder.toString();
-  }
-
-  private String findNameAndTaxpayerNumberByContractor(ContractorEntity contractor) {
-    StringBuilder builder = new StringBuilder();
-    String name = null;
-    String taxpayerNumber = null;
-    if (contractor != null) {
-      name = String.format("\"%s\"", contractor.getName());
-      taxpayerNumber = contractor.getTaxpayerNumber() != null ? "ИНН № " + contractor.getTaxpayerNumber() : null;
-    }
-    if (name != null) {
-      builder.append(name);
-    }
-    if (taxpayerNumber != null) {
-      builder.append(", ").append(taxpayerNumber);
-    }
-    return builder.toString();
+    return contractor != null ? contractor.findNameAndTaxpayerNumberAndLegalAddressByContractor() : null;
   }
 
   public String findContainerPlaceTypeQtyPackages() {

@@ -1,8 +1,11 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import org.springframework.stereotype.Service;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
@@ -23,8 +26,10 @@ import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service(WaybillReportService.RPT_CODE)
 public class WaybillReportService extends AbstractReportDataService<WaybillModel> {
@@ -33,20 +38,38 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
   @Override
   protected List<? extends WaybillModel> makeReportData(ScmoReport scmoReport, Map<String, Object> params, Long usrId) {
-    Long docId = (Long) params.get("id");
-    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, docId);
-    TransportationDocument docStorm = TransportationDocumentLine.findByID(TransportationDocument.class, docId);
+    Long id = (Long) params.get("id");
 
+    List<WaybillModel> data = new ArrayList<>();
+
+    BundleEntity bundle = entityManager.find(BundleEntity.class, id);
+    List<Long> docIds = new ArrayList<>();
+
+    if (bundle == null) {
+      docIds.add(id);
+    } else {
+      docIds = bundle.getDocuments() != null ? bundle.getDocuments().stream().map(EntityBase::getId).collect(Collectors.toList()) : Collections.emptyList();
+    }
+
+    for (Long docId : docIds) {
+      data.addAll(getDocData(docId));
+    }
+
+    return data;
+  }
+
+  private List<WaybillModel> getDocData(Long id) {
+    TransportationDocumentEntity doc = entityManager.find(TransportationDocumentEntity.class, id);
+    TransportationDocument docStorm = TransportationDocumentLine.findByID(TransportationDocument.class, id);
+    List<WaybillModel> data = new ArrayList<>();
     if (doc == null || docStorm == null) {
-      return null;
+      return data;
     }
 
     List<TransportationDocumentLine> lines = TransportationDocumentLine.asList(TransportationDocumentLine.class, null, "",
-            new Search().eqUnquoted("document_id", docId));
+            new Search().eqUnquoted("document_id", id));
 
-    List<WaybillModel> data = new ArrayList<>();
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     LocalDateTime dateCalcEnd = docStorm.dateCalcEnd != null ? docStorm.dateCalcEnd : docStorm.findDateCalcEnd();
 
     for (TransportationDocumentLine line : lines) {
@@ -59,7 +82,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
       model.setNowDate(LocalDateTime.now().format(formatter));
       model.setDocNumber(doc.getCode());
       model.setIsExpeditor(doc.getOwnTransport() != null && doc.getContractorNotification() != null && !doc.getOwnTransport() && doc.getContractorNotification());
-      model.setContractorRequisites(docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress());
+      model.setContractorRequisites(getContractorRequisites(docStorm));
       model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
       model.setContractName(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getContractName(doc, formatter));
       model.setReceiverRequisites(line.findReceiverNameAndTaxpayerNumberAndLegalAddress());
@@ -216,12 +239,6 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
     return String.format("%s\n %s", totalGrossWeight, contractorOrderNumber);
   }
 
-  private String getTotalGrossWeight(TransportationDocument docStorm) {
-    DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
-    String totalGrossWeight = decimalFormatterVolume.format(docStorm.findTotalGrossWeight());
-    return String.format("Общий вес брутто %s кг", totalGrossWeight);
-  }
-
   private String getTotalGrossWeight(TransportationDocumentLine line) {
     DecimalFormat decimalFormatterVolume = new DecimalFormat("###,##0.000");
     String totalGrossWeight = decimalFormatterVolume.format(line.grossWeight != null ? line.grossWeight : BigDecimal.ZERO);
@@ -241,5 +258,9 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   protected String getDateCalcStart(TransportationDocument docStorm, DateTimeFormatter formatter) {
     LocalDateTime dateCalcStart = docStorm.findDateCalcStart();
     return dateCalcStart != null ? dateCalcStart.format(formatter) : null;
+  }
+
+  protected String getContractorRequisites(TransportationDocument docStorm) {
+    return docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress();
   }
 }
