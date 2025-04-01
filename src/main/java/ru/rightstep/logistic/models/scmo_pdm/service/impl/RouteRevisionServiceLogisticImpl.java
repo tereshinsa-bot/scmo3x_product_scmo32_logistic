@@ -28,6 +28,7 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
+import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLeverageViewEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLogistic;
@@ -672,6 +673,21 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       return 0L;
     }
     StormResult res;
+    // Зоны в эталонном маршруте (ЭМ) определяются из представления.
+    // А если ЭМ был создан в этой же транзакции (например, при копировании ЭМ),
+    // то для получения их значений в Storm модели, необходимо сбросить кэши.
+    RouteRevisionLogisticEntity rrl = entityManager
+      .createQuery("select e from RouteRevisionLogisticEntity e where e.revision.id = :id", RouteRevisionLogisticEntity.class)
+      .setParameter("id", leverage.top_revision_id)
+      .getResultStream().findAny().orElse(null);
+    if (rrl != null) {
+      RouteRevisionLeverageViewEntity rrlView = entityManager.find(RouteRevisionLeverageViewEntity.class, rrl.getId());
+      if (rrlView != null) {
+        entityManager.refresh(rrlView);
+      }
+      entityManager.refresh(rrl);
+    }
+    StormCache.remove(RouteRevisionLog.class, leverage.top_revision_id);
     RouteRevisionLog rrTop = StormEntity.findByIDRO(RouteRevisionLog.class, leverage.top_revision_id);
     if (rrTop == null) {
       res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
@@ -704,57 +720,27 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     Long itemId;
     Route route;
     RouteEntity routeEn;
-    if (ScmoTools.isNotEmptyId(leverage.shipper_id) && ScmoTools.isNotEmptyId(leverage.receiver_id)) {
-      routeEn = entityManager
-        .createQuery("select r from RouteRevisionLogisticEntity e " +
-          "join e.revision.route r " +
-          "join ItemLogisticEntity il on il.item = r.item " +
-          "where il.serviceType.id = :serviceTypeId " +
-          "  and il.shipper.id = :shipperId " +
-          "  and il.shipperAddress.id = :shipperAddressId " +
-          "  and il.receiver.id = :receiverId " +
-          "  and il.receiverAddress.id = :receiverAddressId " +
-          "  and r.item.itemtype.code = :itemType", RouteEntity.class)
-        .setParameter("serviceTypeId", leverage.serviceType_id)
-        .setParameter("shipperId", leverage.shipper_id)
-        .setParameter("shipperAddressId", leverage.shipperAddress_id)
-        .setParameter("receiverId", leverage.receiver_id)
-        .setParameter("receiverAddressId", leverage.receiverAddress_id)
-        .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
-        .getResultStream().findAny().orElse(null);
-    } else if (ScmoTools.isNotEmptyId(leverage.shipper_id)) {
-      routeEn = entityManager
-        .createQuery("select r from RouteRevisionLogisticEntity e " +
-          "join e.revision.route r " +
-          "join ItemLogisticEntity il on il.item = r.item " +
-          "where il.serviceType.id = :serviceTypeId " +
-          "  and il.shipper.id = :shipperId " +
-          "  and il.shipperAddress.id = :shipperAddressId " +
-          "  and il.receiver.id is null " +
-          "  and il.receiverAddress.id is null " +
-          "  and r.item.itemtype.code = :itemType", RouteEntity.class)
-        .setParameter("serviceTypeId", leverage.serviceType_id)
-        .setParameter("shipperId", leverage.shipper_id)
-        .setParameter("shipperAddressId", leverage.shipperAddress_id)
-        .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
-        .getResultStream().findAny().orElse(null);
-    } else {
-      routeEn = entityManager
-        .createQuery("select r from RouteRevisionLogisticEntity e " +
-          "join e.revision.route r " +
-          "join ItemLogisticEntity il on il.item = r.item " +
-          "where il.serviceType.id = :serviceTypeId " +
-          "  and il.shipper.id is null " +
-          "  and il.shipperAddress.id is null " +
-          "  and il.receiver.id = :receiverId " +
-          "  and il.receiverAddress.id = :receiverAddressId " +
-          "  and r.item.itemtype.code = :itemType", RouteEntity.class)
-        .setParameter("serviceTypeId", leverage.serviceType_id)
-        .setParameter("receiverId", leverage.receiver_id)
-        .setParameter("receiverAddressId", leverage.receiverAddress_id)
-        .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
-        .getResultStream().findAny().orElse(null);
-    }
+    routeEn = entityManager
+      .createQuery("select r from RouteRevisionLogisticEntity e " +
+        "join e.revision.route r " +
+        "join ItemLogisticEntity il on il.item = r.item " +
+        "where il.serviceType.id = :serviceTypeId " +
+        "  and (:shipperId is null and il.shipper.id is null" +
+        "    or il.shipper.id = :shipperId) " +
+        "  and (:shipperAddressId is null and il.shipperAddress.id is null" +
+        "    or il.shipperAddress.id = :shipperAddressId) " +
+        "  and (:receiverId is null and il.receiver.id is null" +
+        "    or il.receiver.id = :receiverId) " +
+        "  and (:receiverAddressId is null and il.receiverAddress.id is null" +
+        "    or il.receiverAddress.id = :receiverAddressId) " +
+        "  and r.item.itemtype.code = :itemType", RouteEntity.class)
+      .setParameter("serviceTypeId", leverage.serviceType_id)
+      .setParameter("shipperId", ScmoTools.isNotEmptyId(leverage.shipper_id) ? leverage.shipper_id : null)
+      .setParameter("shipperAddressId", ScmoTools.isNotEmptyId(leverage.shipperAddress_id) ? leverage.shipperAddress_id : null)
+      .setParameter("receiverId", ScmoTools.isNotEmptyId(leverage.receiver_id) ? leverage.receiver_id : null)
+      .setParameter("receiverAddressId", ScmoTools.isNotEmptyId(leverage.receiverAddress_id) ? leverage.receiverAddress_id : null)
+      .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+      .getResultStream().findAny().orElse(null);
     if (routeEn != null) {
       itemId = routeEn.getItem().getId();
       route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
