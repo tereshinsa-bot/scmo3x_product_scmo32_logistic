@@ -617,6 +617,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
                     if (!res.wasSuccessful()) {
                       throw new ApplicationException(res.getLastMessage());
                     }
+                    itemEn = entityManager.find(ItemEntity.class, item.id);
 
                     // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
                     SiteEntity site = null;
@@ -653,7 +654,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
                     }
                   }
 
-                  childJobComponent.setItem(itemEn); //заменить в ПСИ ТМЦ на новую
+                  //заменить в ПСИ ТМЦ на новую
+                  childJobComponent.setItem(itemEn);
+                  childJobComponent.setStormSingleString(itemEn.getName());
                 }
 
 
