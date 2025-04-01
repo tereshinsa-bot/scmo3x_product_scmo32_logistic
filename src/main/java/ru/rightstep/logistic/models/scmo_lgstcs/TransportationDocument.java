@@ -533,9 +533,6 @@ public class TransportationDocument extends LeverageDocument {
         case "foreman_id":
         case "foremansignatory_id":
         case "foremanmandate_id":
-        case "driverContact_id":
-        case "driverPhones_ids":
-        case "transportfleet_id":
           col.use_on_edit = !fromBundle && editBundleFields && col.use_on_edit;
           break;
         case "departureArea_id":
