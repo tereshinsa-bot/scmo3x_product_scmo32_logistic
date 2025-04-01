@@ -35,6 +35,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLeverageViewEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -44,9 +45,11 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
+import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_pdm.LogisticLeverage;
 import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLog;
+import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
@@ -54,13 +57,16 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.bpm.AbstractWorkflowEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.ManufacturingUnitEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.ResourceGroupEntity;
+import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.ComponentEntity;
+import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
@@ -87,8 +93,10 @@ import ru.rightstep.scmo.models.scmo_mlm.ResourceType;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_mlm.service.JobCalendarService;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
+import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.RouteRevision;
 import ru.rightstep.scmo.models.scmo_pdm.Step;
+import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
 import ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.SCMOLog;
@@ -151,6 +159,12 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Autowired
   private IEmployeeService employeeService;
+
+  @Autowired
+  private IRouteRevisionService routeRevisionService;
+
+  @Autowired
+  private IRouteRevisionServiceLogistic routeRevisionServiceLogistic;
 
 
 
@@ -340,6 +354,20 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
     PrimaryDemandEntity pd = jobComponent.getPrimarydemand();
     Long jbprimarydemand_id = pd.getId();
+    LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, jbprimarydemand_id);
+    boolean useArea;
+    if (bomLevel == 2) {
+      RouteRevisionLogisticEntity rrl = entityManager
+        .createQuery("select e from RouteRevisionLogisticEntity e where e.revision.id = :id", RouteRevisionLogisticEntity.class)
+        .setParameter("id", routeRevision.getId())
+        .getResultStream().findAny().orElse(null);
+      useArea = rrl != null && rrl.getViewLeverage() != null &&
+        (rrl.getViewLeverage().getShippingArea() != null || rrl.getViewLeverage().getDeliveryArea() != null);
+    } else {
+      LogisticLeverageEntity leverage = entityManager.find(LogisticLeverageEntity.class, routeRevision.getId());
+      useArea = leverage != null && leverage.getTopItemLogistic() != null &&
+        (leverage.getTopItemLogistic().getShippingArea() != null || leverage.getTopItemLogistic().getDeliveryArea() != null);
+    }
 
     Long jsNewStatusId = stService.getInitStatusId(StatusAllowed.ENTITY_NAME_JOBSTEPLOG, usr);
     if (jsNewStatusId == null) {
@@ -361,6 +389,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     LocalDateTime jcDateCalcEnd = null;
 
     RouteRevision revision = dataSource.entity2Model(routeRevision, RouteRevision.class, null, null, entityManager);
+
     List<Step> steps = revision.listStepsByNumberDesc();
 
     for (int k = 0; k < steps.size(); k++) {
@@ -493,16 +522,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         }
         childJobComponent.setDateStart(childJobComponent.getDateDue());
         childJobComponent.setDateCalcStart(childJobComponent.getDateDue());
-//          if (jobComponent.getBomLevel() == 1) {
-//            if (pd != null && pd.getDemandType().equals(PrimaryDemand.DEMAND_TYPE.JOL)) {
-//              MlmNode mlmNode = findByID(MlmNode.class, jobStep.getMlmNodeId());
-//              if (mlmNode != null && mlmNode.getJobPlanBOMRO() != null) {
-//                childJobComponent.setPlanBom(PrimaryDemand.PLAN_JOBORDER_BOM.valueOf(mlmNode.getJobPlanBOMRO()));
-//              } else {
-//                childJobComponent.setPlanBom(pd.getPlanBom());
-//              }
-//            }
-//          }
         childJobComponent.setStormSingleString(childJobComponent.getItem().getName());
 
         entityManager.persist(childJobComponent);
@@ -538,28 +557,128 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
                 .createQuery("select e from ItemLogisticEntity e where e.item.id = :id", ItemLogisticEntity.class)
                 .setParameter("id", childJobComponent.getItem().getId())
                 .setMaxResults(1).getResultStream().findAny().orElse(null);
-              if (childJobComponentExt.getContractor() == null &&
-                il != null && il.getServiceType() != null && STORING.equals(il.getServiceType().getLeverageType())) {
-                childJobComponentExt.setContractor(il.getReceiver());
-              }
-              LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, jbprimarydemand_id);
-              //new HashSet<> из-зи org.hibernate.HibernateException: Found shared references to a collection: ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.receiverEmails
-              if (lo != null && Objects.equals(lo.getShipper(), il.getShipper())) {
-                childJobComponentExt.setShipperContact(lo.getShipperContact());
-                if (lo.getShipperEmails() != null && !lo.getShipperEmails().isEmpty()) {
-                  childJobComponentExt.setShipperEmails(new HashSet<>(lo.getShipperEmails()));
+              if (il != null) {
+                ContractorEntity shipper = il.getShipper();
+                ContractorEntity receiver = il.getReceiver();
+
+                // Если в эталонном маршруте (ЭМ) используются Зоны,
+                // то в первом плече грузоотправитель и в последнем плече грузополучатель берутся из заявки.
+                // В ЭМ они должны быть пустые.
+                if (useArea && lo != null && il.getItem() != null && il.getItem().getItemtype() != null &&
+                  ItemTypeEntity.Codes.LOGISTIC_LEVERAGE.equals(il.getItem().getItemtype().getCode()) &&
+                  (shipper == null || receiver == null)) {
+
+                  shipper = ScmoTools.coalesce(shipper, lo.getShipper());
+                  ContractorAddressEntity shipperAddress = ScmoTools.coalesce(il.getShipperAddress(), lo.getShipperAddress());
+                  receiver = ScmoTools.coalesce(receiver, lo.getReceiver());
+                  ContractorAddressEntity receiverAddress = ScmoTools.coalesce(il.getReceiverAddress(), lo.getReceiverAddress());
+                  if (il.getServiceType() == null || shipper == null || shipperAddress == null || receiver == null || receiverAddress == null) {
+                    throw new ApplicationException("Атрибуты плеча " +
+                      "\"Тип услуги\", \"Грузоотправитель\", \"Адрес грузоотправителя\", \"Грузополучатель\", \"Адрес грузополучателя\" " +
+                      "не должны быть пустыми.");
+                  }
+
+                  // Подобрать или создать ТМЦ для первого и последнего плеча
+                  ItemEntity itemEn = entityManager
+                    .createQuery("select e.item from ItemLogisticEntity e " +
+                      "where e.serviceType.id = :serviceTypeId " +
+                      "  and e.shipper.id = :shipperId " +
+                      "  and e.shipperAddress.id = :shipperAddressId " +
+                      "  and e.receiver.id = :receiverId " +
+                      "  and e.receiverAddress.id = :receiverAddressId " +
+                      "  and e.item.itemtype.code = :itemType", ItemEntity.class)
+                    .setParameter("serviceTypeId", il.getServiceType().getId())
+                    .setParameter("shipperId", shipper.getId())
+                    .setParameter("shipperAddressId", shipperAddress.getId())
+                    .setParameter("receiverId", receiver.getId())
+                    .setParameter("receiverAddressId", receiverAddress.getId())
+                    .setParameter("itemType", ItemTypeEntity.Codes.LOGISTIC_LEVERAGE)
+                    .getResultStream().findAny().orElse(null);
+                  if (itemEn == null) {
+                    // Аналогичного плеча нет. Создаем новую ТМЦ.
+                    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+                    if (defaults == null || defaults.itemtypeLeverage_id == null || defaults.unitmeasure_id == null ||
+                      defaults.itemplanninggroup_id == null || defaults.iteminventorygroup_id == null) {
+                      throw new ApplicationException(LangRU.get(ERR_EMPTY_DEFAULTS));
+                    }
+
+                    ItemLog item = new ItemLog();
+                    item.itemtype_id = defaults.itemtypeLeverage_id;
+                    item.itemplanninggroup_id = defaults.itemplanninggroup_id;
+                    item.iteminventorygroup_id = defaults.iteminventorygroup_id;
+                    item.unitmeasure_id = defaults.unitmeasure_id;
+                    item.externalCols.put("serviceType_id", il.getServiceType().getId());
+                    item.externalCols.put("shipper_id", shipper.getId());
+                    item.externalCols.put("shipperAddress_id", shipperAddress.getId());
+                    item.externalCols.put("receiver_id", receiver.getId());
+                    item.externalCols.put("receiverAddress_id", receiverAddress.getId());
+                    item.name = routeRevisionServiceLogistic.calcLeverageName(item);
+                    res = item.save(usr, true, false, null);
+                    if (!res.wasSuccessful()) {
+                      throw new ApplicationException(res.getLastMessage());
+                    }
+
+                    // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
+                    SiteEntity site = null;
+                    EmployeeEntity foreman = childJobComponentExt.getForeman();
+                    if (foreman != null && foreman.getMlmNode() != null) {
+                      site = foreman.getMlmNode().getSite();
+                    }
+                    if (site == null) {
+                      site = routeRevisionServiceLogistic.getLogisticSite();
+                    }
+                    RouteEntity routeEn = new RouteEntity();
+                    routeEn.setItem(JPAHelper.getReference(ItemEntity.class, item.id, entityManager));
+                    routeEn.setName(Route.ROUTE_TYPE.LOGISTIC_ROUTE.getRuName());
+                    routeEn.setRouteType(Route.ROUTE_TYPE.LOGISTIC_ROUTE);
+                    routeEn.setSite(site);
+                    routeEn.setIsPrimary(true);
+                    routeEn.setStormSingleString(routeEn.getName());
+                    entityManager.persist(routeEn);
+                    Route route = dataSource.entity2Model(routeEn, Route.class, null, null, entityManager);
+                    // Ревизия (плечо маршрута)
+                    RouteRevisionLog rr = new RouteRevisionLog();
+                    rr.route_id = route.id;
+                    rr.name = routeRevisionService.nextRevisionName(route);
+                    rr.routerevision_version = 0L;
+                    rr.copyBOM = false; //иначе при создании будет копироваться ТСИ последней ревизии
+                    rr.externalCols.put("contractor_id", getEntityId(childRevisionExt.getContractor()));
+                    rr.externalCols.put("contract_id", getEntityId(childRevisionExt.getContract()));
+                    rr.externalCols.put("foreman_id", getEntityId(childRevisionExt.getForeman()));
+                    rr.externalCols.put("transportationType_id", getEntityId(childRevisionExt.getTransportationType()));
+                    rr.externalCols.put("stockNode_id", getEntityId(childRevisionExt.getStockNode()));
+                    res = rr.save(usr, true, false, null);
+                    if (!res.wasSuccessful()) {
+                      throw new ApplicationException(res.getLastMessage());
+                    }
+                  }
+
+                  childJobComponent.setItem(itemEn); //заменить в ПСИ ТМЦ на новую
                 }
-                if (lo.getShipperPhones() != null && !lo.getShipperPhones().isEmpty()) {
-                  childJobComponentExt.setShipperPhones(new HashSet<>(lo.getShipperPhones()));
+
+
+                if (childJobComponentExt.getContractor() == null &&
+                  il.getServiceType() != null && STORING.equals(il.getServiceType().getLeverageType())) {
+                  childJobComponentExt.setContractor(receiver);
                 }
-              }
-              if (lo != null && Objects.equals(lo.getReceiver(), il.getReceiver())) {
-                childJobComponentExt.setReceiverContact(lo.getReceiverContact());
-                if (lo.getReceiverEmails() != null && !lo.getReceiverEmails().isEmpty()) {
-                  childJobComponentExt.setReceiverEmails(new HashSet<>(lo.getReceiverEmails()));
+                //new HashSet<> из-зи org.hibernate.HibernateException: Found shared references to a collection: ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity.receiverEmails
+                if (lo != null && Objects.equals(lo.getShipper(), shipper)) {
+                  childJobComponentExt.setShipperContact(lo.getShipperContact());
+                  if (lo.getShipperEmails() != null && !lo.getShipperEmails().isEmpty()) {
+                    childJobComponentExt.setShipperEmails(new HashSet<>(lo.getShipperEmails()));
+                  }
+                  if (lo.getShipperPhones() != null && !lo.getShipperPhones().isEmpty()) {
+                    childJobComponentExt.setShipperPhones(new HashSet<>(lo.getShipperPhones()));
+                  }
                 }
-                if (lo.getReceiverPhones() != null && !lo.getReceiverPhones().isEmpty()) {
-                  childJobComponentExt.setReceiverPhones(new HashSet<>(lo.getReceiverPhones()));
+                if (lo != null && Objects.equals(lo.getReceiver(), receiver)) {
+                  childJobComponentExt.setReceiverContact(lo.getReceiverContact());
+                  if (lo.getReceiverEmails() != null && !lo.getReceiverEmails().isEmpty()) {
+                    childJobComponentExt.setReceiverEmails(new HashSet<>(lo.getReceiverEmails()));
+                  }
+                  if (lo.getReceiverPhones() != null && !lo.getReceiverPhones().isEmpty()) {
+                    childJobComponentExt.setReceiverPhones(new HashSet<>(lo.getReceiverPhones()));
+                  }
                 }
               }
             }
@@ -2401,6 +2520,10 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   private boolean isExceedingLimit(BigDecimal value, BigDecimal limit) {
     return limit.compareTo(BigDecimal.ZERO) > 0 && value != null && value.compareTo(limit) > 0;
+  }
+
+  private static <T extends EntityBase> Long getEntityId(T entity) {
+    return entity != null ? entity.getId() : null;
   }
 
 }
