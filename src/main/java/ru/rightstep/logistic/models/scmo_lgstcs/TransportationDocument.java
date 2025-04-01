@@ -535,6 +535,13 @@ public class TransportationDocument extends LeverageDocument {
         case "foremanmandate_id":
           col.use_on_edit = !fromBundle && editBundleFields && col.use_on_edit;
           break;
+        case "driverContact_id":
+        case "driverPhones_ids":
+        case "transportfleet_id":
+          if (ScmoTools.isNotEmptyId(entId)) {
+            col.use_on_edit = !fromBundle && TRUE.equals(this.ownTransport) && col.use_on_edit;
+          }
+          break;
         case "departureArea_id":
         case "arrivalArea_id":
           if (ScmoTools.isNotEmptyId(entId)) {
