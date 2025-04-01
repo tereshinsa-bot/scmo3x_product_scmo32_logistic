@@ -68,8 +68,8 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9002, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = GROUP3, ru = "Группа3", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9003, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = GROUP4, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9004, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = GROUP5, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9005, collapsable = false, headerless = true)
-@StormFieldGroupDef(fieldGroupName = GROUP6, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9006, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP5, ru = "Группа5", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9005, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP6, ru = "Группа6", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9006, collapsable = false, headerless = true)
 @StormLang(ru = "Пакет", en = "Bundle")
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
