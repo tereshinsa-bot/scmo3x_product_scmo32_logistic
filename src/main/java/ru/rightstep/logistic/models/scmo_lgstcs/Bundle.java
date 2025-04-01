@@ -152,6 +152,20 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     backFilterJSGetter = "driverContactBackFilterJS")
   public Long driverContact_id;
 
+  public String getDriverContactBackFilterJS() {
+    String ret;
+    String bf = "bf().eqUnq('!contractor_id', %s || 0).eqUnq('!driver', true).eqUnq('!obsoleted', false).endBf";
+    if (TRUE.equals(this.ownTransport)) {
+      // если атрибут ДИ Собственный транспорт = ДА, то Контактное лицо выбирать у Контрагента = Контрагент Площадки Подразделения отв. исполнителя.
+      ret = "O.foreman_mlmNode_site_contractor_id";
+    } else {
+      // если атрибут ДИ Собственный транспорт = НЕТ, то Контактное лицо выбирать у Контрагента = ТЭК (исполнитель).
+      ret = "O.contractor_id";
+    }
+    ret = String.format(bf, ret);
+    return ret;
+  }
+
   @StormColumn(orderNum = 130,
     widgetParms = @StormWidgetParams(create = true))
   @StormLang(ru = "Телефон водителя", en = "Driver's phone")
