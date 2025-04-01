@@ -64,6 +64,12 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = DOCUMENTS, ru = "Документы исполнения")
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
+@StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9001, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9002, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP3, ru = "Группа3", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9003, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP4, ru = "Группа4", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9004, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP5, ru = "Группа5", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9005, collapsable = false, headerless = true)
+@StormFieldGroupDef(fieldGroupName = GROUP6, ru = "Группа6", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9006, collapsable = false, headerless = true)
 @StormLang(ru = "Пакет", en = "Bundle")
 @StormEntityConfig(disableCreate = true, disableCopy = true,
   defaultOrder = @StormDefaultOrder(column = "str_code", isDesc = true))
@@ -74,6 +80,12 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public static final String DOCUMENTS = "Documents";
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
+  public static final String GROUP1 = "Group1";
+  public static final String GROUP2 = "Group2";
+  public static final String GROUP3 = "Group3";
+  public static final String GROUP4 = "Group4";
+  public static final String GROUP5 = "Group5";
+  public static final String GROUP6 = "Group6";
 
   @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "Номер пакета", en = "Bundle number")
@@ -151,6 +163,20 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormEntityRef(lazyLinkTo = ContractorContactLookup.class, forceShortPack = true,
     backFilterJSGetter = "driverContactBackFilterJS")
   public Long driverContact_id;
+
+  public String getDriverContactBackFilterJS() {
+    String ret;
+    String bf = "bf().eqUnq('!contractor_id', %s || 0).eqUnq('!driver', true).eqUnq('!obsoleted', false).endBf";
+    if (TRUE.equals(this.ownTransport)) {
+      // если атрибут ДИ Собственный транспорт = ДА, то Контактное лицо выбирать у Контрагента = Контрагент Площадки Подразделения отв. исполнителя.
+      ret = "O.foreman_mlmNode_site_contractor_id";
+    } else {
+      // если атрибут ДИ Собственный транспорт = НЕТ, то Контактное лицо выбирать у Контрагента = ТЭК (исполнитель).
+      ret = "O.contractor_id";
+    }
+    ret = String.format(bf, ret);
+    return ret;
+  }
 
   @StormColumn(orderNum = 130,
     widgetParms = @StormWidgetParams(create = true))
