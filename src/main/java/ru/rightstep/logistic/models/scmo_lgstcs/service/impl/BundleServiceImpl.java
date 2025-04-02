@@ -26,6 +26,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
@@ -143,35 +144,61 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
 
     for (Long docId : documentIds) {
       TransportationDocument doc = StormEntity.findByID(TransportationDocument.class, docId);
-      if (doc != null && !bundleId.equals(doc.bundle_id)) {
-        oldBundleIds.add(doc.bundle_id);
+      if (doc != null) {
+        if (!bundleId.equals(doc.bundle_id)) {
+          oldBundleIds.add(doc.bundle_id);
 
-        // Перенести документ в Пакет
-        doc.bundle_id = bundleId;
-        doc.contractor_id = bundle.contractor_id;
-        doc.contract_id = bundle.contract_id;
-        doc.contractorOrderNumber = bundle.contractorOrderNumber;
-        doc.contractorNotification = bundle.contractorNotification;
-        doc.contractorContact_id = bundle.contractorContact_id;
-        doc.contractorPhones_ids = bundle.contractorPhones_ids;
-        doc.contractorEmails_ids = bundle.contractorEmails_ids;
-        doc.contractorsignatory_id = bundle.contractorsignatory_id;
-        doc.contractormandate_id = bundle.contractormandate_id;
-        doc.driverContact_id = bundle.driverContact_id;
-        doc.driverPhones_ids = bundle.driverPhones_ids;
-        doc.transportfleet_id = bundle.transportfleet_id;
-        doc.foreman_id = bundle.foreman_id;
-        doc.foremansignatory_id = bundle.foremansignatory_id;
-        doc.foremanmandate_id = bundle.foremanmandate_id;
-        doc.documentReceipt = bundle.documentReceipt;
-        doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
-        doc.bundleSequence = ++num;
-        doc.updateBundle = false;
-        res = doc.save(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res);
+          // Перенести документ в Пакет
+          doc.bundle_id = bundleId;
+          doc.contractor_id = bundle.contractor_id;
+          doc.contract_id = bundle.contract_id;
+          doc.contractorOrderNumber = bundle.contractorOrderNumber;
+          doc.contractorNotification = bundle.contractorNotification;
+          doc.contractorContact_id = bundle.contractorContact_id;
+          doc.contractorPhones_ids = bundle.contractorPhones_ids;
+          doc.contractorEmails_ids = bundle.contractorEmails_ids;
+          doc.contractorsignatory_id = bundle.contractorsignatory_id;
+          doc.contractormandate_id = bundle.contractormandate_id;
+          doc.driverContact_id = bundle.driverContact_id;
+          doc.driverPhones_ids = bundle.driverPhones_ids;
+          doc.transportfleet_id = bundle.transportfleet_id;
+          doc.foreman_id = bundle.foreman_id;
+          doc.foremansignatory_id = bundle.foremansignatory_id;
+          doc.foremanmandate_id = bundle.foremanmandate_id;
+          doc.documentReceipt = bundle.documentReceipt;
+          doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
+          doc.bundleSequence = ++num;
+          doc.updateBundle = false;
+          res = doc.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+        }
+
+        // Перенести услуги в Пакет
+        List<LeverageDocumentService> docServices = doc.lstLeverageDocumentService();
+        for (LeverageDocumentService docService : docServices) {
+          ServiceOfBundle bundleService = new ServiceOfBundle();
+          bundleService.bundle_id = bundleId;
+          bundleService.service2Contract_id = docService.service2Contract_id;
+          bundleService.qty = docService.qty;
+          bundleService.date_due_prepayment = docService.date_due_prepayment;
+          bundleService.date_due_postpayment = docService.date_due_postpayment;
+          bundleService.cost = docService.cost;
+          bundleService.priceconfirmed = docService.priceconfirmed;
+          bundleService.comment = docService.comment;
+          res = bundleService.save(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
+
+          res = docService.delete(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res);
+          }
         }
       }
+
     }
 
     deleteEmptyBundles(new ArrayList<>(oldBundleIds), usr);
@@ -189,10 +216,27 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       return;
     }
     if (bundle.getDocuments().size() == 2) {
+      Long lastDocId = bundle.getDocuments().stream()
+        .map(EntityBase::getId).filter(id -> !id.equals(documentId)).findAny().orElse(null);
+      // Перенести услуги в последний оставшийся в Пакете ДИ
       List<ServiceOfBundle> services = StormEntity.asList(ServiceOfBundle.class, usr, "",
         new Search().eqUnquoted("bundle_id", bundle.getId()));
-      for (ServiceOfBundle service : services) {
-        StormResult res = service.delete(usr, true, false, null);
+      for (ServiceOfBundle bundleService : services) {
+        LeverageDocumentService docService = new LeverageDocumentService();
+        docService.document_id = lastDocId;
+        docService.service2Contract_id = bundleService.service2Contract_id;
+        docService.qty = bundleService.qty;
+        docService.date_due_prepayment = bundleService.date_due_prepayment;
+        docService.date_due_postpayment = bundleService.date_due_postpayment;
+        docService.cost = bundleService.cost;
+        docService.priceconfirmed = bundleService.priceconfirmed;
+        docService.comment = bundleService.comment;
+        StormResult res = docService.save(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+
+        res = bundleService.delete(usr, true, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
         }
