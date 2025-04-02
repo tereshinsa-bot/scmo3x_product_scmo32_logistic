@@ -400,10 +400,10 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       if (wrongLeverage != null) {
         String msg = "Не соблюдается правило:";
         ItemLogisticEntity itemLogistic = wrongLeverage.getComponentItemLogistic();
-        Long wlShipperId = itemLogistic.getShipper().getId();
-        Long wlShipperAddressId = itemLogistic.getShipperAddress().getId();
-        Long wlReceiverId = itemLogistic.getReceiver().getId();
-        Long wlReceiverAddressId = itemLogistic.getReceiverAddress().getId();
+        Long wlShipperId = itemLogistic.getShipper() != null ? itemLogistic.getShipper().getId() : null;
+        Long wlShipperAddressId = itemLogistic.getShipperAddress() != null ? itemLogistic.getShipperAddress().getId() : null;
+        Long wlReceiverId = itemLogistic.getReceiver() != null ? itemLogistic.getReceiver().getId() : null;
+        Long wlReceiverAddressId = itemLogistic.getReceiverAddress() != null ? itemLogistic.getReceiverAddress().getId() : null;
         if (!useArea && wrongLeverage.getNumber() == 1 &&
           (!Objects.equals(wlShipperId, shipperId) || !Objects.equals(wlShipperAddressId, shipperAddressId))) {
           throw new ApplicationException(String.format(
