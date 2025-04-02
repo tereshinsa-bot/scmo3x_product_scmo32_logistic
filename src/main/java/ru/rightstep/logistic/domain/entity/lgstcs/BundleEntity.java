@@ -24,6 +24,7 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /** Пакет */
 @Entity
@@ -185,6 +186,18 @@ public class BundleEntity extends EntityBase {
         .findAny().orElse(null);
     }
     return null;
+  }
+
+  @Transient
+  public List<LogisticsOrderEntity> getLogisticsOrders() {
+    if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getDocuments().stream()
+      .map(LeverageDocumentEntity::getLogisticsOrders)
+      .flatMap(Collection::stream)
+      .distinct().sorted(Comparator.comparing(LogisticsOrderEntity::getId))
+      .collect(Collectors.toList());
   }
 
 

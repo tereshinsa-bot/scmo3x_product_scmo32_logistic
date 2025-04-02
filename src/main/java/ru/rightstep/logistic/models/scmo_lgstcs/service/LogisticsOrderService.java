@@ -157,14 +157,26 @@ public interface LogisticsOrderService {
    */
   void changeWorkflowStepByLeveragesStatus(Long logisticsorderId);
 
+  /** Список id всех участников по логистическим заявкам, привязанных к документам исполнения Пакета */
+  List<Long> getOrderMembersByBundle(Long bundleId);
+
   /** Список id всех участников по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId);
+
+  /** Список id всех исполнителей по логистическим заявкам, привязанных к документам исполнения Пакета */
+  List<Long> getOrderExecutorsByBundle(Long bundleId);
 
   /** Список id всех исполнителей по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderExecutorsByLeverageDocument(Long leverageDocumentId);
 
+  /** Список id всех заказчиков по логистическим заявкам, привязанных к документам исполнения Пакета */
+  List<Long> getOrderCustomersByBundle(Long bundleId);
+
   /** Список id всех заказчиков по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderCustomersByLeverageDocument(Long leverageDocumentId);
+
+  /** Список id всех плановиков по логистическим заявкам, привязанных к документам исполнения Пакета */
+  List<Long> getOrderPlannersByBundle(Long bundleId);
 
   /** Список id всех плановиков по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderPlannersByLeverageDocument(Long leverageDocumentId);
