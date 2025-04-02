@@ -31,6 +31,18 @@ public class UniversalReportConfEntity extends AbstractMonitoringConfEntity {
   @Column(name = "delivery_date_to")
   private LocalDateTime deliveryDateTo; //Дата доставки по
 
+  @Column(name = "document_Shipping_Date_From")
+  private LocalDateTime documentShippingDateFrom;
+
+  @Column(name = "document_Shipping_Date_To")
+  private LocalDateTime documentShippingDateTo;
+
+  @Column(name = "document_Delivery_Date_From")
+  private LocalDateTime documentDeliveryDateFrom;
+
+  @Column(name = "document_Delivery_Date_To")
+  private LocalDateTime documentDeliveryDateTo;
+
   @ManyToMany
   @JoinTable(name="lgstcs_universal_report_conf_lotype",
           joinColumns=@JoinColumn(name="conf_id"),
@@ -45,6 +57,38 @@ public class UniversalReportConfEntity extends AbstractMonitoringConfEntity {
 
   public void setLogisticsorderType(Set<LogisticsOrderTypeEntity> logisticsorderType) {
     this.logisticsorderType = logisticsorderType;
+  }
+
+  public LocalDateTime getDocumentShippingDateFrom() {
+    return documentShippingDateFrom;
+  }
+
+  public void setDocumentShippingDateFrom(LocalDateTime documentShippingDateFrom) {
+    this.documentShippingDateFrom = documentShippingDateFrom;
+  }
+
+  public LocalDateTime getDocumentShippingDateTo() {
+    return documentShippingDateTo;
+  }
+
+  public void setDocumentShippingDateTo(LocalDateTime documentShippingDateTo) {
+    this.documentShippingDateTo = documentShippingDateTo;
+  }
+
+  public LocalDateTime getDocumentDeliveryDateFrom() {
+    return documentDeliveryDateFrom;
+  }
+
+  public void setDocumentDeliveryDateFrom(LocalDateTime documentDeliveryDateFrom) {
+    this.documentDeliveryDateFrom = documentDeliveryDateFrom;
+  }
+
+  public LocalDateTime getDocumentDeliveryDateTo() {
+    return documentDeliveryDateTo;
+  }
+
+  public void setDocumentDeliveryDateTo(LocalDateTime documentDeliveryDateTo) {
+    this.documentDeliveryDateTo = documentDeliveryDateTo;
   }
 
   public LocalDateTime getOrderDateFrom() {
