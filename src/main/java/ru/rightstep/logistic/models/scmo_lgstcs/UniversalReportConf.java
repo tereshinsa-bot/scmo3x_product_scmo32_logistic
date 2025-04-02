@@ -34,6 +34,15 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
           "function (x,o,oo) { return ((Date.parse(x.deliveryDateTo) - Date.parse(x.deliveryDateFrom)) > 0 || isNaN(Date.parse(x.deliveryDateTo))) || isNaN(Date.parse(x.deliveryDateFrom)) ? true :" +
                   "\"@{Delivery date from <= Delivery date to_@@_Дата доставки С должна быть меньше или равна дате доставки ПО}@\";}";
 
+  public final static String DATE_VALIDATOR_DOCUMENT_SHIPPING_DATE_FROM_TO =
+          "function (x,o,oo) { return ((Date.parse(x.documentShippingDateTo) - Date.parse(x.documentShippingDateFrom)) > 0 || isNaN(Date.parse(x.documentShippingDateTo))) || isNaN(Date.parse(x.documentShippingDateFrom)) ? true :" +
+                  "\"@{Document Shipping date from <= Document Shipping date to_@@_Дата отгрузки ДИ (факт) c должна быть меньше или равна Дата отгрузки ДИ (факт) по}@\";}";
+
+  public final static String DATE_VALIDATOR_DOCUMENT_DELIVERY_DATE_FROM_TO =
+          "function (x,o,oo) { return ((Date.parse(x.documentDeliveryDateTo) - Date.parse(x.documentDeliveryDateFrom)) > 0 || isNaN(Date.parse(x.documentDeliveryDateTo))) || isNaN(Date.parse(x.documentDeliveryDateFrom)) ? true :" +
+                  "\"@{Document Delivery date from <= Document Delivery date to_@@_Дата доставки ДИ (факт) c должна быть меньше или равна Дата доставки ДИ (факт) по}@\";}";
+
+
   @StormColumn(orderNum = 10, useOnCreate = true,
           widgetType = StormColumn.widget.datepicker,
           widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
@@ -83,6 +92,34 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
   @StormJPA("logisticsorderType_ids")
   public String loIds;
 
+  @StormColumn(orderNum = 80, useOnCreate = true,
+          widgetType = StormColumn.widget.datepicker,
+          widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
+  @StormLang(ru = "Дата отгрузки ДИ (факт) c", en = "Document shipping date from")
+  @StormValidator(js = DATE_VALIDATOR_DOCUMENT_SHIPPING_DATE_FROM_TO)
+  public LocalDateTime documentShippingDateFrom;
+
+  @StormColumn(orderNum = 90, useOnCreate = true,
+          widgetType = StormColumn.widget.datepicker,
+          widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.endOf))
+  @StormLang(ru = "Дата отгрузки ДИ (факт) по", en = "Document shipping date to")
+  @StormValidator(js = DATE_VALIDATOR_DOCUMENT_SHIPPING_DATE_FROM_TO)
+  public LocalDateTime documentShippingDateTo;
+
+  @StormColumn(orderNum = 100, useOnCreate = true,
+          widgetType = StormColumn.widget.datepicker,
+          widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
+  @StormLang(ru = "Дата доставки ДИ (факт) c", en = "Document delivery date from")
+  @StormValidator(js = DATE_VALIDATOR_DOCUMENT_DELIVERY_DATE_FROM_TO)
+  public LocalDateTime documentDeliveryDateFrom;
+
+  @StormColumn(orderNum = 110, useOnCreate = true,
+          widgetType = StormColumn.widget.datepicker,
+          widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.endOf))
+  @StormLang(ru = "Дата доставки ДИ (факт) по", en = "Document delivery date to")
+  @StormValidator(js = DATE_VALIDATOR_DOCUMENT_DELIVERY_DATE_FROM_TO)
+  public LocalDateTime documentDeliveryDateTo;
+
   @StormColumn(orderNum = 900, showOnTable = false, isPersisted = false, useOnEdit = false,
           widgetType = extTable,
           widgetParms = @StormWidgetParams(
@@ -97,6 +134,10 @@ public class UniversalReportConf extends AbstractReportConf<UniversalReportConfE
                                           ".lte('!dateActualStartLO', O.shippingDateTo)" +
                                           ".gte('!dateActualEndLO', O.deliveryDateFrom)" +
                                           ".lte('!dateActualEndLO', O.deliveryDateTo)" +
+                                          ".gte('!dateActualStartNotLO', O.documentShippingDateFrom)" +
+                                          ".lte('!dateActualStartNotLO', O.documentShippingDateTo)" +
+                                          ".gte('!dateActualEndNotLO', O.documentDeliveryDateFrom)" +
+                                          ".lte('!dateActualEndNotLO', O.documentDeliveryDateTo)" +
                                           ".in('!logisticsorderType_id', O.loIds)" +
                                           ".endBf")
                   }

@@ -121,8 +121,12 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   public LocalDateTime dateActualStart;
 
   @StormColumn(orderNum = 145, useOnEdit = false, useOnTable = false)
-  @StormLang(ru = "Дата начала исполнения (факт)", en = "Actual end date")
+  @StormLang(ru = "Дата начала исполнения (факт) фильтр с заявкой", en = "Actual end date")
   public LocalDateTime dateActualStartLO;
+
+  @StormColumn(orderNum = 146, useOnEdit = false, useOnTable = false)
+  @StormLang(ru = "Дата начала исполнения (факт) фильтр без заявки", en = "Actual end date")
+  public LocalDateTime dateActualStartNotLO;
 
   @StormColumn(orderNum = 150, useOnEdit = false)
   @StormLang(ru = "Дата завершения исполнения (план)", en = "Due date") // дата доставки план из заявки
@@ -137,8 +141,12 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   public LocalDateTime  dateActualEnd;
 
   @StormColumn(orderNum = 175, useOnEdit = false, useOnTable = false)
-  @StormLang(ru = "Дата завершения исполнения (факт)", en = "Actual start date") // дата доставки факт из заявки
+  @StormLang(ru = "Дата завершения исполнения (факт) фильтр с заявкой", en = "Actual start date") // дата доставки факт из заявки
   public LocalDateTime  dateActualEndLO;
+
+  @StormColumn(orderNum = 176, useOnEdit = false, useOnTable = false)
+  @StormLang(ru = "Дата завершения исполнения (факт) фильтр без заявки", en = "Actual start date")
+  public LocalDateTime  dateActualEndNotLO;
 
   @StormColumn(orderNum = 180, useOnEdit = false)
   @StormLang(ru = "Срок исполнения, дней план", en = "Execution time, days")
