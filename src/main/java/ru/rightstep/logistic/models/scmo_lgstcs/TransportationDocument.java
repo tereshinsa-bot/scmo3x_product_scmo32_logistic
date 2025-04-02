@@ -474,25 +474,23 @@ public class TransportationDocument extends LeverageDocument {
       switch (col.field_name) {
         case "document_id":
           col.use_on_table = fromBundle;
-          col.use_on_edit = !fromBundle && col.use_on_edit;
           break;
         case "ownTransport":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !fromBundle && !TRUE.equals(this.transportationType_selfdelivery) && col.use_on_edit;
+            col.use_on_edit = !TRUE.equals(this.transportationType_selfdelivery) && col.use_on_edit;
           }
           break;
         case "waybill":
         case "dateWaybill":
           if (ScmoTools.isNotEmptyId(entId)) {
             col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
-            col.use_on_edit = !fromBundle && col.use_on_edit;
           }
           break;
         case "contract_id":
         case "contractorNotification":
         case "contractorOrderNumber":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !fromBundle && editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
             col.is_screen_required = !TRUE.equals(this.transportationType_selfdelivery) && col.is_screen_required;
           }
           break;
@@ -503,7 +501,7 @@ public class TransportationDocument extends LeverageDocument {
         case "contractorsignatory_id":
         case "contractormandate_id":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !fromBundle && editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = editBundleFields && !TRUE.equals(this.ownTransport) && col.use_on_edit;
           }
           break;
         case "dateActualStart":
@@ -520,26 +518,26 @@ public class TransportationDocument extends LeverageDocument {
         case "shipperEmails_ids":
         case "shipperPhones_ids":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !fromBundle && col.use_on_edit && !disableEditShipperContact;
+            col.use_on_edit = col.use_on_edit && !disableEditShipperContact;
           }
           break;
         case "receiverContact_id":
         case "receiverEmails_ids":
         case "receiverPhones_ids":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !fromBundle && col.use_on_edit && !disableEditReceiverContact;
+            col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
           }
           break;
         case "foreman_id":
         case "foremansignatory_id":
         case "foremanmandate_id":
-          col.use_on_edit = !fromBundle && editBundleFields && col.use_on_edit;
+          col.use_on_edit = editBundleFields && col.use_on_edit;
           break;
         case "driverContact_id":
         case "driverPhones_ids":
         case "transportfleet_id":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = !fromBundle && TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = TRUE.equals(this.ownTransport) && col.use_on_edit;
           }
           break;
         case "departureArea_id":
@@ -547,9 +545,6 @@ public class TransportationDocument extends LeverageDocument {
           if (ScmoTools.isNotEmptyId(entId)) {
             col.is_screen_required = TransportationType.SERVICE_ALLOCATION.PAID_WEIGHT.name().equals(this.transportationType_serviceAllocation);
           }
-          break;
-        default:
-          col.use_on_edit = !fromBundle && col.use_on_edit;
           break;
       }
     }
