@@ -54,6 +54,7 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   private LocalDateTime dateActualEnd;
   private LocalDateTime dateActualEndLO;
+  private LocalDateTime dateActualEndNotLO;
 
   private LocalDateTime dateDue;
 
@@ -61,6 +62,8 @@ public class UniversalReportLineEntity extends DictEntityBase {
 
   private LocalDateTime dateActualStart;
   private LocalDateTime dateActualStartLO;
+
+  private LocalDateTime dateActualStartNotLO;
 
   private Integer executionTime;
 
@@ -111,6 +114,22 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private ContractorAddressEntity receiverAddress;
 
   private Integer qty;
+
+  public LocalDateTime getDateActualEndNotLO() {
+    return dateActualEndNotLO;
+  }
+
+  public void setDateActualEndNotLO(LocalDateTime dateActualEndNotLO) {
+    this.dateActualEndNotLO = dateActualEndNotLO;
+  }
+
+  public LocalDateTime getDateActualStartNotLO() {
+    return dateActualStartNotLO;
+  }
+
+  public void setDateActualStartNotLO(LocalDateTime dateActualStartNotLO) {
+    this.dateActualStartNotLO = dateActualStartNotLO;
+  }
 
   public LocalDateTime getDateActualEndLO() {
     return dateActualEndLO;

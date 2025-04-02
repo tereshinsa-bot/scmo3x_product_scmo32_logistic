@@ -317,10 +317,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.dateCalcStart = dateCalcStart;
             docLine.dateActualStart = dateActualStart;
             docLine.dateActualStartLO = dateActualStartLO;
+            docLine.dateActualStartNotLO = dateActualStart;
             docLine.dateDue = dateDue;
             docLine.dateActualEndMan = dateActualEndMan;
             docLine.dateActualEnd = dateActualEnd;
             docLine.dateActualEndLO = dateActualEndLO;
+            docLine.dateActualEndNotLO = dateActualEnd;
             docLine.executionTime = docLine.dateDue != null && docLine.dateStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(docLine.dateStart.toLocalDate(), docLine.dateDue.toLocalDate()) + 1) : null;
             docLine.executionTimeFact = docLine.dateActualEnd != null && docLine.dateActualStart != null ? Math.toIntExact(ChronoUnit.DAYS.between(docLine.dateActualStart.toLocalDate(), docLine.dateActualEnd.toLocalDate())) + 1 : null;
             docLine.shipperCountry_id = doc.shipperCountry_id;

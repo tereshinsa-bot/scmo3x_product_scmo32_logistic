@@ -31,6 +31,7 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
@@ -617,6 +618,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
                     if (!res.wasSuccessful()) {
                       throw new ApplicationException(res.getLastMessage());
                     }
+                    itemEn = entityManager.find(ItemEntity.class, item.id);
 
                     // Создаем новый технологический маршрут. Через JPA, чтобы не создавать ревизию по умолчанию.
                     SiteEntity site = null;
@@ -653,7 +655,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
                     }
                   }
 
-                  childJobComponent.setItem(itemEn); //заменить в ПСИ ТМЦ на новую
+                  //заменить в ПСИ ТМЦ на новую
+                  childJobComponent.setItem(itemEn);
+                  childJobComponent.setStormSingleString(itemEn.getName());
                 }
 
 
@@ -2154,6 +2158,29 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getOrderMembersByBundle(Long bundleId) {
+    Set<Long> res = new HashSet<>();
+
+    if (ScmoTools.isNotEmptyId(bundleId)) {
+      BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
+      if (bundle != null) {
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        if (!listLogisticsOrderIds.isEmpty()) {
+          for (Long logisticsOrderId : listLogisticsOrderIds) {
+            List<Long> listIds = getOrderMembers(logisticsOrderId);
+            if (listIds != null && !listIds.isEmpty()) {
+              res.addAll(listIds);
+            }
+          }
+        }
+      }
+    }
+
+    return new ArrayList<>(res);
+  }
+
 	/** {@inheritDoc} */
 	@Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
@@ -2204,6 +2231,27 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 		}
 		return new ArrayList<>(res);
 	}
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getOrderCustomersByBundle(Long bundleId) {
+    Set<Long> res = new HashSet<>();
+    if (ScmoTools.isNotEmptyId(bundleId)) {
+      BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
+      if (bundle != null) {
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        if (!listLogisticsOrderIds.isEmpty()) {
+          for (Long logisticsOrderId : listLogisticsOrderIds) {
+            List<Long> listIds = getOrderCustomer(logisticsOrderId);
+            if (listIds != null && !listIds.isEmpty()) {
+              res.addAll(listIds);
+            }
+          }
+        }
+      }
+    }
+    return new ArrayList<>(res);
+  }
 
 	/** {@inheritDoc} */
 	@Override
@@ -2259,6 +2307,27 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
 		return new ArrayList<>(res);
 	}
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getOrderExecutorsByBundle(Long bundleId) {
+    Set<Long> res = new HashSet<>();
+    if (ScmoTools.isNotEmptyId(bundleId)) {
+      BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
+      if (bundle != null) {
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        if (!listLogisticsOrderIds.isEmpty()) {
+          for (Long logisticsOrderId : listLogisticsOrderIds) {
+            List<Long> listIds = getOrderExecutors(logisticsOrderId);
+            if (listIds != null && !listIds.isEmpty()) {
+              res.addAll(listIds);
+            }
+          }
+        }
+      }
+    }
+    return new ArrayList<>(res);
+  }
 
 	/** {@inheritDoc} */
 	@Override
@@ -2326,6 +2395,27 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
 		return new ArrayList<>(res);
 	}
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getOrderPlannersByBundle(Long bundleId) {
+    Set<Long> res = new HashSet<>();
+    if (ScmoTools.isNotEmptyId(bundleId)) {
+      BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
+      if (bundle != null) {
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        if (!listLogisticsOrderIds.isEmpty()) {
+          for (Long logisticsOrderId : listLogisticsOrderIds) {
+            List<Long> listIds = getOrderPlanner(logisticsOrderId);
+            if (listIds != null && !listIds.isEmpty()) {
+              res.addAll(listIds);
+            }
+          }
+        }
+      }
+    }
+    return new ArrayList<>(res);
+  }
 
 	/** {@inheritDoc} */
 	@Override

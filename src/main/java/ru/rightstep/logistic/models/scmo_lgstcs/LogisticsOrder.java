@@ -1890,6 +1890,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
     });
 
+    //4. Пакеты
+    List<Long> bundleIds = docMap.values().stream()
+      .flatMap(Collection::stream)
+      .map(doc -> ((LeverageDocument) doc).bundle_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
+    Search bundleSearch = new Search().in("!id", bundleIds);
+    List<StormEntity> bundleList = StormEntity.asStream(Bundle.class, null, "", bundleSearch)
+      .collect(Collectors.toList());
+    map.put(Bundle.class, bundleList);
+
 		return map;
 	}
 
