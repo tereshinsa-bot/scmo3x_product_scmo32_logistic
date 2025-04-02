@@ -537,7 +537,7 @@ public class TransportationDocument extends LeverageDocument {
         case "driverPhones_ids":
         case "transportfleet_id":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = (editBundleFields || TRUE.equals(this.ownTransport)) && col.use_on_edit;
           }
           break;
         case "departureArea_id":

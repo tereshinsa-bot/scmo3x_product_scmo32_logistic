@@ -419,7 +419,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
           case "driverContact_id":
           case "driverPhones_ids":
           case "transportfleet_id":
-            col.use_on_edit = editDocFields && TRUE.equals(this.ownTransport) && col.use_on_edit;
+            col.use_on_edit = (editDocFields || TRUE.equals(this.ownTransport)) && col.use_on_edit;
             break;
         }
       });
