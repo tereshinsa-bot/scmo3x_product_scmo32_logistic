@@ -455,14 +455,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         }
         break;
       case "driverContact_id":
-        String phoneIds = null;
-        if (this.driverContact_id != null) {
-          ContractorContact mContractorContact = ContractorContact.findByIDRO(ContractorContact.class, this.driverContact_id);
-          if (mContractorContact != null) {
-            phoneIds = mContractorContact.phones_ids;
-          }
-        }
-        this.driverPhones_ids = phoneIds;
+        this.driverPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.driverContact_id)).map(Object::toString).orElse(null);
         break;
       case "foremansignatory_id":
         this.foremanmandate_id = null;
