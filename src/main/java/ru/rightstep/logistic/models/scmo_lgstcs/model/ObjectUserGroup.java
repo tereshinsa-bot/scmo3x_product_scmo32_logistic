@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.model;
 
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -10,6 +11,7 @@ public class ObjectUserGroup {
 	
 	private String code;
 	private Function<StormEntity, List<Long>> usersFunction;
+	private BiFunction<StormEntity, List<Long>, List<Long>> usersBiFunction;
 
 
 
@@ -18,6 +20,11 @@ public class ObjectUserGroup {
 	public ObjectUserGroup(String code, Function<StormEntity, List<Long>> func) {
 		setCode(code);
 		setUsersFunction(func);
+	}
+
+	public ObjectUserGroup(String code, BiFunction<StormEntity, List<Long>, List<Long>> func) {
+		setCode(code);
+		setUsersBiFunction(func);
 	}
 
 	public String getCode() {
@@ -31,6 +38,12 @@ public class ObjectUserGroup {
 	}
 	public void setUsersFunction(Function<StormEntity, List<Long>> getUsersFunction) {
 		this.usersFunction = getUsersFunction;
+	}
+	public BiFunction<StormEntity, List<Long>, List<Long>> getUsersBiFunction() {
+		return usersBiFunction;
+	}
+	public void setUsersBiFunction(BiFunction<StormEntity, List<Long>, List<Long>> getUsersBiFunction) {
+		this.usersBiFunction = getUsersBiFunction;
 	}
 
 }

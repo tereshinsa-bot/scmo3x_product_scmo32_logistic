@@ -12,28 +12,20 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ILogisticsMessageOverride;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
-import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageOverride;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
 /** Абстрактный класс для использования в объектах логистики для отправки сообщений */
-public abstract class AbstractLogisticsMessageOverride extends ServiceCommon implements IObjectMessageOverride, IUpdateLang {
+public abstract class AbstractLogisticsMessageOverride extends ServiceCommon implements ILogisticsMessageOverride, IUpdateLang {
 
 	@Autowired
 	protected LogisticsOrderService logisticsOrderService;
 
-	private final static String GRP_LOGISTICSORDERALLMEMBERS = "LogisticsOrderAllMembers";
-	private final static String GRP_LOGISTICSORDEREXECUTORS = "LogisticsOrderExecutors";
-	private final static String GRP_LOGISTICSORDERCUSTOMER = "LogisticsOrderCustomer";
-	private final static String GRP_LOGISTICSORDERPLANNER = "LogisticsOrderPlanner";
-
 	private List<ObjectUserGroup> beanGroupsDefinitions;
-
-
-
 
 
 	@Override
@@ -47,24 +39,24 @@ public abstract class AbstractLogisticsMessageOverride extends ServiceCommon imp
 	@PostConstruct
 	private void postConstruct() {
 		beanGroupsDefinitions = Arrays.asList(
-				new ObjectUserGroup(GRP_LOGISTICSORDERALLMEMBERS, (se) -> getOrderMembers(se)),
-				new ObjectUserGroup(GRP_LOGISTICSORDEREXECUTORS, (se) -> getOrderExecutors(se)),
-				new ObjectUserGroup(GRP_LOGISTICSORDERCUSTOMER, (se) -> getOrderCustomer(se)),
-				new ObjectUserGroup(GRP_LOGISTICSORDERPLANNER, (se) -> getOrderPlanner(se))
+				new ObjectUserGroup(GRP_LOGISTICSORDERALLMEMBERS, (se, ids) -> getOrderMembers(se, ids)),
+				new ObjectUserGroup(GRP_LOGISTICSORDEREXECUTORS, (se, ids) -> getOrderExecutors(se, ids)),
+				new ObjectUserGroup(GRP_LOGISTICSORDERCUSTOMER, (se, ids) -> getOrderCustomer(se, ids)),
+				new ObjectUserGroup(GRP_LOGISTICSORDERPLANNER, (se, ids) -> getOrderPlanner(se, ids))
 		);
 	}
 
 	/** Список id всех участников логистических заявок */
-	protected abstract List<Long> getOrderMembers(StormEntity se);
+	protected abstract List<Long> getOrderMembers(StormEntity se, List<Long> logisticsOrderIds);
 	
 	/** Список id всех исполнителей логистических заявок */
-	protected abstract List<Long> getOrderExecutors(StormEntity se);
+	protected abstract List<Long> getOrderExecutors(StormEntity se, List<Long> logisticsOrderIds);
 
 	/** Список id всех заказчиков логистических заявок */
-	protected abstract List<Long> getOrderCustomer(StormEntity se);
+	protected abstract List<Long> getOrderCustomer(StormEntity se, List<Long> logisticsOrderIds);
 
 	/** Список id всех плановиков логистических заявок */
-	protected abstract List<Long> getOrderPlanner(StormEntity se);
+	protected abstract List<Long> getOrderPlanner(StormEntity se, List<Long> logisticsOrderIds);
 
 	@Override
 	public boolean isSuitableFor(Class<? extends StormEntity> c) {

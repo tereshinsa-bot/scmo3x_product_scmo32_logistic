@@ -25,6 +25,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ILogisticsMessageOverride;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -160,7 +161,7 @@ public class MessageToTrDocCustomerModal extends StormEntityModal<Long> {
       Search grpSearch = new Search()
         .eqUnquoted("!isBean", true)
         .eqUnquoted("!me_id", me.id)
-        .eqUnquoted("!code", "LogisticsOrderCustomer"); //TODO избавиться от хардкода
+        .eqUnquoted("!code", ILogisticsMessageOverride.GRP_LOGISTICSORDERCUSTOMER);
       StormEntity.asStream(UserGroupComplex.class, usr, "", grpSearch).findAny()
         .ifPresent(defaultGroup -> model.recipients_ids = defaultGroup.idStr());
     }
