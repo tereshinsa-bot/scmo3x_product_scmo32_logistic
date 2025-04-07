@@ -1067,54 +1067,26 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       ids.add(NumbersHelper.EMPTY_ID);
     }
     em.createQuery("select e from LeverageDocumentEntity e " +
-      " left join fetch e.shipperContact " +
-      " left join fetch e.receiverContact " +
-      " left join fetch e.contractorContact " +
-      " left join fetch e.shipperAddress " +
-      " left join fetch e.receiverAddress " +
-      " left join fetch e.shipperEmails " +
-      " left join fetch e.receiverEmails " +
-      " left join fetch e.shipperPhones " +
-      " left join fetch e.receiverPhones " +
-      " left join fetch e.workflowStep " +
-      " left join fetch e.transportationType " +
-      " left join fetch e.foreman foreman " +
-      " left join fetch foreman.mlmNode mlmNode " +
-      " left join fetch mlmNode.view " +
-      " left join fetch e.lines lines " +
-      " left join fetch lines.jobComponentLogistic leverage " +
-      " left join fetch leverage.jobcomponent " +
-      " left join fetch leverage.shipperEmails " +
-      " left join fetch leverage.receiverEmails " +
-      " left join fetch leverage.shipperPhones " +
-      " left join fetch leverage.receiverPhones " +
-      " left join fetch leverage.documentLines " +
-      " left join fetch leverage.jcLogView jcLogView " +
-      " left join fetch jcLogView.logisticsorder logisticsorder " +
-      " left join fetch jcLogView.firstJobstep " +
-      " left join fetch jcLogView.prevStatus " +
-      " left join fetch logisticsorder.routerevision " +
-      " left join fetch logisticsorder.logOrderInvoiceList logOrderInvoiceList " +
-      " left join fetch logisticsorder.logisticsOrderType " +
-      " left join fetch logisticsorder.supplier " +
-      " left join fetch logisticsorder.supplierContract " +
-      " left join fetch logisticsorder.programClassification " +
-      " left join fetch logisticsorder.projectClassification " +
-      " left join fetch logisticsorder.analytics analytics " +
-      " left join fetch logisticsorder.deliveryObjective " +
-      " left join fetch logisticsorder.governmentContracts " +
-      " left join fetch logisticsorder.costcenter " +
-      " left join fetch logisticsorder.analyticalObject " +
-      " left join fetch logisticsorder.cashflowbidgetitem " +
-      " left join fetch logisticsorder.fundingSource " +
-      " left join fetch logOrderInvoiceList.currency " +
-      " left join fetch analytics.customerorder " +
-      " where e.id in (:ids) ", LeverageDocumentEntity.class)
-      .setParameter("ids", ids)
-      .getResultList();
-    em.createQuery("select e from LeverageDocumentEntity e " +
+        " left join fetch e.shipperContact " +
+        " left join fetch e.receiverContact " +
+        " left join fetch e.contractorContact " +
+        " left join fetch e.shipperAddress " +
+        " left join fetch e.receiverAddress " +
+        " left join fetch e.shipperEmails " +
+        " left join fetch e.receiverEmails " +
+        " left join fetch e.shipperPhones " +
+        " left join fetch e.receiverPhones " +
+        " left join fetch e.workflowStep " +
+        " left join fetch e.transportationType " +
+        " left join fetch e.foreman foreman " +
+        " left join fetch foreman.mlmNode mlmNode " +
+        " left join fetch mlmNode.view " +
         " left join fetch e.leverageDocumentServices " +
-        "where e.id in (:ids)", LeverageDocumentEntity.class)
+        " left join fetch e.contractorPhones contractorPhones " +
+        " left join fetch contractorPhones.contractorContact " +
+        " left join fetch e.contractorEmails contractorEmails" +
+        " left join fetch contractorEmails.contractorContact " +
+        " where e.id in (:ids) ", LeverageDocumentEntity.class)
       .setParameter("ids", ids)
       .getResultList();
     em.createQuery("select e from LeverageDocumentEntity e " +
@@ -1123,18 +1095,37 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         " left join fetch leverage.jcLogView jcLogView " +
         " left join fetch jcLogView.logisticsorder logisticsorder " +
         " left join fetch logisticsorder.colList " +
+        " left join fetch logisticsorder.routerevision " +
+        " left join fetch logisticsorder.logisticsOrderType " +
+        " left join fetch logisticsorder.supplier " +
+        " left join fetch logisticsorder.supplierContract " +
+        " left join fetch logisticsorder.programClassification " +
+        " left join fetch logisticsorder.projectClassification " +
+        " left join fetch logisticsorder.analytics analytics " +
+        " left join fetch logisticsorder.deliveryObjective " +
+        " left join fetch logisticsorder.governmentContracts " +
+        " left join fetch logisticsorder.costcenter " +
+        " left join fetch logisticsorder.analyticalObject " +
+        " left join fetch logisticsorder.cashflowbidgetitem " +
+        " left join fetch logisticsorder.fundingSource " +
+        " left join fetch logisticsorder.logOrderInvoiceList logOrderInvoiceList " +
+        " left join fetch logOrderInvoiceList.currency " +
+        " left join fetch analytics.customerorder " +
         " where e.id in (:ids) ", LeverageDocumentEntity.class)
-        .setParameter("ids", ids)
-        .getResultList();
+      .setParameter("ids", ids)
+      .getResultList();
     em.createQuery("select e from LeverageDocumentEntity e " +
-        " left join fetch e.contractorPhones contractorPhones " +
-        " left join fetch contractorPhones.contractorContact " +
-        " where e.id in (:ids) ", LeverageDocumentEntity.class)
-        .setParameter("ids", ids)
-        .getResultList();
-    em.createQuery("select e from LeverageDocumentEntity e " +
-        " left join fetch e.contractorEmails contractorEmails" +
-        " left join fetch contractorEmails.contractorContact " +
+        " left join fetch e.lines lines " +
+        " left join fetch lines.jobComponentLogistic leverage " +
+        " left join fetch leverage.jobcomponent " +
+        " left join fetch leverage.shipperEmails " +
+        " left join fetch leverage.receiverEmails " +
+        " left join fetch leverage.shipperPhones " +
+        " left join fetch leverage.receiverPhones " +
+        " left join fetch leverage.documentLines " +
+        " left join fetch leverage.jcLogView jcLogView " +
+        " left join fetch jcLogView.firstJobstep " +
+        " left join fetch jcLogView.prevStatus " +
         " where e.id in (:ids) ", LeverageDocumentEntity.class)
         .setParameter("ids", ids)
         .getResultList();
