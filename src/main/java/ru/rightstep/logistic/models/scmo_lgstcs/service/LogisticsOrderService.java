@@ -157,26 +157,50 @@ public interface LogisticsOrderService {
    */
   void changeWorkflowStepByLeveragesStatus(Long logisticsorderId);
 
-  /** Список id всех участников по логистическим заявкам, привязанных к документам исполнения Пакета */
-  List<Long> getOrderMembersByBundle(Long bundleId);
+  /**
+   * Список id всех участников по логистическим заявкам, привязанных к документам исполнения Пакета
+   *
+   * @param bundleId          ID Пакета
+   * @param logisticsOrderIds (опционально) список ID логистических заявок Пакета, которыми надо ограничиться
+   * @return ID участников по логистическим заявкам, привязанных к документам исполнения Пакета
+   */
+  List<Long> getOrderMembersByBundle(Long bundleId, List<Long> logisticsOrderIds);
 
   /** Список id всех участников по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderMembersByLeverageDocument(Long leverageDocumentId);
 
-  /** Список id всех исполнителей по логистическим заявкам, привязанных к документам исполнения Пакета */
-  List<Long> getOrderExecutorsByBundle(Long bundleId);
+  /**
+   * Список id всех исполнителей по логистическим заявкам, привязанных к документам исполнения Пакета
+   *
+   * @param bundleId          ID Пакета
+   * @param logisticsOrderIds (опционально) список ID логистических заявок Пакета, которыми надо ограничиться
+   * @return ID исполнителей по логистическим заявкам, привязанных к документам исполнения Пакета
+   */
+  List<Long> getOrderExecutorsByBundle(Long bundleId, List<Long> logisticsOrderIds);
 
   /** Список id всех исполнителей по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderExecutorsByLeverageDocument(Long leverageDocumentId);
 
-  /** Список id всех заказчиков по логистическим заявкам, привязанных к документам исполнения Пакета */
-  List<Long> getOrderCustomersByBundle(Long bundleId);
+  /**
+   * Список id всех заказчиков по логистическим заявкам, привязанных к документам исполнения Пакета
+   *
+   * @param bundleId          ID Пакета
+   * @param logisticsOrderIds (опционально) список ID логистических заявок Пакета, которыми надо ограничиться
+   * @return ID заказчиков по логистическим заявкам, привязанных к документам исполнения Пакета
+   */
+  List<Long> getOrderCustomersByBundle(Long bundleId, List<Long> logisticsOrderIds);
 
   /** Список id всех заказчиков по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderCustomersByLeverageDocument(Long leverageDocumentId);
 
-  /** Список id всех плановиков по логистическим заявкам, привязанных к документам исполнения Пакета */
-  List<Long> getOrderPlannersByBundle(Long bundleId);
+  /**
+   * Список id всех плановиков по логистическим заявкам, привязанных к документам исполнения Пакета
+   *
+   * @param bundleId          ID Пакета
+   * @param logisticsOrderIds (опционально) список ID логистических заявок Пакета, которыми надо ограничиться
+   * @return ID плановиков по логистическим заявкам, привязанных к документам исполнения Пакета
+   */
+  List<Long> getOrderPlannersByBundle(Long bundleId, List<Long> logisticsOrderIds);
 
   /** Список id всех плановиков по логистическим заявкам, привязанных к документу исполнения*/
   List<Long> getOrderPlannersByLeverageDocument(Long leverageDocumentId);

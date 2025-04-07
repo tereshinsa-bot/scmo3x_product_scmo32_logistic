@@ -23,6 +23,7 @@ import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ILogisticsMessageOverride;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -140,7 +141,7 @@ public class RejectJobLeverageModal extends StormEntityModal<Long> {
       Search grpSearch = new Search()
         .eqUnquoted("!isBean", true)
         .eqUnquoted("!me_id", me.id)
-        .eqUnquoted("!code", "LogisticsOrderPlanner"); //TODO избавиться от хардкода
+        .eqUnquoted("!code", ILogisticsMessageOverride.GRP_LOGISTICSORDERPLANNER);
       StormEntity.asStream(UserGroupComplex.class, usr, "", grpSearch).findAny()
         .ifPresent(defaultGroup -> model.recipients_ids = defaultGroup.idStr());
     }

@@ -13,53 +13,43 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ILogisticsMessageOverride;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
-import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageOverride;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
 @Service
-public class LogisticsOrderMessageOverride extends ServiceCommon implements IObjectMessageOverride, IUpdateLang {
+public class LogisticsOrderMessageOverride extends ServiceCommon implements ILogisticsMessageOverride, IUpdateLang {
 
 	@Autowired
 	private LogisticsOrderService logisticsOrderService;
 
 	private List<ObjectUserGroup> beanGroupsDefinitions;
 
-	protected final static String GRP_NAME1 = "LogisticsOrderAllMembers";
-	protected final static String GRP_NAME2 = "LogisticsOrderExecutors";
-	protected final static String GRP_NAME3 = "LogisticsOrderCreator";
-	protected final static String GRP_NAME4 = "LogisticsOrderPlanner";
-	protected final static String GRP_NAME5 = "LogisticsOrderLeaders";
-	protected final static String GRP_NAME6 = "LogisticsOrderControllers";
-
-
-
-
 
 	@PostConstruct
 	private void postConstruct() {
 		beanGroupsDefinitions = Arrays.asList(
-				new ObjectUserGroup(GRP_NAME1, se->getOrderMembers(se)),
-				new ObjectUserGroup(GRP_NAME2, se->getOrderExecutors(se)),
-				new ObjectUserGroup(GRP_NAME3, se->getOrderCustomer(se)),
-				new ObjectUserGroup(GRP_NAME4, se->getOrderPlanner(se)),
-				new ObjectUserGroup(GRP_NAME5, se->getOrderLeaders(se)),
-				new ObjectUserGroup(GRP_NAME6, se->getOrderControllers(se))
+				new ObjectUserGroup(GRP_LOGISTICSORDERALLMEMBERS, se->getOrderMembers(se)),
+				new ObjectUserGroup(GRP_LOGISTICSORDEREXECUTORS, se->getOrderExecutors(se)),
+				new ObjectUserGroup(GRP_LOGISTICSORDERCUSTOMER, se->getOrderCustomer(se)),
+				new ObjectUserGroup(GRP_LOGISTICSORDERPLANNER, se->getOrderPlanner(se)),
+				new ObjectUserGroup(GRP_LOGISTICSORDERLEADERS, se->getOrderLeaders(se)),
+				new ObjectUserGroup(GRP_LOGISTICSORDERCONTROLLERS, se->getOrderControllers(se))
 		);
 	}
 
 	@Override
 	public void updateLang() {
-		LangRU.put(GRP_NAME1, "Участники заявки", "Order participants");
-		LangRU.put(GRP_NAME2, "Исполнители заявки", "Order executors");
-		LangRU.put(GRP_NAME3, "Заказчик", "Customer");
-		LangRU.put(GRP_NAME4, "Плановик ", "Planner");
-		LangRU.put(GRP_NAME5, "Руководители ", "Leaders");
-		LangRU.put(GRP_NAME6, "Контролеры ", "Controllers");
+		LangRU.put(GRP_LOGISTICSORDERALLMEMBERS, "Участники заявки", "Order participants");
+		LangRU.put(GRP_LOGISTICSORDEREXECUTORS, "Исполнители заявки", "Order executors");
+		LangRU.put(GRP_LOGISTICSORDERCUSTOMER, "Заказчик", "Customer");
+		LangRU.put(GRP_LOGISTICSORDERPLANNER, "Плановик ", "Planner");
+		LangRU.put(GRP_LOGISTICSORDERLEADERS, "Руководители ", "Leaders");
+		LangRU.put(GRP_LOGISTICSORDERCONTROLLERS, "Контролеры ", "Controllers");
 	}
 
 	@Override

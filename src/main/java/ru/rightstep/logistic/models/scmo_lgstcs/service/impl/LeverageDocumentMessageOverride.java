@@ -42,10 +42,10 @@ public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsM
 
 	/** Список id всех участников логистических заявок, привязанных к документу исполнения */
 	@Override
-	protected List<Long> getOrderMembers(StormEntity se) {
+	protected List<Long> getOrderMembers(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && se instanceof LeverageDocument) {
+		if (se instanceof LeverageDocument) {
 			List<Long> listIds = logisticsOrderService.getOrderMembersByLeverageDocument(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
@@ -57,10 +57,10 @@ public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsM
 
 	/** Список id всех исполнителей логистических заявок, привязанных к документу исполнения */
 	@Override
-	protected List<Long> getOrderExecutors(StormEntity se) {
+	protected List<Long> getOrderExecutors(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && se instanceof LeverageDocument) {
+		if (se instanceof LeverageDocument) {
 			List<Long> listIds = logisticsOrderService.getOrderExecutorsByLeverageDocument(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
@@ -72,10 +72,10 @@ public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsM
 
 	/** Список id всех заказчиков логистических заявок, привязанных к документу исполнения */
 	@Override
-	protected List<Long> getOrderCustomer(StormEntity se) {
+	protected List<Long> getOrderCustomer(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && se instanceof LeverageDocument) {
+		if (se instanceof LeverageDocument) {
 			List<Long> listIds = logisticsOrderService.getOrderCustomersByLeverageDocument(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
@@ -87,10 +87,10 @@ public abstract class LeverageDocumentMessageOverride extends AbstractLogisticsM
 
 	/** Список id всех плановиков логистических заявок, привязанных к документу исполнения */
 	@Override
-	protected List<Long> getOrderPlanner(StormEntity se) {
+	protected List<Long> getOrderPlanner(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && se instanceof LeverageDocument) {
+		if (se instanceof LeverageDocument) {
 			List<Long> listIds = logisticsOrderService.getOrderPlannersByLeverageDocument(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);

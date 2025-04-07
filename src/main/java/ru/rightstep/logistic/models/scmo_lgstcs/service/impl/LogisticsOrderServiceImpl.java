@@ -2160,13 +2160,16 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-  public List<Long> getOrderMembersByBundle(Long bundleId) {
+  public List<Long> getOrderMembersByBundle(Long bundleId, List<Long> logisticsOrderIds) {
     Set<Long> res = new HashSet<>();
 
     if (ScmoTools.isNotEmptyId(bundleId)) {
       BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
       if (bundle != null) {
-        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream()
+          .map(EntityBase::getId)
+          .filter(id -> logisticsOrderIds == null || logisticsOrderIds.isEmpty() || logisticsOrderIds.contains(id))
+          .collect(Collectors.toList());
         if (!listLogisticsOrderIds.isEmpty()) {
           for (Long logisticsOrderId : listLogisticsOrderIds) {
             List<Long> listIds = getOrderMembers(logisticsOrderId);
@@ -2234,12 +2237,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-  public List<Long> getOrderCustomersByBundle(Long bundleId) {
+  public List<Long> getOrderCustomersByBundle(Long bundleId, List<Long> logisticsOrderIds) {
     Set<Long> res = new HashSet<>();
     if (ScmoTools.isNotEmptyId(bundleId)) {
       BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
       if (bundle != null) {
-        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream()
+          .map(EntityBase::getId)
+          .filter(id -> logisticsOrderIds == null || logisticsOrderIds.isEmpty() || logisticsOrderIds.contains(id))
+          .collect(Collectors.toList());
         if (!listLogisticsOrderIds.isEmpty()) {
           for (Long logisticsOrderId : listLogisticsOrderIds) {
             List<Long> listIds = getOrderCustomer(logisticsOrderId);
@@ -2310,12 +2316,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-  public List<Long> getOrderExecutorsByBundle(Long bundleId) {
+  public List<Long> getOrderExecutorsByBundle(Long bundleId, List<Long> logisticsOrderIds) {
     Set<Long> res = new HashSet<>();
     if (ScmoTools.isNotEmptyId(bundleId)) {
       BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
       if (bundle != null) {
-        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream()
+          .map(EntityBase::getId)
+          .filter(id -> logisticsOrderIds == null || logisticsOrderIds.isEmpty() || logisticsOrderIds.contains(id))
+          .collect(Collectors.toList());
         if (!listLogisticsOrderIds.isEmpty()) {
           for (Long logisticsOrderId : listLogisticsOrderIds) {
             List<Long> listIds = getOrderExecutors(logisticsOrderId);
@@ -2398,12 +2407,15 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
-  public List<Long> getOrderPlannersByBundle(Long bundleId) {
+  public List<Long> getOrderPlannersByBundle(Long bundleId, List<Long> logisticsOrderIds) {
     Set<Long> res = new HashSet<>();
     if (ScmoTools.isNotEmptyId(bundleId)) {
       BundleEntity bundle = entityManager.find(BundleEntity.class, bundleId);
       if (bundle != null) {
-        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream().map(EntityBase::getId).collect(Collectors.toList());
+        List<Long> listLogisticsOrderIds = bundle.getLogisticsOrders().stream()
+          .map(EntityBase::getId)
+          .filter(id -> logisticsOrderIds == null || logisticsOrderIds.isEmpty() || logisticsOrderIds.contains(id))
+          .collect(Collectors.toList());
         if (!listLogisticsOrderIds.isEmpty()) {
           for (Long logisticsOrderId : listLogisticsOrderIds) {
             List<Long> listIds = getOrderPlanner(logisticsOrderId);
@@ -2487,6 +2499,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 				rec.code = code;
 				rec.name = LangRU.get(code);
 				rec.setUsersFunction(grp.getUsersFunction());
+				rec.setUsersBiFunction(grp.getUsersBiFunction());
 				lst.add(rec);
 			}
 		}

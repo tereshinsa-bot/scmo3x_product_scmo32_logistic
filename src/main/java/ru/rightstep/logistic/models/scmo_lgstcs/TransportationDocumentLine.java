@@ -95,6 +95,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
   private static final String MOVE_LINES_ACTION = "moveLines";
   private static final String MOVE_LINES_CONSOLIDATE_ACTION = "moveLinesConsolidate";
+  private static final String BUNDLE_MESSAGE_ACTION = "bundleMessageToCustomer";
 
   @Override
   public void checkEntityStructure() {
@@ -108,6 +109,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     LangRU.put(ERR_CONTRACT, "Исполнитель не соответствует документу.");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_ACTION), "Перенести в новый ДИ без консолидации", "Move to a new document without consolidation");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION), "Перенести в новый ДИ с консолидацией", "Move to a new document with consolidation");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
   }
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
@@ -502,7 +504,13 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
             return BaseController.internalServerError(usr, false, aex);
           }
         }
-      }
+      },
+
+      new StormModalAction(
+        BUNDLE_MESSAGE_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION)),
+        BundleMessageModal.class
+      )
     );
   }
 

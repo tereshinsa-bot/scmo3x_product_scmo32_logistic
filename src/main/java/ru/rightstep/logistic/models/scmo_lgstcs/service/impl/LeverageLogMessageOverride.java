@@ -12,7 +12,6 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
-import ru.rightstep.logistic.models.scmo_jm.TransportationLog;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
@@ -32,10 +31,10 @@ public abstract class LeverageLogMessageOverride extends AbstractLogisticsMessag
 
 	/** Список id участников логистической заявки плеча */
 	@Override
-	protected List<Long> getOrderMembers(StormEntity se) {
+	protected List<Long> getOrderMembers(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && (se instanceof TransportationLog || se instanceof AbstractLeverageLog)) {
+		if (se instanceof AbstractLeverageLog) {
 			List<Long> listIds = logisticsOrderService.getOrderMembersByLeverageLog(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
@@ -47,10 +46,10 @@ public abstract class LeverageLogMessageOverride extends AbstractLogisticsMessag
 
 	/** Список id исполнителей логистической заявки плеча */
 	@Override
-	protected List<Long> getOrderExecutors(StormEntity se) {
+	protected List<Long> getOrderExecutors(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && (se instanceof TransportationLog || se instanceof AbstractLeverageLog)) {
+		if (se instanceof AbstractLeverageLog) {
 			List<Long> listIds = logisticsOrderService.getOrderExecutorsByLeverageLog(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
@@ -62,10 +61,10 @@ public abstract class LeverageLogMessageOverride extends AbstractLogisticsMessag
 
 	/** id заказчика логистической заявки плеча */
 	@Override
-	protected List<Long> getOrderCustomer(StormEntity se) {
+	protected List<Long> getOrderCustomer(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && (se instanceof TransportationLog || se instanceof AbstractLeverageLog)) {
+		if (se instanceof AbstractLeverageLog) {
 			List<Long> listIds = logisticsOrderService.getOrderCustomerByLeverageLog(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
@@ -77,10 +76,10 @@ public abstract class LeverageLogMessageOverride extends AbstractLogisticsMessag
 
 	/** id плановика логистической заявки плеча */
 	@Override
-	protected List<Long> getOrderPlanner(StormEntity se) {
+	protected List<Long> getOrderPlanner(StormEntity se, List<Long> logisticsOrderIds) {
 		Set<Long> res = new HashSet<>();
 
-		if (se != null && (se instanceof TransportationLog || se instanceof AbstractLeverageLog)) {
+		if (se instanceof AbstractLeverageLog) {
 			List<Long> listIds = logisticsOrderService.getOrderPlannerByLeverageLog(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);

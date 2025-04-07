@@ -105,6 +105,7 @@ public class TransportationDocument extends LeverageDocument {
   public static final String REMOVE_FROM_BUNDLE_ACTION = "removeFromBundle";
   private static final String CHANGE_STEP_ACTION = "changeStep";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
+  public static final String BUNDLE_MESSAGE_ACTION = "bundleMessageToCustomer";
 
   @Override
   public void checkEntityStructure() {
@@ -114,6 +115,7 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), REMOVE_FROM_BUNDLE_ACTION), "Выделить из Пакета", "Combine documents into a Bundle");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION), "Сменить шаг", "Change Step");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
   }
 
   @Override
@@ -923,8 +925,14 @@ public class TransportationDocument extends LeverageDocument {
         MESSAGE_TO_CUSTOMER_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION)),
         MessageToTrDocCustomerModal.class
+      ),
+
+      new StormModalAction(
+        BUNDLE_MESSAGE_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION)),
+        BundleMessageModal.class
       )
-    );
+  );
   }
 
   public static List<TransportationDocumentLine> lstTransportationDocumentLine(Long docId) {

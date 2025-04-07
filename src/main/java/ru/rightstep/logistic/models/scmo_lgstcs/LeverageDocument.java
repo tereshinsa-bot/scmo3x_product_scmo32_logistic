@@ -846,7 +846,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
 
   @StormColumn(useOnTable = false, useOnEdit = false)  // вот зачем тут референс у поля что нет и не будет на экране?!!!
-//  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true, forceShortPack = true)
+  // Ответ:
+  // Без указания референса поле не заполняется. А что не будет на экране гарантии нет, видимость можно изменить в настройках рабочего процесса и не только там.
+  @StormEntityRef(lazyLinkTo = LogisticsOrder.class, isMultiple = true, forceShortPack = true)
   public String logisticsOrders_ids;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
