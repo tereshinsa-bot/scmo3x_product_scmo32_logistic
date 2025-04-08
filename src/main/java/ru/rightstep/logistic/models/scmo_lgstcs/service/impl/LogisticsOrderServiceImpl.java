@@ -1020,6 +1020,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (jcl.getShipperEmails() != null) {
       shipperPhoneIds = jcl.getShipperPhones().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
     }
+
+    if (shipperId == null || shipperAddressId == null || shipperContactId == null || shipperEmailIds == null || shipperPhoneIds == null) {
+      throw new ApplicationException("На плече дробления укажите грузоотправителя, адрес грузоотправителя, ответственного грузоотправителя, его телефон и e-mail.");
+    }
+
     Integer codeNumber = getLastChildOrderCodeNumber(lo, entityManager);
     // Дочерняя заявка 1
     codeNumber++;
