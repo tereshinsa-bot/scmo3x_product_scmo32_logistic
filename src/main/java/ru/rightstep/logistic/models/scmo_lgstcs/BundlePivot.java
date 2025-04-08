@@ -137,6 +137,28 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long services_currency_id;
 
+  @StormColumn(orderNum = 470, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmount;
+
+  @StormColumn(orderNum = 480, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount of services in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmountBasicCurrency;
+
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String documentType;
@@ -257,6 +279,15 @@ public class BundlePivot extends Bundle implements ITreeTable {
       .filter(b -> b.getServicesCurrency() != null)
       .collect(Collectors.toMap(EntityBase::getId, b -> b.getServicesCurrency().getId()));
 
+    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
+      .filter(bundle -> bundle.getDocuments() != null && !bundle.getDocuments().isEmpty())
+      .collect(Collectors.toMap(EntityBase::getId,
+        bundle -> bundle.getDocuments().stream()
+          .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
+          .flatMap(Collection::stream)
+          .collect(Collectors.toList()),
+        (f, s) -> f));
+
     for (StormEntity model : models) {
       BundlePivot m = (BundlePivot) model;
 
@@ -278,6 +309,14 @@ public class BundlePivot extends Bundle implements ITreeTable {
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
         m.services_currency_id = currencyMap.get(m.id);
+        if (pckMap.containsKey(model.id)) {
+          m.totalServicesAmountBasicCurrency = pckMap.get(model.id).parallelStream()
+            .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.totalServicesAmount = pckMap.get(model.id).parallelStream()
+            .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
       }
 
       // Модель для элемента дерева

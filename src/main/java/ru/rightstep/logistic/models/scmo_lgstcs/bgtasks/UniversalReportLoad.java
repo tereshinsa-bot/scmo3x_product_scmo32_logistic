@@ -8,10 +8,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -471,7 +468,15 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
   }
 
   protected BigDecimal findTotalAmountBasicCurrency(LeverageDocument doc, LogisticsOrder lo, EntityManager em) {
-    return null;
+    LeverageDocumentEntity docEnt = em.find(LeverageDocumentEntity.class, doc.id);
+    BigDecimal totalAmount = null;
+    if (docEnt != null && docEnt.getLeverageDocumentPackages() != null) {
+      totalAmount = docEnt.getLeverageDocumentPackages().stream()
+        .filter(pck -> pck.getLogisticsOrder() != null && lo.getId().equals(pck.getLogisticsOrder().getId()))
+        .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
+        .reduce(BigDecimal::add).orElse(null);
+    }
+    return totalAmount;
   }
 
   protected LocalDateTime findDateCalcStartManual(LeverageDocument doc, EntityManager em) {

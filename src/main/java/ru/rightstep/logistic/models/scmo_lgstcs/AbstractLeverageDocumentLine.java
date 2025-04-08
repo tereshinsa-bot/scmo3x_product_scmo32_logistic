@@ -26,10 +26,7 @@ import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
@@ -374,6 +371,17 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long currency_id;
 
+  @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.document_id).eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmountBasicCurrency;
+
   @StormColumn(orderNum = 450)
   @StormLang(ru = "Документы получены", en = "Documents received")
   @StormJPA("jobComponentLogistic_documentsReceived")
@@ -457,6 +465,17 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormEntityRef(lazyLinkTo = ServiceType.class)
   @StormJPA("jobComponentLogistic_itemLogistic_serviceType_id")
   public Long serviceType_id;
+
+  @StormColumn(orderNum = 575, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.document_id).eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmount;
 
   @StormColumn(orderNum = 580)
   @StormLang(ru = "ДИ предыдущего плеча", en = "Previous leverage document")
@@ -778,6 +797,16 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         },
         (f, s) -> f));
 
+    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
+      .filter(line
+        -> line.getDocument() != null
+        && line.getDocument().getLeverageDocumentPackages() != null && !line.getDocument().getLeverageDocumentPackages().isEmpty())
+      .collect(Collectors.toMap(EntityBase::getId,
+        line -> line.getDocument().getLeverageDocumentPackages().stream()
+          .filter(pck -> Objects.equals(pck.getLogisticsOrder(), line.getLogisticsOrder()))
+          .collect(Collectors.toList()),
+        (f, s) -> f));
+
 /*
     List<Long> prevIds = entities.stream()
       .map(LeverageDocumentLineEntity::getPrevJobComponentLogistic).filter(Objects::nonNull)
@@ -821,6 +850,15 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
         UserEntityBase user = customerUserMap.get(m.customerContact_id);
         m.customerEmail = user.getEmail();
         m.customerPhone = user.getPhone();
+      }
+      if (pckMap.containsKey(model.id)) {
+        List<LeverageDocumentPackageEntity> pcks = pckMap.get(model.id);
+        m.totalServicesAmountBasicCurrency = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.totalServicesAmount = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
       }
 //      m.prevDocView_id = mapPrevDocView.get(m.prevJobComponent_id);
     }

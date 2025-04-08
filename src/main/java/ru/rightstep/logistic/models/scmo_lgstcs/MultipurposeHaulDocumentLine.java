@@ -189,6 +189,10 @@ public class MultipurposeHaulDocumentLine extends AbstractLeverageDocumentLine i
       case "supplierContract_id":
         mef.order_num = 270;
         break;
+      case "totalServicesAmountBasicCurrency":
+      case "totalServicesAmount":
+        mef.show_on_table = true;
+        break;
       default:
         mef.show_on_table = false;
         mef.show_on_detail = false;

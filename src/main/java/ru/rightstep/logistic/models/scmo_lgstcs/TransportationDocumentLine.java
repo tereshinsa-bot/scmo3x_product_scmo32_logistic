@@ -72,6 +72,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static java.math.BigDecimal.ZERO;
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 
@@ -254,6 +255,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "nextDocument_id":
       case "nextDocument_workflowStep_id":
       case "nextStatus_id":
+      case "totalServicesAmount":
         break;
       case "shipmentName":
         mef.order_num = 10;
@@ -294,6 +296,10 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
         break;
       case "currency_id":
         mef.order_num = 90;
+        break;
+      case "totalServicesAmountBasicCurrency":
+        mef.order_num = 120;
+        mef.use_on_table = true;
         break;
       case "document_workflowStep_id":
       	workflowService.storeObjectClassToContext(mef, TransportationDocument.class);
@@ -625,10 +631,16 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 //		if (Arrays.asList("grossWeight","qtyPackages","amount_basic_currency").contains(mef.field_name)) {
 //			params.assignFx("sum(['" + mef.field_name + "'])");
 //		}
-		if (mef.field_name.equals("dateDue")) {
-			mef.wdg_name = StormColumn.widget.text.name();
-			mef.data_type=ScmoDataType.STRING_80.name();
-		}
+    switch (mef.field_name) {
+      case "dateDue":
+        mef.wdg_name = StormColumn.widget.text.name();
+        mef.data_type = ScmoDataType.STRING_80.name();
+        break;
+      case "totalServicesAmountBasicCurrency":
+      case "totalServicesAmount":
+        params.assignIconConfig(null);
+        break;
+    }
 		mef.wdg_pars = params.toJson();
 	}
 
@@ -639,6 +651,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 		Integer totalQtyPackages = 0;
 		BigDecimal totalAmount = BigDecimal.ZERO;
 		BigDecimal totalAmountBasicCurrency = BigDecimal.ZERO;
+    BigDecimal sumTotalAmountBasicCurrency = ZERO;
+    BigDecimal sumTotalServicesAmount = ZERO;
 		if (data != null) {
 			Boolean calculateTotalAmount = true;
 			Long currencyId = EMPTY_ID;
@@ -668,6 +682,12 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 				if (model.amount_basic_currency != null) {
 					totalAmountBasicCurrency = totalAmountBasicCurrency.add(model.amount_basic_currency);
 				}
+        if (model.totalServicesAmountBasicCurrency != null) {
+          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.totalServicesAmountBasicCurrency);
+        }
+        if (model.totalServicesAmount != null) {
+          sumTotalServicesAmount = sumTotalServicesAmount.add(model.totalServicesAmount);
+        }
 			}
 		}
 		res.put("dateDue", "Итого");
@@ -675,6 +695,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 		res.put("qtyPackages", (totalQtyPackages == 0 ? null : totalQtyPackages));
 		res.put("amount", (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmount));
 		res.put("amount_basic_currency", (totalAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : totalAmountBasicCurrency));
+    res.put("totalServicesAmountBasicCurrency", (sumTotalAmountBasicCurrency.compareTo(ZERO) == 0 ? null : sumTotalAmountBasicCurrency));
+    res.put("totalServicesAmount", (sumTotalServicesAmount.compareTo(BigDecimal.ZERO) == 0 ? null : sumTotalServicesAmount));
 		return res;
 	}
 

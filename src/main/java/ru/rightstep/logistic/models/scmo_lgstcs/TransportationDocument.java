@@ -160,6 +160,28 @@ public class TransportationDocument extends LeverageDocument {
   @StormEntityRef(lazyLinkTo = Area.class)
   public Long arrivalArea_id;
 
+  @StormColumn(orderNum = 455, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmount;
+
+  @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount of services in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmountBasicCurrency;
+
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Наименование груза", en = "Shipment name")
@@ -289,6 +311,8 @@ public class TransportationDocument extends LeverageDocument {
       case "services_currency_id":
       case "documentReceipt":
       case "dateDocumentReceipt":
+      case "totalServicesAmount":
+      case "totalServicesAmountBasicCurrency":
         break;
       case "transportationType_id":
         mef.refreshFormOnChange = true;
@@ -621,6 +645,11 @@ public class TransportationDocument extends LeverageDocument {
 
     SystemParams systemParams = SystemParams.obtainRO();
 
+    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
+      .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
+      .flatMap(Collection::parallelStream)
+      .collect(Collectors.groupingBy(EntityBase::getId));
+
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
       TransportationDocumentEntity entity = em.find(TransportationDocumentEntity.class, model.id);
@@ -725,7 +754,16 @@ public class TransportationDocument extends LeverageDocument {
         m.priceconfirmed = servicesMap.get(m.id).stream()
           .allMatch(s -> s.priceconfirmed != null && s.priceconfirmed);
       }
-    }
+
+      if (pckMap.containsKey(model.id)) {
+        m.totalServicesAmountBasicCurrency = pckMap.get(model.id).parallelStream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.totalServicesAmount = pckMap.get(model.id).parallelStream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+      }
+   }
   }
 
 	@Override

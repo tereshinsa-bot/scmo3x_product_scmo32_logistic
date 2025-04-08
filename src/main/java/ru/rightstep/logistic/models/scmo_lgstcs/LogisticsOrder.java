@@ -766,6 +766,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Дата завершения исполнения", en = "Actual end date")
   public LocalDateTime date_actual_end;
 
+  @StormColumn(orderNum = 1150, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormFieldGroup(fieldGroupName = LogisticsOrder.ANALYTICS)
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmount;
+
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -821,6 +833,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
 
+
+  @StormColumn(orderNum = 2060, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormFieldGroup(fieldGroupName = LogisticsOrder.ANALYTICS)
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmountBasicCurrency;
 
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
@@ -1365,6 +1389,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("type", LEVERAGE)
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsorder().getId()));
+    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = em
+      .createQuery("select e.logisticsOrder.id, e from LeverageDocumentPackageEntity e " +
+        "where e.logisticsOrder.id in (:ids)", Object[].class)
+      .setParameter("ids", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy(o -> (Long) o[0],
+        Collectors.mapping(o -> (LeverageDocumentPackageEntity) o[1], Collectors.toList())));
 
     Map<Long, String> loTypeMap = entities.parallelStream()
       .map(e -> ((LogisticsOrderEntity) e).getLogisticsOrderType()).filter(Objects::nonNull)
@@ -1435,6 +1466,15 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             && lv.getDocument() != null && lv.getDocument().getDateActualEnd() != null)
           .map(lv -> lv.getDocument().getDateActualEnd())
           .findAny().orElse(null);
+      }
+      if (pckMap.containsKey(model.id)) {
+        List<LeverageDocumentPackageEntity> pcks = pckMap.get(model.id);
+        m.totalServicesAmountBasicCurrency = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.totalServicesAmount = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
       }
       if (m.logisticsorder_type_id != null && loTypeMap.containsKey(m.logisticsorder_type_id)) {
         m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsorder_type_id))
