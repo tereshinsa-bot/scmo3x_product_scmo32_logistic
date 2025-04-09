@@ -140,16 +140,18 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "shipperAddressId", queryField="il_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 41, useOnEdit = false)
+  @StormColumn(orderNum = 41, useOnEdit = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA(value = "shipperContactId", queryField="jcl_shipperContact_id")
   public Long shipperContact_id;
 
-  @StormColumn(orderNum = 42, useOnEdit = false)
+  @StormColumn(orderNum = 42, refreshFormOnChange = true)
   @StormLang(ru = "Телефон грузоотправителя", en = "Shipper phone")
-  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true, forceShortPack = true)
-  @StormJPA(value = "shipperPhonesIds", queryField="jcl_shipperPhones_ids")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+          backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+          forceShortPack = true)
+  @StormJPA(value = "shipperPhonesIds")
   public String shipperPhones_ids;
 
   @StormColumn(orderNum = 43, useOnEdit = false)
@@ -189,10 +191,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 62, useOnEdit = false)
+  @StormColumn(orderNum = 62, refreshFormOnChange = true)
   @StormLang(ru = "E-mail грузоотправителя", en = "Shipper e-mail")
-  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true, forceShortPack = true)
-  @StormJPA(value = "shipperEmailsIds", queryField="jcl_shipperEmails_ids")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+          backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+          forceShortPack = true)
+  @StormJPA(value = "shipperEmailsIds")
   public String shipperEmails_ids;
 
   @StormColumn(orderNum = 63, useOnEdit = false)
@@ -591,6 +595,15 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
         this.shipperEmails_ids = null;
         this.shipperPhones_ids = null;
         break;
+      case "shipperContact_id":
+        if (this.shipperContact_id == null) {
+          this.shipperEmails_ids = null;
+          this.shipperPhones_ids = null;
+        } else {
+          this.shipperEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.shipperContact_id)).map(Object::toString).orElse(null);
+          this.shipperPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.shipperContact_id)).map(Object::toString).orElse(null);
+        }
+        break;
       case "receiver_id":
         this.receiverAddress_id = null;
         this.receiverContact_id = null;
@@ -637,6 +650,15 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
         }
       });
     }
+
+    cols.forEach(col -> {
+      switch (col.field_name) {
+        case "shipperEmails_ids":
+        case "shipperPhones_ids":
+          col.use_on_edit = (this.shipperContact_id != null);
+          break;
+      }
+    });
     return cols;
   }
 
