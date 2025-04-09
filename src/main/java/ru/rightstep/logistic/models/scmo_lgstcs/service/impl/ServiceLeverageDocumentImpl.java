@@ -453,18 +453,18 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
         }
       }
     }
-    setPackageServicesAmount(mapAmountBasicCurrency, "totalServicesAmountBasicCurrency", usr);
-    setPackageServicesAmount(mapAmount, "totalServicesAmount", usr);
+    setPackageServicesAmount(mapAmountBasicCurrency, true, usr);
+    setPackageServicesAmount(mapAmount, false, usr);
   }
 
-  private static void setPackageServicesAmount(Map<Long, BigDecimal> mapAmountByPackage, String fieldName, UserBase usr) {
+  private static void setPackageServicesAmount(Map<Long, BigDecimal> mapAmountByPackage, boolean isBasicCurrency, UserBase usr) {
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts();
     context = context.assignContext(CONTEXT_RECALC_PACKAGE_AMOUNT, "false"); // Чтоб избежать зацикливания в afterSave
 
     for (Map.Entry<Long, BigDecimal> entry : mapAmountByPackage.entrySet()) {
       LeverageDocumentPackage pck = StormEntity.findByID(LeverageDocumentPackage.class, entry.getKey());
       assert pck != null;
-      BigDecimal currAmount = (BigDecimal) pck.externalCols.get(fieldName);
+      BigDecimal currAmount = isBasicCurrency ? pck.totalServicesAmountBasicCurrency : pck.totalServicesAmount;
       if (currAmount == null) {
         currAmount = BigDecimal.ZERO;
       }
@@ -473,7 +473,11 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
         if (amount.compareTo(BigDecimal.ZERO) == 0) {
           amount = null;
         }
-        pck.externalCols.put(fieldName, amount);
+        if (isBasicCurrency) {
+          pck.totalServicesAmountBasicCurrency = amount;
+        } else {
+          pck.totalServicesAmount = amount;
+        }
         StormResult res = pck.save(usr, true, false, context);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
