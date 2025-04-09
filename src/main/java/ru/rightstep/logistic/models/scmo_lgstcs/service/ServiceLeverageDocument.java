@@ -16,7 +16,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service;
  * #L%
  */
 
-import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
@@ -27,6 +26,7 @@ import java.util.List;
 public interface ServiceLeverageDocument {
 
   String NAME = "ServiceLeverageDocument";
+  String CONTEXT_RECALC_PACKAGE_AMOUNT = "recalcPackageAmount";
 
   /**
    * Перенос данных тарных мест для документа исполнения
@@ -115,5 +115,16 @@ public interface ServiceLeverageDocument {
    * @return true, если есть переопределение, false - если нет
    */
   <T extends LeverageDocument> boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, T model);
+
+  /**
+   * Распределение стоимости логистических услуг в Документах исполнения (ДИ) и Пакетах на тарные места.</br>
+   * Распределяются общие суммы услуг Пакета (основная и в базовой валюте) на тарные места всех ДИ Пакета пропорционально весу тарных мест.</br>
+   * Если у ДИ есть свои услуги, то их итоговая стоимость распределяется на тарные места этого ДИ и добавляется к распределению стоимости услуг из Пакета.
+   *
+   * @param bundleId   пакет
+   * @param documentId документ исполнения
+   * @param usr        пользователь
+   */
+  void allocateServicesAmountByPackage(Long bundleId, Long documentId, UserBase usr);
 
 }

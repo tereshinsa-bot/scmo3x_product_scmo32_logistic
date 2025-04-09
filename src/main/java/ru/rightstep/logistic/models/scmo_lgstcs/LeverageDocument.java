@@ -216,7 +216,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA(value = "logisticsOrders_ids", queryField = "lines_jobComponentLogistic_jcLogView_logisticsorder_ids")
   public String logisticsorder_numbers;
 
-  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 24, useOnEdit = false, isPersisted = false, disableSort = true, disableFilter = true)
   @StormLang(ru = "Дата заявки", en = "Receive date")
   public LocalDateTime logisticsorder_datereceive;
 

@@ -87,6 +87,12 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
   @ColumnDefault("true")
   private Boolean mark = true; //Отметка
 
+  @Column(name = "services_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal totalServicesAmountBasicCurrency; //Сумма услуг в рублях с НДС
+
+  @Column(name = "services_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal totalServicesAmount; //Стоимость услуг с НДС
+
 
   @Transient
   public BigDecimal getTotalNetWeight() {
@@ -237,6 +243,22 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   public void setMark(Boolean mark) {
     this.mark = mark;
+  }
+
+  public BigDecimal getTotalServicesAmountBasicCurrency() {
+    return totalServicesAmountBasicCurrency;
+  }
+
+  public void setTotalServicesAmountBasicCurrency(BigDecimal totalServicesAmountBasicCurrency) {
+    this.totalServicesAmountBasicCurrency = totalServicesAmountBasicCurrency;
+  }
+
+  public BigDecimal getTotalServicesAmount() {
+    return totalServicesAmount;
+  }
+
+  public void setTotalServicesAmount(BigDecimal totalServicesAmount) {
+    this.totalServicesAmount = totalServicesAmount;
   }
 
 

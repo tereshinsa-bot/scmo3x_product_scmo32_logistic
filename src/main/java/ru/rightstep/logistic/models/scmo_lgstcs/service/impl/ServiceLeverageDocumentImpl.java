@@ -36,14 +36,18 @@ import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.*;
+import ru.rightstep.scmo.models.scmo_mdm.TransportationType;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessageRecipient;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -223,6 +227,22 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     return ref;
   }
 
+  private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
+    Class<? extends StormEntity> pubClass;
+    if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
+      pubClass = TransportationDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.MH.equals(documentType)) {
+      pubClass = MultipurposeHaulDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.ST.equals(documentType)) {
+      pubClass = StoringDocument.class;
+    } else if (LeverageDocument.DOCUMENT_TYPE.SH.equals(documentType)) {
+      pubClass = ShipmentDocument.class;
+    } else {
+      pubClass = LeverageDocument.class;
+    } //TODO прочие типы документов надо тоже добавить? когда будут для них экраны
+    return pubClass;
+  }
+
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
@@ -304,6 +324,10 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     }
   }
 
+  private <T> HashSet<T> toHashSet(Set<T> set) {
+    return set != null ? new HashSet<>(set) : new HashSet<>();
+  }
+
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
   public Long getWorkflowStepId(Long documentId, Long toStatusId) {
@@ -379,24 +403,149 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     return false;
   }
 
-  private static Class<? extends StormEntity> getDocumentClass(LeverageDocument.DOCUMENT_TYPE documentType) {
-    Class<? extends StormEntity> pubClass;
-    if (LeverageDocument.DOCUMENT_TYPE.TR.equals(documentType)) {
-      pubClass = TransportationDocument.class;
-    } else if (LeverageDocument.DOCUMENT_TYPE.MH.equals(documentType)) {
-      pubClass = MultipurposeHaulDocument.class;
-    } else if (LeverageDocument.DOCUMENT_TYPE.ST.equals(documentType)) {
-      pubClass = StoringDocument.class;
-    } else if (LeverageDocument.DOCUMENT_TYPE.SH.equals(documentType)) {
-      pubClass = ShipmentDocument.class;
+  @Override
+  public void allocateServicesAmountByPackage(Long bundleId, Long documentId, UserBase usr) {
+    if (documentId == null && bundleId == null) {
+      return;
+    }
+    BundleEntity bundle;
+    LeverageDocumentEntity document = null;
+    if (bundleId != null) {
+      bundle = entityManager.find(BundleEntity.class, bundleId);
+      if (bundle == null) {
+        throw new ApplicationException(String.format("Пакет %s не найден.", bundleId));
+      }
     } else {
-      pubClass = LeverageDocument.class;
-    } //TODO прочие типы документов надо тоже добавить? когда будут для них экраны
-    return pubClass;
+      document = entityManager.find(LeverageDocumentEntity.class, documentId);
+      if (document == null) {
+        throw new ApplicationException(String.format("Документ исполнения %s не найден.", documentId));
+      }
+      bundle = document.getBundle();
+    }
+    boolean isBundle = bundle != null;
+    Set<Long> ttIds = new HashSet<>();
+    if (isBundle) {
+      ttIds = bundle.getDocuments().stream()
+        .map(LeverageDocumentEntity::getTransportationType).filter(Objects::nonNull)
+        .map(EntityBase::getId).collect(Collectors.toSet());
+    } else if (document.getTransportationType() != null) {
+      ttIds.add(document.getTransportationType().getId());
+    }
+    ttIds.add(StormEntity.EMPTY_ID);
+    boolean byPaidWeight = 0 < entityManager
+      .createQuery("select count(e) from TransportationTypeEntity e " +
+        "where e.id in (:ids) and e.serviceAllocation = :srvcAlloc", Long.class)
+      .setParameter("ids", ttIds)
+      .setParameter("srvcAlloc", TransportationType.SERVICE_ALLOCATION.PAID_WEIGHT)
+      .getSingleResult();
+    Long id = isBundle ? bundle.getId() : documentId;
+    Map<Long, BigDecimal> mapAmountBasicCurrency = calcPackageAmount(id, isBundle, true, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
+    Map<Long, BigDecimal> mapAmount = calcPackageAmount(id, isBundle, false, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
+    if (isBundle) {
+      for (LeverageDocumentEntity doc : bundle.getDocuments()) {
+        Map<Long, BigDecimal> mapByDocBasicCurrency = calcPackageAmount(doc.getId(), false, true, byPaidWeight);
+        for (Map.Entry<Long, BigDecimal> entry : mapByDocBasicCurrency.entrySet()) {
+          mapAmountBasicCurrency.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
+        }
+        Map<Long, BigDecimal> mapByDoc = calcPackageAmount(doc.getId(), false, false, byPaidWeight);
+        for (Map.Entry<Long, BigDecimal> entry : mapByDoc.entrySet()) {
+          mapAmount.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
+        }
+      }
+    }
+    setPackageServicesAmount(mapAmountBasicCurrency, "totalServicesAmountBasicCurrency", usr);
+    setPackageServicesAmount(mapAmount, "totalServicesAmount", usr);
   }
 
-  private <T> HashSet<T> toHashSet(Set<T> set) {
-    return set != null ? new HashSet<>(set) : new HashSet<>();
+  private static void setPackageServicesAmount(Map<Long, BigDecimal> mapAmountByPackage, String fieldName, UserBase usr) {
+    StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts();
+    context = context.assignContext(CONTEXT_RECALC_PACKAGE_AMOUNT, "false"); // Чтоб избежать зацикливания в afterSave
+
+    for (Map.Entry<Long, BigDecimal> entry : mapAmountByPackage.entrySet()) {
+      LeverageDocumentPackage pck = StormEntity.findByID(LeverageDocumentPackage.class, entry.getKey());
+      assert pck != null;
+      BigDecimal currAmount = (BigDecimal) pck.externalCols.get(fieldName);
+      if (currAmount == null) {
+        currAmount = BigDecimal.ZERO;
+      }
+      BigDecimal amount = entry.getValue();
+      if (currAmount.compareTo(amount) != 0) {
+        if (amount.compareTo(BigDecimal.ZERO) == 0) {
+          amount = null;
+        }
+        pck.externalCols.put(fieldName, amount);
+        StormResult res = pck.save(usr, true, false, context);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+  }
+
+  /**
+   * Распределение суммы услуг объекта (Пакет или ДИ) на тарные места этого объекта
+   *
+   * @param id               ID объекта, для которого распределяется сумма услуг по тарным местам
+   * @param isBundle         TRUE - объект Пакет, FALSE - объект ДИ
+   * @param useBasicCurrency TRUE - сумма услуг в базовой валюте, FALSE - сумма услуг в валюте Контракта
+   * @param byPaidWeight     TRUE - распределение суммы пропорционально платному весу, FALSE - пропорционально общему весу БРУТТО
+   * @return Карта &lt;ID Тарного места, Сумма услуг распределенная на тарное место&gt;
+   */
+  private Map<Long, BigDecimal> calcPackageAmount(Long id, boolean isBundle, boolean useBasicCurrency, boolean byPaidWeight) {
+    Map<Long, BigDecimal> ret = new HashMap<>();
+    Search search = new Search();
+    if (isBundle) {
+      search.eqUnquoted("bundle_id", id);
+    } else {
+      search.eqUnquoted("document_id", id);
+    }
+
+    List<LeverageDocumentPackage> pcks = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, null, null, search.clone());
+    if (pcks == null) {
+      return ret;
+    }
+
+    BigDecimal serviceTotalAmount = getServiceTotalAmountBasicCurrency(search.clone(), isBundle, useBasicCurrency);
+
+    BigDecimal sumWeight = pcks.stream()
+      .map(l -> byPaidWeight ? l.paid_weight : l.total_gross_weight).filter(Objects::nonNull)
+      .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+    BigDecimal coef = sumWeight.compareTo(BigDecimal.ZERO) > 0
+      ? serviceTotalAmount.divide(sumWeight, 8, RoundingMode.HALF_UP)
+      : BigDecimal.ZERO;
+
+    BigDecimal totalAmount = BigDecimal.ZERO;
+    int i = 0;
+    for (LeverageDocumentPackage pck : pcks) {
+      i++;
+      BigDecimal weight = byPaidWeight ? pck.paid_weight : pck.total_gross_weight;
+      BigDecimal total_amount = i == pcks.size()
+        ? serviceTotalAmount.subtract(totalAmount)
+        : weight.multiply(coef).setScale(2, RoundingMode.HALF_DOWN);
+      totalAmount = totalAmount.add(total_amount);
+      ret.put(pck.id, total_amount);
+    }
+    return ret;
+  }
+
+  /**
+   * Расчет общей суммы услуг объекта (Пакет или ДИ)
+   *
+   * @param search           фильтр для поиска услуг объекта
+   * @param isBundle         TRUE - объект Пакет, FALSE - объект ДИ
+   * @param useBasicCurrency TRUE - сумма услуг в базовой валюте, FALSE - сумма услуг в валюте Контракта
+   * @return Общая Сумма услуг по объекту
+   */
+  private BigDecimal getServiceTotalAmountBasicCurrency(Search search, boolean isBundle, boolean useBasicCurrency) {
+    if (isBundle) {
+      return StormEntity.asStream(ServiceOfBundle.class, null, null, search)
+        .map(l -> useBasicCurrency ? l.total_amount_basic_currency : l.total_amount).filter(Objects::nonNull)
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+    return StormEntity.asStream(LeverageDocumentService.class, null, null, search)
+      .map(l -> useBasicCurrency ? l.total_amount_basic_currency : l.total_amount).filter(Objects::nonNull)
+      .reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 
 }

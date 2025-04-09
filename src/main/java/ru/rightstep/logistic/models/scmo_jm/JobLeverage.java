@@ -30,6 +30,7 @@ import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
@@ -139,16 +140,18 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "shipperAddressId", queryField="il_shipperAddress_id")
   public Long shipperAddress_id;
 
-  @StormColumn(orderNum = 41, useOnEdit = false)
+  @StormColumn(orderNum = 41, useOnEdit = false, refreshFormOnChange = true)
   @StormLang(ru = "Контакт грузоотправителя", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eqUnq('!obsoleted', false).endBf")
   @StormJPA(value = "shipperContactId", queryField="jcl_shipperContact_id")
   public Long shipperContact_id;
 
-  @StormColumn(orderNum = 42, useOnEdit = false)
+  @StormColumn(orderNum = 42, refreshFormOnChange = true)
   @StormLang(ru = "Телефон грузоотправителя", en = "Shipper phone")
-  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true, forceShortPack = true)
-  @StormJPA(value = "shipperPhonesIds", queryField="jcl_shipperPhones_ids")
+  @StormEntityRef(lazyLinkTo = ContractorContactPhone.class, isMultiple = true,
+          backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+          forceShortPack = true)
+  @StormJPA(value = "shipperPhonesIds")
   public String shipperPhones_ids;
 
   @StormColumn(orderNum = 43, useOnEdit = false)
@@ -188,10 +191,12 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "receiverAddressId", queryField="il_receiverAddress_id")
   public Long receiverAddress_id;
 
-  @StormColumn(orderNum = 62, useOnEdit = false)
+  @StormColumn(orderNum = 62, refreshFormOnChange = true)
   @StormLang(ru = "E-mail грузоотправителя", en = "Shipper e-mail")
-  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true, forceShortPack = true)
-  @StormJPA(value = "shipperEmailsIds", queryField="jcl_shipperEmails_ids")
+  @StormEntityRef(lazyLinkTo = ContractorContactEmail.class, isMultiple = true,
+          backFilterJS = "bf().eqUnq('!contractorContact_id', O.shipperContact_id).eqUnq('!obsoleted', false).endBf",
+          forceShortPack = true)
+  @StormJPA(value = "shipperEmailsIds")
   public String shipperEmails_ids;
 
   @StormColumn(orderNum = 63, useOnEdit = false)
@@ -350,6 +355,28 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormLang(ru = "Комментарий адреса грузополучателя", en = "Receiver address comment")
   @StormJPA(value = "receiverAddressComment", queryField="il_receiverAddress_comment")
   public String receiverAddressComment;
+
+  @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.document_id).eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmountBasicCurrency;
+
+  @StormColumn(orderNum = 580, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.document_id).eqUnq('!logisticsorder_id', O.logisticsorder_id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmount;
 
   @StormColumn(orderNum = 600, refreshFormOnChange = true)
   @StormLang(en = "Warehouse", ru = "Склад")
@@ -568,6 +595,15 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
         this.shipperEmails_ids = null;
         this.shipperPhones_ids = null;
         break;
+      case "shipperContact_id":
+        if (this.shipperContact_id == null) {
+          this.shipperEmails_ids = null;
+          this.shipperPhones_ids = null;
+        } else {
+          this.shipperEmails_ids = Optional.ofNullable(ContractorContactEmail.getDefaultRecordId(this.shipperContact_id)).map(Object::toString).orElse(null);
+          this.shipperPhones_ids = Optional.ofNullable(ContractorContactPhone.getDefaultRecordId(this.shipperContact_id)).map(Object::toString).orElse(null);
+        }
+        break;
       case "receiver_id":
         this.receiverAddress_id = null;
         this.receiverContact_id = null;
@@ -614,6 +650,15 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
         }
       });
     }
+
+    cols.forEach(col -> {
+      switch (col.field_name) {
+        case "shipperEmails_ids":
+        case "shipperPhones_ids":
+          col.use_on_edit = (this.shipperContact_id != null);
+          break;
+      }
+    });
     return cols;
   }
 
@@ -635,11 +680,31 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
       .getResultStream()
       .collect(Collectors.toMap(o -> (Long) o[0], o -> (Integer) o[1]));
 
+    List<Long> ids = entities.parallelStream().map(EntityBase::getId).collect(Collectors.toList());
+    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = em
+      .createQuery("select jc.id, e from LeverageDocumentLineEntity l " +
+        "join l.jobComponentLogistic.jobcomponent jc " +
+        "join LeverageDocumentPackageEntity e on e.document = l.document and e.logisticsOrder = jc.primarydemand " +
+        "where jc.id in (:jcIds)", Object[].class)
+      .setParameter("jcIds", ids)
+      .getResultStream()
+      .collect(Collectors.groupingBy(o -> (Long) o[0],
+        Collectors.mapping(o -> (LeverageDocumentPackageEntity) o[1], Collectors.toList())));
+
     for (StormEntity model : models) {
       JobLeverage m = (JobLeverage) model;
       m.next_jobcomponent_id = m.bom_level != null && m.bom_level > 2 ? m.parent_jobcomponent_id : null;
       if (m.bom_level != null && maxLevelMap.containsKey(m.primarydemand_id)) {
         m.index = maxLevelMap.get(m.primarydemand_id) - m.bom_level + 1;
+      }
+      if (pckMap.containsKey(model.id)) {
+        List<LeverageDocumentPackageEntity> pcks = pckMap.get(model.id);
+        m.totalServicesAmountBasicCurrency = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
+        m.totalServicesAmount = pcks.stream()
+          .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
+          .reduce(BigDecimal.ZERO, BigDecimal::add);
       }
     }
   }

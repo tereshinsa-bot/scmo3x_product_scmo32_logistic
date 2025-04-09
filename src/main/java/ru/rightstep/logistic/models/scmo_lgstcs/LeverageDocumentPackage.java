@@ -163,6 +163,14 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormLang(ru = "Объем (м³)", en = "Volume (m³)")
   public BigDecimal volume = BigDecimal.ZERO;
 
+  @StormColumn(orderNum = 400, useOnEdit = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  public BigDecimal totalServicesAmountBasicCurrency;
+
+  @StormColumn(orderNum = 580, useOnEdit = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  public BigDecimal totalServicesAmount;
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long logisticsorderPackage_id;
 
@@ -243,7 +251,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     if (model.document_id != null) {
       model.logisticsOrders_ids = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> {
         LeverageDocumentEntity doc = em.find(LeverageDocumentEntity.class, model.document_id);
-        return doc == null ? null
+        return doc == null ? STR_EMPTY
           : doc.getLogisticsOrders().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
       }, null);
     }
@@ -274,6 +282,8 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     BigDecimal sumTotalGrossWeight = ZERO;
     BigDecimal sumPaidWeight = ZERO;
     BigDecimal sumVolume = ZERO;
+    BigDecimal sumTotalAmountBasicCurrency = ZERO;
+    BigDecimal sumTotalServicesAmount = ZERO;
     res.put("gross_weight", "Итого");
     if (data != null) {
       // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
@@ -303,6 +313,12 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
         if (model.volume != null) {
           sumVolume = sumVolume.add(model.volume);
         }
+        if (model.totalServicesAmountBasicCurrency != null) {
+          sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(model.totalServicesAmountBasicCurrency);
+        }
+        if (model.totalServicesAmount != null) {
+          sumTotalServicesAmount = sumTotalServicesAmount.add(model.totalServicesAmount);
+        }
       }
     }
     res.put("qty", sumQty);
@@ -313,6 +329,8 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     res.put("paid_weight", sumPaidWeight);
     res.put("volume", sumVolume);
     res.put("number", String.format("Итого тарных мест %s", count));
+    res.put("totalServicesAmountBasicCurrency", (sumTotalAmountBasicCurrency.compareTo(ZERO) == 0 ? null : sumTotalAmountBasicCurrency));
+    res.put("totalServicesAmount", (sumTotalServicesAmount.compareTo(ZERO) == 0 ? null : sumTotalServicesAmount));
     return res;
   }
 
@@ -383,6 +401,9 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @Override
   public void afterSave(LeverageDocumentPackageEntity entity, HttpServletRequest request, Contexts context, EntityManager entityManager,	ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, request, context, entityManager, appContext, usr);
+    if (!(context != null && context.getContextItem(ServiceLeverageDocument.CONTEXT_RECALC_PACKAGE_AMOUNT) != null)) { // Чтоб избежать зацикливания в afterSave
+      recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+    }
   }
 
   @Override
@@ -415,7 +436,15 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res);
     }
+
+    recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+
     //TODO service.renumberPackages
+  }
+
+  private void recalcTotalAmountBasicCurrency(Long bundle_id, Long document_id, UserBase usr) {
+    ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
+    sld.allocateServicesAmountByPackage(bundle_id, document_id, usr);
   }
 
   @Override

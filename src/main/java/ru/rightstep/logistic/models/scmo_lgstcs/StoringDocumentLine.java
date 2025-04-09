@@ -165,6 +165,9 @@ public class StoringDocumentLine extends AbstractLeverageDocumentLine implements
         mef.show_on_detail = true;
         mef.use_on_edit = false;
         break;
+      case "totalServicesAmountBasicCurrency":
+        mef.order_num = 85;
+        break;
       case "document_workflowStep_id":
       	workflowService.storeObjectClassToContext(mef, StoringDocument.class);
       	break;
