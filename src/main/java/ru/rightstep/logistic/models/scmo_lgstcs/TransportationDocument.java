@@ -650,7 +650,7 @@ public class TransportationDocument extends LeverageDocument {
     Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
       .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
       .flatMap(Collection::parallelStream)
-      .collect(Collectors.groupingBy(EntityBase::getId));
+      .collect(Collectors.groupingBy(pck -> pck.getDocument().getId()));
 
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
