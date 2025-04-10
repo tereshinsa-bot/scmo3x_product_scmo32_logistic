@@ -106,6 +106,7 @@ public class TransportationDocument extends LeverageDocument {
   private static final String CHANGE_STEP_ACTION = "changeStep";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
   public static final String BUNDLE_MESSAGE_ACTION = "bundleMessageToCustomer";
+  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
 
   @Override
   public void checkEntityStructure() {
@@ -116,6 +117,7 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION), "Сменить шаг", "Change Step");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Распределение стоимости услуг", "Allocate services amount by package");
   }
 
   @Override
@@ -648,7 +650,7 @@ public class TransportationDocument extends LeverageDocument {
     Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
       .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
       .flatMap(Collection::parallelStream)
-      .collect(Collectors.groupingBy(EntityBase::getId));
+      .collect(Collectors.groupingBy(pck -> pck.getDocument().getId()));
 
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
@@ -969,8 +971,20 @@ public class TransportationDocument extends LeverageDocument {
         BUNDLE_MESSAGE_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION)),
         BundleMessageModal.class
-      )
-  );
+      ),
+
+      new StormModalAction(
+        ALLOCATE_SERVICES_AMOUNT_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION)),
+        AllocateServicesAmountModal.class) {
+        @Override
+        protected void init() {
+          super.init();
+          this.setNeedSelection(false);
+        }
+
+      }
+    );
   }
 
   public static List<TransportationDocumentLine> lstTransportationDocumentLine(Long docId) {

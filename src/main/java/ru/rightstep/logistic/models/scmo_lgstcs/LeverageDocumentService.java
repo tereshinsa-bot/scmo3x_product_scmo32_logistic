@@ -24,6 +24,7 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -396,6 +397,8 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
+    recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+
 		if (this.updatePaymentSchedule) {
 			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
 			paymentScheduleLogicticService.updatePaymentScheduleByLeverageDocument(this.document_id,usr);
@@ -405,6 +408,8 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
+
+    recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
 
     PaymentScheduleLogisticService paymentScheduleLogisticService = getPaymentScheduleLogicticService();
     try {
@@ -427,6 +432,11 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
 		super.beforeDelete(request, context, entityManager, appContext, usr);
 	}
+
+  private void recalcTotalAmountBasicCurrency(Long bundle_id, Long document_id, UserBase usr) {
+    ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
+    sld.allocateServicesAmountByPackage(bundle_id, document_id, usr);
+  }
 
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentServiceEntity> entities, List<? extends StormEntity> models, Search search) {

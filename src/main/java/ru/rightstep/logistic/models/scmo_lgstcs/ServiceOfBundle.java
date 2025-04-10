@@ -23,6 +23,7 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
@@ -377,6 +378,7 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
   @Override
   public void afterSave(ServiceOfBundleEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
+    recalcTotalAmountBasicCurrency(this.bundle_id, usr);
 
 //		if (this.updatePaymentSchedule) {
 //			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
@@ -387,6 +389,7 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
+    recalcTotalAmountBasicCurrency(this.bundle_id, usr);
 
 //    PaymentScheduleLogisticService paymentScheduleLogisticService = getPaymentScheduleLogicticService();
 //    try {
@@ -394,6 +397,11 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
 //    } catch (Exception ex) {
 //      throw new ApplicationException(StormResult.validationError(usr, false /*isSilent*/, ex));
 //    }
+  }
+
+  private void recalcTotalAmountBasicCurrency(Long bundleId, UserBase usr) {
+    ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
+    sld.allocateServicesAmountByPackage(bundleId, null, usr);
   }
 
 	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
