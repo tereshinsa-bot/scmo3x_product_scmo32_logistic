@@ -198,10 +198,21 @@ public class BundleEntity extends EntityBase {
 
   @Transient
   public Boolean getPriceconfirmed() {
-    if (this.getServices() == null || this.getServices().isEmpty()) {
-      return false;
+    if ((this.getServices() == null || this.getServices().isEmpty()) &&
+      (this.getDocuments() == null || this.getDocuments().isEmpty() || this.getDocuments().stream()
+        .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
+        .allMatch(List::isEmpty))) {
+      return false; //нет услуг ни в Пакете, ни в ДИ
     }
-    return this.getServices().stream().allMatch(s -> TRUE.equals(s.getPriceconfirmed()));
+    boolean notPriceconfirmed = this.getServices() != null &&
+      this.getServices().stream().anyMatch(s -> !TRUE.equals(s.getPriceconfirmed()));
+    return !notPriceconfirmed &&
+      (this.getDocuments() == null ||
+        this.getDocuments().stream()
+          .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
+          .flatMap(Collection::stream)
+          .allMatch(s -> TRUE.equals(s.getPriceconfirmed()))
+      );
   }
 
   @Transient
