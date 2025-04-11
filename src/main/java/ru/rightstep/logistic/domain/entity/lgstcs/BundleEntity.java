@@ -18,13 +18,18 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherLineEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static java.lang.Boolean.TRUE;
 
 /** Пакет */
 @Entity
@@ -121,6 +126,9 @@ public class BundleEntity extends EntityBase {
   @OneToMany(mappedBy = "bundle")
   private Set<ServiceOfBundleEntity> services  = new HashSet<>(); //Услуги Пакета
 
+  @OneToMany(mappedBy = "bundle")
+  private Set<VoucherLineLogisticEntity> voucherLineLogisticSet = new HashSet<>(); //Строки Акта
+
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -189,6 +197,14 @@ public class BundleEntity extends EntityBase {
   }
 
   @Transient
+  public Boolean getPriceconfirmed() {
+    if (this.getServices() == null || this.getServices().isEmpty()) {
+      return false;
+    }
+    return this.getServices().stream().allMatch(s -> TRUE.equals(s.getPriceconfirmed()));
+  }
+
+  @Transient
   public List<LogisticsOrderEntity> getLogisticsOrders() {
     if (this.getDocuments() == null || this.getDocuments().isEmpty()) {
       return new ArrayList<>();
@@ -196,7 +212,29 @@ public class BundleEntity extends EntityBase {
     return this.getDocuments().stream()
       .map(LeverageDocumentEntity::getLogisticsOrders)
       .flatMap(Collection::stream)
-      .distinct().sorted(Comparator.comparing(LogisticsOrderEntity::getId))
+      .distinct().sorted(Comparator.comparing(EntityBase::getId))
+      .collect(Collectors.toList());
+  }
+
+  @Transient
+  public List<VoucherLineEntity> getVoucherLines() {
+    if (this.getVoucherLineLogisticSet() == null || this.getVoucherLineLogisticSet().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getVoucherLineLogisticSet().stream()
+      .map(VoucherLineLogisticEntity::getVoucherLine)
+      .collect(Collectors.toList());
+  }
+
+  @Transient
+  public List<VoucherEntity> getVouchers() {
+    if (this.getVoucherLineLogisticSet() == null || this.getVoucherLineLogisticSet().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getVoucherLineLogisticSet().stream()
+      .map(VoucherLineLogisticEntity::getVoucherLine)
+      .map(VoucherLineEntity::getVoucher).filter(Objects::nonNull)
+      .distinct().sorted(Comparator.comparing(EntityBase::getId))
       .collect(Collectors.toList());
   }
 
@@ -391,6 +429,14 @@ public class BundleEntity extends EntityBase {
 
   public void setServices(Set<ServiceOfBundleEntity> services) {
     this.services = services;
+  }
+
+  public Set<VoucherLineLogisticEntity> getVoucherLineLogisticSet() {
+    return voucherLineLogisticSet;
+  }
+
+  public void setVoucherLineLogisticSet(Set<VoucherLineLogisticEntity> voucherLineLogisticSet) {
+    this.voucherLineLogisticSet = voucherLineLogisticSet;
   }
 
 }
