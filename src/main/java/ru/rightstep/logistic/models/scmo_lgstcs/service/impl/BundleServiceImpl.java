@@ -30,7 +30,9 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
+import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
@@ -38,8 +40,11 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -47,6 +52,8 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static java.lang.Boolean.TRUE;
 
 @Service(BundleService.NAME)
 public class BundleServiceImpl extends ServiceCommon implements BundleService {
@@ -56,6 +63,9 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
 
   @Autowired
   private StatusService statusService;
+
+  @Autowired
+  private VoucherLogisticService voucherService;
 
 
   @Override
@@ -288,6 +298,34 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, Bundle model) {
     return false;
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void completeBundle(Long bundleId, UserBase usr) {
+    Bundle bundle = StormEntity.findByID(Bundle.class, bundleId);
+    if (bundle == null || !TRUE.equals(bundle.priceconfirmed) ) {
+      return;
+    }
+    Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getProcessingStatusId();
+    if (statusCompletedId == null) {
+      throw new ApplicationException(LangRU.get(StatusTransition.ERR_STATUS_COMPLETED));
+    }
+    if (statusCompletedId.equals(bundle.status_id)) {
+      return;
+    }
+
+    BundleEntity bundleE = entityManager.find(BundleEntity.class, bundleId);
+    boolean docsUnCompleted = bundleE.getDocuments().stream()
+      .anyMatch(doc -> doc.getStatus() == null || !doc.getStatus().getIsCompleted());
+    if (!docsUnCompleted) {
+      bundle.status_id = statusCompletedId;
+      StormResult res = bundle.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+      voucherService.syncBundleVoucherLines(bundleId, usr);
+    }
   }
 
 }

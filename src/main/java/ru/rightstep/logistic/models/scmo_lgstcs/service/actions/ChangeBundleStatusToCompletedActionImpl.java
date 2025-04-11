@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
  * #L%
  */
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -24,21 +25,28 @@ import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.StatusTransition;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
+
+import static java.lang.Boolean.TRUE;
 
 /** Действие "Сменить статус пакета на Выполнен" */
 @Service(ChangeBundleStatusToCompletedActionImpl.NAME)
 public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
   protected static final String NAME = "ChangeBundleStatusToCompletedActionImpl";
+
+  @Autowired
+  private VoucherLogisticService voucherService;
 
 
   @Override
@@ -71,20 +79,24 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
     if (document == null || document.getBundle() == null) {
       return;
     }
-
     Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getProcessingStatusId();
+    if (statusCompletedId == null) {
+      throw new ApplicationException(LangRU.get(StatusTransition.ERR_STATUS_COMPLETED));
+    }
 
-    boolean docsUnCompleted = document.getBundle().getDocuments().stream()
-      .anyMatch(doc
-        -> !objectId.equals(doc.getId())
-        && (doc.getStatus() == null || !doc.getStatus().getIsCompleted()));
-    if (!docsUnCompleted) {
-      Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
-      assert bundle != null;
-      bundle.status_id = statusCompletedId;
-      StormResult res = bundle.save(usr, isSilent, true, null);
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res);
+    Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
+    if (bundle != null && TRUE.equals(bundle.priceconfirmed)) {
+      boolean docsUnCompleted = document.getBundle().getDocuments().stream()
+        .anyMatch(doc
+          -> !objectId.equals(doc.getId())
+          && (doc.getStatus() == null || !doc.getStatus().getIsCompleted()));
+      if (!docsUnCompleted) {
+        bundle.status_id = statusCompletedId;
+        StormResult res = bundle.save(usr, isSilent, true, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+        voucherService.syncBundleVoucherLines(bundle.id, usr);
       }
     }
   }

@@ -22,6 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -31,6 +32,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.Service2ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -331,6 +333,8 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
 
   @Override
   public void validateBeforeSave(ServiceOfBundleEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    BundleService bundleService = Storm.getBean(BundleService.class);
+
     BundleEntity bundle = null;
     if (this.bundle_id != null) {
       bundle = em.find(BundleEntity.class, this.bundle_id);
@@ -356,7 +360,13 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
           StormResult.validationError(StormResult.Action.SAVE, usr, false, ERR_CURRENCY, null,
             this.presentAsSingleString(), currency.getStormSingleString()));
       }
+    } else {
+      if (TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed())) {
+        Storm.getInstance().getApplicationContext()
+          .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.completeBundle(this.bundle_id, usr)));
+      }
     }
+
 //		if (this.isJustCreated || NumbersHelper.ne(entity.getQty(), this.qty)) {
 //			this.updatePaymentSchedule = true;
 //			if (this.isJustCreated) {

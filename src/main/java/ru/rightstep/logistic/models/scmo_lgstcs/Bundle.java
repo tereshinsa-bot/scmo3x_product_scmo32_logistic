@@ -38,6 +38,8 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
+import ru.rightstep.scmo.models.scmo_ppm.Voucher;
+import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -64,6 +66,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = DOCUMENTS, ru = "Документы исполнения")
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
+@StormFieldGroupDef(fieldGroupName = VOUCHER_LINES, ru = "Строки Актов")
 @StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9001, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = GROUP2, ru = "Группа2", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9002, collapsable = false, headerless = true)
 @StormFieldGroupDef(fieldGroupName = GROUP3, ru = "Группа3", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9003, collapsable = false, headerless = true)
@@ -80,6 +83,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public static final String DOCUMENTS = "Documents";
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
+  public static final String VOUCHER_LINES = "Voucher lines";
   public static final String GROUP1 = "Group1";
   public static final String GROUP2 = "Group2";
   public static final String GROUP3 = "Group3";
@@ -356,13 +360,26 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
         lazyLinkTo = LeverageDocumentPackage.class,
-        backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+        backFilterJS = "bf().eqUnq('!bundle_id', O.id).eqUnq('!isObsolete', false).endBf" //TODO после выполнения #18647 условие для isObsolete будет излишним, убрать
       )
     )
   )
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
+
+  @StormColumn(orderNum = 1050, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = VoucherLine.class,
+        backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = VOUCHER_LINES)
+  @StormLang(ru = "Строки Актов", en = "Voucher lines")
+  public String voucherLines;
 
 
   /* Служебные поля */
@@ -510,26 +527,9 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   }
 
   @Override
-  protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
-    super.afterFillModelList(em, entities, models, search);
-    if (models == null || models.isEmpty()) {
-      return;
-    }
-
-    // Услуги
-    Map<Long, List<ServiceOfBundleEntity>> servicesMap = entities.stream()
-      .map(BundleEntity::getServices).filter(Objects::nonNull)
-      .flatMap(Collection::stream)
-      .collect(Collectors.groupingBy(s -> s.getBundle().getId()));
-
-    for (StormEntity model : models) {
-      Bundle m = (Bundle) model;
-
-      if (servicesMap.containsKey(m.id)) {
-        m.priceconfirmed = servicesMap.get(m.id).stream()
-          .allMatch(s -> s.getPriceconfirmed() != null && s.getPriceconfirmed());
-      }
-    }
+  public void entity2Model(BundleEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
+    super.entity2Model(entity, locale, context, em, appContext);
+    this.priceconfirmed = entity.getPriceconfirmed();
   }
 
   @Override
@@ -611,6 +611,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     Search search = colSearch != null ? colSearch.clone() : new Search();
     Long documentId = search.getSearchElementLongValue("!documentId");
     Long logisticsorderId = search.getSearchElementLongValue("!logisticsorderId");
+    Long voucherId = search.getSearchElementLongValue("!voucherId");
     QueryMeta meta = super.createJPAQueryMeta(search, orderBy);
     if (documentId != null) {
       FilterExpression fltExp = FilterExpression.free(
@@ -629,6 +630,16 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
             "where line.document.bundle.id = {0} and jc.primarydemand.id = :loId)", "id")
       );
       meta.putBindingParms("loId", logisticsorderId);
+      meta.attachFilterAnd(fltExp);
+    }
+    if (voucherId != null) {
+      FilterExpression fltExp = FilterExpression.free(
+        new FieldExpression(
+          "exists (select 1 from VoucherLineLogisticEntity vll " +
+            "join vll.voucherLine vline " +
+            "where vll.bundle.id = {0} and vline.voucher.id = :voucherId)", "id")
+      );
+      meta.putBindingParms("voucherId", voucherId);
       meta.attachFilterAnd(fltExp);
     }
     return meta;

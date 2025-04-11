@@ -83,6 +83,10 @@ public class LogisticDefaultsEntity extends EntityBase {
   @Column(name = "service_name", length = DESCRIPTION_LENGTH)
   private String serviceName;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "logistics_service_id")
+  private ServiceEntity logisticsService; //Услуга для Акта
+
 
   public String getServiceName() {
     return serviceName;
@@ -210,6 +214,14 @@ public class LogisticDefaultsEntity extends EntityBase {
 
   public void setMaxWeight(BigDecimal maxWeight) {
     this.maxWeight = maxWeight;
+  }
+
+  public ServiceEntity getLogisticsService() {
+    return logisticsService;
+  }
+
+  public void setLogisticsService(ServiceEntity logisticsService) {
+    this.logisticsService = logisticsService;
   }
 
 }

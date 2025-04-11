@@ -76,4 +76,12 @@ public interface BundleService {
    */
   boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs, Bundle model);
 
+  /**
+   * Перевести Пакет в статус Выполнен, если все документы исполнения Пакета в статусе Выполнен и по всем услугам Пакета Ставка согласована=ДА
+   *
+   * @param bundleId ID Пакета
+   * @param usr      пользователь
+   */
+  void completeBundle(Long bundleId, UserBase usr);
+
 }
