@@ -293,6 +293,9 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormJPA("logisticsorder_logisticsOrderType_approvalTime")
   public BigDecimal approvalTime;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  public Boolean logisticsorder_isArchive = false;  //Архивная заявка
+
   @StormColumn(useOnTable = false)
   public String coloredStatusLogisticsorderType;
 
@@ -708,7 +711,8 @@ public class TransportationLog extends AbstractLeverageLog {
       List<Long> lvStatuses = statuses.stream().filter(s -> s.is_approving).map(StormEntity::getId).collect(Collectors.toList());
       colSearch
         .in("logisticsorder_status_id", loStatuses)
-        .in("status_id", lvStatuses);
+        .in("status_id", lvStatuses)
+        .eqUnquoted("logisticsorder_isArchive", false);
     }
     return colSearch;
   }
