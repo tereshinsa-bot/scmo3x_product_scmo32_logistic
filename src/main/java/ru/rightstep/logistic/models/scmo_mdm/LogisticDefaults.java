@@ -117,6 +117,11 @@ public class LogisticDefaults extends StormEntityJPA<LogisticDefaultsEntity> {
   @StormEntityRef(lazyLinkTo = UnitMeasure.class)
   public Long unitmeasureService_id;
 
+  @StormColumn(orderNum = 100)
+  @StormLang(ru = "Услуга для Акта", en = "Logistics service")
+  @StormEntityRef(lazyLinkTo = Service.class)
+  public Long logisticsService_id;
+
   @StormColumn(orderNum = 210)
   @StormLang(ru = "Макс. стоимость груза", en = "Maximum cost")
   @StormFieldGroup(fieldGroupName = PACKAGES)

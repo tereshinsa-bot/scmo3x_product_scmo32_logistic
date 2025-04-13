@@ -181,6 +181,10 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormJPA("document_bundle_id")
   public Long bundle_id;
 
+  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormJPA("document_status_isObsolete")
+  public Boolean isObsolete; //TODO удалить после выполнения #18647
+
 
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {

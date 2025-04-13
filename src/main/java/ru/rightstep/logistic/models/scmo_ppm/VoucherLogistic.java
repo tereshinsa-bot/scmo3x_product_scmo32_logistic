@@ -1,0 +1,45 @@
+package ru.rightstep.logistic.models.scmo_ppm;
+
+import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_ppm.Voucher;
+import ru.rightstep.scmo.storm.AbstractStormExtension;
+import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
+import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+
+import java.util.List;
+
+import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
+
+public class VoucherLogistic extends AbstractStormExtension<Voucher> {
+
+  public static final String BUNDLES = "Bundles";
+
+  @StormColumn(orderNum = 1015, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = Bundle.class,
+        backFilterJS = "bf().eqUnq('!voucherId', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = BUNDLES)
+  @StormLang(ru = "Пакеты", en = "Bundles")
+  public String bundles;
+
+
+  @Override
+  public void overrideGroupDefs(List<StormFieldGroupDefMeta> baseGroupList, UserBase usr, Long id, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideGroupDefs(baseGroupList, usr, id, colSearch, contextWp);
+    StormFieldGroupDefMeta groupMeta = new StormFieldGroupDefMeta();
+    groupMeta.setGroupName(BUNDLES);
+    groupMeta.setGroupLabel("Пакеты");
+    groupMeta.setType(StormFieldGroupDef.GroupType.TAB);
+    groupMeta.setOrderNum(1015);
+    baseGroupList.add(groupMeta);
+  }
+
+}
