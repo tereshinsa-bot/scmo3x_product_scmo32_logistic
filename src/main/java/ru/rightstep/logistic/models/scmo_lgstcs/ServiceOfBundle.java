@@ -365,6 +365,10 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
         Storm.getInstance().getApplicationContext()
           .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.completeBundle(this.bundle_id, usr)));
       }
+      if (!TRUE.equals(this.priceconfirmed) && TRUE.equals(entity.getPriceconfirmed())) {
+        Storm.getInstance().getApplicationContext()
+          .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.uncompleteBundle(this.bundle_id, usr)));
+      }
     }
 
 //		if (this.isJustCreated || NumbersHelper.ne(entity.getQty(), this.qty)) {

@@ -393,6 +393,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
         Storm.getInstance().getApplicationContext()
           .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.completeBundle(this.bundle_id, usr)));
       }
+      if (!TRUE.equals(this.priceconfirmed) && TRUE.equals(entity.getPriceconfirmed())) {
+        Storm.getInstance().getApplicationContext()
+          .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.uncompleteBundle(this.bundle_id, usr)));
+      }
 			// Проверка на возможность изменения при налчиии графиков платежей
 			PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
 			paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);

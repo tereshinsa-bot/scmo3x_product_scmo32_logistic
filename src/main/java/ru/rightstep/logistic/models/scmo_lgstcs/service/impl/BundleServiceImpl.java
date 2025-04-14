@@ -328,4 +328,27 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     }
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void uncompleteBundle(Long bundleId, UserBase usr) {
+    Bundle bundle = StormEntity.findByID(Bundle.class, bundleId);
+    if (bundle == null || TRUE.equals(bundle.priceconfirmed)) {
+      return;
+    }
+    Status status = StormEntity.findByID(Status.class, bundle.status_id);
+    if (status == null || !status.is_completed) {
+      return;
+    }
+    Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+    if (statusProcessingId == null) {
+      throw new ApplicationException(LangRU.get(StatusTransition.ERR_STATUS_PROCESSING));
+    }
+
+    bundle.status_id = statusProcessingId;
+    StormResult res = bundle.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
+    }
+  }
+
 }
