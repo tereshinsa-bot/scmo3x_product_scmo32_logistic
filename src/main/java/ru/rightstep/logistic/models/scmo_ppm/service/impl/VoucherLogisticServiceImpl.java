@@ -26,7 +26,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
+
+import static java.lang.Boolean.TRUE;
 
 /** Сервис для работы с Актами (модуль "Логистика") */
 @Service(VoucherLogisticServiceImpl.BEAN_NAME)
@@ -119,6 +122,16 @@ public abstract class VoucherLogisticServiceImpl extends VoucherServiceImpl impl
 
     for (VoucherLineAggregator aggregator : pckMap.keySet()) {
 
+      VoucherLine vline;
+      if (vlineMap.containsKey(aggregator)) {
+        vline = vlineMap.get(aggregator).get(0); //в списке д.б. только один элемент
+        if (vline.voucher_id != null && !vline.voucher_status_isNew) {
+          continue;
+        }
+      } else {
+        vline = new VoucherLine();
+      }
+
       List<LeverageDocumentPackage> pckList = pckMap.get(aggregator);
 
       LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, aggregator.getLogisticsorder_id());
@@ -133,12 +146,6 @@ public abstract class VoucherLogisticServiceImpl extends VoucherServiceImpl impl
         .map(pck -> pck.paid_weight).filter(Objects::nonNull)
         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-      VoucherLine vline;
-      if (vlineMap.containsKey(aggregator)) {
-        vline = vlineMap.get(aggregator).get(0);
-      } else {
-        vline = new VoucherLine();
-      }
       vline.voucherType_id = voucherTypeId;
       vline.logisticsService_id = logisticsServiceId;
       vline.totalServicesAmount = totalServicesAmount;
@@ -149,7 +156,7 @@ public abstract class VoucherLogisticServiceImpl extends VoucherServiceImpl impl
       vline.projectClassification_id = lo.getProjectClassification() != null ? lo.getProjectClassification().getId() : null;
       vline.costcenter_id = lo.getCostcenter() != null ? lo.getCostcenter().getId() : null;
       vline.fundingSource_id = lo.getFundingSource() != null ? lo.getFundingSource().getId() : null;
-      vline.costReclaim = lo.getCostReclaim();
+        vline.costReclaim = lo.getCostReclaim();
       vline.analyticalObject_id = lo.getAnalyticalObject() != null ? lo.getAnalyticalObject().getId() : null;
       vline.cashflowbidgetitem_id = lo.getCashflowbidgetitem() != null ? lo.getCashflowbidgetitem().getId() : null;
       vline.externalCols.put("bundle_id", aggregator.getBundle_id());
@@ -167,6 +174,19 @@ public abstract class VoucherLogisticServiceImpl extends VoucherServiceImpl impl
       StormResult res = vline.save(usr, false, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
+      }
+    }
+
+    // Удалить ставшие не актуальными строки Актов
+    Set<VoucherLineAggregator> arrgs = vlineMap.keySet();
+    arrgs.removeAll(pckMap.keySet());
+    for (VoucherLineAggregator aggregator : arrgs) {
+      VoucherLine vline = vlineMap.get(aggregator).get(0); //в списке д.б. только один элемент
+      if (vline.voucher_id == null || vline.voucher_status_isNew) {
+        StormResult res = vline.delete(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
       }
     }
   }
