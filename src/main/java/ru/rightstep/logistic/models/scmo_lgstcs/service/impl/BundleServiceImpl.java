@@ -188,18 +188,26 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         // Перенести услуги в Пакет
         List<LeverageDocumentService> docServices = doc.lstLeverageDocumentService();
         for (LeverageDocumentService docService : docServices) {
-          ServiceOfBundle bundleService = new ServiceOfBundle();
-          bundleService.bundle_id = bundleId;
-          bundleService.service2Contract_id = docService.service2Contract_id;
-          bundleService.qty = docService.qty;
-          bundleService.date_due_prepayment = docService.date_due_prepayment;
-          bundleService.date_due_postpayment = docService.date_due_postpayment;
-          bundleService.cost = docService.cost;
-          bundleService.priceconfirmed = docService.priceconfirmed;
-          bundleService.comment = docService.comment;
-          res = bundleService.save(usr, true, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res);
+          boolean hasService = false;
+          if (bundleE.getServices() != null) {
+            hasService = bundleE.getServices().stream()
+              .anyMatch( s -> s.getService2Contract().getId().equals(docService.service2Contract_id));
+          }
+
+          if (!hasService) {
+            ServiceOfBundle bundleService = new ServiceOfBundle();
+            bundleService.bundle_id = bundleId;
+            bundleService.service2Contract_id = docService.service2Contract_id;
+            bundleService.qty = docService.qty;
+            bundleService.date_due_prepayment = docService.date_due_prepayment;
+            bundleService.date_due_postpayment = docService.date_due_postpayment;
+            bundleService.cost = docService.cost;
+            bundleService.priceconfirmed = docService.priceconfirmed;
+            bundleService.comment = docService.comment;
+            res = bundleService.save(usr, true, false, null);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res);
+            }
           }
 
           res = docService.delete(usr, true, false, null);
