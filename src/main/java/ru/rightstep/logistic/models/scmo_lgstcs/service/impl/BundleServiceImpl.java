@@ -25,6 +25,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
@@ -146,6 +147,14 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         throw new ApplicationException("Нельзя объединять ДИ транспортировки из выполненного Пакета.");
       });
 
+    Set<Long> service2ContractIds = new HashSet<>();
+    if (bundleE.getServices() != null) {
+      service2ContractIds = bundleE.getServices().stream()
+        .map(ServiceOfBundleEntity::getService2Contract).filter(Objects::nonNull)
+        .map(EntityBase::getId)
+        .collect(Collectors.toSet());
+    }
+
     StormResult res;
     Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
     Integer num = bundleE.getDocuments().stream()
@@ -188,13 +197,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         // Перенести услуги в Пакет
         List<LeverageDocumentService> docServices = doc.lstLeverageDocumentService();
         for (LeverageDocumentService docService : docServices) {
-          boolean hasService = false;
-          if (bundleE.getServices() != null) {
-            hasService = bundleE.getServices().stream()
-              .anyMatch( s -> s.getService2Contract().getId().equals(docService.service2Contract_id));
-          }
-
-          if (!hasService) {
+          if (!service2ContractIds.contains(docService.service2Contract_id)) {
             ServiceOfBundle bundleService = new ServiceOfBundle();
             bundleService.bundle_id = bundleId;
             bundleService.service2Contract_id = docService.service2Contract_id;
@@ -208,6 +211,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
             if (!res.wasSuccessful()) {
               throw new ApplicationException(res);
             }
+            service2ContractIds.add(docService.service2Contract_id);
           }
 
           res = docService.delete(usr, true, false, null);
