@@ -80,7 +80,7 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
 
   @Override
   public boolean isSuitableFor(Class<?> c) {
-    return LeverageDocument.class.isAssignableFrom(c);
+      return LeverageDocument.class.isAssignableFrom(c);
   }
 
   @Override
@@ -119,23 +119,21 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
           throw new ApplicationException(res.getLastMessage());
         }
 
-        if (line instanceof TransportationDocumentLine || line instanceof MultipurposeHaulDocumentLine) {
-          Search search = new Search().eqUnquoted("document_id", docline.document_id);
-          // Удалить из ДИ тарные места. Эти тарные места не должны удаляться из Заявки и других ДИ.
-          List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
-          for (LeverageDocumentPackage docPck : listDocPck) {
-            res = docPck.delete(usr, true, false, null);
-            if (!res.wasSuccessful()) {
-              throw new ApplicationException(res.getLastMessage());
-            }
+        Search search = new Search().eqUnquoted("document_id", docline.document_id);
+        // Удалить из ДИ тарные места. Эти тарные места не должны удаляться из Заявки и других ДИ.
+        List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
+        for (LeverageDocumentPackage docPck : listDocPck) {
+          res = docPck.delete(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
           }
-          // Удалить из ДИ услуги
-          List<LeverageDocumentService> listDocSrv = StormEntity.asList(LeverageDocumentService.class, usr, null, search);
-          for (LeverageDocumentService docSrv : listDocSrv) {
-            res = docSrv.delete(usr, true, false, null);
-            if (!res.wasSuccessful()) {
-              throw new ApplicationException(res.getLastMessage());
-            }
+        }
+        // Удалить из ДИ услуги
+        List<LeverageDocumentService> listDocSrv = StormEntity.asList(LeverageDocumentService.class, usr, null, search);
+        for (LeverageDocumentService docSrv : listDocSrv) {
+          res = docSrv.delete(usr, true, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
           }
         }
       }
