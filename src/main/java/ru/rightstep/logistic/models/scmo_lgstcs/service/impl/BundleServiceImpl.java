@@ -65,7 +65,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
   private StatusService statusService;
 
   @Autowired
-  private VoucherLogisticService voucherService;
+  private VoucherLogisticService voucherLogisticService;
 
 
   @Override
@@ -332,7 +332,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-      voucherService.syncBundleVoucherLines(bundleId, usr);
+      voucherLogisticService.syncBundleVoucherLines(bundleId, usr);
     }
   }
 
