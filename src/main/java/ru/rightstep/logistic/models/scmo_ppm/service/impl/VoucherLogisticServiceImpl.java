@@ -3,7 +3,7 @@ package ru.rightstep.logistic.models.scmo_ppm.service.impl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.rightstep.core.annotations.OverrideBean;
+import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -16,7 +16,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherType2Object;
-import ru.rightstep.scmo.models.scmo_ppm.service.impl.VoucherServiceImpl;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -29,12 +28,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static java.lang.Boolean.TRUE;
-
-/** Сервис для работы с Актами (модуль "Логистика") */
+/** Сервис для работы с Актами (модуль Логистика) */
 @Service(VoucherLogisticServiceImpl.BEAN_NAME)
-@OverrideBean(VoucherServiceImpl.BEAN_NAME)
-public class VoucherLogisticServiceImpl extends VoucherServiceImpl implements VoucherLogisticService {
+public class VoucherLogisticServiceImpl extends ServiceCommon implements VoucherLogisticService {
 
   public static final String BEAN_NAME = "VoucherLogisticService";
 

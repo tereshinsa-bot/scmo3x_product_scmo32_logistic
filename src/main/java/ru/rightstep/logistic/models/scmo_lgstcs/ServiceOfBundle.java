@@ -98,7 +98,7 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
   @StormJPA("service2Contract_unitmeasure_id")
   public Long unitmeasure_id;
 
-  @StormColumn(orderNum = 30, useOnCreate = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, refreshFormOnChange = true)
   @StormLang(ru = "Количество", en = "Quantity")
   @StormValidator(required = true, screenRequired = true, valGT = 0)
   public BigDecimal qty;
@@ -109,7 +109,7 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
   @StormJPA("service2Contract_contract_currency_id")
   public Long currency_id;
 
-  @StormColumn(orderNum = 50)
+  @StormColumn(orderNum = 50, refreshFormOnChange = true)
   @StormLang(ru = "Тариф", en = "Cost")
   public BigDecimal cost;
 
@@ -203,6 +203,10 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
 
     IDataSource ds = Storm.getBean(IDataSource.class);
     switch (fieldName) {
+      case "qty":
+      case "cost":
+        this.priceconfirmed = false;
+        break;
       case "service2Contract_id":
         if (this.service2Contract_id != null && this.bundle_id != null) {
           LogisticDefaults defaults = LogisticDefaults.obtainRO();
@@ -364,6 +368,10 @@ public class ServiceOfBundle extends StormEntityJPA<ServiceOfBundleEntity> imple
       if (TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed())) {
         Storm.getInstance().getApplicationContext()
           .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.completeBundle(this.bundle_id, usr)));
+      }
+      if (!TRUE.equals(this.priceconfirmed) && TRUE.equals(entity.getPriceconfirmed())) {
+        Storm.getInstance().getApplicationContext()
+          .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.uncompleteBundle(this.bundle_id, usr)));
       }
     }
 

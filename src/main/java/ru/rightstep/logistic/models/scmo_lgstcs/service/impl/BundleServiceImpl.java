@@ -25,6 +25,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
@@ -65,7 +66,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
   private StatusService statusService;
 
   @Autowired
-  private VoucherLogisticService voucherService;
+  private VoucherLogisticService voucherLogisticService;
 
 
   @Override
@@ -146,6 +147,14 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         throw new ApplicationException("Нельзя объединять ДИ транспортировки из выполненного Пакета.");
       });
 
+    Set<Long> service2ContractIds = new HashSet<>();
+    if (bundleE.getServices() != null) {
+      service2ContractIds = bundleE.getServices().stream()
+        .map(ServiceOfBundleEntity::getService2Contract).filter(Objects::nonNull)
+        .map(EntityBase::getId)
+        .collect(Collectors.toSet());
+    }
+
     StormResult res;
     Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
     Integer num = bundleE.getDocuments().stream()
@@ -188,18 +197,21 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         // Перенести услуги в Пакет
         List<LeverageDocumentService> docServices = doc.lstLeverageDocumentService();
         for (LeverageDocumentService docService : docServices) {
-          ServiceOfBundle bundleService = new ServiceOfBundle();
-          bundleService.bundle_id = bundleId;
-          bundleService.service2Contract_id = docService.service2Contract_id;
-          bundleService.qty = docService.qty;
-          bundleService.date_due_prepayment = docService.date_due_prepayment;
-          bundleService.date_due_postpayment = docService.date_due_postpayment;
-          bundleService.cost = docService.cost;
-          bundleService.priceconfirmed = docService.priceconfirmed;
-          bundleService.comment = docService.comment;
-          res = bundleService.save(usr, true, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res);
+          if (!service2ContractIds.contains(docService.service2Contract_id)) {
+            ServiceOfBundle bundleService = new ServiceOfBundle();
+            bundleService.bundle_id = bundleId;
+            bundleService.service2Contract_id = docService.service2Contract_id;
+            bundleService.qty = docService.qty;
+            bundleService.date_due_prepayment = docService.date_due_prepayment;
+            bundleService.date_due_postpayment = docService.date_due_postpayment;
+            bundleService.cost = docService.cost;
+            bundleService.priceconfirmed = docService.priceconfirmed;
+            bundleService.comment = docService.comment;
+            res = bundleService.save(usr, true, false, null);
+            if (!res.wasSuccessful()) {
+              throw new ApplicationException(res);
+            }
+            service2ContractIds.add(docService.service2Contract_id);
           }
 
           res = docService.delete(usr, true, false, null);
@@ -324,7 +336,30 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-      voucherService.syncBundleVoucherLines(bundleId, usr);
+      voucherLogisticService.syncBundleVoucherLines(bundleId, usr);
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void uncompleteBundle(Long bundleId, UserBase usr) {
+    Bundle bundle = StormEntity.findByID(Bundle.class, bundleId);
+    if (bundle == null || TRUE.equals(bundle.priceconfirmed)) {
+      return;
+    }
+    Status status = StormEntity.findByID(Status.class, bundle.status_id);
+    if (status == null || !status.is_completed) {
+      return;
+    }
+    Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
+    if (statusProcessingId == null) {
+      throw new ApplicationException(LangRU.get(StatusTransition.ERR_STATUS_PROCESSING));
+    }
+
+    bundle.status_id = statusProcessingId;
+    StormResult res = bundle.save(usr, true, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res);
     }
   }
 
