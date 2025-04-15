@@ -46,7 +46,7 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
   protected static final String NAME = "ChangeBundleStatusToCompletedActionImpl";
 
   @Autowired
-  private VoucherLogisticService voucherService;
+  private VoucherLogisticService voucherLogisticService;
 
 
   @Override
@@ -96,7 +96,7 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
         }
-        voucherService.syncBundleVoucherLines(bundle.id, usr);
+        voucherLogisticService.syncBundleVoucherLines(bundle.id, usr);
       }
     }
   }
