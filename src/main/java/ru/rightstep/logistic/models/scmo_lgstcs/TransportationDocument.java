@@ -23,6 +23,9 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.meta.query.FieldExpression;
+import ru.rightstep.core.meta.query.FilterExpression;
+import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
@@ -795,12 +798,34 @@ public class TransportationDocument extends LeverageDocument {
           break;
       }
     }
-    se = colSearch.deleteSearchElement("!status_mode");
+    se = colSearch.getSearchElement("!status_mode");
     String statusMode = (se == null) ? TransportationLogConf.STATUS_MODE.ALL.name() : se.readFilterValFS(TransportationLogConf.class);
     if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.name().equals(statusMode)) {
       colSearch.eqUnquoted("isObsolete", false);
     }
     return colSearch;
+  }
+
+  @Override
+  public QueryMeta createJPAQueryMeta(Search colSearch, String orderBy) {
+    QueryMeta meta = super.createJPAQueryMeta(colSearch, orderBy);
+    if (colSearch != null) {
+      SearchElement se = colSearch.getSearchElement("!status_mode");
+      if (se != null && StringUtils.isNotBlank(se.readFilterUnq())) {
+        TransportationLogConf.STATUS_MODE statusMode = TransportationLogConf.STATUS_MODE.valueOf(se.readFilterUnq());
+        if (TransportationLogConf.STATUS_MODE.TO_LAUNCH.equals(statusMode)) {
+          FilterExpression fltExp = FilterExpression.free(
+            new FieldExpression(
+              "not exists (select 1 from LeverageDocumentLineEntity line " +
+                "join line.jobComponentLogistic.jobcomponent jc " +
+                "join LogisticsOrderEntity lo on lo.id = jc.primarydemand.id " +
+                "where line.document.id = {0} and lo.isArchive = true) ", "id"
+            ));
+          meta.attachFilterAnd(fltExp);
+        }
+      }
+    }
+    return meta;
   }
 
   @Override

@@ -1060,6 +1060,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           if (doc.contractorContact_id != null) {
             jcl.setContractorContact(entityManager.getReference(ContractorContactEntity.class, doc.contractorContact_id));
           }
+          if (doc.foreman_id != null && jcl.getForeman() == null) {
+            jcl.setForeman(entityManager.getReference(EmployeeEntity.class, doc.foreman_id));
+          }
         }
         if (lvStatus != null &&
           jcl.getJobcomponent().getJobSteps() != null && !jcl.getJobcomponent().getJobSteps().isEmpty()) {

@@ -23,12 +23,14 @@ import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentScheduleLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -347,6 +349,8 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 
   @Override
   public void validateBeforeSave(LeverageDocumentServiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    BundleService bundleService = Storm.getBean(BundleService.class);
+
     LeverageDocumentEntity document = null;
     if (this.document_id != null) {
       document = em.find(LeverageDocumentEntity.class, this.document_id);
@@ -385,6 +389,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 		}
 
 		if (!this.isJustCreated) {
+      if (TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed())) {
+        Storm.getInstance().getApplicationContext()
+          .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.completeBundle(this.bundle_id, usr)));
+      }
 			// Проверка на возможность изменения при налчиии графиков платежей
 			PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
 			paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);
