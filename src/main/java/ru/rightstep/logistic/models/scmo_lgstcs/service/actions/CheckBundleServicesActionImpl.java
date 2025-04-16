@@ -65,7 +65,7 @@ public class CheckBundleServicesActionImpl extends ServiceCommon implements IWor
     if (document == null || document.getBundle() == null || document.getBundle().getDocuments().size() < 2) {
       return;
     }
-    if (document.getBundle().getServices() == null || document.getBundle().getServices().isEmpty()) {
+    if (!document.getBundle().getOwnTransport() && (document.getBundle().getServices() == null || document.getBundle().getServices().isEmpty())) {
       throw new ApplicationException("Необходимо заполнить Услуги по Пакету.");
     }
   }
