@@ -61,12 +61,6 @@
                 "order_num": 130
               },
               {
-                "code": "mIncoterm",
-                "menu_name": "Условия поставки",
-                "page_url": "/vue/crud/scmo_lgstcs/Incoterm",
-                "order_num": 140
-              },
-              {
                 "code": "mDeliveryObjective",
                 "menu_name": "Типы потребности",
                 "page_url": "/vue/crud/scmo_lgstcs/DeliveryObjective",
