@@ -644,7 +644,8 @@ public class TransportationDocument extends LeverageDocument {
 
     // Услуги
     Map<Long, List<LeverageDocumentService>> servicesMap = entities.stream()
-      .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull).flatMap(List::parallelStream)
+      .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
+      .flatMap(List::parallelStream).distinct()
       .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
       .collect(Collectors.groupingBy(s -> s.document_id));
 
