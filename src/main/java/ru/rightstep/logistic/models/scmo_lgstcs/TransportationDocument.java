@@ -318,6 +318,7 @@ public class TransportationDocument extends LeverageDocument {
       case "dateDocumentReceipt":
       case "totalServicesAmount":
       case "totalServicesAmountBasicCurrency":
+      case "contractorNotificationDate":
         break;
       case "transportationType_id":
         mef.refreshFormOnChange = true;
@@ -883,6 +884,7 @@ public class TransportationDocument extends LeverageDocument {
       this.contractorEmails_ids = STR_EMPTY;
       this.contractorPhones_ids = STR_EMPTY;
       this.contractorNotification = false;
+      this.contractorNotificationDate = null;
     }
     if (!this.isJustCreated) {
       Long oldContractId = entity.getContract() != null ? entity.getContract().getId() : null;

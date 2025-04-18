@@ -79,8 +79,8 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
       WaybillModel model = new WaybillModel();
       model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : null);
-      model.setNowDate(LocalDateTime.now().format(formatter));
-      model.setDocNumber(doc.getCode());
+      model.setNowDate(getNowDate(docStorm, formatter));
+      model.setDocNumber(getDocNumber(docStorm));
       model.setIsExpeditor(doc.getOwnTransport() != null && doc.getContractorNotification() != null && !doc.getOwnTransport() && doc.getContractorNotification());
       model.setContractorRequisites(getContractorRequisites(docStorm));
       model.setForemanRequisites(doc.getOwnTransport() != null && doc.getOwnTransport() ? null : getForemanRequisites(doc));
@@ -262,5 +262,13 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
 
   protected String getContractorRequisites(TransportationDocument docStorm) {
     return docStorm.findContractorNameAndTaxpayerNumberAndLegalAddress();
+  }
+
+  protected String getNowDate(TransportationDocument docStorm, DateTimeFormatter formatter) {
+    return LocalDateTime.now() != null ? LocalDateTime.now().format(formatter) : null;
+  }
+
+  protected String getDocNumber(TransportationDocument docStorm) {
+    return docStorm.str_code;
   }
 }
