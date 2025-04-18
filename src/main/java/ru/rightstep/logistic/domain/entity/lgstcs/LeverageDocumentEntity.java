@@ -134,6 +134,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean contractorNotification = false;
 
+  @Column(name="contractor_notification_date")
+  private LocalDateTime contractorNotificationDate;
+
   @ManyToOne(fetch = FetchType.LAZY)
   private EmployeeEntity foreman;
 
@@ -1049,5 +1052,12 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
     this.arrivalArea = arrivalArea;
   }
 
+  public LocalDateTime getContractorNotificationDate() {
+    return contractorNotificationDate;
+  }
+
+  public void setContractorNotificationDate(LocalDateTime contractorNotificationDate) {
+    this.contractorNotificationDate = contractorNotificationDate;
+  }
 }
 

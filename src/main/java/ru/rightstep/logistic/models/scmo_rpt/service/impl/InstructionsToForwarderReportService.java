@@ -103,7 +103,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
     InstructionsToForwarderModel model = new InstructionsToForwarderModel();
-    model.setDocDate(doc.getCreateDate() != null ? doc.getCreateDate().format(formatter) : LocalDateTime.now().format(formatter));
+    model.setDocDate(doc.getContractorNotificationDate() != null ? doc.getContractorNotificationDate().format(formatter) : LocalDateTime.now().format(formatter));
     model.setDocNumber(doc.getContractorOrderNumber() != null ? doc.getContractorOrderNumber() : TAB);
     model.setDateCalcStart(findDateCalcStart(docStorm, formatter));
     model.setDateCalcEnd(findDateCalcEnd(docStorm, formatter));

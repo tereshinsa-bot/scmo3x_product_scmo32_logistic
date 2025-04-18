@@ -124,6 +124,12 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormLang(ru = "Уведомление ТЭК", en = "Contractor notification")
   public Boolean contractorNotification = false;
 
+  @StormColumn(orderNum = 50, useOnEdit = false,
+          widgetType = StormColumn.widget.datepicker,
+          widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
+  @StormLang(ru = "Дата Поручения экспедитору", en = "Contractor notification date")
+  public LocalDateTime contractorNotificationDate;
+
   @StormColumn(orderNum = 70, refreshFormOnChange = true)
   @StormLang(ru = "Контакт ТЭК (исполнителя)", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, forceShortPack = true,
@@ -559,6 +565,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         }
       }
     }
+    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : null;
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 

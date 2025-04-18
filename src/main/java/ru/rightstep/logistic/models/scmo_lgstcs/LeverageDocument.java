@@ -422,6 +422,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormJPA("contractorNotification")
   public Boolean contractorNotification;
 
+  @StormColumn(orderNum = 17, useOnEdit = false,
+          widgetType = StormColumn.widget.datepicker,
+          widgetParms = @StormWidgetParams(castTo = StormWidgetParams.CastToOption.startOf))
+  @StormLang(ru = "Дата Поручения экспедитору", en = "Contractor notification date")
+  public LocalDateTime contractorNotificationDate;
+
   @StormColumn(orderNum = 200, useOnEdit = false)
   @StormLang(ru = "Вид транспорта", en = "Transportation type")
   @StormEntityRef(lazyLinkTo = TransportationType.class)
@@ -1021,6 +1027,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           this.contractorEmails_ids = STR_EMPTY;
           this.contractorPhones_ids = STR_EMPTY;
           this.contractorNotification = false;
+          this.contractorNotificationDate = null;
         }
         break;
       case "driverContact_id":
@@ -1902,6 +1909,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         }
       }
     }
+    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : null;
 
     LocalDateTime checkDate = ScmoTools.coalesce(this.mandateCheckDate, this.created_at);
 

@@ -129,6 +129,16 @@ public class BundleEntity extends EntityBase {
   @OneToMany(mappedBy = "bundle")
   private Set<VoucherLineLogisticEntity> voucherLineLogisticSet = new HashSet<>(); //Строки Акта
 
+  @Column(name="contractor_notification_date")
+  private LocalDateTime contractorNotificationDate;
+
+  public LocalDateTime getContractorNotificationDate() {
+    return contractorNotificationDate;
+  }
+
+  public void setContractorNotificationDate(LocalDateTime contractorNotificationDate) {
+    this.contractorNotificationDate = contractorNotificationDate;
+  }
 
   @Transient
   public LocalDateTime getDateStart() {
