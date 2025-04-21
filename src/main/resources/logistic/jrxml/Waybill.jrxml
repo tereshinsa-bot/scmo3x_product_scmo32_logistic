@@ -74,6 +74,7 @@
 	<field name="qtyPackages" class="java.lang.String"/>
 	<field name="driverFullName" class="java.lang.String"/>
 	<field name="receiverActualAddress" class="java.lang.String"/>
+	<field name="docTrNumber" class="java.lang.String"/>
 	<detail>
 		<band height="377" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -244,7 +245,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="7" isBold="false"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{docNumber}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{docTrNumber}]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement style="Style1" x="0" y="145" width="110" height="15" uuid="868f840b-aef3-49b7-9981-c21dddf4bf1b">
