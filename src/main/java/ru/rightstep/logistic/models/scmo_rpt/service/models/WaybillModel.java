@@ -5,6 +5,7 @@ public class WaybillModel {
   private String docDate;
   private String nowDate;
   private String docNumber;
+  private String docTrNumber;
   private Boolean isExpeditor;
   private String contractorRequisites;
   private String foremanRequisites;
@@ -32,6 +33,14 @@ public class WaybillModel {
   private String totalGrossWeight;
   private String qtyPackages;
   private String driverFullName;
+
+  public String getDocTrNumber() {
+    return docTrNumber;
+  }
+
+  public void setDocTrNumber(String docTrNumber) {
+    this.docTrNumber = docTrNumber;
+  }
 
   public String getTotalGrossWeight() {
     return totalGrossWeight;
