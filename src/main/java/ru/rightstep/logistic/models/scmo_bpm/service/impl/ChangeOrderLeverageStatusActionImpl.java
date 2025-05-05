@@ -141,10 +141,11 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
       .createQuery("select e from TransportationLogViewEntity e " +
         "left join e.firstJobstep.status s " +
         "where e.bomLevel > 1 and e.logisticsorder.id = :id " +
-        "  and (s is null or (s.isProcessing = false and s.isCompleted = false and s.isStopped = false)) " +
+        "  and (s is null or s.code = :stCode or (s.isProcessing = false and s.isCompleted = false and s.isStopped = false)) " +
         "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
       .setParameter("id", objectId)
       .setParameter("type", LEVERAGE)
+      .setParameter("stCode", StatusEntity.Codes.REJECTED)
       .getResultList();
     if (leverages.isEmpty()) {
       return;
@@ -208,6 +209,7 @@ public class ChangeOrderLeverageStatusActionImpl extends ServiceCommon implement
             .getResultStream().findAny().isPresent();
           if (!docHasLines) {
             LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, docId);
+            assert doc != null;
             res = doc.delete(usr, true, false, null);
             if (!res.wasSuccessful()) {
               throw new ApplicationException(res.getLastMessage());
