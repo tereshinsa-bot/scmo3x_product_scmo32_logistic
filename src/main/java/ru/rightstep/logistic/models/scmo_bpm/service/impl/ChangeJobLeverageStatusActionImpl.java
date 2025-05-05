@@ -155,7 +155,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         .filter(jcl
           -> jcl != null
           && (jcl.getDocumentLines() == null || jcl.getDocumentLines().isEmpty())
-          && jcl.getStatus() != null && jcl.getStatus().getIsStopped())
+          && jcl.getStatus() != null && StatusEntity.Codes.STOPPED.equals(jcl.getStatus().getCode())) //сравниваем по коду статуса, т.к. нужен именно этот статус, а у REJECTED те же флаги
         .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull)
         .map(EntityBase::getId)
         .collect(Collectors.toSet());
