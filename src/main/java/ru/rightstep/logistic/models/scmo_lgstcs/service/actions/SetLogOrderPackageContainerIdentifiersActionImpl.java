@@ -75,7 +75,9 @@ public class SetLogOrderPackageContainerIdentifiersActionImpl extends ServiceCom
     }
     List<LogisticsOrderPackagesEntity> loPcks = logisticsOrder.getLogOrderPackageList();
     for (LogisticsOrderPackagesEntity pck : loPcks) {
-      pck.setContainerIdentifier(String.format("%s/%s - %s", pck.getNumber(), loPcks.size(), logisticsOrder.getCode()));
+      if (pck.getContainerIdentifier() == null) {
+        pck.setContainerIdentifier(String.format("%s/%s - %s", pck.getNumber(), loPcks.size(), logisticsOrder.getCode()));
+      }
     }
   }
 
