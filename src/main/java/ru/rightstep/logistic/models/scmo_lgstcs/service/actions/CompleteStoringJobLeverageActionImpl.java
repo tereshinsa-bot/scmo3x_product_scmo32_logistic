@@ -109,7 +109,8 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
       }
       JobComponentLogisticEntity nextJcl = jcl.getNextJobComponentLogistic();
       if (nextJcl != null && TRANSPORT.equals(nextJcl.getLeverageType())) {
-        if (nextJcl.getStatus().getIsStopped() && (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
+        if (StatusEntity.Codes.STOPPED.equals(nextJcl.getStatus().getCode()) && //сравниваем по коду статуса, т.к. нужен именно этот статус, а у REJECTED те же флаги
+          (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
           JobLeverage leverage = StormEntity.findByID(JobLeverage.class, jcl.getJobcomponent().getId());
           assert leverage != null;
           leverage.status_id = statusCompletedId;
@@ -148,7 +149,8 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
       }
       JobComponentLogisticEntity nextJcl = jcl.getNextJobComponentLogistic();
       if (nextJcl != null && TRANSPORT.equals(nextJcl.getLeverageType())) {
-        if (nextJcl.getStatus().getIsStopped() && (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
+        if (StatusEntity.Codes.STOPPED.equals(nextJcl.getStatus().getCode()) && //сравниваем по коду статуса, т.к. нужен именно этот статус, а у REJECTED те же флаги
+          (nextJcl.getDocumentLines() == null || nextJcl.getDocumentLines().isEmpty())) {
           JobLeverage leverage = StormEntity.findByID(JobLeverage.class, jcl.getJobcomponent().getId());
           assert leverage != null;
           leverage.status_id = statusProcessingId;
