@@ -303,6 +303,10 @@
         "canView": true
       },
       {
+        "name": "scmo_lgstcs.TransportationDocumentVisible",
+        "canView": true
+      },
+      {
         "name": "scmo_lgstcs.TransportationDocumentLine",
         "canView": true
       },
@@ -394,6 +398,13 @@
       },
       {
         "name": "scmo_lgstcs.TransportationDocument",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_lgstcs.TransportationDocumentVisible",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
