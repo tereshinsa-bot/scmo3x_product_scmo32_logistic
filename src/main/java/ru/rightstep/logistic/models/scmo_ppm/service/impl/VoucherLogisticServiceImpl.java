@@ -1,10 +1,12 @@
 package ru.rightstep.logistic.models.scmo_ppm.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -12,8 +14,12 @@ import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
+import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherType2Object;
 import ru.rightstep.scmo.storm.StormResult;
@@ -21,11 +27,9 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import javax.persistence.EntityManager;
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /** Сервис для работы с Актами (модуль Логистика) */
@@ -33,6 +37,13 @@ import java.util.stream.Collectors;
 public class VoucherLogisticServiceImpl extends ServiceCommon implements VoucherLogisticService {
 
   public static final String BEAN_NAME = "VoucherLogisticService";
+
+  @Autowired
+  private StatusService statusService;
+
+  @Autowired
+  private IWorkflowService wfService;
+
 
 
   /** Группировка строк Актов */
@@ -97,6 +108,7 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       return;
     }
 
+    Locale locale = HttpRequestHelper.getCurrentLocale();
     LogisticDefaults defaults = LogisticDefaults.obtainRO();
     Long logisticsServiceId = defaults != null ? defaults.logisticsService_id : null;
     MetaEntity me = MetaEntity.getForEntityClass(Bundle.class);
@@ -116,14 +128,18 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       .asStream(LeverageDocumentPackage.class, usr, "", search)
       .collect(Collectors.groupingBy(VoucherLineAggregator::new));
 
+    Map<Long, Long> stoppedVoucherMap = new HashMap<>(); //связь остановленных Актов для существующих строк с дочерними Актами
+
     for (VoucherLineAggregator aggregator : pckMap.keySet()) {
 
       VoucherLine vline;
       if (vlineMap.containsKey(aggregator)) {
         vline = vlineMap.get(aggregator).get(0); //в списке д.б. только один элемент
-        if (vline.voucher_id != null && !vline.voucher_status_isNew) {
+        if (vline.voucher_id != null && !vline.voucher_status_isNew && !vline.voucher_status_isStopped) {
           continue;
         }
+        // Если Акт остановлен, создать дочерний
+        createChildVoucher(vline, stoppedVoucherMap, usr);
       } else {
         vline = new VoucherLine();
       }
@@ -141,6 +157,13 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       BigDecimal paidWeight = pckList.stream()
         .map(pck -> pck.paid_weight).filter(Objects::nonNull)
         .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+      if (vline.voucher_id != null && vline.voucher_status_isStopped) {
+        Long voucherId = vline.voucher_id;
+        totalServicesAmount = totalServicesAmount.subtract(vline.totalServicesAmount);
+        vline = new VoucherLine();
+        vline.voucher_id = stoppedVoucherMap.get(voucherId);
+      }
 
       vline.voucherType_id = voucherTypeId;
       vline.logisticsService_id = logisticsServiceId;
@@ -183,8 +206,60 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
         }
+      } else if (vline.voucher_status_isStopped) {
+        // Если Акт остановлен и нет дочернего, создать
+        createChildVoucher(vline, stoppedVoucherMap, usr);
+        Long childVoucherId = stoppedVoucherMap.get(vline.voucher_id);
+
+        VoucherLine childVline = StormEntity.copyEntity(vline, new VoucherLine(), f -> true);
+        childVline.voucher_id = childVoucherId;
+        childVline.totalServicesAmount = childVline.totalServicesAmount.negate();
+        StormResult res = childVline.save(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
       }
     }
+
+    // Вернуть остановленные исходные Акты на предыдущий шаг
+    for (Long voucherId : stoppedVoucherMap.keySet()) {
+      Long wfStepId = wfService.getPreviousStep(voucherId);
+      if (wfStepId != null) {
+        wfService.changeStep(VoucherEntity.class, voucherId, wfStepId, null, null, false, locale);
+      }
+    }
+  }
+
+  /** Создать дочерний Акт */
+  protected void createChildVoucher(VoucherLine vline, Map<Long, Long> stoppedVoucherMap, UserBase usr) {
+    if (vline.voucher_id != null && vline.voucher_status_isStopped && !stoppedVoucherMap.containsKey(vline.voucher_id)) {
+      Voucher voucher = StormEntity.findByID(Voucher.class, vline.voucher_id);
+      assert voucher != null;
+      int codeNumber = getLastChildVoucherCodeNumber(voucher, entityManager) + 1;
+      Voucher childVoucher = StormEntity.copyEntity(voucher, new Voucher(), f -> true);
+      childVoucher.parentVoucher_id = voucher.id;
+      childVoucher.str_code = voucher.str_code + "_" + codeNumber;
+      childVoucher.status_id = statusService.getInitStatusId();
+      if (childVoucher.workflowStep_workflow_id != null) {
+        childVoucher.workflowStep_id = wfService.getFirstStep(childVoucher.workflowStep_workflow_id);
+      }
+      StormResult res = childVoucher.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
+      stoppedVoucherMap.put(voucher.id, childVoucher.id);
+    }
+  }
+
+  private int getLastChildVoucherCodeNumber(Voucher voucher, EntityManager em) {
+    return em
+      .createQuery("select e.code from VoucherEntity e " +
+        "where e.parentVoucher.id = :parentId and e.code is not null", String.class)
+      .setParameter("parentId", voucher.id)
+      .getResultStream()
+      .filter(code -> code.matches(voucher.str_code + "_\\d+"))
+      .map(item -> Integer.parseInt(item.split("_")[1]))
+      .max(Integer::compareTo).orElse(0);
   }
 
 }
