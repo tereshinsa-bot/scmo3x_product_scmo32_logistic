@@ -38,7 +38,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
-import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -339,7 +338,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
       links = @StormEntityRef(
-        lazyLinkTo = TransportationDocument.class,
+        lazyLinkTo = TransportationDocumentVisible.class,
         backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
       )
     )

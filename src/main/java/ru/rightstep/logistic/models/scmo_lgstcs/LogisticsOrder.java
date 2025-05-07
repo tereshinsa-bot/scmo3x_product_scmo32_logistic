@@ -69,6 +69,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_ppm.PurchasePlanConf;
+import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -119,6 +120,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = ADDITIONAL_ORDERS, ru = "Дополнительные заявки")
 @StormFieldGroupDef(fieldGroupName = ROUTE, ru = "Маршрут")
+@StormFieldGroupDef(fieldGroupName = VOUCHER_LINES, ru = "Строки Актов")
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(useAutoCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code", isDesc = true)})
 @StormSmartPack(shortPackRef = true)
@@ -149,6 +151,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public static final String PACKAGES = "Packages";
   public static final String ADDITIONAL_ORDERS = "Additional orders";
   public static final String ROUTE = "Route";
+  public static final String VOUCHER_LINES = "Voucher lines";
 
   public static final String ROUTE_SELECTION_ACTION = "routeSelection";
   public static final String PLAN_ORDER_ACTION = "planLogisticsOrder";
@@ -778,6 +781,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   )
   public BigDecimal totalServicesAmount;
 
+  @StormColumn(orderNum = 1160, useOnEdit = false, showOnDetail = false, isPersisted = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormFieldGroup(fieldGroupName = LogisticsOrder.ANALYTICS)
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  public BigDecimal totalServicesAmountBasicCurrency;
+
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
@@ -833,18 +848,19 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Маршрут", en = "Order route")
   public String order_route;
 
-
-  @StormColumn(orderNum = 2060, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
-  @StormFieldGroup(fieldGroupName = LogisticsOrder.ANALYTICS)
-  @StormCrudLookup(
-    links = @StormEntityRef(
-      lazyLinkTo = LeverageDocumentPackage.class,
-      backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
-      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+  @StormColumn(orderNum = 2060, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = VoucherLine.class,
+        backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf"
+      )
     )
   )
-  public BigDecimal totalServicesAmountBasicCurrency;
+  @StormFieldGroup(fieldGroupName = VOUCHER_LINES)
+  @StormLang(ru = "Строки Актов", en = "Voucher lines")
+  public String voucherLines;
+
 
   @StormColumn(orderNum = 3000, isPersisted = false, useOnTable = false, useOnCopy = true)
   @StormLang(ru = "Копировать строку", en = "Copy line")
