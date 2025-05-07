@@ -19,6 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.FilterExpression;
@@ -29,12 +30,14 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
@@ -257,7 +260,15 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormEntityRef(lazyLinkTo = Employee.class, forceShortPack = true)
   public Long foreman_id;
 
-  @StormColumn(orderNum = 251, refreshFormOnChange = true)
+  @StormColumn(orderNum = 251, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "E-mail ответственного", en = "Foreman E-mail")
+  public String foremanEmail;
+
+  @StormColumn(orderNum = 252, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Телефон ответственного", en = "Foreman phone")
+  public String foremanPhone;
+
+  @StormColumn(orderNum = 253, refreshFormOnChange = true)
   @StormLang(ru = "Подписант ответственного", en = "Foreman signatory")
   @StormEntityRef(
     lazyLinkTo = ContractorContact.class, forceShortPack = true,
@@ -269,7 +280,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   )
   public Long foremansignatory_id;
 
-  @StormColumn(orderNum = 252)
+  @StormColumn(orderNum = 254)
   @StormLang(ru = "Доверенность ответственного", en = "Foreman mandate")
   @StormEntityRef(
     lazyLinkTo = ContractorContactPowerOfAttorney.class, forceShortPack = true,
@@ -535,6 +546,27 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public void entity2Model(BundleEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
     this.priceconfirmed = entity.getPriceconfirmed();
+  }
+
+  @Override
+  protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
+    super.afterFillModelList(em, entities, models, search);
+
+    IEmployeeService empService = Storm.getBean(IEmployeeService.class);
+    List<Long> foremanIds = models.stream()
+      .map(m -> ((Bundle) m).foreman_id).filter(Objects::nonNull)
+      .distinct().collect(Collectors.toList());
+    foremanIds.add(EMPTY_ID);
+    Map<Long, UserEntity> foremanUserMap = empService.getUserByEmployeeMap(foremanIds, em);
+
+    for (StormEntity model : models) {
+      Bundle m = (Bundle) model;
+      if (m.foreman_id != null && foremanUserMap.containsKey(m.foreman_id)) {
+        UserEntityBase user = foremanUserMap.get(m.foreman_id);
+        m.foremanEmail = user.getEmail();
+        m.foremanPhone = user.getPhone();
+      }
+    }
   }
 
   @Override
