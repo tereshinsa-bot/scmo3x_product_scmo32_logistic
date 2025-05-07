@@ -22,7 +22,9 @@ import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
+import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
@@ -189,47 +191,77 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isNotEmptyId(entId)) {
 
-    String contextMode = null;
-    if (contextWp != null) {
-      contextMode = contextWp.getString(CONTEXT_MODE);
-    }
-    if (contextMode == null) {
-      contextMode = STR_EMPTY;
-    }
-    boolean storing = STORING.equals(contextMode);
-    boolean shipment = SHIPMENT.equals(contextMode);
-    mefs.forEach(mef -> {
-      switch (mef.field_name) {
-        case "label":
-          if (!storing && !shipment) {
-            mef.use_on_table = false;
-          }
-          break;
-        case "dim_height":
-        case "dim_length":
-        case "dim_width":
-        case "net_weight":
-        case "gross_weight":
-        case "container_id":
-          break;
-        case "containerIdentifier":
-          if (shipment) {
-            mef.use_on_edit = false;
-          }
-          break;
-        case "mark":
-          if (shipment) {
-            mef.use_on_edit = true;
-          }
-          break;
-        default:
-          if (storing || shipment) {
-            mef.use_on_edit = false;
-          }
-          break;
+      String contextMode = null;
+      if (contextWp != null) {
+        contextMode = contextWp.getString(CONTEXT_MODE);
       }
-    });
+      if (contextMode == null) {
+        contextMode = STR_EMPTY;
+      }
+      boolean storing = STORING.equals(contextMode);
+      boolean shipment = SHIPMENT.equals(contextMode);
+
+      // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
+      boolean canChange = true;
+      LeverageDocument doc = StormEntity.findByIDRO(LeverageDocument.class, this.document_id);
+      if (doc != null) {
+        Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
+        if (status != null && status.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0) {
+          canChange = Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> {
+            LeverageDocumentEntity docE = em.find(LeverageDocumentEntity.class, this.document_id);
+            if (docE != null && docE.getLines() != null) {
+              return docE.getLines().stream()
+                .map(LeverageDocumentLineEntity::getJobComponentLogistic).filter(Objects::nonNull)
+                .map(JobComponentLogisticEntity::getLeverageType)
+                .anyMatch(leverageType
+                  -> ServiceType.LEVERAGE_TYPE.TRANSPORT.equals(leverageType)
+                  || ServiceType.LEVERAGE_TYPE.STORING.equals(leverageType));
+            }
+            return false;
+          }, null);
+        }
+      }
+
+      boolean finalCanChange = canChange;
+      mefs.forEach(mef -> {
+        switch (mef.field_name) {
+          case "label":
+            if (!storing && !shipment) {
+              mef.use_on_table = false;
+            }
+            mef.use_on_edit = finalCanChange;
+            break;
+          case "dim_height":
+          case "dim_length":
+          case "dim_width":
+          case "net_weight":
+          case "gross_weight":
+          case "container_id":
+            mef.use_on_edit = finalCanChange;
+            break;
+          case "containerIdentifier":
+            if (shipment) {
+              mef.use_on_edit = false;
+            }
+            mef.use_on_edit = mef.use_on_edit && finalCanChange;
+            break;
+          case "mark":
+            if (shipment) {
+              mef.use_on_edit = true;
+            }
+            mef.use_on_edit = mef.use_on_edit && finalCanChange;
+            break;
+          default:
+            if (storing || shipment) {
+              mef.use_on_edit = false;
+            }
+            mef.use_on_edit = mef.use_on_edit && finalCanChange;
+            break;
+        }
+      });
+    }
     return mefs;
   }
 
@@ -455,6 +487,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
 
+/* Ограничения переехали в overrideCols
     // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
     boolean canChange = false;
     if (Search.isNotEmpty(colSearch)) {
@@ -476,6 +509,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
     if (!canChange) {
       entityConfigMeta.setReadOnly();
     }
+*/
   }
 
   @Override
