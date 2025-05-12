@@ -47,7 +47,6 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
-import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
@@ -632,29 +631,6 @@ public class TransportationLog extends AbstractLeverageLog {
         mef.show_on_detail = false;
         break;
     }
-  }
-
-  @Override
-  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
-    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
-    if (ScmoTools.isEmptyId(entId)) {
-      return mefs;
-    }
-    mefs.forEach(mef -> {
-      switch (mef.field_name) {
-/*TODO Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
-        case "transportationType_id":
-          Status status = StormEntity.findByIDRO(Status.class, this.status_id);
-          mef.use_on_edit = this.document_id == null &&
-            (status == null || status.compareToMaxInternalFlag(Status.InternalFlags.IS_PROCESSING) < 0);
-          mef.is_screen_required = status != null &&
-            status.compareToMinInternalFlag(Status.InternalFlags.IS_STOPPED) > 0 &&
-            status.compareToMaxInternalFlag(Status.InternalFlags.IS_CLOSED) < 0;
-          break;
-*/
-      }
-    });
-    return mefs;
   }
 
   @Override

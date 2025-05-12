@@ -69,6 +69,7 @@ import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
 import javax.persistence.EntityGraph;
@@ -673,6 +674,27 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         mef.back_filter_js = getStatusAllowedBackFilterTo();
         break;
     }
+  }
+
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    if (ScmoTools.isEmptyId(entId)) {
+      return mefs;
+    }
+    mefs.forEach(mef -> {
+      switch (mef.field_name) {
+        case "shipperContact_id":
+        case "shipperEmails_ids":
+        case "shipperPhones_ids":
+        case "receiverContact_id":
+        case "receiverEmails_ids":
+        case "receiverPhones_ids":
+          mef.use_on_edit = this.document_id == null;
+          break;
+      }
+    });
+    return mefs;
   }
 
   @Override
