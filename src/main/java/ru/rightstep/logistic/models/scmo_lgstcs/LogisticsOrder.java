@@ -1742,6 +1742,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       for (LogisticsOrderPackages fromPck : packageList) {
         LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
         toPck.logisticsorder_id = this.id;
+        toPck.containerIdentifier = null;
         StormResult res = toPck.save(usr, true, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
