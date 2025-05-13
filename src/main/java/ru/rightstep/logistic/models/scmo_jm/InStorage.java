@@ -304,6 +304,24 @@ public class InStorage extends AbstractLeverageLog {
     }
   }
 
+  @Override
+  protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
+    List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    mefs.forEach(mef -> {
+      switch (mef.field_name) {
+        case "shipperContact_id":
+        case "shipperEmails_ids":
+        case "shipperPhones_ids":
+        case "receiverContact_id":
+        case "receiverEmails_ids":
+        case "receiverPhones_ids":
+          mef.use_on_edit = false;
+          break;
+      }
+    });
+    return mefs;
+  }
+
   @JsonIgnore
   private LocalDate getLocalDateFrom(LocalDateTime dateFrom) {
     return dateFrom == null ? LocalDate.MIN : dateFrom.toLocalDate();
