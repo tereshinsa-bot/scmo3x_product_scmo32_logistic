@@ -157,6 +157,7 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       BigDecimal paidWeight = pckList.stream()
         .map(pck -> pck.paid_weight).filter(Objects::nonNull)
         .reduce(BigDecimal.ZERO, BigDecimal::add);
+      int numberOfPackages = pckList.size();
 
       if (vline.voucher_id != null && vline.voucher_status_isStopped) {
         Long voucherId = vline.voucher_id;
@@ -184,6 +185,7 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       vline.externalCols.put("contractorOrderNumber", bundle.getContractorOrderNumber());
       vline.externalCols.put("grossWeight", grossWeight);
       vline.externalCols.put("paidWeight", paidWeight);
+      vline.externalCols.put("numberOfPackages", numberOfPackages);
       vline.externalCols.put("dateActualStart", doc.getDateActualStart());
       vline.externalCols.put("dateActualEnd", doc.getDateActualEnd());
       vline.externalCols.put("shipper_id", doc.getShipper() != null ? doc.getShipper().getId() : null);
