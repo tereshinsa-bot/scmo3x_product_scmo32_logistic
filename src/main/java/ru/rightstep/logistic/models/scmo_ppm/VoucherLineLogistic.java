@@ -92,6 +92,10 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
   @StormEntityRef(lazyLinkTo = ContractorAddress.class)
   public Long receiverAddress_id;
 
+  @StormColumn(orderNum = 260, useOnEdit = false)
+  @StormLang(ru = "Количество мест", en = "Number of packages")
+  public Integer numberOfPackages;
+
 
   @Override
   public void overrideGroupDefs(List<StormFieldGroupDefMeta> baseGroupList, UserBase usr, Long id, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {

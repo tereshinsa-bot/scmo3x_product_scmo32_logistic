@@ -61,6 +61,9 @@ public class VoucherLineLogisticEntity extends EntityBase {
   @JoinColumn(name = "receiver_address_id")
   private ContractorAddressEntity receiverAddress; //Адрес доставки
 
+  @Column(name="number_of_packages")
+  private Integer numberOfPackages; //Количество тарных мест
+
 
   public VoucherLineEntity getVoucherLine() {
     return voucherLine;
@@ -164,6 +167,14 @@ public class VoucherLineLogisticEntity extends EntityBase {
 
   public void setReceiverAddress(ContractorAddressEntity receiverAddress) {
     this.receiverAddress = receiverAddress;
+  }
+
+  public Integer getNumberOfPackages() {
+    return numberOfPackages;
+  }
+
+  public void setNumberOfPackages(Integer numberOfPackages) {
+    this.numberOfPackages = numberOfPackages;
   }
 
 }
