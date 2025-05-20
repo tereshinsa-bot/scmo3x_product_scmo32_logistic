@@ -459,6 +459,17 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       .findAny().orElse(null);
   }
 
+  @Transient
+  public LogisticsOrderTypeEntity getLogisticsOrderType() {
+    if (this.getLogisticsOrders().isEmpty()) {
+      return null;
+    }
+    return this.getLogisticsOrders().stream()
+      .map(LogisticsOrderEntity::getLogisticsOrderType)
+      .filter(logisticsOrderType -> logisticsOrderType != null && logisticsOrderType.getPriority() != null)
+      .min(Comparator.comparingInt(LogisticsOrderTypeEntity::getPriority)).orElse(null);
+  }
+
 
   public LeverageDocument.DOCUMENT_TYPE getDocumentType() {
     return documentType;

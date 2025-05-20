@@ -496,6 +496,19 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
         break;
       case "serviceType_id":
         this.stockNode_id = null;
+        String lvType = StormEntity.byIDRO(ServiceType.class, this.serviceType_id)
+          .map(serviceType -> serviceType.leverageType)
+          .orElse(null);
+        for (MetaEntityField col : cols) {
+          switch (col.field_name) {
+            case "transportationType_id":
+              col.is_screen_required = LEVERAGE_TYPE.TRANSPORT.name().equals(lvType);
+              break;
+            case "stockNode_id":
+              col.is_screen_required = LEVERAGE_TYPE.STORING.name().equals(lvType);
+              break;
+          }
+        }
         break;
       case "stockNode_id":
         if (this.stockNode_id != null && LEVERAGE_TYPE.STORING.name().equals(this.leverageType) &&
