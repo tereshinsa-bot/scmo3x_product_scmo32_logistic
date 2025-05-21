@@ -543,8 +543,12 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     boolean isApproved = status != null && status.is_approved;
     cols.forEach(mef -> {
         switch (mef.field_name) {
+          case "transportationType_id":
+            mef.is_screen_required = LEVERAGE_TYPE.TRANSPORT.name().equals(this.leverageType);
+            break;
           case "stockNode_id":
             mef.use_on_edit = isNew && LEVERAGE_TYPE.STORING.name().equals(this.leverageType);
+            mef.is_screen_required = LEVERAGE_TYPE.STORING.name().equals(this.leverageType);
             break;
           case "foreman_id":
           case "production_time_edit":
