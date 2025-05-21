@@ -49,6 +49,7 @@ import ru.rightstep.scmo.utils.ScmoTools;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service(ArchiveDocumentLinesActionImpl.NAME)
@@ -101,12 +102,12 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
 
     LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, objectId);
     if (doc != null) {
-      List<ITreeView> children = doc.streamChildren()
+      Set<ITreeView> children = doc.streamChildren()
         .filter(ch
           -> ch instanceof AbstractLeverageDocumentLine
           && ((AbstractLeverageDocumentLine) ch).logisticsorder_id != null
           && ((AbstractLeverageDocumentLine) ch).jobcomponent_id != null)
-        .collect(Collectors.toList());
+        .collect(Collectors.toSet());
       for (ITreeView line : children) {
         AbstractLeverageDocumentLine docline = (AbstractLeverageDocumentLine) line;
 
