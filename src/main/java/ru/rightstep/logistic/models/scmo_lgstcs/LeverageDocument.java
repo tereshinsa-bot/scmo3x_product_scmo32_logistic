@@ -1909,7 +1909,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         }
       }
     }
-    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : this.contractorNotificationDate;
+    boolean oldNotification = entity.getContractorNotification() != null && entity.getContractorNotification();
+    boolean newNotification = this.contractorNotification != null && this.contractorNotification;
+    if (!oldNotification && newNotification) {
+      this.contractorNotificationDate = LocalDateTime.now();
+    } else {
+      this.contractorNotificationDate = newNotification ? this.contractorNotificationDate : null;
+    }
 
     LocalDateTime checkDate = ScmoTools.coalesce(this.mandateCheckDate, this.created_at);
 
