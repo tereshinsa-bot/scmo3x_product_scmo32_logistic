@@ -231,7 +231,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
             if (!storing && !shipment) {
               mef.use_on_table = false;
             }
-            mef.use_on_edit = finalCanChange;
+            mef.use_on_edit = mef.use_on_edit && finalCanChange;
             break;
           case "dim_height":
           case "dim_length":
@@ -239,7 +239,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
           case "net_weight":
           case "gross_weight":
           case "container_id":
-            mef.use_on_edit = finalCanChange;
+            mef.use_on_edit = mef.use_on_edit && finalCanChange;
             break;
           case "containerIdentifier":
             if (shipment) {
