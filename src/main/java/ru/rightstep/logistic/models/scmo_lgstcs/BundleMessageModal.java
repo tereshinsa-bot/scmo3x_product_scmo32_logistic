@@ -89,10 +89,13 @@ public class BundleMessageModal extends StormEntityModal<Long> {
   public Long template_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  public Long bundleMe_id;
+
+  @StormColumn(useOnTable = false, useOnEdit = false)
   public Long me_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  public Long objectId;
+  public String objectIds;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
   public String loIds;
@@ -129,7 +132,13 @@ public class BundleMessageModal extends StormEntityModal<Long> {
     List<Long> bundleIds;
     List<Long> logisticsOrderIds;
     boolean fromDoc = parentRecords.get(0) instanceof LeverageDocument;
+    MetaEntity bundleMe = MetaEntity.getForEntityClass(Bundle.class);
+    if (bundleMe != null) {
+      model.bundleMe_id = bundleMe.id;
+    }
+    MetaEntity me = bundleMe;
     if (fromDoc) {
+      me = MetaEntity.getForEntityClass(TransportationDocument.class);
       bundleIds = parentRecords.stream()
         .map(rec -> ((LeverageDocument) rec).bundle_id).filter(Objects::nonNull)
         .distinct().collect(Collectors.toList());
@@ -137,6 +146,7 @@ public class BundleMessageModal extends StormEntityModal<Long> {
         .map(rec -> ScmoTools.StringToIds(((LeverageDocument) rec).logisticsOrders_ids))
         .flatMap(Collection::stream)
         .distinct().collect(Collectors.toList());
+      model.objectIds = parentRecords.stream().map(StormEntity::idStr).distinct().collect(Collectors.joining(LINKED_DELIM));
     } else {
       bundleIds = parentRecords.stream()
         .map(rec -> ((AbstractLeverageDocumentLine) rec).bundle_id).filter(Objects::nonNull)
@@ -144,19 +154,17 @@ public class BundleMessageModal extends StormEntityModal<Long> {
       logisticsOrderIds = parentRecords.stream()
         .map(rec -> ((AbstractLeverageDocumentLine) rec).logisticsorder_id)
         .distinct().collect(Collectors.toList());
+      model.objectIds = ScmoTools.IdsToString(bundleIds);
     }
     if (bundleIds.size() != 1) {
       throw new ApplicationException("Для создания выборочного комментария выбранные документы исполнения должны находиться в одном Пакете .");
     }
-
-    model.loIds = ScmoTools.IdsToString(logisticsOrderIds);
-    model.objectId = bundleIds.get(0);
-    MetaEntity me = MetaEntity.getForEntityClass(Bundle.class);
-    if (model.objectId != null && me != null) {
+    if (StringUtils.isNotBlank(model.objectIds) && me != null) {
       model.me_id = me.id;
     }
+    model.loIds = ScmoTools.IdsToString(logisticsOrderIds);
     model.messageType = ObjectMessageType.MESSAGE.name();
-    ObjectMessageTypeParams messageParams = objectMessageService.getMessageTypeParams(model.messageType, model.me_id);
+    ObjectMessageTypeParams messageParams = objectMessageService.getMessageTypeParams(model.messageType, model.bundleMe_id);
     if (messageParams != null) {
       model.template_id = messageParams.template_id;
     }
@@ -167,7 +175,7 @@ public class BundleMessageModal extends StormEntityModal<Long> {
         model.body = tmpl.body;
       }
     }
-    Search grpSearch = new Search().eqUnquoted("!isBean", true).eqUnquoted("!me_id", model.me_id);
+    Search grpSearch = new Search().eqUnquoted("!isBean", true).eqUnquoted("!me_id", model.bundleMe_id);
     UserGroupComplex defaultGroup = StormEntity.asStream(UserGroupComplex.class, usr, "", grpSearch).findAny().orElse(null);
     if (defaultGroup != null) {
       model.recipients_ids = defaultGroup.idStr();
@@ -184,16 +192,16 @@ public class BundleMessageModal extends StormEntityModal<Long> {
     for (MetaEntityField mef : mefs) {
       switch (mef.field_name) {
         case "recipients_ids":
-          if (this.me_id != null) {
-            Search grpSearch = new Search().eqUnquoted("!isGroup", true).eqUnquoted("!me_id", this.me_id);
+          if (this.bundleMe_id != null) {
+            Search grpSearch = new Search().eqUnquoted("!isGroup", true).eqUnquoted("!me_id", this.bundleMe_id);
             List<UserGroupComplex> groups = StormEntity.asList(UserGroupComplex.class, usr, "", grpSearch);
             if (groups.size() > 0) {
               StormWidgetParamsMeta parmMeta = new StormWidgetParamsMeta();
               parmMeta.assignCreate(true);
               for (UserGroupComplex grp : groups) {
                 String bf = "bf().eqUnq('!userGroup_id', " + grp.idStr() + ")"
-                  + ".eqUnq('!me_id', " + this.me_id + ")"
-                  + ".eqUnq('!objectId', " + this.objectId + ")"
+                  + ".eqUnq('!me_id', " + this.bundleMe_id + ")"
+                  + ".eqUnq('!objectId', " + this.objectIds + ")"
                   + ".in('!controlIds', '" + this.loIds + "')"
                   + ".endBf";
                 parmMeta.addBfPreset(new StormWidgetParamsMeta.FilterPreset(grp.name, bf));
@@ -215,7 +223,9 @@ public class BundleMessageModal extends StormEntityModal<Long> {
         protected ResponseEntity<?> execute(BundleMessageModal model, UserBase usr) {
           try {
             List<Long> logisticsOrderIds = ScmoTools.StringToIds(model.loIds);
-            createMessage(model, model.objectId, usr, logisticsOrderIds);
+            for (Long objId : ScmoTools.StringToIds(model.objectIds)) {
+              createMessage(model, objId, usr, logisticsOrderIds, model.me_id);
+            }
             return BaseController.ok();
           } catch (Exception ex) {
             log.error(ex.getLocalizedMessage(), ex);
@@ -227,18 +237,13 @@ public class BundleMessageModal extends StormEntityModal<Long> {
     );
   }
 
-  private static void createMessage(BundleMessageModal model, Long objId, UserBase usr, List<Long> logisticsOrderIds) {
+  private static void createMessage(BundleMessageModal model, Long objId, UserBase usr, List<Long> logisticsOrderIds, Long meId) {
     IObjectMessageService objectMessageService = Storm.getBean(IObjectMessageService.class);
-
-    MetaEntity me = MetaEntity.getForEntityClass(Bundle.class);
-    if (me == null) {
-      return;
-    }
     ObjectMessageTemplate tmpl = StormEntity.findByIDRO(ObjectMessageTemplate.class, model.template_id);
 
     ObjectMessage msg = new ObjectMessage();
     msg.objectId = objId;
-    msg.me_id = me.id;
+    msg.me_id = meId;
     msg.messageType = tmpl != null ? tmpl.messageType : ObjectMessageType.NOTIFICATION.name();
     msg.subject = model.subject;
     msg.template_id = model.template_id;

@@ -452,23 +452,40 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         throw new ApplicationException(msg);
       }
 
-      List<RouteRevisionEntity> otherRevisions = entityManager
-        .createQuery("select e.revision from RouteRevisionLogisticEntity e " +
-            "join e.viewLeverage v " +
-            "where e.revision.id <> :id " +
-            "  and e.logisticOrderType.id = :loTypeId " +
-            "  and v.shipper.id = :shipperId " +
-            "  and v.shipperAddress.id = :shipperAddressId " +
-            "  and v.receiver.id = :receiverId " +
-            "  and v.receiverAddress.id = :receiverAddressId"
-          , RouteRevisionEntity.class)
-        .setParameter("id", routeRevision.id)
-        .setParameter("loTypeId", logisticOrderTypeId)
-        .setParameter("shipperId", shipperId)
-        .setParameter("shipperAddressId", shipperAddressId)
-        .setParameter("receiverId", receiverId)
-        .setParameter("receiverAddressId", receiverAddressId)
-        .getResultList();
+      List<RouteRevisionEntity> otherRevisions;
+      if (useArea) {
+        otherRevisions = entityManager
+          .createQuery("select e.revision from RouteRevisionLogisticEntity e " +
+              "join e.viewLeverage v " +
+              "where e.revision.id <> :id " +
+              "  and e.logisticOrderType.id = :loTypeId " +
+              "  and v.shippingArea.id = :shippingAreaId " +
+              "  and v.deliveryArea.id = :deliveryAreaId"
+            , RouteRevisionEntity.class)
+          .setParameter("id", routeRevision.id)
+          .setParameter("loTypeId", logisticOrderTypeId)
+          .setParameter("shippingAreaId", shippingAreaId)
+          .setParameter("deliveryAreaId", deliveryAreaId)
+          .getResultList();
+      } else {
+        otherRevisions = entityManager
+          .createQuery("select e.revision from RouteRevisionLogisticEntity e " +
+              "join e.viewLeverage v " +
+              "where e.revision.id <> :id " +
+              "  and e.logisticOrderType.id = :loTypeId " +
+              "  and v.shipper.id = :shipperId " +
+              "  and v.shipperAddress.id = :shipperAddressId " +
+              "  and v.receiver.id = :receiverId " +
+              "  and v.receiverAddress.id = :receiverAddressId"
+            , RouteRevisionEntity.class)
+          .setParameter("id", routeRevision.id)
+          .setParameter("loTypeId", logisticOrderTypeId)
+          .setParameter("shipperId", shipperId)
+          .setParameter("shipperAddressId", shipperAddressId)
+          .setParameter("receiverId", receiverId)
+          .setParameter("receiverAddressId", receiverAddressId)
+          .getResultList();
+      }
       if (!otherRevisions.isEmpty()) {
         List<Long> rrIds = otherRevisions.stream().map(EntityBase::getId).collect(Collectors.toList());
         rrIds.add(routeRevision.id);
@@ -957,6 +974,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       toLeverage.contract_id = ftLeverage.contract_id;
       toLeverage.foreman_id = ftLeverage.foreman_id;
       toLeverage.production_time = ftLeverage.production_time;
+      toLeverage.stockNode_id = ftLeverage.stockNode_id;
       StormResult res = toLeverage.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());

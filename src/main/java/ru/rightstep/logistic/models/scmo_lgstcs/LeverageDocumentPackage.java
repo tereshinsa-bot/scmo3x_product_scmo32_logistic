@@ -204,7 +204,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       boolean shipment = SHIPMENT.equals(contextMode);
 
       // Внесение изменений в ВГХ (ВесоГабаритные Характеристики) и состав тарных мест заявок разрешено на любом из незавершенных Документов Исполнения по плечам Транспортировки и Хранения
-      boolean canChange = true;
+      boolean canChange = false;
       LeverageDocument doc = StormEntity.findByIDRO(LeverageDocument.class, this.document_id);
       if (doc != null) {
         Status status = StormEntity.findByIDRO(Status.class, doc.status_id);
