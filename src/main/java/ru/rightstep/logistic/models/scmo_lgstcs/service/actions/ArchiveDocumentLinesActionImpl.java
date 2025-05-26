@@ -270,7 +270,8 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
     toJs.setBufferIn(fromJs.getBufferIn());
     toJs.setQueueTime(fromJs.getQueueTime());
     toJs.setProductionTime(fromJs.getProductionTime());
-    toJs.setIsProductionTimeFixed(fromJs.getIsProductionTimeFixed());
+//    toJs.setIsProductionTimeFixed(fromJs.getIsProductionTimeFixed());
+    toJs.setFixedProductionTime(fromJs.getFixedProductionTime());
     toJs.setResourceTime(fromJs.getResourceTime());
     toJs.setIsSumResourceTime(fromJs.getIsSumResourceTime());
     toJs.setFixedResourceTime(fromJs.getFixedResourceTime());
