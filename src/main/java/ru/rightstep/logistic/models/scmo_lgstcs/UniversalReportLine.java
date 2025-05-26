@@ -306,9 +306,14 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormLang(ru = "Наименование груза", en = "Shipment name")
   public String shipmentName;
 
+  @StormColumn(orderNum = 525, useOnEdit = false)
+  @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods without VAT")
+  public BigDecimal costOfGoodsWithoutVAT;
+
   @StormColumn(orderNum = 530, useOnEdit = false)
   @StormLang(ru = "Стоимость груза с НДС в рублях", en = "Cost of goods with VAT")
-  public BigDecimal costOfGoods;
+  @StormJPA("costOfGoods")
+  public BigDecimal costOfGoodsBasicCurrency;
 
   @StormColumn(orderNum = 540, useOnEdit = false, useOnTable = false)
   @StormLang(ru = "Валюта", en = "Currency")
@@ -457,6 +462,10 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   @StormColumn(orderNum = 820, useOnEdit = false)
   @StormLang(ru = "Номер поручения экспедитора", en = "Contractor order number")
   public String contractorOrderNumber;
+
+  @StormColumn(orderNum = 825, useOnEdit = false)
+  @StormLang(ru = "Дата Поручения Экспедитору", en = "Contractor notification date")
+  public LocalDateTime contractorNotificationDate;
 
   @StormColumn(orderNum = 830, useOnEdit = false)
   @StormLang(ru = "№ ТН", en = "Waybill number")

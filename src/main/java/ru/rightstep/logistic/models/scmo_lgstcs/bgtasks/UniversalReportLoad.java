@@ -18,6 +18,7 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
+import ru.rightstep.scmo.models.scmo_mdm.TransportationType;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -55,6 +56,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     LocalDateTime startDate = endDate.minus(periodDays, ChronoUnit.DAYS);
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     StormResult res;
+    Long rfTransServiceType_id = em.createQuery("select s.id from ServiceTypeEntity s where s.code =:codeRfTrans", Long.class)
+            .setParameter("codeRfTrans", ServiceTypeEntity.Codes.RF_TRANSPORTATION)
+            .getResultStream().findAny().orElse(null);
+    Long internServiceType_id = em.createQuery("select s.id from ServiceTypeEntity s where s.code =:codeintern ", Long.class)
+            .setParameter("codeintern", ServiceTypeEntity.Codes.INTERNATIONAL_TRANSPORTATION)
+            .getResultStream().findAny().orElse(null);
 
     List<Long> loIds = em.createQuery("select lo.id from LogisticsOrderEntity lo " +
                     "where (lo.status.id not in (:stIds) and lo.createDate is not null) " +
@@ -189,6 +196,26 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
 
       fillGeneralAttributes(loLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
               colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+
+      Long firstDocTransId = null;
+      for (JobLeverage lev : leverages) {
+        if (lev.serviceType_id != null && (lev.serviceType_id.equals(rfTransServiceType_id) || lev.serviceType_id.equals(internServiceType_id))) {
+          if (lev.transportationType_id != null) {
+            TransportationType type = TransportationType.findByID(TransportationType.class, lev.transportationType_id);
+            if (type.selfdelivery != null || !type.selfdelivery) {
+              firstDocTransId = lev.document_id;
+            }
+          }
+        }
+      }
+      LeverageDocument firstDocTrans = LeverageDocument.findByID(LeverageDocument.class, firstDocTransId);
+      if (firstDocTrans != null) {
+        loLine.waybill = firstDocTrans.waybill;
+        loLine.dateWaybill = firstDocTrans.dateWaybill;
+        loLine.contractorOrderNumber = firstDocTrans.contractorOrderNumber;
+        loLine.contractorNotificationDate = firstDocTrans.contractorNotificationDate;
+        loLine.contractor_id = firstDocTrans.contractor_id;
+      }
 
       loLine.loObjectType = UniversalReportLine.OBJECT_TYPE.OR.name();
       loLine.number = 0;
@@ -333,11 +360,14 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             docLine.docCode = doc.str_code;
             docLine.document_id = doc.id;
             docLine.docDate = doc.created_at;
-            docLine.contractor_id = doc.contractor_id;
             docLine.contract_id = doc.contract_id;
-            docLine.contractorOrderNumber = contractorOrderNumber;
+
             docLine.waybill = waybill;
             docLine.dateWaybill = dateWaybill;
+            docLine.contractorOrderNumber = contractorOrderNumber;
+            docLine.contractorNotificationDate = doc.contractorNotificationDate;
+            docLine.contractor_id = doc.contractor_id;
+
             docLine.transportationType_id = doc.transportationType_id;
             docLine.contractorNotification = doc.contractorNotification;
             docLine.inHouseExecution = doc.inHouseExecution;
@@ -360,6 +390,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             if (docLine.totalAmountBasicCurrency != null) {
               totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
             }
+            docLine.costOfGoodsWithoutVAT = lo.cost_of_goods;
             res = docLine.save(true, true);
             if (!res.wasSuccessful()) {
               throw new ApplicationException(res);
@@ -429,7 +460,8 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.temperatureMin = lo.temperature_min;
     line.temperatureMax = lo.temperature_max;
     line.shipmentName = lo.shipment_name;
-    line.costOfGoods = cost_of_goods;
+    line.costOfGoodsBasicCurrency = cost_of_goods;
+    line.costOfGoodsWithoutVAT = lo.cost_of_goods;
     line.currency_id = currencyId;
     line.note = lo.note;
     line.costcenter_id = lo.costcenter_id;
