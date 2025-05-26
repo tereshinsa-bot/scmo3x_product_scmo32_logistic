@@ -306,6 +306,27 @@ public class UniversalReportLineEntity extends DictEntityBase {
   @Column(name="total_Amount_Basic_Currency", length=22, precision=20, scale=8)
   private BigDecimal totalAmountBasicCurrency;
 
+  @Column(name="cost_of_goods_without_vat", length=22, precision=20, scale=8)
+  private BigDecimal costOfGoodsWithoutVAT;
+
+  private LocalDateTime contractorNotificationDate;
+
+  public BigDecimal getCostOfGoodsWithoutVAT() {
+    return costOfGoodsWithoutVAT;
+  }
+
+  public void setCostOfGoodsWithoutVAT(BigDecimal costOfGoodsWithoutVAT) {
+    this.costOfGoodsWithoutVAT = costOfGoodsWithoutVAT;
+  }
+
+  public LocalDateTime getContractorNotificationDate() {
+    return contractorNotificationDate;
+  }
+
+  public void setContractorNotificationDate(LocalDateTime contractorNotificationDate) {
+    this.contractorNotificationDate = contractorNotificationDate;
+  }
+
   public String getCompanyCode() {
     return companyCode;
   }
