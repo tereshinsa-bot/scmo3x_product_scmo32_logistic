@@ -307,8 +307,9 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   public String shipmentName;
 
   @StormColumn(orderNum = 525, useOnEdit = false)
-  @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods without VAT")
-  public BigDecimal costOfGoodsWithoutVAT;
+  @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods with VAT")
+  @StormJPA("costOfGoodsWithoutVAT")
+  public BigDecimal costOfGoodsWithVAT;
 
   @StormColumn(orderNum = 530, useOnEdit = false)
   @StormLang(ru = "Стоимость груза с НДС в рублях", en = "Cost of goods with VAT")
