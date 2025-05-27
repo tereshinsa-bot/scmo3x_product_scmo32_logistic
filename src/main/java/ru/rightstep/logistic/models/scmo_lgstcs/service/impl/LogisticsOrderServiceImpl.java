@@ -429,7 +429,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       jobStep.setBufferIn(BigDecimal.ZERO);
       jobStep.setQueueTime(BigDecimal.ZERO);
       jobStep.setProductionTime(step.production_time != null ? step.production_time : BigDecimal.ZERO);
-      jobStep.setIsProductionTimeFixed(step.is_production_time_fixed != null ? step.is_production_time_fixed : false);
+//      jobStep.setIsProductionTimeFixed(step.is_production_time_fixed != null ? step.is_production_time_fixed : false);
+      jobStep.setFixedProductionTime(step.fixed_production_time == null ? BigDecimal.ZERO : step.fixed_production_time);
       jobStep.setResourceTime(step.resource_time != null ? step.resource_time : BigDecimal.ZERO);
       jobStep.setIsSumResourceTime(step.getIsSumResourceTimeRO());
       jobStep.setFixedResourceTime(step.fixed_resource_time != null ? step.fixed_resource_time : BigDecimal.ZERO);
@@ -1365,7 +1366,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       toJobStep.setBufferIn(fromJobStep.getBufferIn());
       toJobStep.setQueueTime(fromJobStep.getQueueTime());
       toJobStep.setProductionTime(fromJobStep.getProductionTime());
-      toJobStep.setIsProductionTimeFixed(fromJobStep.getIsProductionTimeFixed());
+//      toJobStep.setIsProductionTimeFixed(fromJobStep.getIsProductionTimeFixed());
+      toJobStep.setFixedProductionTime(fromJobStep.getFixedProductionTime());
       toJobStep.setResourceTime(fromJobStep.getResourceTime());
       toJobStep.setIsSumResourceTime(fromJobStep.getIsSumResourceTime());
       toJobStep.setFixedResourceTime(fromJobStep.getFixedResourceTime());

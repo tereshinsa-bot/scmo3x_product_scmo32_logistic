@@ -60,7 +60,6 @@ import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
-import ru.rightstep.scmo.models.scmo_mdm.service.IClassifierService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
@@ -105,8 +104,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
   @Autowired
   private IDataSource dataSource;
 
-  @Autowired
-  private IClassifierService classifierService;
+//  @Autowired
+//  private IClassifierService classifierService;
 
   @Autowired
   protected StatusTransitionService stService;
@@ -688,7 +687,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         jobStep.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
         jobStep.setControlIssue(Site.CONTROL_ISSUE.NOT);
         jobStep.setProductionTime(BigDecimal.ZERO);
-        jobStep.setIsProductionTimeFixed(false);
+//        jobStep.setIsProductionTimeFixed(false);
+        jobStep.setFixedProductionTime(BigDecimal.ZERO);
         jobStep.setDateArrival(LocalDateTime.now());
         jobStep.setDatePromisedEnd(LocalDateTime.now());
         jobStep.setDateActualStart(LocalDateTime.now());
@@ -2821,7 +2821,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         jobStep.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
         jobStep.setControlIssue(Site.CONTROL_ISSUE.NOT);
         jobStep.setProductionTime(BigDecimal.ZERO);
-        jobStep.setIsProductionTimeFixed(false);
+//        jobStep.setIsProductionTimeFixed(false);
+        jobStep.setFixedProductionTime(BigDecimal.ZERO);
         jobStep.setDateArrival(parentJc.getDateDue());
         jobStep.setDatePromisedEnd(leverage.js_date_promised_end);
         jobStep.setDateActualStart(leverage.js_date_actual_start);
@@ -2881,7 +2882,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     js.setStepPlaningParms(MlmNode.STEPPLANNINGPARMS.BYSTEP.name());
     js.setControlIssue(Site.CONTROL_ISSUE.NOT);
     js.setProductionTime(leverage.production_time != null ? leverage.production_time : BigDecimal.ZERO);
-    js.setIsProductionTimeFixed(false);
+//    js.setIsProductionTimeFixed(false);
+    js.setFixedProductionTime(BigDecimal.ZERO);
     String jsSS = jc.getItem().getName() + ": " + js.getNumber();
     js.setStormSingleString(jsSS);
 //TODO даты захода
