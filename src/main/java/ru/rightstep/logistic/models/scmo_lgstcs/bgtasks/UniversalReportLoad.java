@@ -202,7 +202,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
         if (lev.serviceType_id != null && (lev.serviceType_id.equals(rfTransServiceType_id) || lev.serviceType_id.equals(internServiceType_id))) {
           if (lev.transportationType_id != null) {
             TransportationType type = TransportationType.findByID(TransportationType.class, lev.transportationType_id);
-            if (type.selfdelivery != null || !type.selfdelivery) {
+            if (type.selfdelivery == null || !type.selfdelivery) {
               firstDocTransId = lev.document_id;
             }
           }
@@ -390,7 +390,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             if (docLine.totalAmountBasicCurrency != null) {
               totalAmountBasicCurrency = totalAmountBasicCurrency.add(docLine.totalAmountBasicCurrency);
             }
-            docLine.costOfGoodsWithoutVAT = lo.cost_of_goods;
+            docLine.costOfGoodsWithVAT = cost_of_goods;
             res = docLine.save(true, true);
             if (!res.wasSuccessful()) {
               throw new ApplicationException(res);
@@ -461,7 +461,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.temperatureMax = lo.temperature_max;
     line.shipmentName = lo.shipment_name;
     line.costOfGoodsBasicCurrency = cost_of_goods;
-    line.costOfGoodsWithoutVAT = lo.cost_of_goods;
+    line.costOfGoodsWithVAT = cost_of_goods;
     line.currency_id = currencyId;
     line.note = lo.note;
     line.costcenter_id = lo.costcenter_id;
