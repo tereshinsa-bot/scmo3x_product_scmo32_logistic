@@ -922,12 +922,13 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     if (jobLeverage != null) {
       if (!STORING.name().equals(jobLeverage.leverageType)) {
-        Boolean isNewLogisticsorder = StormEntity.byID(LogisticsOrder.class, jobLeverage.logisticsorder_id)
+        boolean toApproving = StormEntity.byID(LogisticsOrder.class, jobLeverage.logisticsorder_id)
           .flatMap(lo -> StormEntity.byID(Status.class, lo.status_id))
-          .map(s -> s.is_new).orElse(false);
-        jobLeverage.status_id = isNewLogisticsorder
-          ? getStatusTransitionService().getNewStatusId(getStatusAllowedEntityName(), usr)
-          : getStatusTransitionService().getApprovingStatusId(getStatusAllowedEntityName(), usr);
+          .filter(s -> s.is_approving || s.is_processing || Status.STOPPED.equals(s.str_code))
+          .isPresent();
+        jobLeverage.status_id = toApproving
+          ? getStatusTransitionService().getApprovingStatusId(getStatusAllowedEntityName(), usr)
+          : getStatusTransitionService().getNewStatusId(getStatusAllowedEntityName(), usr);
         jobLeverage.js_date_promised_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_start = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
         jobLeverage.js_date_actual_end = null; //TODO решить, что делать с обещанной датой в случае нескольких ДИ на плечо. Рефактор ДИ (связь ДИ - плечо Заявки "много ко многим")
