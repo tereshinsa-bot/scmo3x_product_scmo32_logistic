@@ -64,7 +64,6 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_mlm.SiteType;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -879,9 +878,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(useOnTable = false, useOnEdit = false)
   public Long parentDocument_id;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean isSiteContractor = false;
-
   /** Дата, на которую проверяется срок действия доверенности */
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public LocalDateTime mandateCheckDate;
@@ -1185,8 +1181,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       .getResultStream()
       .collect(Collectors.groupingBy((o) -> (Long) o[0]));
 
-    Set<Long> siteContractors = lstSiteContractors(em);
-
     Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(ids, systemParams.currency_id);
 
     for (StormEntity model : models) {
@@ -1194,7 +1188,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
 
       m.amount_basic_currency = amountMap.get(model.id);
-      m.isSiteContractor = m.contractor_id != null && siteContractors.contains(m.contractor_id);
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);
       }
@@ -1471,15 +1464,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .map(jcl -> jcl.getJcLogView().getLogisticsorder())
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
-  }
-
-  private static Set<Long> lstSiteContractors(EntityManager em) {
-    Set<Long> siteContractors = em
-      .createQuery("select distinct e.contractor.id from SiteEntity e " +
-        "where e.siteType.siteType = :siteType and e.contractor is not null", Long.class)
-      .setParameter("siteType", SiteType.SITE_TYPE.LOGISTIC_SITE)
-      .getResultStream().collect(Collectors.toSet());
-    return siteContractors;
   }
 
   @JsonIgnore
@@ -1901,14 +1885,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       this.contract_id = null;
       this.contractorContact_id = null;
     }
-    this.isSiteContractor = this.contractor_id != null && lstSiteContractors(em).contains(this.contractor_id);
-    if (entity.getStatus() != null) {
-      if (entity.getStatus().getIsCompleted()) {
-        if (!TRUE.equals(this.isClosed)) {
-          this.isClosed = this.isSiteContractor;
-        }
-      }
-    }
     boolean oldNotification = entity.getContractorNotification() != null && entity.getContractorNotification();
     boolean newNotification = this.contractorNotification != null && this.contractorNotification;
     if (!oldNotification && newNotification) {
@@ -2237,7 +2213,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   public Collection<ContractorContactPhoneEntity> findContractorContactPhoneNumbers(Long contractorContactId) {
     return contractorContactId != null ? Storm.getBean(IDataSource.class).executeInCommonTransaction((entityManager, locale) ->
-            entityManager.createQuery("select cc from ContractorContactPhoneEntity cc where cc.contractorContact.id =: ccId ", ContractorContactPhoneEntity.class)
+            entityManager.createQuery("select cc from ContractorContactPhoneEntity cc where cc.contractorContact.id = :ccId ", ContractorContactPhoneEntity.class)
             .setParameter("ccId", contractorContactId)
             .getResultList(), null) : null;
   }
