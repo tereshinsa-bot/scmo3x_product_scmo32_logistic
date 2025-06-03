@@ -41,6 +41,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -222,6 +223,27 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
       StoringDocument document = StormEntity.findByID(StoringDocument.class, this.document_id);
       if (document == null) {
         throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
+      }
+    }
+  }
+
+  @Override
+  public void beforeDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.beforeDelete(request, context, entityManager, appContext, usr);
+
+    if (!this.getParentContext()) {
+      // Удалить из ДИ тарные места относящиеся к строке
+      Search colSearchForDeletePackage = new Search()
+        .eqUnquoted("document_id", this.document_id)
+        .eqUnquoted("logisticsorder_id", this.logisticsorder_id);
+      List<LeverageDocumentPackage> listDocPck = LeverageDocumentPackage.asList(LeverageDocumentPackage.class, usr, null, colSearchForDeletePackage);
+      if (!listDocPck.isEmpty()) {
+        for (LeverageDocumentPackage docPck : listDocPck) {
+          StormResult res = docPck.delete(usr, true, false, context);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
       }
     }
   }
