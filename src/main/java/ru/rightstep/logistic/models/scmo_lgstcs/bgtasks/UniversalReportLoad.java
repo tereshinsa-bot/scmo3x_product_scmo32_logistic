@@ -154,9 +154,12 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               .setParameter("id", lo.getId())
               .getResultList();
       Long currencyId;
-      BigDecimal cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+      BigDecimal cost_of_goods_bc = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
                       new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
               .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+      BigDecimal cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
+                      new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
+              .map(i -> i.total_amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       List<Long> currs = invoices.stream()
               .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
               .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
@@ -195,7 +198,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               .findAny().orElse(null);
 
       fillGeneralAttributes(loLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-              colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+              colList, systemParams, completion_rate, cost_of_goods_bc, cost_of_goods, mlmNode, currencyId, em);
 
       Long firstDocTransId = null;
       for (JobLeverage lev : leverages) {
@@ -265,7 +268,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
         if (docs.isEmpty()) {
           UniversalReportLine docLine = createBaseDocLine(leverage);
           fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                  colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+                  colList, systemParams, completion_rate, cost_of_goods_bc, cost_of_goods, mlmNode, currencyId, em);
           res = docLine.save(true, true);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
@@ -274,7 +277,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
           for (LeverageDocumentEntity docEnt : docs) {
             UniversalReportLine docLine = createBaseDocLine(leverage);
             fillGeneralAttributes(docLine, lo, loEnt, qty, total_gross_weight, volume, paid_weight, total_net_weight, governmentContracts,
-                    colList, systemParams, completion_rate, cost_of_goods, mlmNode, currencyId, em);
+                    colList, systemParams, completion_rate, cost_of_goods_bc, cost_of_goods, mlmNode, currencyId, em);
             LeverageDocument doc = LeverageDocument.findByID(LeverageDocument.class, docEnt.getId());
             StoringDocument storingDoc = doc != null ? StoringDocument.findByID(StoringDocument.class, docEnt.getId()) : null;
             ShipmentDocument shippingDoc = doc != null ? ShipmentDocument.findByID(ShipmentDocument.class, docEnt.getId()) : null;
@@ -426,7 +429,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
 
   private void fillGeneralAttributes(UniversalReportLine line, LogisticsOrder lo, LogisticsOrderEntity loEnt, Integer qty, BigDecimal total_gross_weight,
                                      BigDecimal volume, BigDecimal paid_weight, BigDecimal total_net_weight, String governmentContracts,
-                                     String colList, SystemParams systemParams, BigDecimal completion_rate, BigDecimal cost_of_goods,
+                                     String colList, SystemParams systemParams, BigDecimal completion_rate, BigDecimal cost_of_goods_bc, BigDecimal cost_of_goods,
                                      MlmNodeEntity mlmNode, Long currencyId, EntityManager em) {
     line.logisticsorder_id = lo.id;
     line.dateReceive = lo.date_receive;
@@ -460,7 +463,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.temperatureMin = lo.temperature_min;
     line.temperatureMax = lo.temperature_max;
     line.shipmentName = lo.shipment_name;
-    line.costOfGoodsBasicCurrency = cost_of_goods;
+    line.costOfGoodsBasicCurrency = cost_of_goods_bc;
     line.costOfGoodsWithVAT = cost_of_goods;
     line.currency_id = currencyId;
     line.note = lo.note;
