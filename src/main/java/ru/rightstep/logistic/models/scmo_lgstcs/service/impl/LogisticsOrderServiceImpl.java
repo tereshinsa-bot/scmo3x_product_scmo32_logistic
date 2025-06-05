@@ -892,9 +892,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
         jobStep.setDateManEnd(tmpDate);
       }
-      jobSec -= jobStep.calcProductionTime(jobStep.getQtyProduction())
-        .multiply(SECONDS_IN_HOUR)
-        .divide(mlmNode.findUtilization(), 0, RoundingMode.HALF_EVEN)
+      BigDecimal calcProductionTime = jobStep.calcProductionTime(jobStep.getQtyProduction())
+          .multiply(SECONDS_IN_HOUR)
+          ;
+      jobSec -= calcProductionTime
+        .divide(mlmNode.findUtilizationForBackward(jobStep.getDateEnd(), calcProductionTime), 0, RoundingMode.HALF_EVEN)
         .longValue();
       if (jobSec <= 0L) {
         SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
