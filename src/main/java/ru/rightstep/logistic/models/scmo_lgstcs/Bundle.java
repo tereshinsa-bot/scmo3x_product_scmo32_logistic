@@ -18,6 +18,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.ApplicationContext;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -35,6 +36,7 @@ import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
+import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
@@ -632,6 +634,23 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         }
       }
     }
+  }
+
+  @Override
+  protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
+    if (this.isFromCRUD) {
+      BundleEntity bundle = em.find(BundleEntity.class, this.id);
+      if (bundle != null) {
+        em.refresh(bundle); //если ДИ удалили из Пакета в этой же транзакции, то список ДИ может быть не пуст
+        if (bundle.getDocuments() == null || bundle.getDocuments().isEmpty()) {
+          BundleService bundleService = Storm.getBean(BundleService.class);
+          UserBase usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
+          bundleService.deleteEmptyBundles(Collections.singletonList(this.id), usr);
+          return true; //!!! Означает не вызывать стандартную операцию удаления
+        }
+      }
+    }
+    return super.insteadOfDelete(model, em, appContext);
   }
 
   @Override
