@@ -402,7 +402,8 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(ScmoTools.coalesce(this.gross_weight, ZERO))
-      .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
+      .multiply(BigDecimal.valueOf(this.qty)) //уже не надо т.к. qty=1 всегда
+      .setScale(3, RoundingMode.HALF_UP);
 
     // Добавить/обновить тарное место в заявке
     if (this.isFromCRUD) {

@@ -379,7 +379,8 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
       .multiply(BigDecimal.valueOf(167))
       .divide(BigDecimal.valueOf(1_000_000_000))
       .max(coalesce(this.gross_weight, BigDecimal.ZERO))
-      .multiply(BigDecimal.valueOf(this.qty)); //уже не надо т.к. qty=1 всегда
+      .multiply(BigDecimal.valueOf(this.qty)) //уже не надо т.к. qty=1 всегда
+      .setScale(3, RoundingMode.HALF_UP);
 
     boolean oldMark = entity == null || entity.getMark();
     if (!this.mark.equals(oldMark)) {
