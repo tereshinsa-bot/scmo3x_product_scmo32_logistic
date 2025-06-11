@@ -1736,19 +1736,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @Override
   public void afterSave(PrimaryDemandEntity entity, HttpServletRequest httpRequest, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-    if (this.isJustCreated && ScmoTools.isNotEmptyId(this.copyFrom_id)) {
-      List<LogisticsOrderPackages> packageList = StormEntity.asList(LogisticsOrderPackages.class, usr, "",
-        new Search().eqUnquoted("logisticsorder_id", this.copyFrom_id));
-      for (LogisticsOrderPackages fromPck : packageList) {
-        LogisticsOrderPackages toPck = StormEntity.copyEntity(fromPck, new LogisticsOrderPackages(), f -> true);
-        toPck.logisticsorder_id = this.id;
-        toPck.containerIdentifier = null;
-        StormResult res = toPck.save(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res);
-        }
-      }
-    }
     if (!this.isJustCreated) {
       PrimaryDemandService primaryDemandService = appContext.getBean(PrimaryDemandService.class);
       JobComponentService jobComponentService = appContext.getBean(JobComponentService.class);
