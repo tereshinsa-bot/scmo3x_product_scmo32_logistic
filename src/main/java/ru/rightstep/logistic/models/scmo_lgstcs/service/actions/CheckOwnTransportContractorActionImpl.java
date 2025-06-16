@@ -22,7 +22,6 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -30,9 +29,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
-
-import java.math.BigDecimal;
-import java.util.List;
 
 import static java.lang.Boolean.TRUE;
 
@@ -43,10 +39,8 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
 
   @Override
   public void updateLang() {
-    LangRU.put(NAME + ".name", "Проверка по Собственному транспорту - Определение ТЭК - проверка Детализации",
-      "Own Transport check - Contractor - Services check");
-    LangRU.put(NAME + ".description", "Проверка по Собственному транспорту - Определение ТЭК - проверка Детализации",
-      "Own Transport check - Contractor - Services check");
+    LangRU.put(NAME + ".name", "Проверка по Собственному транспорту - Определение ТЭК", "Own Transport check - Contractor");
+    LangRU.put(NAME + ".description", "Проверка по Собственному транспорту - Определение ТЭК", "Own Transport check - Contractor");
   }
 
   @Override
@@ -73,7 +67,7 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
     if (document == null) {
       return;
     }
-    // Если у ДИ транспортировки Вид транспортировки имеет Тип транспортировки с Самовывоз = Да, то не проверять Детализацию (и артрибуты ТЭК?)
+    // Если у ДИ транспортировки Вид транспортировки имеет Тип транспортировки с Самовывоз = Да, то не проверять атрибуты ТЭК
     if (LeverageDocument.DOCUMENT_TYPE.TR.equals(document.getDocumentType()) &&
       document.getTransportationType() != null && TRUE.equals(document.getTransportationType().getSelfdelivery())) {
       return;
@@ -88,15 +82,6 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
         document.getContractorPhones() == null || document.getContractorPhones().isEmpty()) {
         throw new ApplicationException("Необходимо заполнить ТЭК и сопутствующие реквизиты.");
       }
-      List<LeverageDocumentServiceEntity> services = document.getLeverageDocumentServices();
-      boolean checkServices = document.getBundle() == null || document.getBundle().getDocuments().size() < 2;
-      if (checkServices && (services == null || services.isEmpty())) {
-        throw new ApplicationException("Необходимо заполнить вкладку \"Детализация\".");
-      }
-      services.stream().filter(s -> s.getQty() == null || BigDecimal.ZERO.equals(s.getQty()) || s.getCost() == null)
-        .findAny().ifPresent(s -> {
-          throw new ApplicationException("Существует незаполненный Тариф во вкладке \"Детализация\".");
-        });
     }
   }
 
