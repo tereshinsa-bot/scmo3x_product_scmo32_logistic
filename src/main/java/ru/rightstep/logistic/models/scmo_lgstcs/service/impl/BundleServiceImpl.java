@@ -190,6 +190,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
           doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
           doc.bundleSequence = ++num;
           doc.updateBundle = false;
+          doc.contractorNotificationDate = bundle.contractorNotificationDate;
           res = doc.save(usr, true, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);

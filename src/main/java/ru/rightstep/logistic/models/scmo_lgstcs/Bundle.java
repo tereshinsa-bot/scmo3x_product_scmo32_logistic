@@ -69,6 +69,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация")
 @StormFieldGroupDef(fieldGroupName = DOCUMENTS, ru = "Документы исполнения")
 @StormFieldGroupDef(fieldGroupName = SERVICES, ru = "Детализация")
+@StormFieldGroupDef(fieldGroupName = ALL_SERVICES, ru = "Все услуги")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
 @StormFieldGroupDef(fieldGroupName = VOUCHER_LINES, ru = "Строки Актов")
 @StormFieldGroupDef(fieldGroupName = GROUP1, ru = "Группа1", type = StormFieldGroupDef.GroupType.PANE, orderNum = 9001, collapsable = false, headerless = true)
@@ -86,6 +87,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public static final String LINES = "Lines";
   public static final String DOCUMENTS = "Documents";
   public static final String SERVICES = "Services";
+  public static final String ALL_SERVICES = "All services";
   public static final String PACKAGES = "Packages";
   public static final String VOUCHER_LINES = "Voucher lines";
   public static final String GROUP1 = "Group1";
@@ -372,6 +374,19 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormFieldGroup(fieldGroupName = SERVICES)
   @StormLang(ru = "Детализация", en = "Services")
   public String services;
+
+  @StormColumn(orderNum = 1035, showOnTable = false, isPersisted = false, useOnEdit = false,
+          widgetType = extTable,
+          widgetParms = @StormWidgetParams(
+                  links = @StormEntityRef(
+                          lazyLinkTo = ServiceOfBundleAndDoc.class,
+                          backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf"
+                  )
+          )
+  )
+  @StormFieldGroup(fieldGroupName = ALL_SERVICES)
+  @StormLang(ru = "Все услуги", en = "All services")
+  public String allServices;
 
   @StormColumn(orderNum = 1040, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
