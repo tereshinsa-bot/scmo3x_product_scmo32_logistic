@@ -613,7 +613,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         }
       }
     }
-    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : null;
+//    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : null;
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
   }
 
