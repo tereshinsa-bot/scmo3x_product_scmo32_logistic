@@ -1,13 +1,26 @@
-drop view if exists logisticsorder_view;
+drop view if exists logisticsorder_view cascade;
 create view logisticsorder_view as
 select
   lo.*
-  , jc.date_calc_end as date_calc_end
+  , jobcomp.date_calc_end as date_calc_end
+  , doc.date_actual_start
+  , doc.date_actual_end
 from lgstcs_logisticsorder lo
-join dm_primarydemand pd on pd.id = lo.id
 left join lateral (
   select
-    max(jc.date_calc_end) as date_calc_end
+    max(case when jc.bom_level = 1 then jc.date_calc_end end) as date_calc_end,
+    max(jc.bom_level) as bom_level
   from jm_jobcomponent jc
-  where jc.primarydemand_id = pd.id and jc.bom_level = 1
-) jc on true;
+  where jc.primarydemand_id = lo.id
+) jobcomp on true
+left join lateral (
+  select
+    min(case when jc.bom_level = jobcomp.bom_level then doc.date_actual_start end) as date_actual_start,
+    max(case when jc.bom_level = 2 then doc.date_actual_end end) as date_actual_end
+  from jm_jobcomponent jc
+  join jm_jobcomponentlogistic jcl on jcl.jobcomponent_id = jc.id
+  join lgstcs_leverage_documentline line on line.jobcomponentlogistic_id = jcl.id
+  join lgstcs_leverage_document doc on doc.id = line.document_id
+  where jc.primarydemand_id = lo.id
+) doc on true
+;

@@ -32,7 +32,6 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
-import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageStatus;
@@ -88,6 +87,7 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -761,12 +761,14 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormLang(ru = "Отгрузка со склада силами поставщика", en = "Shipment by supplier")
   public Boolean shipmentBySupplier = false;
 
-  @StormColumn(orderNum = 1030, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 1030, useOnEdit = false)
   @StormLang(ru = "Дата начала исполнения", en = "Actual start date")
+  @StormJPA("view_dateActualStart")
   public LocalDateTime date_actual_start;
 
-  @StormColumn(orderNum = 1040, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 1040, useOnEdit = false)
   @StormLang(ru = "Дата завершения исполнения", en = "Actual end date")
+  @StormJPA("view_dateActualEnd")
   public LocalDateTime date_actual_end;
 
   @StormColumn(orderNum = 1150, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -1396,15 +1398,10 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("ids", ids)
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
-    Map<Long, List<TransportationLogViewEntity>> leverageMap = em
-      .createQuery("select e from TransportationLogViewEntity e " +
-        "join fetch e.firstJobstep js " +
-        "where e.bomLevel > 1 and e.logisticsorder.id in (:ids) " +
-        "  and e.jobComponentLogistic.extensionType = :type", TransportationLogViewEntity.class)
-      .setParameter("ids", ids)
-      .setParameter("type", LEVERAGE)
-      .getResultStream()
-      .collect(Collectors.groupingBy(i -> i.getLogisticsorder().getId()));
+    Map<Long, List<JobComponentLogisticViewEntity>> leverageMap = entities.stream()
+      .map(e -> ((LogisticsOrderEntity) e).getJcLogViews()).filter(Objects::nonNull)
+      .flatMap(Collection::stream)
+      .collect(Collectors.groupingBy(v -> v.getLogisticsorder().getId()));
     Map<Long, List<LeverageDocumentPackageEntity>> pckMap = em
       .createQuery("select e.logisticsOrder.id, e from LeverageDocumentPackageEntity e " +
         "where e.logisticsOrder.id in (:ids)", Object[].class)
@@ -1458,30 +1455,18 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       m.hasLeverages = leverageMap.containsKey(m.id);
       m.completion_rate = BigDecimal.ZERO;
       if (m.hasLeverages) {
-        List<TransportationLogViewEntity> leverages = leverageMap.get(m.id);
+        List<JobComponentLogisticViewEntity> leverages = leverageMap.get(m.id);
         BigDecimal productionTimeTotal = leverages.stream()
           .map(l -> l.getFirstJobstep().getProductionTime()).filter(Objects::nonNull)
           .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (productionTimeTotal.compareTo(BigDecimal.ZERO) != 0) {
           BigDecimal productionTimeCompleted = leverages.stream()
-            .map(TransportationLogViewEntity::getFirstJobstep)
+            .map(JobComponentLogisticViewEntity::getFirstJobstep)
             .filter(js -> js.getStatus() != null && js.getStatus().getIsCompleted())
             .map(JobStepEntity::getProductionTime).filter(Objects::nonNull)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
-          m.completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, BigDecimal.ROUND_DOWN).multiply(NumbersHelper.ONE_HUNDRED);
+          m.completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, RoundingMode.DOWN).multiply(NumbersHelper.ONE_HUNDRED);
         }
-        m.date_actual_start = leverages.stream()
-          .filter(lv
-            -> lv.getIsFirstLeverage()
-            && lv.getDocument() != null && lv.getDocument().getDateActualStart() != null)
-          .map(lv -> lv.getDocument().getDateActualStart())
-          .findAny().orElse(null);
-        m.date_actual_end = leverages.stream()
-          .filter(lv
-            -> lv.getBomLevel() != null && lv.getBomLevel() == 2
-            && lv.getDocument() != null && lv.getDocument().getDateActualEnd() != null)
-          .map(lv -> lv.getDocument().getDateActualEnd())
-          .findAny().orElse(null);
       }
       if (pckMap.containsKey(model.id)) {
         List<LeverageDocumentPackageEntity> pcks = pckMap.get(model.id);
