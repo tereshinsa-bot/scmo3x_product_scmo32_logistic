@@ -180,7 +180,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return String.format("%s%s",phone.getPhone(), phone.getExtention() != null ? " доб. " + phone.getExtention() : "");
   }
 
-  private Map<Integer, ContractorEntity> findReceivers(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected Map<Integer, ContractorEntity> findReceivers(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> receivers = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       if (pair.getValue().receiver_id != null) {
@@ -191,7 +191,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return receivers;
   }
 
-  private Map<Integer, ContractorEntity> findShippers(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected Map<Integer, ContractorEntity> findShippers(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, ContractorEntity> shippers = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       if (pair.getValue().shipper_id != null) {
@@ -202,7 +202,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return shippers;
   }
 
-  private Map<Integer, ContractorContactEntity> findShippersContacts(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected Map<Integer, ContractorContactEntity> findShippersContacts(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorContactEntity> shippersContacts = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
@@ -221,7 +221,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return shippersContacts;
   }
 
-  private Map<Integer, ContractorContactEntity> findReceiversContacts(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected Map<Integer, ContractorContactEntity> findReceiversContacts(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorContactEntity> receiversContacts = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
@@ -240,7 +240,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return receiversContacts;
   }
 
-  private Map<Integer, ContractorAddressEntity> findReceiversAddresses(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected Map<Integer, ContractorAddressEntity> findReceiversAddresses(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorAddressEntity> receiversAddresses = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
@@ -252,7 +252,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return receiversAddresses;
   }
 
-  private Map<Integer, ContractorAddressEntity> findShippersAddresses(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected Map<Integer, ContractorAddressEntity> findShippersAddresses(Map<Integer, TransportationDocumentLine> mapLines) {
 
     Map<Integer, ContractorAddressEntity> shippersAddresses = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
@@ -265,7 +265,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
 
-  private String findNamesAndTaxpayerNumbers(Map<Integer, ContractorEntity> contractors) {
+  protected String findNamesAndTaxpayerNumbers(Map<Integer, ContractorEntity> contractors) {
     Map<Integer, String> namesAndTaxpayerNumbers = new HashMap<>();
     for (Map.Entry<Integer, ContractorEntity> pair : contractors.entrySet()) {
       String taxpayerNumber = pair.getValue().getTaxpayerNumber() != null ? ", ИНН № " + pair.getValue().getTaxpayerNumber() : "";
@@ -275,7 +275,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(namesAndTaxpayerNumbers);
   }
 
-  private String findFullLegalAddress(Map<Integer, ContractorEntity> contractors) {
+  protected String findFullLegalAddress(Map<Integer, ContractorEntity> contractors) {
     Map<Integer, String> legalAddresses = new HashMap<>();
     for (Map.Entry<Integer, ContractorEntity> pair : contractors.entrySet()) {
       String legalAddress = getFullLegalAddress(pair.getValue().getId());
@@ -284,7 +284,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(legalAddresses);
   }
 
-  private String findContactShortFullName(Map<Integer, ContractorContactEntity> contacts) {
+  protected String findContactShortFullName(Map<Integer, ContractorContactEntity> contacts) {
     Map<Integer, String> contactShortFullNames = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       String contactShortFullName = String.format("%s%s%s",
@@ -298,7 +298,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(contactShortFullNames);
   }
 
-  private String findShipperPhone(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findShipperPhone(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> contactPhones = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
@@ -313,7 +313,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(contactPhones);
   }
 
-  private String findReceiverPhone(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findReceiverPhone(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> contactPhones = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
@@ -328,13 +328,13 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(contactPhones);
   }
 
-  private String getPhoneNumbers(Collection<ContractorContactPhoneEntity> phones) {
+  protected String getPhoneNumbers(Collection<ContractorContactPhoneEntity> phones) {
     return phones != null ? phones.stream()
             .map(this::getPhoneNumberWithExtension)
             .collect(Collectors.joining(", ")) : null;
   }
 
-  private String findContactPosition(Map<Integer, ContractorContactEntity> contacts) {
+  protected String findContactPosition(Map<Integer, ContractorContactEntity> contacts) {
     Map<Integer, String> contactPositions = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       String contactPosition = pair.getValue().getPosition();
@@ -345,7 +345,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(contactPositions);
   }
 
-  private String findReceiverEmail(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findReceiverEmail(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
@@ -360,7 +360,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(contactEmails);
   }
 
-  private String findShipperEmail(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findShipperEmail(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> contactEmails = new HashMap<>();
     for (Map.Entry<Integer, ContractorContactEntity> pair : contacts.entrySet()) {
       TransportationDocumentLine line = mapLines.get(pair.getKey());
@@ -375,7 +375,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(contactEmails);
   }
 
-  private String findAddress(Map<Integer, ContractorAddressEntity> addresses) {
+  protected String findAddress(Map<Integer, ContractorAddressEntity> addresses) {
     Map<Integer, String> fullAddresses = new HashMap<>();
     for (Map.Entry<Integer, ContractorAddressEntity> pair : addresses.entrySet()) {
       String fullAddress = pair.getValue().getFullAddress();
@@ -384,7 +384,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(fullAddresses);
   }
 
-  private String listToStringWithCount(Map<Integer, String> map) {
+  protected String listToStringWithCount(Map<Integer, String> map) {
     if (map.isEmpty()) {
       return null;
     }
@@ -446,7 +446,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return result.toString();
   }
 
-  private String findShipmentName(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findShipmentName(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> shipmentNames = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       if (pair.getValue().logisticsorder_id != null) {
@@ -458,7 +458,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(shipmentNames);
   }
 
-  private String findShipmentNameAndCOLs(LogisticsOrderEntity logisticsOrderEntity) {
+  protected String findShipmentNameAndCOLs(LogisticsOrderEntity logisticsOrderEntity) {
     String result = "";
     if (logisticsOrderEntity != null) {
       Set<CustomerOrderLineEntity> cols = logisticsOrderEntity.getColList();
@@ -485,7 +485,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return result.equals("") ? null : result;
   }
 
-  private String findTotalGrossAmount(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
+  protected String findTotalGrossAmount(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
     String totalAmount = decimalFormatter.format(docStorm.findTotalAmount().setScale(2, RoundingMode.HALF_UP));
 
     if (docStorm.receiver_id == null || docStorm.shipper_id == null) {
@@ -498,7 +498,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     }
   }
 
-  private String findAmountFromLines(Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
+  protected String findAmountFromLines(Map<Integer, TransportationDocumentLine> mapLines, DecimalFormat decimalFormatter) {
     Map<Integer, String> amounts = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       if (pair.getValue().logisticsorder_id != null) {
@@ -525,7 +525,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(amounts);
   }
 
-  private String findCurrency(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findCurrency(TransportationDocument docStorm, Map<Integer, TransportationDocumentLine> mapLines) {
 
     StringBuilder sb = new StringBuilder();
     SystemParams systemParams = SystemParams.obtainRO();
@@ -579,7 +579,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return String.format("%s %s %s", documentType, code, date);
   }
 
-  private String getLogisticOrdersAndProjects(TransportationDocument docStorm) {
+  protected String getLogisticOrdersAndProjects(TransportationDocument docStorm) {
     List<LogisticsOrderEntity> logisticOrders = docStorm.findLogisticsOrders();
     String logisticOrdersSSS = logisticOrders.stream()
             .map(EntityBase::getStormSingleString)
@@ -596,7 +596,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return String.format("%s:  %s   %s:  %s", order, logisticOrdersSSS, project, projectsSSS);
   }
 
-  private String getDimensions(LeverageDocumentPackageEntity pack) {
+  protected String getDimensions(LeverageDocumentPackageEntity pack) {
     DecimalFormat decimalFormatter = new DecimalFormat("###,###.##");
     BigDecimal length = pack.getDimLength() != null ? pack.getDimLength().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
     BigDecimal width = pack.getDimWidth() != null ? pack.getDimWidth().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
@@ -604,7 +604,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return String.format("%s x %s x %s", decimalFormatter.format(length), decimalFormatter.format(width), decimalFormatter.format(height));
   }
 
-  private String getFullLegalAddress(Long contractorId) {
+  protected String getFullLegalAddress(Long contractorId) {
     ContractorAddressEntity address = entityManager.createQuery("select e from ContractorAddressEntity e " +
                     "where e.contractor.id =:cId and e.addressType =:type", ContractorAddressEntity.class)
             .setParameter("cId", contractorId)
@@ -613,7 +613,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return address != null ? address.getFullAddress() : null;
   }
 
-  private List<InstructionsToForwarderTableModel> getTable(Long docId, Map<Integer, TransportationDocumentLine> mapLines) {
+  protected List<InstructionsToForwarderTableModel> getTable(Long docId, Map<Integer, TransportationDocumentLine> mapLines) {
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderTableModel> table = new ArrayList<>();
 
@@ -653,7 +653,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return table;
   }
 
-  private CurrencyEntity findCurrencyCodeService(Long docId) {
+  protected CurrencyEntity findCurrencyCodeService(Long docId) {
     SystemParams systemParams = SystemParams.obtainRO();
     List<LeverageDocumentServiceEntity> services = entityManager.createQuery("select s from LeverageDocumentServiceEntity s " +
                     "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
@@ -670,7 +670,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
   }
 
-  private List<InstructionsToForwarderServiceModel> getNotInsurenceServiceModels(List<LeverageDocumentServiceEntity> services, String amountNotInsurance) {
+  protected List<InstructionsToForwarderServiceModel> getNotInsurenceServiceModels(List<LeverageDocumentServiceEntity> services, String amountNotInsurance) {
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<InstructionsToForwarderServiceModel> table = new ArrayList<>();
     int count = 0;
@@ -711,14 +711,14 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       serviceModel.setAmountNotInsurance(amountNotInsurance);
       table.add(serviceModel);
     }
-    if (table.isEmpty()) {
-      InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
-      table.add(serviceModel);
-    }
+//    if (table.isEmpty()) {
+//      InstructionsToForwarderServiceModel serviceModel = new InstructionsToForwarderServiceModel();
+//      table.add(serviceModel);
+//    }
     return table;
   }
 
-  private List<LeverageDocumentServiceEntity> getServices(Long docId, boolean IsNotInsurance) {
+  protected List<LeverageDocumentServiceEntity> getServices(Long docId, boolean IsNotInsurance) {
     List<LeverageDocumentServiceEntity> services = entityManager.createQuery("select s from LeverageDocumentServiceEntity s " +
                     "where s.document.id =:docId ", LeverageDocumentServiceEntity.class)
             .setParameter("docId", docId)
@@ -745,7 +745,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return resultServices;
   }
 
-  private Map<String, BigDecimal> getCurrencyTotalAmount(LeverageDocumentServiceEntity service) {
+  protected Map<String, BigDecimal> getCurrencyTotalAmount(LeverageDocumentServiceEntity service) {
     Service2ContractEntity s2c = service.getService2Contract();
     LeverageDocumentService serviceStorm = LeverageDocumentService.findByID(LeverageDocumentService.class, service.getId());
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
@@ -770,7 +770,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return map;
   }
 
-  private CurrencyEntity findCurrency(LeverageDocumentServiceEntity service) {
+  protected CurrencyEntity findCurrency(LeverageDocumentServiceEntity service) {
     SystemParams systemParams = SystemParams.obtainRO();
     Service2ContractEntity s2c = service.getService2Contract();
     CurrencyEntity currency = s2c != null && s2c.getContract() != null ? s2c.getContract().getCurrency() : null;
@@ -780,7 +780,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return entityManager.find(CurrencyEntity.class, systemParams.currency_id);
   }
 
-  private Map<String, BigDecimal> getTotalCurrencyAmount(List<LeverageDocumentServiceEntity> services) {
+  protected Map<String, BigDecimal> getTotalCurrencyAmount(List<LeverageDocumentServiceEntity> services) {
     Map<String, BigDecimal> totalCurrencyAmount = new HashMap<>();
     for (LeverageDocumentServiceEntity service : services) {
       Map<String, BigDecimal> currencyAmount = getCurrencyTotalAmount(service);
@@ -795,7 +795,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return totalCurrencyAmount;
   }
 
-  private String findNotes(Map<Integer, TransportationDocumentLine> mapLines) {
+  protected String findNotes(Map<Integer, TransportationDocumentLine> mapLines) {
     Map<Integer, String> notes = new HashMap<>();
     for (Map.Entry<Integer, TransportationDocumentLine> pair : mapLines.entrySet()) {
       if (pair.getValue().logisticsorder_id != null) {
@@ -808,7 +808,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(notes);
   }
 
-  private String findDeliveryTime(TransportationDocument docStorm) {
+  protected String findDeliveryTime(TransportationDocument docStorm) {
     ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
     Integer days = serviceLeverageDocument.calcExecutionTime(docStorm.id);
     return days != null ? String.valueOf(days) : null;
