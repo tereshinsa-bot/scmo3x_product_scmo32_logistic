@@ -33,6 +33,12 @@ public class LogisticsOrderViewEntity {
   @Column(name = "date_calc_end")
   private LocalDateTime dateCalcEnd;  //РД завершения
 
+  @Column(name="date_actual_start")
+  private LocalDateTime dateActualStart; //ФД начала исполнения
+
+  @Column(name="date_actual_end")
+  private LocalDateTime dateActualEnd; //ФД завершения исполнения
+
 
   public Long getId() {
     return id;
@@ -48,6 +54,22 @@ public class LogisticsOrderViewEntity {
 
   public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
     this.dateCalcEnd = dateCalcEnd;
+  }
+
+  public LocalDateTime getDateActualStart() {
+    return dateActualStart;
+  }
+
+  public void setDateActualStart(LocalDateTime dateActualStart) {
+    this.dateActualStart = dateActualStart;
+  }
+
+  public LocalDateTime getDateActualEnd() {
+    return dateActualEnd;
+  }
+
+  public void setDateActualEnd(LocalDateTime dateActualEnd) {
+    this.dateActualEnd = dateActualEnd;
   }
 
 }
