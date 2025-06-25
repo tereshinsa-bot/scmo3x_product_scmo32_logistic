@@ -853,7 +853,7 @@ public class TransportationDocument extends LeverageDocument {
       bundle.documentReceipt = this.documentReceipt;
       bundle.dateDocumentReceipt = this.dateDocumentReceipt;
       bundle.updateDocuments = false;
-//      bundle.contractorNotificationDate = this.contractorNotificationDate;
+      bundle.contractorNotificationDate = TRUE.equals(this.ownTransport) ? bundle.contractorNotificationDate : this.contractorNotificationDate;
       res = bundle.save(usr, false, true, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
