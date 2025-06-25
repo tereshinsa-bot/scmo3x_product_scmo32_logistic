@@ -96,6 +96,18 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
   @StormLang(ru = "Количество мест", en = "Number of packages")
   public Integer numberOfPackages;
 
+  @StormColumn(orderNum = 270, useOnEdit = false)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  public String bundle_waybill;
+
+  @StormColumn(orderNum = 280, useOnEdit = false)
+  @StormLang(ru = "Дата ТН", en = "Waybill date")
+  public LocalDateTime bundle_dateWaybill;
+
+  @StormColumn(orderNum = 290, useOnEdit = false)
+  @StormLang(ru = "Дата Поручения экспедитору", en = "Contractor notification date")
+  public LocalDateTime bundle_contractorNotificationDate;
+
 
   @Override
   public void overrideGroupDefs(List<StormFieldGroupDefMeta> baseGroupList, UserBase usr, Long id, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
