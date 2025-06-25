@@ -51,7 +51,6 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -174,7 +173,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
           doc.contract_id = bundle.contract_id;
           doc.contractorOrderNumber = bundle.contractorOrderNumber;
           doc.contractorNotification = bundle.contractorNotification;
-          doc.contractorNotificationDate = doc.contractorNotification != null && doc.contractorNotification ? LocalDateTime.now() : doc.contractorNotificationDate;
           doc.contractorContact_id = bundle.contractorContact_id;
           doc.contractorPhones_ids = bundle.contractorPhones_ids;
           doc.contractorEmails_ids = bundle.contractorEmails_ids;
