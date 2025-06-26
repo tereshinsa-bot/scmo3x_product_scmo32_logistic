@@ -98,11 +98,11 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
 
   @StormColumn(orderNum = 270, useOnEdit = false)
   @StormLang(ru = "№ ТН", en = "Waybill number")
-  public String bundle_waybill;
+  public String document_waybill;
 
   @StormColumn(orderNum = 280, useOnEdit = false)
   @StormLang(ru = "Дата ТН", en = "Waybill date")
-  public LocalDateTime bundle_dateWaybill;
+  public LocalDateTime document_dateWaybill;
 
   @StormColumn(orderNum = 290, useOnEdit = false)
   @StormLang(ru = "Дата Поручения экспедитору", en = "Contractor notification date")
