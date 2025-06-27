@@ -896,7 +896,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           .multiply(SECONDS_IN_HOUR)
           ;
       jobSec -= calcProductionTime
-        .divide(mlmNode.findCoefficientsProductForBackward(jobStep.getDateEnd(), calcProductionTime), 0, RoundingMode.HALF_EVEN)
+        .divide(mlmNode.findCoefficientsProductForBackward(jobStep.getDateEnd(), calcProductionTime, jobStep.getId()), 0, RoundingMode.HALF_EVEN)
         .longValue();
       if (jobSec <= 0L) {
         SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
