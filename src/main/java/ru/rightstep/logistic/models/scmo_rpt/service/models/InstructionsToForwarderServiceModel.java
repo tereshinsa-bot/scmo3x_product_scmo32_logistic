@@ -1,15 +1,20 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.models;
 
+import java.math.BigDecimal;
+
 public class InstructionsToForwarderServiceModel {
 
   private String number;
   private String serviceName;
   private String unitmeasure;
-  private String qty;
+  private BigDecimal qty;
   private String currencyCode;
-  private String cost;
+  private BigDecimal cost;
   private String tax;
-  private String totalAmount;
+  private BigDecimal totalAmount;
+  private Boolean bold = false;
+
+  private BigDecimal amount;
   private String amountNotInsurance;
 
   public String getAmountNotInsurance() {
@@ -18,6 +23,22 @@ public class InstructionsToForwarderServiceModel {
 
   public void setAmountNotInsurance(String amountNotInsurance) {
     this.amountNotInsurance = amountNotInsurance;
+  }
+
+  public BigDecimal getAmount() {
+    return amount;
+  }
+
+  public void setAmount(BigDecimal amount) {
+    this.amount = amount;
+  }
+
+  public Boolean getBold() {
+    return bold;
+  }
+
+  public void setBold(Boolean bold) {
+    this.bold = bold;
   }
 
   public String getNumber() {
@@ -44,11 +65,11 @@ public class InstructionsToForwarderServiceModel {
     this.unitmeasure = unitmeasure;
   }
 
-  public String getQty() {
+  public BigDecimal getQty() {
     return qty;
   }
 
-  public void setQty(String qty) {
+  public void setQty(BigDecimal qty) {
     this.qty = qty;
   }
 
@@ -60,11 +81,11 @@ public class InstructionsToForwarderServiceModel {
     this.currencyCode = currencyCode;
   }
 
-  public String getCost() {
+  public BigDecimal getCost() {
     return cost;
   }
 
-  public void setCost(String cost) {
+  public void setCost(BigDecimal cost) {
     this.cost = cost;
   }
 
@@ -76,11 +97,11 @@ public class InstructionsToForwarderServiceModel {
     this.tax = tax;
   }
 
-  public String getTotalAmount() {
+  public BigDecimal getTotalAmount() {
     return totalAmount;
   }
 
-  public void setTotalAmount(String totalAmount) {
+  public void setTotalAmount(BigDecimal totalAmount) {
     this.totalAmount = totalAmount;
   }
 }

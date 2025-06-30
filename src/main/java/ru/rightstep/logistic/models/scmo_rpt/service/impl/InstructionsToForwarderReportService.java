@@ -702,11 +702,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
       serviceModel.setServiceName(serviceEnt != null ? serviceEnt.getStormSingleString() : null);
       serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
-      serviceModel.setQty(decimalFormatter.format(serviceDoc.getQty() != null ? serviceDoc.getQty() : BigDecimal.ZERO));
+      serviceModel.setQty(serviceDoc.getQty() != null ? serviceDoc.getQty().setScale(0, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(0, RoundingMode.HALF_UP));
       serviceModel.setCurrencyCode(currencyTotalAmount.keySet().stream().findAny().orElse(null));
-      serviceModel.setCost(decimalFormatter.format(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost : BigDecimal.ZERO));
+      serviceModel.setCost(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost.setScale(0, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(0, RoundingMode.HALF_UP));
       serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
-      serviceModel.setTotalAmount(total_amount != null ? decimalFormatter.format(total_amount) : null);
+      serviceModel.setTotalAmount(total_amount != null ? total_amount.setScale(0, RoundingMode.HALF_UP) : null);
       serviceModel.setNumber(String.valueOf(++count));
       serviceModel.setAmountNotInsurance(amountNotInsurance);
       table.add(serviceModel);
