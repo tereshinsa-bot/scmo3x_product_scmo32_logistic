@@ -892,10 +892,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
         jobStep.setDateManEnd(tmpDate);
       }
-      jobSec -= jobStep.calcProductionTime(jobStep.getQtyProduction())
-        .multiply(SECONDS_IN_HOUR)
-        .divide(mlmNode.findUtilization(), 0, RoundingMode.HALF_EVEN)
-        .longValue();
+      jobSec -= jobStep.calcProductionTime(jobStep.getQtyProduction()).multiply(SECONDS_IN_HOUR).longValue();
       if (jobSec <= 0L) {
         SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
           , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
