@@ -1,4 +1,4 @@
-package ru.rightstep.logistic.models.scmo_ppm;
+package ru.rightstep.logistic.extensions;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;

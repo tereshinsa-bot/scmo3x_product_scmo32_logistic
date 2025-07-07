@@ -1,4 +1,4 @@
-package ru.rightstep.logistic.models.scmo_ppm;
+package ru.rightstep.logistic.extensions;
 
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
