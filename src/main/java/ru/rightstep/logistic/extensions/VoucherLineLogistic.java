@@ -1,10 +1,11 @@
-package ru.rightstep.logistic.models.scmo_ppm;
+package ru.rightstep.logistic.extensions;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
@@ -120,6 +121,17 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
     groupMeta.setHeaderless(true);
     groupMeta.setOrderNum(140);
     baseGroupList.add(groupMeta);
+  }
+
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "contractor_id":
+        mef.lookup_columns = "str_code,name,is_logistic";
+        mef.back_filter_js = "bf().eqUnq('!is_logistic', true).endBf";
+        break;
+    }
   }
 
   @Override

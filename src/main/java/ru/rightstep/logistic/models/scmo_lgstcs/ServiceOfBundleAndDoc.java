@@ -6,7 +6,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_jm.ShiftTaskLine;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Service;
 import ru.rightstep.scmo.models.scmo_mdm.Tax;
@@ -16,12 +15,9 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
-import ru.rightstep.scmo.storm.columnsearch.SearchElement;
-import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -37,7 +33,7 @@ public class ServiceOfBundleAndDoc extends StormEntityJPA<ServiceOfBundleEntity>
 
   @StormColumn(orderNum = 20, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Документ исполнения", en = "Transportation document")
-  @StormEntityRef(lazyLinkTo = LeverageDocument.class)
+  @StormEntityRef(lazyLinkTo = TransportationDocument.class)
   public Long document_id;
 
   @StormColumn(orderNum = 30, useOnEdit = false, isPersisted = false)

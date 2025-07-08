@@ -1,6 +1,7 @@
-package ru.rightstep.logistic.models.scmo_ppm;
+package ru.rightstep.logistic.extensions;
 
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
@@ -40,6 +41,17 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
     groupMeta.setType(StormFieldGroupDef.GroupType.TAB);
     groupMeta.setOrderNum(1015);
     baseGroupList.add(groupMeta);
+  }
+
+  @Override
+  public void overrideColEach(MetaEntityField mef) {
+    super.overrideColEach(mef);
+    switch (mef.field_name) {
+      case "contractor_id":
+        mef.lookup_columns = "str_code,name,is_logistic";
+        mef.back_filter_js = "bf().eqUnq('!is_logistic', true).endBf";
+        break;
+    }
   }
 
 }
