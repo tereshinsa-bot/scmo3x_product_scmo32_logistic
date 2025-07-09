@@ -612,6 +612,14 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
           throw new ApplicationException(msg);
         }
       }
+      boolean oldNotification = entity.getContractorNotification() != null && entity.getContractorNotification();
+      boolean newNotification = this.contractorNotification != null && this.contractorNotification;
+      if (!oldNotification && newNotification) {
+        this.contractorNotificationDate = this.contractorNotificationDate != null //установили дату вместе с установлением Уведомления ТЭК
+          ? this.contractorNotificationDate : LocalDateTime.now();
+      } else {
+        this.contractorNotificationDate = newNotification ? this.contractorNotificationDate : null;
+      }
     }
 //    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : null;
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
@@ -629,6 +637,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         doc.contract_id = this.contract_id;
         doc.contractorOrderNumber = this.contractorOrderNumber;
         doc.contractorNotification = this.contractorNotification;
+        doc.contractorNotificationDate = this.contractorNotificationDate;
         doc.contractorContact_id = this.contractorContact_id;
         doc.contractorPhones_ids = this.contractorPhones_ids;
         doc.contractorEmails_ids = this.contractorEmails_ids;
