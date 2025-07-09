@@ -1888,7 +1888,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     boolean oldNotification = entity.getContractorNotification() != null && entity.getContractorNotification();
     boolean newNotification = this.contractorNotification != null && this.contractorNotification;
     if (!oldNotification && newNotification) {
-      this.contractorNotificationDate = LocalDateTime.now();
+      this.contractorNotificationDate = this.contractorNotificationDate != null //установили дату вместе с установлением Уведомления ТЭК
+        ? this.contractorNotificationDate : LocalDateTime.now();
     } else {
       this.contractorNotificationDate = newNotification ? this.contractorNotificationDate : null;
     }
