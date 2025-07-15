@@ -1151,6 +1151,10 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       }
       //TODO если на ревизию есть ссылки в ПСИ, перевести статус в "Аннулирован" и удалить ограничение по модели (с id ТМЦ-эталонного маршрута ?)
     } else if (obsoleteStatusId != null && !obsoleteStatusId.equals(routeRevision.status_id)) {
+      // Костыль для обхода ошибки типа "object references an unsaved transient instance - save the transient instance before flushing : ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity.componentRevisionLogistic -> ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLogisticEntity"
+      //TODO найти другое решение проблемы
+      LogisticLeverageEntity lv = entityManager.find(LogisticLeverageEntity.class, leverage.id);
+      entityManager.detach(lv);
       // Если это единственная ревизия в маршруте, то переведем статус в "Аннулирован"
       StormCache.remove(RouteRevisionLog.class, routeRevision.id);
       routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id); //запись могла измениться

@@ -331,7 +331,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 210, refreshFormOnChange = true)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
   @StormFieldGroup(fieldGroupName = VENDOR)
-  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).endBf")
+  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!isActual', true).eq('!contractor_id', O.supplier_id).endBf")
   @StormJPA("supplierContract_id")
   @StormValidator(screenRequired = true)
   public Long supplier_contract_id;
