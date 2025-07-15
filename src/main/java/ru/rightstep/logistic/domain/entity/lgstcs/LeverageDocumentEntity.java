@@ -333,13 +333,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   private String seal;
 
-  public String getSeal() {
-    return seal;
-  }
+  @ColumnDefault("false")
+  private Boolean priceconfirmed = false; //Ставка Согласована
 
-  public void setSeal(String seal) {
-    this.seal = seal;
-  }
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -1070,5 +1066,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   public void setContractorNotificationDate(LocalDateTime contractorNotificationDate) {
     this.contractorNotificationDate = contractorNotificationDate;
   }
+
+  public String getSeal() {
+    return seal;
+  }
+
+  public void setSeal(String seal) {
+    this.seal = seal;
+  }
+
+  public Boolean getPriceconfirmed() {
+    return priceconfirmed;
+  }
+
+  public void setPriceconfirmed(Boolean priceconfirmed) {
+    this.priceconfirmed = priceconfirmed;
+  }
+
 }
 

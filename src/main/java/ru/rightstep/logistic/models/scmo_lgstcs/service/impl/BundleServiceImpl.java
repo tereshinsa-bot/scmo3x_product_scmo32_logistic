@@ -186,6 +186,7 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
           doc.foremanmandate_id = bundle.foremanmandate_id;
           doc.documentReceipt = bundle.documentReceipt;
           doc.dateDocumentReceipt = bundle.dateDocumentReceipt;
+          doc.priceconfirmed = bundle.priceconfirmed;
           doc.bundleSequence = ++num;
           doc.updateBundle = false;
           doc.contractorNotificationDate = bundle.contractorNotificationDate;

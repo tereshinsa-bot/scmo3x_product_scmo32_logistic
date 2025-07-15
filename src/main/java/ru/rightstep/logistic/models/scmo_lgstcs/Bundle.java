@@ -324,7 +324,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @StormEntityRef(lazyLinkTo = TransportationDocument.class, isMultiple = true, forceShortPack = true)
   public String documents_ids;
 
-  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 770)
   @StormLang(ru = "Ставка согласована", en = "Price confirmed")
   public Boolean priceconfirmed = false;
 
@@ -458,6 +458,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
           case "dateActualEnd":
           case "foreman_id":
           case "foremansignatory_id":
+          case "priceconfirmed":
             col.use_on_edit = editDocFields && col.use_on_edit;
             break;
           case "foremanmandate_id":
@@ -560,12 +561,6 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   }
 
   @Override
-  public void entity2Model(BundleEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
-    this.priceconfirmed = entity.getPriceconfirmed();
-  }
-
-  @Override
   protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
 
@@ -651,6 +646,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         doc.foremanmandate_id = this.foremanmandate_id;
         doc.documentReceipt = this.documentReceipt;
         doc.dateDocumentReceipt = this.dateDocumentReceipt;
+        doc.priceconfirmed = this.priceconfirmed;
         doc.updateBundle = false;
         StormResult res = doc.save(usr, false, false, context);
         if (!res.wasSuccessful()) {

@@ -29,8 +29,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static java.lang.Boolean.TRUE;
-
 /** Пакет */
 @Entity
 @Table(name = "lgstcs_bundle",
@@ -132,13 +130,9 @@ public class BundleEntity extends EntityBase {
   @Column(name="contractor_notification_date")
   private LocalDateTime contractorNotificationDate;
 
-  public LocalDateTime getContractorNotificationDate() {
-    return contractorNotificationDate;
-  }
+  @ColumnDefault("false")
+  private Boolean priceconfirmed = false; //Ставка Согласована
 
-  public void setContractorNotificationDate(LocalDateTime contractorNotificationDate) {
-    this.contractorNotificationDate = contractorNotificationDate;
-  }
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -204,25 +198,6 @@ public class BundleEntity extends EntityBase {
         .findAny().orElse(null);
     }
     return null;
-  }
-
-  @Transient
-  public Boolean getPriceconfirmed() {
-    if ((this.getServices() == null || this.getServices().isEmpty()) &&
-      (this.getDocuments() == null || this.getDocuments().isEmpty() || this.getDocuments().stream()
-        .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
-        .allMatch(List::isEmpty))) {
-      return false; //нет услуг ни в Пакете, ни в ДИ
-    }
-    boolean notPriceconfirmed = this.getServices() != null &&
-      this.getServices().stream().anyMatch(s -> !TRUE.equals(s.getPriceconfirmed()));
-    return !notPriceconfirmed &&
-      (this.getDocuments() == null ||
-        this.getDocuments().stream()
-          .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
-          .flatMap(Collection::stream)
-          .allMatch(s -> TRUE.equals(s.getPriceconfirmed()))
-      );
   }
 
   @Transient
@@ -458,6 +433,22 @@ public class BundleEntity extends EntityBase {
 
   public void setVoucherLineLogisticSet(Set<VoucherLineLogisticEntity> voucherLineLogisticSet) {
     this.voucherLineLogisticSet = voucherLineLogisticSet;
+  }
+
+  public LocalDateTime getContractorNotificationDate() {
+    return contractorNotificationDate;
+  }
+
+  public void setContractorNotificationDate(LocalDateTime contractorNotificationDate) {
+    this.contractorNotificationDate = contractorNotificationDate;
+  }
+
+  public Boolean getPriceconfirmed() {
+    return priceconfirmed;
+  }
+
+  public void setPriceconfirmed(Boolean priceconfirmed) {
+    this.priceconfirmed = priceconfirmed;
   }
 
 }
