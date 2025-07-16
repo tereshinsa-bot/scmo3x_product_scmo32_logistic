@@ -193,7 +193,7 @@ public class TransportationDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   public String shipmentNames;
 
-  @StormColumn(orderNum = 770, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 770)
   @StormLang(ru = "Ставка согласована", en = "Price confirmed")
   public Boolean priceconfirmed = false;
 
@@ -556,6 +556,7 @@ public class TransportationDocument extends LeverageDocument {
         case "foreman_id":
         case "foremansignatory_id":
         case "foremanmandate_id":
+        case "priceconfirmed":
           col.use_on_edit = editBundleFields && col.use_on_edit;
           break;
         case "driverContact_id":
@@ -751,8 +752,6 @@ public class TransportationDocument extends LeverageDocument {
           .map(s -> s.currency_id).filter(Objects::nonNull).findAny().orElse(null);
         m.services_total_amount = servicesMap.get(m.id).stream()
           .map(s -> s.total_amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        m.priceconfirmed = servicesMap.get(m.id).stream()
-          .allMatch(s -> s.priceconfirmed != null && s.priceconfirmed);
       }
 
       if (pckMap.containsKey(model.id)) {
@@ -854,6 +853,7 @@ public class TransportationDocument extends LeverageDocument {
       bundle.dateDocumentReceipt = this.dateDocumentReceipt;
       bundle.updateDocuments = false;
       bundle.contractorNotificationDate = TRUE.equals(this.ownTransport) ? bundle.contractorNotificationDate : this.contractorNotificationDate;
+      bundle.priceconfirmed = this.priceconfirmed;
       res = bundle.save(usr, false, true, context);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
