@@ -2,6 +2,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import javax.persistence.*;
 
+import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
 /** Коды имущества */
@@ -12,4 +13,15 @@ import ru.rightstep.core.domain.entity.DictEntityBase;
 })
 public class PropertyCodesEntity extends DictEntityBase {
 
+  @Column
+  @ColumnDefault("false")
+  private Boolean defaultValue = false; // По умолчанию
+
+  public Boolean getDefaultValue() {
+    return defaultValue;
+  }
+
+  public void setDefaultValue(Boolean defaultValue) {
+    this.defaultValue = defaultValue;
+  }
 }
