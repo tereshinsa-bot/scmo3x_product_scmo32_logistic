@@ -331,7 +331,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 210, refreshFormOnChange = true)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
   @StormFieldGroup(fieldGroupName = VENDOR)
-  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!isActual', true).eq('!contractor_id', O.supplier_id).endBf")
+  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).eqUnq('!isActual', true).endBf")
   @StormJPA("supplierContract_id")
   @StormValidator(screenRequired = true)
   public Long supplier_contract_id;
@@ -1046,6 +1046,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
             case "insurance_id":
               loService.overrideCol(mef, this);
               break;
+            case "supplier_contract_id" :
+              mef.use_on_edit = this.supplier_id!=null;
+              break;
           }
         }
       });
@@ -1101,6 +1104,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         this.supplier_contract_id = null;
         break;
       case "supplier_contract_id":
+
         if (this.supplier_contract_id != null) {
           Contract contract = StormEntity.findByIDRO(Contract.class, this.supplier_contract_id);
           if (contract != null) {
@@ -1199,6 +1203,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         case "temperature_min":
         case "temperature_max":
           col.use_on_edit = col.is_screen_required = (col.use_on_edit && this.temperature_control != null && this.temperature_control);
+          break;
+        case "supplier_contract_id" :
+          col.use_on_edit = this.supplier_id!=null;
           break;
 //        case "customerorder_id":
 //          col.use_on_edit = (col.use_on_edit && (StringUtils.isBlank(this.colList_ids) || this.customerorder_id != null));
