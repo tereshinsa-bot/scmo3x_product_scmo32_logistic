@@ -1104,13 +1104,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         this.supplier_contract_id = null;
         break;
       case "supplier_contract_id":
-
-        if (this.supplier_contract_id != null) {
+        if (this.supplier_id == null){
+          this.supplier_contract_id = null;
+        }
+        if (this.supplier_contract_id != null && this.supplier_id != null ) {
           Contract contract = StormEntity.findByIDRO(Contract.class, this.supplier_contract_id);
           if (contract != null) {
-            if (this.supplier_id == null) {
-              this.supplier_id = contract.contractor_id;
-            }
             this.governmentContracts_ids = contract.government_contract_id.getVal(contract).val.toString();
           }
         }
@@ -1605,6 +1604,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
     if (this.mlm_node_id == null && defaults != null) {
       this.mlm_node_id = defaults.site_id;
+    }
+    if(this.supplier_id == null){
+      this.supplier_contract_id = null;
     }
     if (this.mlm_node_id == null) {
       Long mlmnodeId = this.customer_mlmnode_id; //TODO выяснить причину почему this.customer_mlmnode_id == null
