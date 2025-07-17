@@ -77,8 +77,16 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 
 		if (se!=null) {
 			List<Long> listIds = logisticsOrderService.getOrderMembers(se.getId());
+			List<Long> leadersIds = getOrderLeaders(se);
+			List<Long> controllersIds = getOrderControllers(se);
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
+			}
+			if (leadersIds != null && !leadersIds.isEmpty()) {
+				res.addAll(leadersIds);
+			}
+			if (controllersIds != null && !controllersIds.isEmpty()) {
+				res.addAll(controllersIds);
 			}
 		}
 		return new ArrayList<>(res);
