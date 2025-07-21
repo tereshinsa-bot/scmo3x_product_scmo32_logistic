@@ -1,6 +1,9 @@
 package ru.rightstep.logistic.extensions;
 
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.logistic.domain.entity.ppm.VoucherLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.logistic.models.scmo_lgstcs.PropertyCodes;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
@@ -31,6 +34,11 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
   @StormLang(ru = "Пакеты", en = "Bundles")
   public String bundles;
 
+  @StormColumn(orderNum = 600)
+  @StormLang(ru = "Код имущества", en = "Property code")
+  @StormEntityRef(lazyLinkTo = PropertyCodes.class)
+  public Long propertyCode_id;
+
 
   @Override
   public void overrideGroupDefs(List<StormFieldGroupDefMeta> baseGroupList, UserBase usr, Long id, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
@@ -52,6 +60,16 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
         mef.back_filter_js = "bf().eqUnq('!is_logistic', true).endBf";
         break;
     }
+  }
+
+  @Override
+  public Class<? extends EntityBase> getJPAEntityClass() {
+    return VoucherLogisticEntity.class;
+  }
+
+  @Override
+  public String getMappedByField() {
+    return "voucher";
   }
 
 }
