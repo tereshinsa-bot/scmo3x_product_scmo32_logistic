@@ -49,6 +49,7 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -2005,9 +2006,11 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       }
       if (!loIds.isEmpty()) { //изменили РД завершения, надо перепланировать заявки
         LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
-        for (Long loId : loIds) {
-          loService.planningLogisticsOrder(loId, usr);
-        }
+        appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
+          for (Long loId : loIds) {
+            loService.planningLogisticsOrder(loId, usr);
+          }
+        }));
       }
     }
   }
