@@ -217,6 +217,12 @@ public interface LogisticsOrderService {
   /** id плановика заявки */
   List<Long> getOrderPlanner(Long logisticsorderId);
 
+  /** id руководителя заявки */
+  List<Long> getOrderLeader(Long logisticsorderId);
+
+  /** id контролера заявки */
+  List<Long> getOrderController(Long logisticsorderId);
+
   /** Список id участников по логистической заявки плеча */
   List<Long> getOrderMembersByLeverageLog(Long leverageLogId);
 

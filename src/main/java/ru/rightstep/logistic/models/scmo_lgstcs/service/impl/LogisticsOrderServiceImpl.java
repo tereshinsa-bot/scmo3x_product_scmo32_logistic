@@ -2240,6 +2240,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 		if (logisticsorderId != null) {
 			res.addAll(getOrderCustomer(logisticsorderId));
 			res.addAll(getOrderExecutors(logisticsorderId));
+			res.addAll(getOrderPlanner(logisticsorderId));
+			res.addAll(getOrderLeader(logisticsorderId));
+			res.addAll(getOrderController(logisticsorderId));
 		}
 		return new ArrayList<>(res);
 	}
@@ -2493,7 +2496,33 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 		return new ArrayList<>(res);
 	}
 
-	/** {@inheritDoc} */
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getOrderLeader(Long logisticsorderId) {
+    List<Long> res = new ArrayList<>();
+
+    LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (lo != null && lo.getLeader() != null) {
+      res.add(lo.getLeader().getId());
+    }
+
+    return res;
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getOrderController(Long logisticsorderId) {
+    List<Long> res = new ArrayList<>();
+
+    LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (lo != null && lo.getEconomist() != null) {
+      res.add(lo.getEconomist().getId());
+    }
+
+    return res;
+  }
+
+  /** {@inheritDoc} */
 	@Override
 	@Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
 	public List<UserGroupComplex> getUserGroups(List<ObjectUserGroup> beanGroupsDefinitions) {

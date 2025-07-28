@@ -16,7 +16,6 @@ import ru.rightstep.logistic.models.scmo_lgstcs.model.ObjectUserGroup;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ILogisticsMessageOverride;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.models.scmo_sys.UserGroupComplex;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -77,16 +76,8 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 
 		if (se!=null) {
 			List<Long> listIds = logisticsOrderService.getOrderMembers(se.getId());
-			List<Long> leadersIds = getOrderLeaders(se);
-			List<Long> controllersIds = getOrderControllers(se);
 			if (listIds != null && !listIds.isEmpty()) {
 				res.addAll(listIds);
-			}
-			if (leadersIds != null && !leadersIds.isEmpty()) {
-				res.addAll(leadersIds);
-			}
-			if (controllersIds != null && !controllersIds.isEmpty()) {
-				res.addAll(controllersIds);
 			}
 		}
 		return new ArrayList<>(res);
@@ -131,54 +122,30 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 		return new ArrayList<>(res);
 	}
 
-	/** Список id всех руководителей рабочих групп, куда входит Заказчик */
+	/** id руководителя заказчика заявки */
 	private List<Long> getOrderLeaders(StormEntity se) {
-		List<Long> res = new ArrayList<>();
+		Set<Long> res = new HashSet<>();
 
 		if (se != null) {
-			MetaEntity me = MetaEntity.getForEntityClass(se.getClass());
-			if (me != null) {
-				List<Long> orderCustomerIds = logisticsOrderService.getOrderCustomer(se.getId());
-				if (orderCustomerIds != null && !orderCustomerIds.isEmpty()) {
-					res = entityManager
-						.createQuery("select distinct m.user.id from User2GroupEntity e " +
-							"join e.group g " +
-							"join g.members m " +
-							"where e.user.id in (:userId) " +
-							"  and g.me.id = :meId and g.obsoleted = false " +
-							"  and m.leader = true", Long.class)
-						.setParameter("userId", orderCustomerIds)
-						.setParameter("meId", me.id)
-						.getResultList();
-				}
+			List<Long> listIds = logisticsOrderService.getOrderLeader(se.getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
 			}
 		}
-		return res;
+		return new ArrayList<>(res);
 	}
 
-	/** Список id всех контролеров рабочих групп, куда входит Заказчик */
+	/** id контролера заявки */
 	private List<Long> getOrderControllers(StormEntity se) {
-		List<Long> res = new ArrayList<>();
+		Set<Long> res = new HashSet<>();
 
 		if (se != null) {
-			MetaEntity me = MetaEntity.getForEntityClass(se.getClass());
-			if (me != null) {
-				List<Long> orderCustomerIds = logisticsOrderService.getOrderCustomer(se.getId());
-				if (orderCustomerIds != null && !orderCustomerIds.isEmpty()) {
-					res = entityManager
-						.createQuery("select distinct m.user.id from User2GroupEntity e " +
-							"join e.group g " +
-							"join g.members m " +
-							"where e.user.id in (:userId) " +
-							"  and g.me.id = :meId and g.obsoleted = false " +
-							"  and m.controller = true", Long.class)
-						.setParameter("userId", orderCustomerIds)
-						.setParameter("meId", me.id)
-						.getResultList();
-				}
+			List<Long> listIds = logisticsOrderService.getOrderController(se.getId());
+			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
 			}
 		}
-		return res;
+		return new ArrayList<>(res);
 	}
 
 
