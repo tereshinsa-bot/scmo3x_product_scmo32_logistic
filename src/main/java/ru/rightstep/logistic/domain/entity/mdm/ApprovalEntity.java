@@ -19,7 +19,6 @@ package ru.rightstep.logistic.domain.entity.mdm;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 
 import javax.persistence.*;
 
@@ -28,6 +27,7 @@ import javax.persistence.*;
 @Entity
 @Table(name="mdm_approval", uniqueConstraints={
 		@UniqueConstraint(name="bk_mdm_approval_str_code_idx", columnNames="str_code"),
+		@UniqueConstraint(name="bk_mdm_approval_objectEntity_name_idx", columnNames={"objectEntity_id","name"}),
 		@UniqueConstraint(name="bk_mdm_approval_objectEntity_contractorContact_idx", columnNames={"objectEntity_id","contractorContact_id"}),
 		@UniqueConstraint(name="bk_mdm_approval_objectEntity_orderNum_idx", columnNames={"objectEntity_id","order_num"})
 })
@@ -38,16 +38,16 @@ public class ApprovalEntity extends DictEntityBase {
 
   @Column(length=DESCRIPTION_LENGTH)
   private String description;
-
+/*
 	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable = false)
 	private ContractorEntity contractor; // Контрагент
-
-	@ManyToOne(fetch=FetchType.LAZY)
+*/
+	@ManyToOne(fetch=FetchType.LAZY, cascade=CascadeType.REMOVE)
 	@JoinColumn(nullable = false)
 	private ContractorContactEntity contractorContact; // Контрагент-Контакт
 
-	@ManyToOne(fetch=FetchType.LAZY)
+	@ManyToOne(fetch=FetchType.LAZY, cascade=CascadeType.REMOVE)
 	@JoinColumn(nullable = false)
 	private StormMetaEntity objectEntity; // Объект
 
@@ -66,7 +66,7 @@ public class ApprovalEntity extends DictEntityBase {
 	public void setDescription(String description) {
 		this.description = description;
 	}
-
+/*
 	public ContractorEntity getContractor() {
 		return contractor;
 	}
@@ -74,7 +74,7 @@ public class ApprovalEntity extends DictEntityBase {
 	public void setContractor(ContractorEntity contractor) {
 		this.contractor = contractor;
 	}
-
+*/
 	public ContractorContactEntity getContractorContact() {
 		return contractorContact;
 	}
