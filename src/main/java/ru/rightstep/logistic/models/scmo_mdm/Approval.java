@@ -68,7 +68,7 @@ public class Approval extends StormEntityJPA<ApprovalEntity> {
   @StormValidator(required = true, screenRequired = true)
   @StormLang(ru = "Контактное лицо", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class,
-      backFilterJS = "bf().eqUnq('!contractor_id', 0 || O.contractor_id).eq('!obsoleted', 'false').endBf")
+      backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eq('!obsoleted', 'false').endBf")
   public Long contractorContact_id;
 
   @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
