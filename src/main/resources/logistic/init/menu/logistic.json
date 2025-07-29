@@ -113,6 +113,12 @@
                 "menu_name": "Параметры по умолчанию",
                 "page_url": "/vue/detailed/scmo_mdm/LogisticDefaults",
                 "order_num": 230
+              },
+              {
+                "code": "mApproval",
+                "menu_name": "Справочник согласующих",
+                "page_url": "/vue/crud/scmo_mdm/Approval",
+                "order_num": 240
               }
             ]
           },
