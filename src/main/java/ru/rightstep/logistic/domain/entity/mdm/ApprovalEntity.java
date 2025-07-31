@@ -43,11 +43,11 @@ public class ApprovalEntity extends DictEntityBase {
 	@JoinColumn(nullable = false)
 	private ContractorEntity contractor; // Контрагент
 */
-	@ManyToOne(fetch=FetchType.LAZY, cascade=CascadeType.REMOVE)
+	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable = false)
 	private ContractorContactEntity contractorContact; // Контрагент-Контакт
 
-	@ManyToOne(fetch=FetchType.LAZY, cascade=CascadeType.REMOVE)
+	@ManyToOne(fetch=FetchType.LAZY)
 	@JoinColumn(nullable = false)
 	private StormMetaEntity objectEntity; // Объект
 

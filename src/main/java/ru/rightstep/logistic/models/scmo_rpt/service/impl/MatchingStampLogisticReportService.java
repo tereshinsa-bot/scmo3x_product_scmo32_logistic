@@ -4,15 +4,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.annotations.OverrideBean;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLogisticEntity;
+import ru.rightstep.logistic.models.scmo_rpt.service.models.MatchingStampLogisticApprovalModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.MatchingStampLogisticModel;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.FundingSource;
 import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
+import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
+import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.MatchingStampReportService;
@@ -62,8 +66,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     if (tax != null && currency != null) {
       taxAmount = FinanceHelper.calcTax(total_amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
     }
-    Long foremanUserId = voucher.processingForeman_id != null ? empService.getUserByEmployee(voucher.processingForeman_id) : null;
-    UserEntity foremanUser = (foremanUserId == null) ? null : entityManager.find(UserEntity.class, foremanUserId);
+
     FundingSource fundingSource = voucher.fundingSource_id != null ? FundingSource.findByID(FundingSource.class, voucher.fundingSource_id) : null;
     GovernmentContract governmentContract = voucher.governmentContract_id != null ? GovernmentContract.findByID(GovernmentContract.class, voucher.governmentContract_id) : null;
     String fSource = String.format("%s%s", fundingSource != null ? fundingSource.presentAsSingleString() : "", governmentContract != null ? " " + governmentContract.presentAsSingleString() : "");
@@ -74,6 +77,27 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
       .setMaxResults(1).getResultStream().findAny().orElse(null);
 
     MatchingStampLogisticModel model = new MatchingStampLogisticModel();
+    if (voucher.processingForeman_id != null) {
+      Employee employee = Employee.findByIDRO(Employee.class, voucher.processingForeman_id);
+      if (employee != null && employee.mlm_node_id != null) {
+        MlmNode mlmNode = MlmNode.findByIDRO(MlmNode.class, employee.mlm_node_id);
+        if (mlmNode != null && mlmNode.site_id != null) {
+          Site site = Site.findByIDRO(Site.class, mlmNode.site_id);
+          if (site != null && site.contractor_id != null)
+            model.setApproval(entityManager.createQuery("select new " + MatchingStampLogisticApprovalModel.class.getName() + "(a.name, c) " +
+                        "from ApprovalEntity a " +
+                        "join a.contractorContact c " +
+                        "where a.objectEntity.moduleName = 'scmo_ppm' and a.objectEntity.entityName = 'Voucher'" +
+                        " and a.contractorContact.contractor.id = :contractor " +
+                        "order by a.orderNum"
+                    , MatchingStampLogisticApprovalModel.class)
+                .setParameter("contractor", site.contractor_id)
+                .getResultList());
+        }
+      }
+      Long foremanUserId = empService.getUserByEmployee(voucher.processingForeman_id);
+      if (foremanUserId != null) model.setForemanProcessorPhone(entityManager.find(UserEntity.class, foremanUserId).getPhone());
+    }
     model.setStr_codeExt(voucher.contractorVoucher != null ? voucher.contractorVoucher : "");
     model.setVoucherDateExt(voucher.contractorVoucherDate != null ? formatter.format(voucher.contractorVoucherDate) : "");
     model.setContract(contract != null ? contract.getStormSingleString() : "");
@@ -83,7 +107,6 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     model.setTotalAmount(total_amount != null ? total_amount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
     model.setTax(taxAmount != null ? taxAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
     model.setForemanProcessor(voucherEntity.getProcessingForeman() != null ? voucherEntity.getProcessingForeman().getStormSingleString() : null);
-    model.setForemanProcessorPhone(foremanUser != null ? foremanUser.getPhone() : null);
     model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getStormSingleString() : null);
     model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getStormSingleString() : null);
     model.setProgramClassification(voucherEntity.getProgramClassification() != null ? voucherEntity.getProgramClassification().getStormSingleString() : null);
