@@ -31,6 +31,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
@@ -680,6 +681,16 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
         }
+      }
+    }
+
+    if (TRUE.equals(this.priceconfirmed) && entity.getStatus() != null && entity.getStatus().getIsCompleted()) {
+      boolean dbUnCompleted = StormEntity.byIDInNewTransRO(Bundle.class, this.id)
+        .flatMap(bundle -> StormEntity.byIDRO(Status.class, bundle.status_id))
+        .filter(s -> s == null || !s.is_completed).isPresent();
+      if (dbUnCompleted) {
+        VoucherLogisticService voucherLogisticService = Storm.getBean(VoucherLogisticService.class);
+        voucherLogisticService.syncBundleVoucherLines(this.id, usr);
       }
     }
   }
