@@ -338,7 +338,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-      voucherLogisticService.syncBundleVoucherLines(bundleId, usr);
     }
   }
 
