@@ -96,7 +96,6 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
         }
-        voucherLogisticService.syncBundleVoucherLines(bundle.id, usr);
       }
     }
   }

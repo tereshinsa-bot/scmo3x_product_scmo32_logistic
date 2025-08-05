@@ -31,6 +31,8 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
+import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
+import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -45,6 +47,7 @@ import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -433,6 +436,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public boolean updateDocuments = true;
 
 
+  public List<TransportationDocument> lstTransportationDocument() {
+    return StormEntity.asList(TransportationDocument.class, null, "",
+      new Search().eqUnquoted("bundle_id", this.id));
+  }
+
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
@@ -590,8 +598,30 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
 //      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
 //    }
 
-    // Проверки, если меняем непосредственно в Пакете.
-    // В противном случае проверки выполняются в ДИ.
+    List<TransportationDocument> docs = lstTransportationDocument();
+    boolean docsCompleted = !docs.isEmpty() && docs.stream()
+      .map(doc -> StormEntity.findByIDRO(Status.class, doc.status_id))
+      .allMatch(s -> s != null && s.is_completed);
+    if (docsCompleted) {
+      Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING);
+      Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED);
+      if (statusCompletedId == null) {
+        throw new ApplicationException(LangRU.get(StatusTransition.ERR_STATUS_COMPLETED));
+      }
+      if (TRUE.equals(this.priceconfirmed)) {
+        this.status_id = statusCompletedId;
+      } else {
+        if (statusProcessingId == null) {
+          throw new ApplicationException(LangRU.get(StatusTransition.ERR_STATUS_PROCESSING));
+        }
+        if (statusCompletedId.equals(this.status_id)) {
+          this.status_id = statusProcessingId;
+        }
+      }
+    }
+
+  // Проверки, если меняем непосредственно в Пакете.
+  // В противном случае проверки выполняются в ДИ.
     if (this.updateDocuments) {
       if (this.foremansignatory_id == null) {
         this.foremanmandate_id = null;
@@ -625,8 +655,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
     if (updateDocuments) {
-      List<TransportationDocument> documents = StormEntity.asList(TransportationDocument.class, usr, "",
-        new Search().eqUnquoted("bundle_id", this.id));
+      List<TransportationDocument> documents = lstTransportationDocument();
       for (TransportationDocument doc : documents) {
         doc.contractor_id = this.contractor_id;
         doc.contract_id = this.contract_id;
@@ -652,6 +681,16 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
         }
+      }
+    }
+
+    if (TRUE.equals(this.priceconfirmed) && entity.getStatus() != null && entity.getStatus().getIsCompleted()) {
+      boolean dbUnCompleted = StormEntity.byIDInNewTransRO(Bundle.class, this.id)
+        .flatMap(bundle -> StormEntity.byIDRO(Status.class, bundle.status_id))
+        .filter(s -> s == null || !s.is_completed).isPresent();
+      if (dbUnCompleted) {
+        VoucherLogisticService voucherLogisticService = Storm.getBean(VoucherLogisticService.class);
+        voucherLogisticService.syncBundleVoucherLines(this.id, usr);
       }
     }
   }
