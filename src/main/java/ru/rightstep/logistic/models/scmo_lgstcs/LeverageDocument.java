@@ -2004,6 +2004,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           }
         }
       }
+/* TODO убедиться, что планировать не обязательно
       if (!loIds.isEmpty()) { //изменили РД завершения, надо перепланировать заявки
         LogisticsOrderService loService = appContext.getBean(LogisticsOrderService.class);
         appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
@@ -2012,6 +2013,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           }
         }));
       }
+*/
     }
   }
 
