@@ -628,13 +628,13 @@ public class TransportationDocument extends LeverageDocument {
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
       .filter(doc -> !doc.getLogisticsOrders().isEmpty())
       .filter(doc -> doc.getLogisticsOrders().stream()
-        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
-        .count() > 0)
+        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream).findAny().isPresent())
       .collect(Collectors.toMap(
         EntityBase::getId,
         doc -> doc.getLogisticsOrders().stream()
           .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
-          .collect(Collectors.toList())
+          .collect(Collectors.toList()),
+        (f, s) -> f
       ));
 
     // Услуги
@@ -664,9 +664,6 @@ public class TransportationDocument extends LeverageDocument {
         m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
         m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
         m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
-        m.hazard_class_ids = logisticsOrders.stream()
-                .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
-                .map(hc -> hc.getId().toString()).distinct().collect(Collectors.joining(STR_COMMA));
         m.number_stacking_tiers = logisticsOrders.stream()
                 .map(LogisticsOrderEntity::getNumberStackingTiers).filter(Objects::nonNull)
                 .min(Integer::compareTo).orElse(null);

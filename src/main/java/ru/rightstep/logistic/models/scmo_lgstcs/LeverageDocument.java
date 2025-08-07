@@ -38,7 +38,6 @@ import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
@@ -49,7 +48,6 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
-import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -773,9 +771,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormLang(ru = "Запрещено кантовать", en = "Do not tilt")
   public Boolean do_not_tilt;
 
-  @StormColumn(orderNum = 730, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 730, useOnEdit = false)
   @StormLang(ru = "Класс опасности", en = "Hazard class")
   @StormEntityRef(lazyLinkTo = DangerClasses.class, isMultiple = true, forceShortPack = true, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+  @StormJPA(value = "hazardClass_ids", queryField = "lines_jobComponentLogistic_jcLogView_logisticsorder_hazardClass_ids")
   public String hazard_class_ids;
 
   @StormColumn(orderNum = 740, useOnEdit = false, isPersisted = false)
@@ -1147,7 +1146,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
 
-    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+    List<Long> ids = entities.stream().map(EntityBase::getId)
+      .distinct() //Костыль. В случае использования фильтра "Пустое значение" на множественном поле, будет дублирование полученных записей (из-за join). TODO исправить работу фильтра
+      .collect(Collectors.toList());
 
     List<Long> foremanIds = models.stream()
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
