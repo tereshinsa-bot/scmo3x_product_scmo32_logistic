@@ -405,6 +405,17 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   }
 
   @Transient
+  public List<DangerClassesEntity> getHazardClass() {
+    if (this.getLogisticsOrders().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getLogisticsOrders().stream()
+      .map(LogisticsOrderEntity::getHazardClass).filter(Objects::nonNull)
+      .distinct().sorted(Comparator.comparing(DangerClassesEntity::getId))
+      .collect(Collectors.toList());
+  }
+
+  @Transient
   public List<JobComponentLogisticEntity> getLeverages() {
     if (this.getLines() == null || this.getLines().isEmpty()) {
       return new ArrayList<>();

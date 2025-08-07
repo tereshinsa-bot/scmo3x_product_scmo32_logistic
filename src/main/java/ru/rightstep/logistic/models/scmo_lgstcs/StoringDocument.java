@@ -27,7 +27,6 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
@@ -37,7 +36,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
@@ -527,7 +525,6 @@ public class StoringDocument extends LeverageDocument {
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
             .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
 
-        List<Long> listHazardClassIds = new ArrayList<Long>();
         Integer numberStackingTiers = null;
         boolean hasFragile = false;
         boolean proneToBroke = false;
@@ -536,10 +533,6 @@ public class StoringDocument extends LeverageDocument {
         BigDecimal temperatureMax = null;
 
         for (LogisticsOrderEntity enLogisticsOrder : logisticsOrders) {
-
-          if (enLogisticsOrder.getHazardClass() != null && !listHazardClassIds.contains(enLogisticsOrder.getHazardClass().getId())) {
-            listHazardClassIds.add(enLogisticsOrder.getHazardClass().getId());
-          }
 
           // Расчет взят из TransportationDocument m.number_stacking_tiers
           if (enLogisticsOrder.getNumberStackingTiers() != null) {
@@ -575,11 +568,6 @@ public class StoringDocument extends LeverageDocument {
           }
 
         }
-        model.hazard_class_ids = listHazardClassIds
-            .stream()
-            .map(id -> id.toString())
-            .collect(Collectors.joining(STR_COMMA))
-            ;
         model.number_stacking_tiers = numberStackingTiers;
         model.fragile = hasFragile;
         model.prone_to_broke = proneToBroke;
