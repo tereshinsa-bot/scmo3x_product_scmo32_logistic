@@ -109,7 +109,7 @@
         "canView": true
       },
       {
-        "name": "scmo_lgstcs.Approval",
+        "name": "scmo_mdm.Approval",
         "canView": true
       }
     ]
@@ -254,7 +254,7 @@
         "canExecute": true
       },
       {
-        "name": "scmo_lgstcs.Approval",
+        "name": "scmo_mdm.Approval",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,

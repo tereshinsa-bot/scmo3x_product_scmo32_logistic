@@ -23,10 +23,10 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
 import javax.persistence.*;
 
 
-/** Причина */
+/** Справочник согласующих */
 @Entity
 @Table(name="mdm_approval", uniqueConstraints={
-		@UniqueConstraint(name="bk_mdm_approval_str_code_idx", columnNames="str_code")
+		@UniqueConstraint(name="bk_mdm_approval_str_code_idx", columnNames="str_code"),
 //		@UniqueConstraint(name="bk_mdm_approval_objectEntity_name_idx", columnNames={"objectEntity_id","name"}),
 //		@UniqueConstraint(name="bk_mdm_approval_objectEntity_contractorContact_idx", columnNames={"objectEntity_id","contractorContact_id"}),
 //		@UniqueConstraint(name="bk_mdm_approval_objectEntity_orderNum_idx", columnNames={"objectEntity_id","order_num"})
