@@ -1146,9 +1146,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
 
-    List<Long> ids = entities.stream().map(EntityBase::getId)
-      .distinct() //Костыль. В случае использования фильтра "Пустое значение" на множественном поле, будет дублирование полученных записей (из-за join). TODO исправить работу фильтра
-      .collect(Collectors.toList());
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 
     List<Long> foremanIds = models.stream()
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
