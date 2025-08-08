@@ -124,10 +124,6 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal logisticsorder_packages_paid_weight;
 
-  @StormColumn(orderNum = 340, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Количество мест", en = "Number of packages")
-  public Integer number_of_packages;
-
   @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза", en = "Amount basic currency")
   public BigDecimal amount_basic_currency;
@@ -136,28 +132,6 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormLang(ru = "Валюта услуг", en = "Currency of services")
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long services_currency_id;
-
-  @StormColumn(orderNum = 470, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
-  @StormCrudLookup(
-    links = @StormEntityRef(
-      lazyLinkTo = LeverageDocumentPackage.class,
-      backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf",
-      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-    )
-  )
-  public BigDecimal totalServicesAmount;
-
-  @StormColumn(orderNum = 480, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount of services in basic currency with tax")
-  @StormCrudLookup(
-    links = @StormEntityRef(
-      lazyLinkTo = LeverageDocumentPackage.class,
-      backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf",
-      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-    )
-  )
-  public BigDecimal totalServicesAmountBasicCurrency;
 
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
@@ -279,15 +253,6 @@ public class BundlePivot extends Bundle implements ITreeTable {
       .filter(b -> b.getServicesCurrency() != null)
       .collect(Collectors.toMap(EntityBase::getId, b -> b.getServicesCurrency().getId()));
 
-    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
-      .filter(bundle -> bundle.getDocuments() != null && !bundle.getDocuments().isEmpty())
-      .collect(Collectors.toMap(EntityBase::getId,
-        bundle -> bundle.getDocuments().stream()
-          .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
-          .flatMap(Collection::stream)
-          .collect(Collectors.toList()),
-        (f, s) -> f));
-
     for (StormEntity model : models) {
       BundlePivot m = (BundlePivot) model;
 
@@ -302,21 +267,12 @@ public class BundlePivot extends Bundle implements ITreeTable {
         m.logisticsorder_packages_total_gross_weight = pcks.stream()
           .map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
           .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
-        m.number_of_packages = pcks.size();
         if (mapDoc.containsKey(m.id)) {
           m.amount_basic_currency = mapDoc.get(m.id).stream()
             .map(doc -> amountMap.get(doc.getId())).filter(Objects::nonNull)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
         m.services_currency_id = currencyMap.get(m.id);
-        if (pckMap.containsKey(model.id)) {
-          m.totalServicesAmountBasicCurrency = pckMap.get(model.id).parallelStream()
-            .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-          m.totalServicesAmount = pckMap.get(model.id).parallelStream()
-            .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
       }
 
       // Модель для элемента дерева

@@ -50,10 +50,7 @@ public class TransportationDocumentVisible extends TransportationDocument implem
     BigDecimal paidWeight = BigDecimal.ZERO;
     BigDecimal volume = BigDecimal.ZERO;
     BigDecimal sumAmount = BigDecimal.ZERO;
-    BigDecimal sumAmountBasicCurrency = BigDecimal.ZERO;
     BigDecimal sumServicesTotalAmount = ZERO;
-    BigDecimal sumTotalServicesAmount = ZERO;
-    BigDecimal sumTotalServicesAmountBasicCurrency = ZERO;
     if (data != null) {
       boolean calculateTotalAmount = true;
       Long currencyId = EMPTY_ID;
@@ -86,17 +83,8 @@ public class TransportationDocumentVisible extends TransportationDocument implem
             sumAmount = null;
           }
         }
-        if (model.amount_basic_currency != null) {
-          sumAmountBasicCurrency = sumAmountBasicCurrency.add(model.amount_basic_currency);
-        }
         if (model.services_total_amount != null) {
           sumServicesTotalAmount = sumServicesTotalAmount.add(model.services_total_amount);
-        }
-        if (model.totalServicesAmount != null) {
-          sumTotalServicesAmount = sumTotalServicesAmount.add(model.totalServicesAmount);
-        }
-        if (model.totalServicesAmountBasicCurrency != null) {
-          sumTotalServicesAmountBasicCurrency = sumTotalServicesAmountBasicCurrency.add(model.totalServicesAmountBasicCurrency);
         }
       }
     }
@@ -106,10 +94,7 @@ public class TransportationDocumentVisible extends TransportationDocument implem
     res.put("logisticsorder_packages_paid_weight", paidWeight.compareTo(BigDecimal.ZERO) == 0 ? null : paidWeight);
     res.put("logisticsorder_packages_volum", volume.compareTo(BigDecimal.ZERO) == 0 ? null : volume);
     res.put("amount", sumAmount == null || sumAmount.compareTo(BigDecimal.ZERO) == 0 ? null : sumAmount);
-    res.put("amount_basic_currency", sumAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : sumAmountBasicCurrency);
     res.put("services_total_amount", sumServicesTotalAmount.compareTo(BigDecimal.ZERO) == 0 ? null : sumServicesTotalAmount);
-    res.put("totalServicesAmount", sumTotalServicesAmount.compareTo(BigDecimal.ZERO) == 0 ? null : sumTotalServicesAmount);
-    res.put("totalServicesAmountBasicCurrency", sumTotalServicesAmountBasicCurrency.compareTo(BigDecimal.ZERO) == 0 ? null : sumTotalServicesAmountBasicCurrency);
     return res;
   }
 
