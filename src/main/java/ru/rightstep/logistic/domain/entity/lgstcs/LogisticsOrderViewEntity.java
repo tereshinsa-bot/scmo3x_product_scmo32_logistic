@@ -21,6 +21,7 @@ import org.hibernate.annotations.Subselect;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Id;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -38,6 +39,12 @@ public class LogisticsOrderViewEntity {
 
   @Column(name="date_actual_end")
   private LocalDateTime dateActualEnd; //ФД завершения исполнения
+
+  @Column(name = "package_services_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal packageServicesAmount; //Стоимость услуг с НДС из тарных мест
+
+  @Column(name = "package_services_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal packageServicesAmountBasicCurrency; //Сумма услуг в рублях с НДС из тарных мест
 
 
   public Long getId() {
@@ -70,6 +77,22 @@ public class LogisticsOrderViewEntity {
 
   public void setDateActualEnd(LocalDateTime dateActualEnd) {
     this.dateActualEnd = dateActualEnd;
+  }
+
+  public BigDecimal getPackageServicesAmount() {
+    return packageServicesAmount;
+  }
+
+  public void setPackageServicesAmount(BigDecimal packageServicesAmount) {
+    this.packageServicesAmount = packageServicesAmount;
+  }
+
+  public BigDecimal getPackageServicesAmountBasicCurrency() {
+    return packageServicesAmountBasicCurrency;
+  }
+
+  public void setPackageServicesAmountBasicCurrency(BigDecimal packageServicesAmountBasicCurrency) {
+    this.packageServicesAmountBasicCurrency = packageServicesAmountBasicCurrency;
   }
 
 }
