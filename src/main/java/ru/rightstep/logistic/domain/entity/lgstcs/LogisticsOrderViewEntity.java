@@ -40,6 +40,9 @@ public class LogisticsOrderViewEntity {
   @Column(name="date_actual_end")
   private LocalDateTime dateActualEnd; //ФД завершения исполнения
 
+  @Column(name = "completion_rate", length = 22, precision = 20, scale = 8)
+  private BigDecimal completionRate; //Выполнено, %
+
   @Column(name = "package_services_amount", length = 22, precision = 20, scale = 8)
   private BigDecimal packageServicesAmount; //Стоимость услуг с НДС из тарных мест
 
@@ -77,6 +80,14 @@ public class LogisticsOrderViewEntity {
 
   public void setDateActualEnd(LocalDateTime dateActualEnd) {
     this.dateActualEnd = dateActualEnd;
+  }
+
+  public BigDecimal getCompletionRate() {
+    return completionRate;
+  }
+
+  public void setCompletionRate(BigDecimal completionRate) {
+    this.completionRate = completionRate;
   }
 
   public BigDecimal getPackageServicesAmount() {
