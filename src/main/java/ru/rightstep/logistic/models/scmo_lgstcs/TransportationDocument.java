@@ -165,34 +165,7 @@ public class TransportationDocument extends LeverageDocument {
   @StormEntityRef(lazyLinkTo = Area.class)
   public Long arrivalArea_id;
 
-  @StormColumn(orderNum = 455, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
-  @StormCrudLookup(
-    links = @StormEntityRef(
-      lazyLinkTo = LeverageDocumentPackage.class,
-      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
-      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-    )
-  )
-  public BigDecimal totalServicesAmount;
-
-  @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount of services in basic currency with tax")
-  @StormCrudLookup(
-    links = @StormEntityRef(
-      lazyLinkTo = LeverageDocumentPackage.class,
-      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
-      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
-    )
-  )
-  public BigDecimal totalServicesAmountBasicCurrency;
-
   /* Особые требования */
-  @StormColumn(orderNum = 700, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Наименование груза", en = "Shipment name")
-  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  public String shipmentNames;
-
   @StormColumn(orderNum = 770)
   @StormLang(ru = "Ставка согласована", en = "Price confirmed")
   public Boolean priceconfirmed = false;
@@ -297,10 +270,8 @@ public class TransportationDocument extends LeverageDocument {
       case "status_id":
       case "prevStatus_id":
       case "contractorNotification":
-      case "amount_basic_currency":
       case "documentsReceived":
       case "isClosed":
-      case "shipmentNames":
       case "note":
       case "logisticsorder_numbers":
       case "logisticsorder_datereceive":
@@ -316,8 +287,6 @@ public class TransportationDocument extends LeverageDocument {
       case "services_currency_id":
       case "documentReceipt":
       case "dateDocumentReceipt":
-      case "totalServicesAmount":
-      case "totalServicesAmountBasicCurrency":
       case "contractorNotificationDate":
         break;
       case "transportationType_id":
@@ -418,16 +387,11 @@ public class TransportationDocument extends LeverageDocument {
         break;
       case "programClassification_ids":
       case "projectClassification_ids":
-      case "customerorder_ids":
       case "colList_ids":
       case "deliveryObjective_ids":
-      case "goodsOwner_ids":
       case "governmentContract_ids":
         mef.group_name = ANALYTICS;
         break;
-      case "costcenter_ids":
-      case "analyticalObject_ids":
-      case "cashflowbidgetitem_ids":
       case "fundingSource_ids":
         mef.group_name = FINANCIAL_ANALYSTS;
         break;
@@ -646,11 +610,6 @@ public class TransportationDocument extends LeverageDocument {
 
     SystemParams systemParams = SystemParams.obtainRO();
 
-    Map<Long, List<LeverageDocumentPackageEntity>> pckMap = entities.stream()
-      .map(LeverageDocumentEntity::getLeverageDocumentPackages).filter(Objects::nonNull)
-      .flatMap(Collection::parallelStream)
-      .collect(Collectors.groupingBy(pck -> pck.getDocument().getId()));
-
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
       TransportationDocumentEntity entity = em.find(TransportationDocumentEntity.class, model.id);
@@ -658,9 +617,6 @@ public class TransportationDocument extends LeverageDocument {
         List<JobComponentLogisticEntity> leverages = entity.getLeverages();
         List<LogisticsOrderEntity> logisticsOrders = leverages.stream()
                 .map(JobComponentLogisticEntity::getLogisticsOrder).filter(Objects::nonNull).collect(Collectors.toList());
-        // Это же повторенние m.logisticsorder_shipments
-        m.shipmentNames = logisticsOrders.stream().map(LogisticsOrderEntity::getShipmentName)
-          .filter(StringUtils::isNotBlank).distinct().sorted().collect(Collectors.joining(STR_COMMA_SPACE));
         m.fragile = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getFragile()));
         m.prone_to_broke = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getProneToBroke()));
         m.do_not_tilt = logisticsOrders.stream().anyMatch(lo -> TRUE.equals(lo.getDoNotTilt()));
@@ -750,16 +706,7 @@ public class TransportationDocument extends LeverageDocument {
         m.services_total_amount = servicesMap.get(m.id).stream()
           .map(s -> s.total_amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
       }
-
-      if (pckMap.containsKey(model.id)) {
-        m.totalServicesAmountBasicCurrency = pckMap.get(model.id).parallelStream()
-          .map(LeverageDocumentPackageEntity::getTotalServicesAmountBasicCurrency).filter(Objects::nonNull)
-          .reduce(BigDecimal.ZERO, BigDecimal::add);
-        m.totalServicesAmount = pckMap.get(model.id).parallelStream()
-          .map(LeverageDocumentPackageEntity::getTotalServicesAmount).filter(Objects::nonNull)
-          .reduce(BigDecimal.ZERO, BigDecimal::add);
-      }
-   }
+    }
   }
 
 	@Override

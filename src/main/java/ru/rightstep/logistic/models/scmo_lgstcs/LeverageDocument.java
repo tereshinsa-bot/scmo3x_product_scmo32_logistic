@@ -54,7 +54,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_dm.CustomerOrder;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
@@ -637,11 +636,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       )
   public Long foremanmandate_id;
 
-
-  @StormColumn(orderNum = 450, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Фактурная стоимость", en = "Amount basic currency")
-  public BigDecimal amount_basic_currency;
-
   @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость", en = "Amount")
   public BigDecimal amount;
@@ -713,11 +707,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = Classifier.class, isMultiple = true, forceShortPack = true)
   public String projectClassification_ids;
 
-  @StormColumn(orderNum = 540, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Номер заказа", en = "Customer order")
-  @StormEntityRef(lazyLinkTo = CustomerOrder.class, isMultiple = true, forceShortPack = true)
-  public String customerorder_ids;
-
   @StormColumn(orderNum = 550, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "№ ВС", en = "Customer order line")
   @StormEntityRef(lazyLinkTo = CustomerOrderLine.class, isMultiple = true, forceShortPack = true)
@@ -728,30 +717,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormEntityRef(lazyLinkTo = DeliveryObjective.class, isMultiple = true)
   public String deliveryObjective_ids;
 
-  @StormColumn(orderNum = 570, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Собственник имущества", en = "Goods owner")
-  @StormEntityRef(lazyLinkTo = GoodsOwner.class, isMultiple = true)
-  public String goodsOwner_ids;
-
   @StormColumn(orderNum = 580, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Идентификатор ГОЗ/ГОС", en = "Government contract")
   @StormEntityRef(lazyLinkTo = GovernmentContract.class, isMultiple = true)
   public String governmentContract_ids;
-
-  @StormColumn(orderNum = 590, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "МВЗ", en = "Cost center")
-  @StormEntityRef(lazyLinkTo = CostCenter.class, isMultiple = true)
-  public String costcenter_ids;
-
-  @StormColumn(orderNum = 600, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "ОАУ", en = "Analytical object")
-  @StormEntityRef(lazyLinkTo = AnalyticalObject.class, isMultiple = true)
-  public String analyticalObject_ids;
-
-  @StormColumn(orderNum = 610, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Статья БДДС", en = "Cash flow bidget item")
-  @StormEntityRef(lazyLinkTo = CashFlowBidgetItem.class, isMultiple = true)
-  public String cashflowbidgetitem_ids;
 
   @StormColumn(orderNum = 620, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Источник финансирования", en = "Funding source")
@@ -1146,9 +1115,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
     SystemParams systemParams = SystemParams.obtainRO();
 
-    List<Long> ids = entities.stream().map(EntityBase::getId)
-      .distinct() //Костыль. В случае использования фильтра "Пустое значение" на множественном поле, будет дублирование полученных записей (из-за join). TODO исправить работу фильтра
-      .collect(Collectors.toList());
+    List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
 
     List<Long> foremanIds = models.stream()
       .map(m -> ((LeverageDocument) m).foreman_id).filter(Objects::nonNull)
@@ -1183,13 +1150,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       .getResultStream()
       .collect(Collectors.groupingBy((o) -> (Long) o[0]));
 
-    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(ids, systemParams.currency_id);
-
     for (StormEntity model : models) {
       LeverageDocument m = (LeverageDocument) model;
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
 
-      m.amount_basic_currency = amountMap.get(model.id);
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);
       }
@@ -1218,14 +1182,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         Set<Long> listSupplierContractIds = new HashSet<Long>();
         Set<Long> listProgramClassificationIds = new HashSet<Long>();
         Set<Long> listProjectClassificationIds = new HashSet<Long>();
-        Set<Long> listCustomerorderIds = new HashSet<Long>();
         Set<Long> listColListIds = new HashSet<Long>();
         Set<Long> listDeliveryObjectiveIds = new HashSet<Long>();
-        Set<Long> listGoodsOwnerIds = new HashSet<>();
         Set<Long> setGovernmentContractIds = new HashSet<>();
-        Set<Long> listCostcenterIds = new HashSet<Long>();
-        Set<Long> listAnalyticalObjectIds = new HashSet<Long>();
-        Set<Long> listCashflowbidgetitemIds = new HashSet<Long>();
         Set<Long> listFundingSourceIds = new HashSet<Long>();
 
         List<JobComponentLogisticEntity> leverages = entity.getLeverages();
@@ -1300,9 +1259,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           if (enLogisticsOrder.getProjectClassification() != null) {
             listProjectClassificationIds.add(enLogisticsOrder.getProjectClassification().getId());
           }
-          if (enLogisticsOrder.getAnalytics() != null && enLogisticsOrder.getAnalytics().getCustomerorder() != null) {
-            listCustomerorderIds.add(enLogisticsOrder.getAnalytics().getCustomerorder().getId());
-          }
           if (enLogisticsOrder.getColList() != null) {
             for (CustomerOrderLineEntity enCustomerOrderLineEntity : enLogisticsOrder.getColList()) {
               listColListIds.add(enCustomerOrderLineEntity.getId());
@@ -1314,20 +1270,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           if (enLogisticsOrder.getGovernmentContracts() != null) {
             setGovernmentContractIds.addAll(enLogisticsOrder.getGovernmentContracts().stream().map(EntityBase::getId).collect(Collectors.toList()));
           }
-          if (enLogisticsOrder.getCostcenter() != null) {
-            listCostcenterIds.add(enLogisticsOrder.getCostcenter().getId());
-          }
-          if (enLogisticsOrder.getAnalyticalObject() != null) {
-            listAnalyticalObjectIds.add(enLogisticsOrder.getAnalyticalObject().getId());
-          }
-          if (enLogisticsOrder.getCashflowbidgetitem() != null) {
-            listCashflowbidgetitemIds.add(enLogisticsOrder.getCashflowbidgetitem().getId());
-          }
           if (enLogisticsOrder.getFundingSource() != null) {
             listFundingSourceIds.add(enLogisticsOrder.getFundingSource().getId());
-          }
-          if (enLogisticsOrder.getGoodsOwner() != null) {
-            listGoodsOwnerIds.add(enLogisticsOrder.getGoodsOwner().getId());
           }
 
         }
@@ -1378,12 +1322,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
-        m.customerorder_ids = listCustomerorderIds
-            .parallelStream()
-            .map(Object::toString)
-            .sorted()
-            .collect(Collectors.joining(LINKED_DELIM))
-          ;
         m.colList_ids = listColListIds
             .parallelStream()
             .map(Object::toString)
@@ -1396,31 +1334,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
-        m.goodsOwner_ids = listGoodsOwnerIds
-            .parallelStream()
-            .map(Object::toString)
-            .sorted()
-            .collect(Collectors.joining(LINKED_DELIM))
-          ;
         m.governmentContract_ids = setGovernmentContractIds
-            .parallelStream()
-            .map(Object::toString)
-            .sorted()
-            .collect(Collectors.joining(LINKED_DELIM))
-          ;
-        m.costcenter_ids = listCostcenterIds
-            .parallelStream()
-            .map(Object::toString)
-            .sorted()
-            .collect(Collectors.joining(LINKED_DELIM))
-          ;
-        m.analyticalObject_ids = listAnalyticalObjectIds
-            .parallelStream()
-            .map(Object::toString)
-            .sorted()
-            .collect(Collectors.joining(LINKED_DELIM))
-          ;
-        m.cashflowbidgetitem_ids = listCashflowbidgetitemIds
             .parallelStream()
             .map(Object::toString)
             .sorted()

@@ -24,9 +24,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 
 /**
- * Список отчетов, включаемых в слайд шоу
- *
- * @author vch
+ * Справочник согласующих
  */
 @StormCachedEntity
 @StormLang(en = "Approval dictionary", ru = "Справочник согласующих")

@@ -406,11 +406,6 @@ public class StoringDocument extends LeverageDocument {
         mef.group_name = SHIPMENT_INFORMATION;
         mef.use_on_edit = false;
         break;
-      case "amount_basic_currency":
-        mef.show_on_table = true;
-        mef.show_on_detail = true;
-        mef.use_on_edit = false;
-        break;
       default:
         mef.use_on_table = false;
         break;
