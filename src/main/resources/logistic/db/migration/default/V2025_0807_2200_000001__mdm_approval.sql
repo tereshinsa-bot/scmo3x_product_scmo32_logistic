@@ -1,0 +1,3 @@
+ALTER TABLE mdm_approval DROP CONSTRAINT if exists bk_mdm_approval_objectEntity_name_idx;
+ALTER TABLE mdm_approval DROP CONSTRAINT if exists bk_mdm_approval_objectEntity_contractorContact_idx;
+ALTER TABLE mdm_approval DROP CONSTRAINT if exists bk_mdm_approval_objectEntity_orderNum_idx;
