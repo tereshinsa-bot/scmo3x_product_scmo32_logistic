@@ -3,6 +3,10 @@ create view logisticsorder_view as
 select
   lo.*
   , jobcomp.date_calc_end as date_calc_end
+  , case
+      when jobcomp.production_time <> 0 then trunc(jobcomp.completed_production_time / jobcomp.production_time * 100)
+      else 0
+    end as completion_rate
   , doc.date_actual_start
   , doc.date_actual_end
   , pck.services_amount as package_services_amount
@@ -11,8 +15,20 @@ from lgstcs_logisticsorder lo
 left join lateral (
   select
     max(case when jc.bom_level = 1 then jc.date_calc_end end) as date_calc_end,
-    max(jc.bom_level) as bom_level
+    max(jc.bom_level) as bom_level,
+    coalesce(sum(js.production_time), 0) as production_time,
+    coalesce(sum(js.completed_production_time), 0) as completed_production_time
   from jm_jobcomponent jc
+  left join lateral (
+    select
+      js.production_time,
+      case when s.is_completed then js.production_time else 0 end as completed_production_time
+    from jm_jobstep js
+    left join mdm_status s on s.id = js.status_id
+    where js.jobcomponent_id = jc.id
+    order by js.number
+    limit 1
+  ) js on true
   where jc.primarydemand_id = lo.id
 ) jobcomp on true
 left join lateral (

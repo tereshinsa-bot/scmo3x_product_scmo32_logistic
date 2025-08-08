@@ -87,7 +87,6 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -719,9 +718,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormEntityRef(lazyLinkTo = GovernmentContract.class, isMultiple = true)
   public String governmentContracts_ids;
 
-  @StormColumn(orderNum = 985, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 985, useOnEdit = false)
   @StormCrudLookup(
-    hasRecordGetter = "hasLeverages",
     links = @StormEntityRef(
       lazyLinkTo = JobLeverageStatus.class,
       backFilterJS = "bf().eqUnq('!logisticsorder_id', O.id).endBf",
@@ -729,6 +727,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     )
   )
   @StormLang(ru = "Выполнено, %", en = "Completed, %")
+  @StormJPA("view_completionRate")
   public BigDecimal completion_rate;
 
   @StormColumn(orderNum = 990, useOnEdit = false)
@@ -875,8 +874,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(useOnTable = false)
   public String coloredStatusLogisticsorderType;
 
-  @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Boolean hasLeverages;
 
   @Override
   public Long getCopyFrom_id() {
@@ -1406,10 +1403,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .setParameter("ids", ids)
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
-    Map<Long, List<JobComponentLogisticViewEntity>> leverageMap = entities.stream()
-      .map(e -> ((LogisticsOrderEntity) e).getJcLogViews()).filter(Objects::nonNull)
-      .flatMap(Collection::stream)
-      .collect(Collectors.groupingBy(v -> v.getLogisticsorder().getId()));
 
     Map<Long, String> loTypeMap = entities.parallelStream()
       .map(e -> ((LogisticsOrderEntity) e).getLogisticsOrderType()).filter(Objects::nonNull)
@@ -1451,22 +1444,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
           m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
             new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
             .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
-      }
-      m.hasLeverages = leverageMap.containsKey(m.id);
-      m.completion_rate = BigDecimal.ZERO;
-      if (m.hasLeverages) {
-        List<JobComponentLogisticViewEntity> leverages = leverageMap.get(m.id);
-        BigDecimal productionTimeTotal = leverages.stream()
-          .map(l -> l.getFirstJobstep().getProductionTime()).filter(Objects::nonNull)
-          .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (productionTimeTotal.compareTo(BigDecimal.ZERO) != 0) {
-          BigDecimal productionTimeCompleted = leverages.stream()
-            .map(JobComponentLogisticViewEntity::getFirstJobstep)
-            .filter(js -> js.getStatus() != null && js.getStatus().getIsCompleted())
-            .map(JobStepEntity::getProductionTime).filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-          m.completion_rate = productionTimeCompleted.divide(productionTimeTotal, 2, RoundingMode.DOWN).multiply(NumbersHelper.ONE_HUNDRED);
         }
       }
       if (m.logisticsorder_type_id != null && loTypeMap.containsKey(m.logisticsorder_type_id)) {
