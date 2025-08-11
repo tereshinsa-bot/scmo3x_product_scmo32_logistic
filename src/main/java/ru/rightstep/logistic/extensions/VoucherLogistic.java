@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.extensions;
 
+import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
@@ -9,11 +10,14 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
+import javax.persistence.EntityManager;
 import java.util.List;
+import java.util.Locale;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 
@@ -59,6 +63,17 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
         mef.lookup_columns = "str_code,name,is_logistic";
         mef.back_filter_js = "bf().eqUnq('!is_logistic', true).endBf";
         break;
+    }
+  }
+
+  @Override
+  public void validateBeforeSave(StormEntity model, EntityBase entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(model, entity, locale, context, em, appContext, usr);
+    if (model.isJustCreated && model.externalCols.get("propertyCode_id") == null) {
+      Long propertyCodeId = em
+        .createQuery("select e.id from PropertyCodesEntity e where e.defaultValue = true", Long.class)
+        .setMaxResults(1).getResultStream().findAny().orElse(null);
+      model.externalCols.put("propertyCode_id", propertyCodeId);
     }
   }
 
