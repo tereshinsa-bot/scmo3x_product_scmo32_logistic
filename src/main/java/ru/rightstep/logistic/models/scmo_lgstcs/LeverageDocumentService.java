@@ -90,7 +90,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormJPA("service2Contract_unitmeasure_id")
   public Long unitmeasure_id;
 
-  @StormColumn(orderNum = 30, useOnCreate = true, refreshFormOnChange = true)
+  @StormColumn(orderNum = 30, useOnCreate = true, refreshFormOnChange = true, widgetType = StormColumn.widget.number)
   @StormLang(ru = "Количество", en = "Quantity")
   @StormValidator(required = true, screenRequired = true, valGT = 0)
   public BigDecimal qty;
@@ -101,11 +101,11 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormJPA("service2Contract_contract_currency_id")
   public Long currency_id;
 
-  @StormColumn(orderNum = 50, refreshFormOnChange = true)
+  @StormColumn(orderNum = 50, refreshFormOnChange = true, widgetType = StormColumn.widget.number)
   @StormLang(ru = "Тариф", en = "Cost")
   public BigDecimal cost;
 
-  @StormColumn(orderNum = 60, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 60, useOnEdit = false, isPersisted = false, widgetType = StormColumn.widget.number)
   @StormLang(ru = "Сумма без НДС", en = "Amount")
   public BigDecimal amount;
 
@@ -116,7 +116,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     fieldExpression = @StormJPAFunction(expression = "coalesce({0}, {1})", fields = {"service2Contract_tax_id", "service2Contract_contract_tax_id"}))
   public Long tax_id;
 
-  @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 80, useOnEdit = false, isPersisted = false, widgetType = StormColumn.widget.number)
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
   public BigDecimal total_amount;
 
@@ -140,7 +140,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormLang(ru = "Комментарий", en = "Comment")
   public String comment;
 
-  @StormColumn(orderNum = 120, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 120, useOnEdit = false, isPersisted = false, widgetType = StormColumn.widget.number)
   @StormLang(ru = "Сумма в рублях с НДС", en = "Amount in basic currency with tax")
   public BigDecimal total_amount_basic_currency;
 
@@ -152,7 +152,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormJPA("service2Contract_priceCorrectionAllowed")
   public Boolean priceCorrectionAllowed;
 
-  @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormColumn(useOnTable = false, useOnEdit = false, widgetType = StormColumn.widget.number)
   public BigDecimal service2Contract_cost;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
