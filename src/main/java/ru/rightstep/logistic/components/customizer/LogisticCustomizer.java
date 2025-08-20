@@ -32,6 +32,9 @@ public class LogisticCustomizer extends BaseCustomizer {
 	/** {@inheritDoc} */
 	@Override
 	public String MlmNodeSSString(MlmNode mlmNode) {
+		if (mlmNode == null) {
+			return StormEntity.STR_EMPTY;
+		}
 		String ret = mlmNode.getTooltip();
 		return ret;
 	}
