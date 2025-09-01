@@ -371,6 +371,10 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long currency_id;
 
+  @StormColumn(orderNum = 435, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Стоимость груза в рублях с НДС", en = "Amount in basic currency with tax")
+  public BigDecimal amount_basic_currency;
+
   @StormColumn(orderNum = 440, useOnEdit = false, showOnDetail = false, isPersisted = false)
   @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
   @StormCrudLookup(
@@ -759,6 +763,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
 
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
     LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+    SystemParams systemParams = SystemParams.obtainRO();
 
     List<Long> foremanIds = models.stream()
       .map(m -> ((AbstractLeverageDocumentLine) m).foreman_id).filter(Objects::nonNull)
@@ -837,10 +842,13 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
           m.currency_id = currs.get(0);
           m.amount = invoiceMap.get(m.logisticsorder_id).stream()
             .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          if (m.currency_id != null && !m.currency_id.equals(systemParams.currency_id)) {
+            m.amount_basic_currency = invoiceService.getSumAmountBasicCurrencyByOrder(m.logisticsorder_id, systemParams.currency_id);
+          }
         } else {
-          SystemParams systemParams = SystemParams.obtainRO();
           m.currency_id = systemParams.currency_id;
           m.amount = invoiceService.getSumAmountBasicCurrencyByOrder(m.logisticsorder_id, systemParams.currency_id);
+          m.amount_basic_currency = m.amount;
         }
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
