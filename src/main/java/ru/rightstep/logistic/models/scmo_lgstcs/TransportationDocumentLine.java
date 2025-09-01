@@ -37,7 +37,6 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
@@ -51,7 +50,6 @@ import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
-import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -112,10 +110,6 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MOVE_LINES_CONSOLIDATE_ACTION), "Перенести в новый ДИ с консолидацией", "Move to a new document with consolidation");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
   }
-
-  @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Стоимость груза в рублях с НДС", en = "Amount in basic currency with tax")
-  public BigDecimal amount_basic_currency;
 
   @StormColumn(orderNum = 110, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость транспортировки", en = "Transportation percent")
@@ -222,7 +216,6 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "number_stacking_tiers":
       case "temperature_min":
       case "temperature_max":
-      case "amount_basic_currency":
       case "note":
       case "orderShipperContact_id":
       case "orderShipperEmail":
@@ -296,6 +289,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
         break;
       case "currency_id":
         mef.order_num = 90;
+        break;
+      case "amount_basic_currency":
+        mef.order_num = 100;
         break;
       case "totalServicesAmountBasicCurrency":
         mef.order_num = 120;
@@ -559,11 +555,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
 
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends LeverageDocumentLineEntity> entities, List<? extends StormEntity> models, Search search) {
-		super.afterFillModelList(em, entities, models, search);
+    super.afterFillModelList(em, entities, models, search);
 
-		SystemParams systemParams = SystemParams.obtainRO();
-
-		ExchangeRatesService exchRatesService = getExchangeRatesService();
     IEmployeeService empService = Storm.getBean(IEmployeeService.class);
 
     Map<Long, String> loTypeMap = entities.parallelStream()
@@ -583,26 +576,9 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
             .collect(Collectors.toList());
     int num = 0;
 
-		for (StormEntity model : sortedModels) {
-			TransportationDocumentLine m = (TransportationDocumentLine) model;
+    for (StormEntity model : sortedModels) {
+      TransportationDocumentLine m = (TransportationDocumentLine) model;
       m.number = ++num;
-			if (m.currency_id != null) {
-				BigDecimal amountBasicCurrency = m.amount;
-				if (!Objects.equals(m.currency_id, systemParams.currency_id)) {
-					ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(m.currency_id, m.dateStart);
-					if (exchangeRate != null) {
-						BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
-						BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
-						if (exchangeRateValue != null) {
-							int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
-									? exchangeRate.getCurrencybase().getPlacesStore()
-									: 2;
-							amountBasicCurrency = amountBasicCurrency.multiply(exchangeRateValue).divide(ratio, places, BigDecimal.ROUND_HALF_UP);
-						}
-					}
-				}
-				m.amount_basic_currency = amountBasicCurrency;
-			}
       if (m.logisticsOrderType_id != null && loTypeMap.containsKey(m.logisticsOrderType_id)) {
         m.coloredStatusLogisticsorderType = LogisticsOrderTypeEntity.Codes.EMERGENCY.equals(loTypeMap.get(m.logisticsOrderType_id))
           ? ColorClass.base_red.getCode() : "";
@@ -612,8 +588,8 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
         m.plannerEmail = user.getEmail();
         m.plannerPhone = user.getPhone();
       }
-		}
-	}
+    }
+  }
 
 	private static ExchangeRatesService getExchangeRatesService() {
 		return Storm.getBean(ExchangeRatesService.class);
