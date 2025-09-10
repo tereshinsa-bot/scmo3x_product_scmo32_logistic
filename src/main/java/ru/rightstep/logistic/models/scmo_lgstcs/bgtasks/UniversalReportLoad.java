@@ -87,7 +87,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
               .filter(line -> UniversalReportLine.OBJECT_TYPE.OR.name().equals(line.loObjectType))
               .findAny().orElse(new UniversalReportLine());
 
-      List<JobLeverage> leverages = JobLeverage.asList(JobLeverage.class, null, "", new Search().eqUnquoted("logisticsorder_id", loId));
+      List<JobLeverage> leverages = JobLeverage.asList(JobLeverage.class, null, "index", new Search().eqUnquoted("logisticsorder_id", loId));
       LogisticsOrderEntity loEnt = em.find(LogisticsOrderEntity.class, loId);
       List<TransportationLogViewEntity> leverageList = em
               .createQuery("select e from TransportationLogViewEntity e " +
@@ -207,6 +207,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
             TransportationType type = TransportationType.findByID(TransportationType.class, lev.transportationType_id);
             if (type.selfdelivery == null || !type.selfdelivery) {
               firstDocTransId = lev.document_id;
+              break;
             }
           }
         }
