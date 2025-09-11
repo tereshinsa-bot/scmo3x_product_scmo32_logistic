@@ -473,7 +473,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusDateEnd")
     ))
   @StormLang(ru = "РД доставки", en = "Calc end date")
-  @StormJPA("view_datePromisedEnd")
+  @StormJPA("view_dateCalcEnd")
   public LocalDateTime dateCalcEnd;
 
   public String getColoredStatusDateEnd() {
