@@ -10,6 +10,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorAddress;
 import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
+import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -119,6 +120,16 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
   @StormColumn(orderNum = 290, useOnEdit = false)
   @StormLang(ru = "Дата Поручения экспедитору", en = "Contractor notification date")
   public LocalDateTime bundle_contractorNotificationDate;
+
+  @StormColumn(orderNum = 450, useOnEdit = false)
+  @StormLang(ru = "Подразделение заказчика", en = "Customer department")
+  @StormEntityRef(lazyLinkTo = MlmNode.class)
+  public Long logisticsorder_customerContact_mlmNode_id;
+
+  @StormColumn(orderNum = 460, useOnEdit = false)
+  @StormLang(ru = "Контакт заказчика", en = "Customer contact")
+  @StormEntityRef(lazyLinkTo = Employee.class)
+  public Long logisticsorder_customerContact_id;
 
 
   @Override
