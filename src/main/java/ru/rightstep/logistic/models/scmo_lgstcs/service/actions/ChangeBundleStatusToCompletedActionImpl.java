@@ -85,7 +85,7 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
     }
 
     Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
-    if (bundle != null && TRUE.equals(bundle.priceconfirmed)) {
+    if (bundle != null && (TRUE.equals(bundle.priceconfirmed) || TRUE.equals(bundle.ownTransport))) {
       boolean docsUnCompleted = document.getBundle().getDocuments().stream()
         .anyMatch(doc
           -> !objectId.equals(doc.getId())
