@@ -704,7 +704,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       serviceModel.setUnitmeasure(um != null ? um.getStormSingleString() : null);
       serviceModel.setQty(serviceDoc.getQty() != null ? serviceDoc.getQty().setScale(0, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(0, RoundingMode.HALF_UP));
       serviceModel.setCurrencyCode(currencyTotalAmount.keySet().stream().findAny().orElse(null));
-      serviceModel.setCost(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost.setScale(0, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(0, RoundingMode.HALF_UP));
+      serviceModel.setCost(serviceDocStorm != null && serviceDocStorm.cost != null ? serviceDocStorm.cost.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
       serviceModel.setTax(tax != null ? tax.getStormSingleString() : null);
       serviceModel.setTotalAmount(total_amount != null ? total_amount.setScale(2, RoundingMode.HALF_UP) : null);
       serviceModel.setNumber(String.valueOf(++count));
