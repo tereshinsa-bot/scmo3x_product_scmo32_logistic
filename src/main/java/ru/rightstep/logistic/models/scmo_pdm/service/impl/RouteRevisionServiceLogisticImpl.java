@@ -39,7 +39,9 @@ import ru.rightstep.logistic.models.scmo_pdm.RouteRevisionLogistic;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
@@ -302,6 +304,20 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
           .setMaxResults(1).getResultStream().findAny().isPresent();
         if (logisticsOrderExists) {
           throw new ApplicationException("Перевод в статус \"Новый\" запрещен. Существуют заявки с данным эталонным маршрутом.");
+        }
+        List<JobComponentEntity> jcs = entityManager
+          .createQuery("select jc from LogisticLeverageEntity e " +
+            "join JobComponentEntity jc on jc.routerevision = e.componentRevision " +
+            "where e.topRevision.id = :topRevisionId", JobComponentEntity.class)
+          .setParameter("topRevisionId", routeRevision.id)
+          .getResultList();
+        if (!jcs.isEmpty()) {
+          String loCodes = jcs.stream()
+            .map(JobComponentEntity::getPrimarydemand).filter(Objects::nonNull)
+            .map(PrimaryDemandEntity::getStormSingleStringShort).filter(StringUtils::isNotBlank)
+            .distinct().collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
+          throw new ApplicationException(String.format(
+            "Внимание! Изменить статус эталонного маршрута нельзя, в логистических заявках %s присутствуют ссылки на плечи.", loCodes));
         }
       }
     }
