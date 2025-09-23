@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Created with Jaspersoft Studio version 6.20.5.final using JasperReports Library version 6.20.5-3efcf2e67f959db3888d79f73dde2dbd7acb4f8e  -->
+<!-- Created with Jaspersoft Studio version 6.15.0.final using JasperReports Library version 6.15.0-dd49bfb94918336b8321d5507193f0169ead4e95  -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Согласовательный штамп" pageWidth="595" pageHeight="842" columnWidth="595" leftMargin="0" rightMargin="0" topMargin="2" bottomMargin="2" isIgnorePagination="true" uuid="965c92a8-d812-4dff-b2f3-ec282127a912">
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="rstp_test"/>
@@ -91,6 +91,7 @@
 	<field name="fundingSource" class="java.lang.String"/>
 	<field name="analyticalObject" class="java.lang.String"/>
 	<field name="propertyCode" class="java.lang.String"/>
+	<field name="code" class="java.lang.String"/>
 	<field name="approval" class="java.util.Collection"/>
 	<detail>
 		<band height="570" splitType="Stretch">
@@ -632,7 +633,7 @@
 					<font isBold="false"/>
 					<paragraph leftIndent="2" rightIndent="0"/>
 				</textElement>
-				<text><![CDATA[Код программы]]></text>
+				<text><![CDATA[Код проекта]]></text>
 			</staticText>
 			<textField isBlankWhenNull="true">
 				<reportElement positionType="Float" x="140" y="280" width="110" height="20" uuid="60df5a92-e0f7-479d-b5a6-6c6848661ce9">
@@ -1133,22 +1134,6 @@
 				<text><![CDATA[Код компании по учету в  BAAN]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" x="460" y="450" width="135" height="20" uuid="e34828fc-d2aa-4636-9fd7-37a79557b809">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				</reportElement>
-				<box>
-					<topPen lineWidth="1.0"/>
-					<leftPen lineWidth="1.0"/>
-					<bottomPen lineWidth="1.0"/>
-					<rightPen lineWidth="1.0"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font isBold="false"/>
-					<paragraph leftIndent="2" rightIndent="0"/>
-				</textElement>
-				<text><![CDATA[10]]></text>
-			</staticText>
-			<staticText>
 				<reportElement positionType="Float" x="0" y="470" width="140" height="20" uuid="cf5afa6f-4017-4aee-ae20-2a1191978909">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -1388,6 +1373,23 @@
 					<paragraph leftIndent="4"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{fundingSource}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement positionType="Float" x="460" y="450" width="135" height="20" uuid="86274ec4-d2db-47e7-8382-d91c450cd380">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<box>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font isBold="false"/>
+					<paragraph leftIndent="4"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{code}]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

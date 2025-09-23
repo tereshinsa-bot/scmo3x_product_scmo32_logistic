@@ -100,22 +100,27 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     }
     model.setStr_codeExt(voucher.contractorVoucher != null ? voucher.contractorVoucher : "");
     model.setVoucherDateExt(voucher.contractorVoucherDate != null ? formatter.format(voucher.contractorVoucherDate) : "");
-    model.setContract(contract != null ? contract.getStormSingleString() : "");
+    model.setContract(contract != null ? contract.getCode() : "");
     model.setContractDate(contract != null && contract.getContractDate() != null ? formatter.format(contract.getContractDate()) : "");
     model.setContractor(voucherEntity.getContractor() != null ? voucherEntity.getContractor().getStormSingleString() : "");
     model.setContractorYak(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null ? contract.getSite().getContractor().getStormSingleString() : "");
     model.setTotalAmount(total_amount != null ? total_amount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
     model.setTax(taxAmount != null ? taxAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
     model.setForemanProcessor(voucherEntity.getProcessingForeman() != null ? voucherEntity.getProcessingForeman().getStormSingleString() : null);
-    model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getStormSingleString() : null);
-    model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getStormSingleString() : null);
-    model.setProgramClassification(voucherEntity.getProgramClassification() != null ? voucherEntity.getProgramClassification().getStormSingleString() : null);
-    model.setAnalyticalObject(voucherEntity.getAnalyticalObject() != null ? voucherEntity.getAnalyticalObject().getStormSingleString() : null);
+    model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getCode() : null);
+    model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getCode() : null);
+    model.setProgramClassification(voucherEntity.getProjectClassification() != null ? voucherEntity.getProjectClassification().getStormSingleString() : null);
+    model.setAnalyticalObject(voucherEntity.getAnalyticalObject() != null ? voucherEntity.getAnalyticalObject().getCode() : null);
     model.setFundingSource(fSource);
+    model.setCode(getCode(id));
     model.setPropertyCode(voucherLogisticEntity != null && voucherLogisticEntity.getPropertyCode() != null ? voucherLogisticEntity.getPropertyCode().getCode() : null);
 
     data.add(model);
 
     return data;
+  }
+
+  protected String getCode(Long id) {
+    return null;
   }
 }
