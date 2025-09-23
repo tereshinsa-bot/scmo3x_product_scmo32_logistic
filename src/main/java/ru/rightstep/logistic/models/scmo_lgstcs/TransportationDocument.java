@@ -45,10 +45,7 @@ import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormModalAction;
-import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -65,6 +62,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -139,19 +137,23 @@ public class TransportationDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = TRANSPORTATION)
   public Long services_currency_id;
 
-  @StormColumn(orderNum = 381, useOnEdit = false)
+  @StormColumn(orderNum = 381)
   @StormLang(ru = "Зона отгрузки", en = "Shipping area")
   @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormEntityRef(lazyLinkTo = Area.class)
-  @StormJPA("shipperAddress_area_id")
-  public Long shippingArea_id;
+  @StormJPA(value = "shippingArea_id", fieldExpression = @StormJPAFunction(expression = "coalesce({0}, {1})", fields = {"shippingArea_id", "shipperAddress_area_id"}))
+  public StormInhV<Long, TransportationDocument> shippingArea_id = StormInhV.useInhV(Long.class, TransportationDocument.class, "shippingArea_id", SHIPPING_AREA_ID);
+  private static final Function<TransportationDocument, StormInhVCtnr<Long>> SHIPPING_AREA_ID
+    = (o) -> StormInhV.byLink(o.shipperAddress_id, ContractorAddress.class, sf -> sf.area_id);
 
-  @StormColumn(orderNum = 382, useOnEdit = false)
+  @StormColumn(orderNum = 382)
   @StormLang(ru = "Зона доставки", en = "Delivery area")
   @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormEntityRef(lazyLinkTo = Area.class)
-  @StormJPA("receiverAddress_area_id")
-  public Long deliveryArea_id;
+  @StormJPA(value = "deliveryArea_id", fieldExpression = @StormJPAFunction(expression = "coalesce({0}, {1})", fields = {"deliveryArea_id", "receiverAddress_area_id"}))
+  public StormInhV<Long, TransportationDocument> deliveryArea_id = StormInhV.useInhV(Long.class, TransportationDocument.class, "deliveryArea_id", DELIVERY_AREA_ID);
+  private static final Function<TransportationDocument, StormInhVCtnr<Long>> DELIVERY_AREA_ID
+    = (o) -> StormInhV.byLink(o.receiverAddress_id, ContractorAddress.class, sf -> sf.area_id);
 
   @StormColumn(orderNum = 383)
   @StormLang(ru = "Зона вылета", en = "Departure area")
