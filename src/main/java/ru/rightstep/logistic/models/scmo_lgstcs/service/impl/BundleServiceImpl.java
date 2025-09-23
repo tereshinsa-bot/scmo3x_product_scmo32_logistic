@@ -25,10 +25,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceOfBundleEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
-import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentService;
-import ru.rightstep.logistic.models.scmo_lgstcs.ServiceOfBundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
@@ -48,7 +45,6 @@ import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
-import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.util.*;
@@ -78,13 +74,13 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     StormResult res;
     Long obsoleteStatusId = statusService.getObsoleteStatusId();
     // Удалить пустые пакеты
-    List<BundleEntity> budles = bundleIds.stream()
+    List<BundleEntity> bundles = bundleIds.stream()
       .filter(Objects::nonNull)
       .map(id -> entityManager.find(BundleEntity.class, id)).filter(Objects::nonNull)
       .peek(b -> entityManager.refresh(b)) //если ДИ удалили из Пакета в этой же транзакции, то список ДИ может быть не пуст
       .filter(b -> b.getDocuments() == null || b.getDocuments().isEmpty())
       .collect(Collectors.toList());
-    for (BundleEntity bundleE : budles) {
+    for (BundleEntity bundleE : bundles) {
       Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
       if (needObsoleteBundle(bundle.id)) {
         bundle.status_id = obsoleteStatusId;
@@ -147,14 +143,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
         throw new ApplicationException("Нельзя объединять ДИ транспортировки из выполненного Пакета.");
       });
 
-    Set<Long> service2ContractIds = new HashSet<>();
-    if (bundleE.getServices() != null) {
-      service2ContractIds = bundleE.getServices().stream()
-        .map(ServiceOfBundleEntity::getService2Contract).filter(Objects::nonNull)
-        .map(EntityBase::getId)
-        .collect(Collectors.toSet());
-    }
-
     StormResult res;
     Bundle bundle = ds.entity2Model(bundleE, Bundle.class, null, null, entityManager);
     Integer num = bundleE.getDocuments().stream()
@@ -195,32 +183,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
             throw new ApplicationException(res);
           }
         }
-
-        // Перенести услуги в Пакет
-        List<LeverageDocumentService> docServices = doc.lstLeverageDocumentService();
-        for (LeverageDocumentService docService : docServices) {
-          if (!service2ContractIds.contains(docService.service2Contract_id)) {
-            ServiceOfBundle bundleService = new ServiceOfBundle();
-            bundleService.bundle_id = bundleId;
-            bundleService.service2Contract_id = docService.service2Contract_id;
-            bundleService.qty = docService.qty;
-            bundleService.date_due_prepayment = docService.date_due_prepayment;
-            bundleService.date_due_postpayment = docService.date_due_postpayment;
-            bundleService.cost = docService.cost;
-            bundleService.priceconfirmed = docService.priceconfirmed;
-            bundleService.comment = docService.comment;
-            res = bundleService.save(usr, true, false, null);
-            if (!res.wasSuccessful()) {
-              throw new ApplicationException(res);
-            }
-            service2ContractIds.add(docService.service2Contract_id);
-          }
-
-          res = docService.delete(usr, true, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res);
-          }
-        }
       }
 
     }
@@ -238,33 +200,6 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     BundleEntity bundle = entityManager.find(BundleEntity.class, doc.bundle_id);
     if (bundle == null || bundle.getDocuments().size() < 2) {
       return;
-    }
-    if (bundle.getDocuments().size() == 2) {
-      Long lastDocId = bundle.getDocuments().stream()
-        .map(EntityBase::getId).filter(id -> !id.equals(documentId)).findAny().orElse(null);
-      // Перенести услуги в последний оставшийся в Пакете ДИ
-      List<ServiceOfBundle> services = StormEntity.asList(ServiceOfBundle.class, usr, "",
-        new Search().eqUnquoted("bundle_id", bundle.getId()));
-      for (ServiceOfBundle bundleService : services) {
-        LeverageDocumentService docService = new LeverageDocumentService();
-        docService.document_id = lastDocId;
-        docService.service2Contract_id = bundleService.service2Contract_id;
-        docService.qty = bundleService.qty;
-        docService.date_due_prepayment = bundleService.date_due_prepayment;
-        docService.date_due_postpayment = bundleService.date_due_postpayment;
-        docService.cost = bundleService.cost;
-        docService.priceconfirmed = bundleService.priceconfirmed;
-        docService.comment = bundleService.comment;
-        StormResult res = docService.save(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res);
-        }
-
-        res = bundleService.delete(usr, true, false, null);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res);
-        }
-      }
     }
     doc.bundle_id = null;
     doc.updateBundle = true;
