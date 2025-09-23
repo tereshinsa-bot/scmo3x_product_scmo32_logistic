@@ -324,6 +324,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   private Integer bundleSequence; //Номер ДИ в пакете
 
   @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "shipping_area_id")
+  private AreaEntity shippingArea; //Зона отгрузки [inh ContractorAddress.area_id]
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "delivery_area_id")
+  private AreaEntity deliveryArea; //Зона доставки [inh ContractorAddress.area_id]
+
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "departure_area_id")
   private AreaEntity departureArea; //Зона вылета
 
@@ -475,6 +483,32 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       .map(LogisticsOrderEntity::getLogisticsOrderType)
       .filter(logisticsOrderType -> logisticsOrderType != null && logisticsOrderType.getPriority() != null)
       .min(Comparator.comparingInt(LogisticsOrderTypeEntity::getPriority)).orElse(null);
+  }
+
+  /**
+   * Эффективное значение Зоны отгрузки с учетом наследования
+   */
+  @Transient
+  public AreaEntity getShippingAreaInh() {
+    if (this.getShippingArea() != null) {
+      return this.getShippingArea();
+    } else if (this.getShipperAddress() != null) {
+      return this.getShipperAddress().getArea();
+    }
+    return null;
+  }
+
+  /**
+   * Эффективное значение Зоны доставки с учетом наследования
+   */
+  @Transient
+  public AreaEntity getDeliveryAreaInh() {
+    if (this.getDeliveryArea() != null) {
+      return this.getDeliveryArea();
+    } else if (this.getReceiverAddress() != null) {
+      return this.getReceiverAddress().getArea();
+    }
+    return null;
   }
 
 
@@ -1052,6 +1086,22 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setBundleSequence(Integer bundleSequence) {
     this.bundleSequence = bundleSequence;
+  }
+
+  public AreaEntity getShippingArea() {
+    return shippingArea;
+  }
+
+  public void setShippingArea(AreaEntity shippingArea) {
+    this.shippingArea = shippingArea;
+  }
+
+  public AreaEntity getDeliveryArea() {
+    return deliveryArea;
+  }
+
+  public void setDeliveryArea(AreaEntity deliveryArea) {
+    this.deliveryArea = deliveryArea;
   }
 
   public AreaEntity getDepartureArea() {
