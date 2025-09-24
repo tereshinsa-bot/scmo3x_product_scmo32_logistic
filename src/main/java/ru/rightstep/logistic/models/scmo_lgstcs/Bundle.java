@@ -605,14 +605,14 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
           throw new ApplicationException(msg);
         }
       }
-      boolean oldNotification = entity.getContractorNotification() != null && entity.getContractorNotification();
-      boolean newNotification = this.contractorNotification != null && this.contractorNotification;
-      if (!oldNotification && newNotification) {
-        this.contractorNotificationDate = this.contractorNotificationDate != null //установили дату вместе с установлением Уведомления ТЭК
-          ? this.contractorNotificationDate : LocalDateTime.now();
-      } else {
-        this.contractorNotificationDate = newNotification ? this.contractorNotificationDate : null;
-      }
+//      boolean oldNotification = entity.getContractorNotification() != null && entity.getContractorNotification();
+//      boolean newNotification = this.contractorNotification != null && this.contractorNotification;
+//      if (!oldNotification && newNotification) {
+//        this.contractorNotificationDate = this.contractorNotificationDate != null //установили дату вместе с установлением Уведомления ТЭК
+//          ? this.contractorNotificationDate : LocalDateTime.now();
+//      } else {
+//        this.contractorNotificationDate = newNotification ? this.contractorNotificationDate : null;
+//      }
     }
 //    this.contractorNotificationDate = this.contractorNotification != null && this.contractorNotification ? LocalDateTime.now() : null;
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);

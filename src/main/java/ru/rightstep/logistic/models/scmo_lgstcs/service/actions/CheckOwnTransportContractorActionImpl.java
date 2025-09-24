@@ -73,14 +73,15 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
       return;
     }
     if (!TRUE.equals(document.getOwnTransport())) {
-      if (document.getContractor() == null ||
+      if (document.getContractorNotificationDate() == null ||
+        document.getContractor() == null ||
         document.getContract() == null ||
         document.getContractorContact() == null ||
         document.getContractorsignatory() == null ||
         document.getContractormandate() == null ||
         document.getContractorEmails() == null || document.getContractorEmails().isEmpty() ||
         document.getContractorPhones() == null || document.getContractorPhones().isEmpty()) {
-        throw new ApplicationException("Необходимо заполнить ТЭК и сопутствующие реквизиты.");
+        throw new ApplicationException("Необходимо заполнить дату Поручения экспедитору, ТЭК и сопутствующие реквизиты.");
       }
     }
   }

@@ -59,9 +59,18 @@ public class InstructionsToForwarderModel {
   private String contractorSignatoryPosition;
   private String foremanSignatoryPosition;
   private String logisticOrdersAndProjects;
+  private String transportationTypes;
 
   private List<InstructionsToForwarderTableModel> table;
   private List<InstructionsToForwarderServiceModel> services;
+
+  public String getTransportationTypes() {
+    return transportationTypes;
+  }
+
+  public void setTransportationTypes(String transportationTypes) {
+    this.transportationTypes = transportationTypes;
+  }
 
   public List<InstructionsToForwarderServiceModel> getServices() {
     return services;
