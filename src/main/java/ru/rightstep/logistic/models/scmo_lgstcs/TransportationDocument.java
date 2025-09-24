@@ -437,6 +437,7 @@ public class TransportationDocument extends LeverageDocument {
     List<DOCUMENT_TYPE> docTypes = new ArrayList<>();
     boolean disableEditShipperContact = false;
     boolean disableEditReceiverContact = false;
+    boolean isTrans = usr.listUserRoles().stream().anyMatch(userRole -> "Транспортник".equals(userRole.name));
     if (ScmoTools.isNotEmptyId(entId)) {
       docTypes = getDataSource().executeInCommonTransaction((em, l) -> em
         .createQuery("select e.documentType from LeverageDocumentEntity e " +
@@ -509,14 +510,14 @@ public class TransportationDocument extends LeverageDocument {
         case "shipperEmails_ids":
         case "shipperPhones_ids":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = col.use_on_edit && !disableEditShipperContact;
+            col.use_on_edit = col.use_on_edit && !disableEditShipperContact || isTrans;
           }
           break;
         case "receiverContact_id":
         case "receiverEmails_ids":
         case "receiverPhones_ids":
           if (ScmoTools.isNotEmptyId(entId)) {
-            col.use_on_edit = col.use_on_edit && !disableEditReceiverContact;
+            col.use_on_edit = col.use_on_edit && !disableEditReceiverContact || isTrans;
           }
           break;
         case "foreman_id":
