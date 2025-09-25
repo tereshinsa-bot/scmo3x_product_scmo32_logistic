@@ -48,7 +48,6 @@ import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
-import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.StockNode;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -249,19 +248,22 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormValidator(screenRequired = true)
-  @StormJPA("jobComponentLogistic_itemLogistic_shipper_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_shipper_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_shipper_id")
   public Long shipper_id;
 
   @StormColumn(orderNum = 250, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Страна", en = "Country")
   @StormEntityRef(lazyLinkTo = Country.class)
-  @StormJPA("jobComponentLogistic_itemLogistic_shipperAddress_country_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_shipperAddress_country_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_shipperAddress_country_id")
   public Long shipperCountry_id;
 
   @StormColumn(orderNum = 260, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Адрес", en = "Address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class)
-  @StormJPA("jobComponentLogistic_itemLogistic_shipperAddress_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_shipperAddress_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_shipperAddress_id")
   public Long shipperAddress_id;
 
   @StormColumn(orderNum = 270, useOnEdit = false, showOnTable = false)
@@ -291,13 +293,15 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormColumn(orderNum = 300, useOnEdit = false)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
-  @StormJPA("jobComponentLogistic_itemLogistic_receiver_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_receiver_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_receiver_id")
   public Long receiver_id;
 
   @StormColumn(orderNum = 310, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Страна", en = "Country")
   @StormEntityRef(lazyLinkTo = Country.class)
-  @StormJPA("jobComponentLogistic_itemLogistic_receiverAddress_country_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_receiverAddress_country_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_receiverAddress_country_id")
   public Long receiverCountry_id;
 
   @StormColumn(orderNum = 320, useOnEdit = false, showOnTable = false)
@@ -305,7 +309,8 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
     backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(screenRequired = true, js = RouteRevisionLogistic.JS_VALID_ADDRESS_BY_RECEIVER)
-  @StormJPA("jobComponentLogistic_itemLogistic_receiverAddress_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_receiverAddress_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_receiverAddress_id")
   public Long receiverAddress_id;
 
   @StormColumn(orderNum = 330, useOnEdit = false, showOnTable = false)
@@ -467,7 +472,8 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   @StormColumn(orderNum = 570, showOnTable = false, useOnEdit = false)
   @StormLang(ru = "Тип услуги", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class)
-  @StormJPA("jobComponentLogistic_itemLogistic_serviceType_id")
+//          @StormJPA("jobComponentLogistic_itemLogistic_serviceType_id")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_serviceType_id")
   public Long serviceType_id;
 
   @StormColumn(orderNum = 575, useOnEdit = false, showOnDetail = false, isPersisted = false)
@@ -559,7 +565,8 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
   public Long jobcomponent_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("jobComponentLogistic_itemLogistic_serviceType_leverageType")
+//          @StormJPA("jobComponentLogistic_itemLogistic_serviceType_leverageType")
+  @StormJPA("jobComponentLogistic_jcLogView_itemLogistic_serviceType_leverageType")
   public String leverageType;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
@@ -926,7 +933,7 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
       }
     }
     // Изменение статуса плеча заявки
-    StatusTransitionService stService = getStatusTransitionService();
+//    StatusTransitionService stService = getStatusTransitionService();
     JobLeverage jobLeverage = StormEntity.findByID(JobLeverage.class, this.jobcomponent_id);
     if (jobLeverage != null) {
       if (!STORING.name().equals(jobLeverage.leverageType)) {
