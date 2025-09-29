@@ -75,8 +75,8 @@
 		<property name="com.jaspersoft.studio.field.name" value="contract"/>
 		<property name="com.jaspersoft.studio.field.label" value="contract"/>
 	</field>
-	<field name="totalAmount" class="java.math.BigDecimal"/>
-	<field name="tax" class="java.math.BigDecimal"/>
+	<field name="totalAmount" class="java.lang.String"/>
+	<field name="tax" class="java.lang.String"/>
 	<field name="foremanProcessor" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.name" value="customerorder"/>
 		<property name="com.jaspersoft.studio.field.label" value="customerorder"/>

@@ -25,7 +25,7 @@ import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.utils.FinanceHelper;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.text.DecimalFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +55,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     }
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<MatchingStampLogisticModel> data = new ArrayList<>();
     ContractEntity contract = voucherEntity.getContract();
 
@@ -104,8 +105,8 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     model.setContractDate(contract != null && contract.getContractDate() != null ? formatter.format(contract.getContractDate()) : "");
     model.setContractor(voucherEntity.getContractor() != null ? voucherEntity.getContractor().getStormSingleString() : "");
     model.setContractorYak(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null ? contract.getSite().getContractor().getStormSingleString() : "");
-    model.setTotalAmount(total_amount != null ? total_amount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-    model.setTax(taxAmount != null ? taxAmount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+    model.setTotalAmount(total_amount != null ? decimalFormatter.format(total_amount) : decimalFormatter.format(BigDecimal.ZERO));
+    model.setTax(taxAmount != null ? decimalFormatter.format(taxAmount) : decimalFormatter.format(BigDecimal.ZERO));
     model.setForemanProcessor(voucherEntity.getProcessingForeman() != null ? voucherEntity.getProcessingForeman().getStormSingleString() : null);
     model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getCode() : null);
     model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getCode() : null);
