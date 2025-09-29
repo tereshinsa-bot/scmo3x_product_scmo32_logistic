@@ -110,7 +110,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     model.setForemanProcessor(voucherEntity.getProcessingForeman() != null ? voucherEntity.getProcessingForeman().getStormSingleString() : null);
     model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getCode() : null);
     model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getCode() : null);
-    model.setProgramClassification(voucherEntity.getProjectClassification() != null ? voucherEntity.getProjectClassification().getStormSingleString() : null);
+    model.setProgramClassification(voucherEntity.getProjectClassification() != null ? voucherEntity.getProjectClassification().getCode() : null);
     model.setAnalyticalObject(voucherEntity.getAnalyticalObject() != null ? voucherEntity.getAnalyticalObject().getCode() : null);
     model.setFundingSource(fSource);
     model.setCode(getCode(id));
