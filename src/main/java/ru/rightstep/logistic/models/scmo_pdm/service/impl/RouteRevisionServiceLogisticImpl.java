@@ -317,7 +317,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
             .map(PrimaryDemandEntity::getStormSingleStringShort).filter(StringUtils::isNotBlank)
             .distinct().collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
           throw new ApplicationException(String.format(
-            "Внимание! Изменить статус эталонного маршрута нельзя, в логистических заявках %s присутствуют ссылки на плечи.", loCodes));
+            "Изменить статус эталонного маршрута нельзя, в логистических заявках %s присутствуют ссылки на плечи.", loCodes));
         }
       }
     }
