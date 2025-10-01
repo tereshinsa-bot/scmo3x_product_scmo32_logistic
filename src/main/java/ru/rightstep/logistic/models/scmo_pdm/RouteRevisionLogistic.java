@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_pdm;
  * #L%
  */
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -25,6 +26,8 @@ import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
 import ru.rightstep.logistic.models.scmo_pdm.service.IRouteRevisionServiceLogistic;
 import ru.rightstep.scmo.components.services.IDataSource;
+import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemTypeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
@@ -52,6 +55,8 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_BACK_FILTER_JS;
@@ -337,12 +342,35 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
         RouteRevision.STR_ROUTEREVISION_CHANGE_RESTRICTION, routeRevision.presentAsSingleString());
       throw new ApplicationException(res.getLastMessage());
     }
+    boolean standardRoute = isStandardRoute(routeRevision.id);
+    if (standardRoute) {
+      boolean logisticsOrderExists = entityManager
+        .createQuery("select e from LogisticsOrderEntity e where e.routerevision.id = :id")
+        .setParameter("id", routeRevision.id)
+        .setMaxResults(1).getResultStream().findAny().isPresent();
+      if (logisticsOrderExists) {
+        throw new ApplicationException("Удалить эталонный маршрут нельзя, существуют заявки с данным эталонным маршрутом.");
+      }
+      List<JobComponentEntity> jcs = entityManager
+        .createQuery("select jc from LogisticLeverageEntity e " +
+          "join JobComponentEntity jc on jc.routerevision = e.componentRevision " +
+          "where e.topRevision.id = :topRevisionId", JobComponentEntity.class)
+        .setParameter("topRevisionId", routeRevision.id)
+        .getResultList();
+      if (!jcs.isEmpty()) {
+        String loCodes = jcs.stream()
+          .map(JobComponentEntity::getPrimarydemand).filter(Objects::nonNull)
+          .map(PrimaryDemandEntity::getStormSingleStringShort).filter(StringUtils::isNotBlank)
+          .distinct().collect(Collectors.joining(StormEntity.STR_COMMA_SPACE));
+        throw new ApplicationException(String.format(
+          "Удалить эталонный маршрут нельзя, в логистических заявках %s присутствуют ссылки на плечи.", loCodes));
+      }
+    }
     try {
       getRevisionLogisticService().deleteLeverages(model.id, usr);
     } catch (Exception ex) {
       throw new ApplicationException(ex.getLocalizedMessage(), ex);
     }
-    boolean standardRoute = isStandardRoute(routeRevision.id);
     boolean lastRevision = routeRevision.findParent().listChildren(null).size() == 1;
     appContext.publishEvent(new TransactionAfterCommitEvent(() -> {
       StormResult res = StormResult.emptySuccess();

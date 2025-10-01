@@ -20,7 +20,7 @@ public class MatchingStampLogisticApprovalModel {
 		setFullName(c.getFullName());
 		List<ContractorContactPhoneEntity> phones = c.getActualPhones();
 		if (phones != null)
-			setPhone(phones.stream().filter(s -> !s.isDefaultValue()).map(p -> p.getStormSingleString()).findAny().orElse(null));
+			setPhone(phones.stream().filter(s -> s.isDefaultValue()).map(p -> p.getExtention()).findAny().orElse(null));
 	}
 
 	public String getName() {
