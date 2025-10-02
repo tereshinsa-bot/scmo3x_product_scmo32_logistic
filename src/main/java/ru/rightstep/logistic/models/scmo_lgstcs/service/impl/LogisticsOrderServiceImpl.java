@@ -878,6 +878,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         jobStep.setDateEnd(tmpDate);
       }
       if (jobStep.getFinishTime() != null && jobStep.getFinishTime().compareTo(BigDecimal.ZERO) != 0) {
+        /* по календарю берем
         jobSec -= jobStep.getFinishTime().multiply(SECONDS_IN_HOUR).longValue();
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
@@ -887,6 +888,11 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
+
+         */
+        long tmpL = jobStep.getFinishTime().multiply(SECONDS_IN_HOUR)
+          .setScale(0, RoundingMode.HALF_EVEN).longValue();
+        jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
         tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
       }
       if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
@@ -927,6 +933,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
 
       if (jobStep.getSetupTime() != null && jobStep.getSetupTime().compareTo(BigDecimal.ZERO) != 0) {
+      /* по календарю
         jobSec -= jobStep.getSetupTime().multiply(SECONDS_IN_HOUR).longValue();
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
@@ -936,7 +943,12 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           SCMOLog.logsToDB(usr);
           return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
         }
-        tmpDate = jobCalendarService.fromSecFwd(jobSec, calendar_id, null, mlmNode.id);
+
+       */
+        Long tmpL = jobStep.getSetupTime().multiply(SECONDS_IN_HOUR)
+          .setScale(0, RoundingMode.HALF_EVEN).longValue();
+        jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
+        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id); // бэк тут потому что астрономическое время
       }
       if (jobStep.getDateStart() == null || !jobStep.getDateStart().equals(tmpDate)) {
         jobStep.setDateStart(tmpDate);
