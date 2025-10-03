@@ -819,7 +819,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     } else {
       long jobSec; // Счетчик рабочих секунд
       LocalDateTime tmpDate;
-
+      boolean hasOffset = false;
       jobSec = jobCalendarService.toSec(date_due, calendar_id, null, mlmNode.id) + (jobStep.calcOffset(jobStep.getQtyProduction()).multiply(SECONDS_IN_HOUR)).longValue();
       if (jobSec <= 0L) {
         String strDate;
@@ -835,6 +835,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         SCMOLog.logsToDB(usr);
         return StormResult.processError(StormResult.Action.EXEC, null, true, "Calendar error");
       }
+      if (jobStep.getOffsetTime().compareTo(BigDecimal.ZERO) > 0) {
+        hasOffset = true;
+      }
 /* убрал - что то я тупил - всегда окончание надо назад делать
       if (jobComponentPlanning.getBomLevel() == 1 && isLastStep) {
         tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null);
@@ -843,6 +846,16 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
  */
       tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
+      // есть только один странный вариант - есть время после технологическое НО нет буфера и перемещения
+      // и для такого случая date_due может быть не в раб календаре
+      if (jobStep.getFinishTime().compareTo(BigDecimal.ZERO) > 0 &&
+        !(jobStep.getBufferOut() != null &&
+          jobStep.getBufferOut().compareTo(BigDecimal.ZERO) > 0 && !jobComponentPlanning.getFixDate()) &&
+        !(jobStep.getMoveTime() != null && jobStep.getMoveTime().compareTo(BigDecimal.ZERO) > 0) &&
+        !hasOffset
+      ) {
+        tmpDate = date_due;
+      }
       if (jobStep.getDateDue() == null || !jobStep.getDateDue().equals(tmpDate)) {
         jobStep.setDateDue(tmpDate);
       }
@@ -890,10 +903,20 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         }
 
          */
-        long tmpL = jobStep.getFinishTime().multiply(SECONDS_IN_HOUR)
-          .setScale(0, RoundingMode.HALF_EVEN).longValue();
-        jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
-        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
+        if (hasOffset) {
+          SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
+            , "Высталено и смещение и время После "
+              + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
+              + " время после будет считаться по раб календарю!!! "
+            , usr, primarydemand_id);
+          jobSec -= jobStep.getFinishTime().multiply(SECONDS_IN_HOUR)
+            .setScale(0, RoundingMode.HALF_EVEN).longValue();
+        } else {
+          long tmpL = jobStep.getFinishTime().multiply(SECONDS_IN_HOUR)
+            .setScale(0, RoundingMode.HALF_EVEN).longValue();
+          jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
+          tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
+        }
       }
       if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
         jobStep.setDateManEnd(tmpDate);
@@ -948,7 +971,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         Long tmpL = jobStep.getSetupTime().multiply(SECONDS_IN_HOUR)
           .setScale(0, RoundingMode.HALF_EVEN).longValue();
         jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
-        tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id); // бэк тут потому что астрономическое время
+        tmpDate = tmpDate.minusSeconds(tmpL);//jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id); // бэк тут потому что астрономическое время
       }
       if (jobStep.getDateStart() == null || !jobStep.getDateStart().equals(tmpDate)) {
         jobStep.setDateStart(tmpDate);
