@@ -19,6 +19,7 @@ left join lateral (
     coalesce(sum(js.production_time), 0) as production_time,
     coalesce(sum(js.completed_production_time), 0) as completed_production_time
   from jm_jobcomponent jc
+  join jm_jobcomponentlogistic jcl on jcl.jobcomponent_id = jc.id and jcl.extension_type = 'LEVERAGE'
   left join lateral (
     select
       js.production_time,
@@ -36,7 +37,7 @@ left join lateral (
     min(case when jc.bom_level = jobcomp.bom_level then doc.date_actual_start end) as date_actual_start,
     max(case when jc.bom_level = 2 then doc.date_actual_end end) as date_actual_end
   from jm_jobcomponent jc
-  join jm_jobcomponentlogistic jcl on jcl.jobcomponent_id = jc.id
+  join jm_jobcomponentlogistic jcl on jcl.jobcomponent_id = jc.id and jcl.extension_type = 'LEVERAGE'
   join lgstcs_leverage_documentline line on line.jobcomponentlogistic_id = jcl.id
   join lgstcs_leverage_document doc on doc.id = line.document_id
   where jc.primarydemand_id = lo.id
