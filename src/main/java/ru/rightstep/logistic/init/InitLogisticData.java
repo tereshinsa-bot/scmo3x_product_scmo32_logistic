@@ -614,11 +614,13 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 	private void setupSystemTabs(Class<? extends StormEntity> c, boolean showComments, boolean showAttachments, boolean showAuditlogTab) {
 		IDataSource ds = applicationContext.getBean(IDataSource.class);
+		boolean showChangesstatusTab = false;
 		ds.executeInCommonTransaction((eMgr, l)->{
 			MetaEntity me = MetaEntity.getForEntityClass(c);
 			me.showAttachmentsTab = showAttachments;
 			me.showCommentsTab = showComments;
 			me.showAuditlogTab = showAuditlogTab;
+			me.showChangesstatusTab = showChangesstatusTab;
 			me.storm_object_version = -1; //не проверять версию записи
 			me.save(true, true);
 			return true;
