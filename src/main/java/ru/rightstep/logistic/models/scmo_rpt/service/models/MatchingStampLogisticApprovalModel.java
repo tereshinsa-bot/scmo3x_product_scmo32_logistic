@@ -4,6 +4,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorContactPhoneEntity;
 
 import java.util.List;
+import java.util.Objects;
 
 public class MatchingStampLogisticApprovalModel {
 	private String name;
@@ -20,7 +21,11 @@ public class MatchingStampLogisticApprovalModel {
 		setFullName(c.getFullName());
 		List<ContractorContactPhoneEntity> phones = c.getActualPhones();
 		if (phones != null)
-			setPhone(phones.stream().filter(s -> s.isDefaultValue()).map(p -> p.getExtention()).findAny().orElse(null));
+			setPhone(phones.stream()
+							.filter(s -> s.isDefaultValue())
+							.map(p -> p.getExtention())
+							.filter(Objects::nonNull)
+							.findAny().orElse(null));
 	}
 
 	public String getName() {
