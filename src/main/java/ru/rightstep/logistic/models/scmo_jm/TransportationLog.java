@@ -167,7 +167,7 @@ public class TransportationLog extends AbstractLeverageLog {
   @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormEntityRef(lazyLinkTo = GovernmentContract.class, isMultiple = true)
   @StormJPA("logisticsorder_governmentContracts_ids")
-  public Long governmentContracts_ids;
+  public String governmentContracts_ids;
 
   @StormColumn(orderNum = 220, useOnEdit = false)
   @StormLang(ru = "МВЗ", en = "Cost center")
