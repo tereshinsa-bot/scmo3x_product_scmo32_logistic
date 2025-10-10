@@ -666,7 +666,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         throw new ApplicationException(res.getLastMessage());
       }
       obsoleteLogisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsOrder.id);
-      primaryDemandService.setQty(obsoleteLogisticsOrder, logisticsOrder.getQty(), false); //здесь создается компонент 1-го уровня
+      primaryDemandService.setQty(obsoleteLogisticsOrder, logisticsOrder.getQty(), false, false); //здесь создается компонент 1-го уровня
       JobComponentEntity jc = entityManager
         .createQuery("select e from JobComponentEntity e " +
           "where e.primarydemand.id = :primarydemandId " +

@@ -1698,7 +1698,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       JobComponentService jobComponentService = appContext.getBean(JobComponentService.class);
       if (!Objects.equals(this.item_id, this.old_item_id)) {
         jobComponentService.deleteByPD(this.id); //удалить ПСИ
-        primaryDemandService.setQty(entity, this.getQty(), false); //здесь создается компонент 1-го уровня
+        primaryDemandService.setQty(entity, this.getQty(), false, false); //здесь создается компонент 1-го уровня
         em.flush();
       }
 
