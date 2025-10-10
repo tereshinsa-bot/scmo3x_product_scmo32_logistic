@@ -96,7 +96,15 @@ public interface JobLeverageService {
   void moveTransportationDocumentLinesToNewDoc(List<TransportationDocumentLine> lines, UserBase usr, boolean consolidate);
 
   /**
-   * Создание документов исполнения универсальных плеч
+   * Создание документа исполнения универсального плеча
+   *
+   * @param model  модель Журнала универсальных плеч
+   * @param usr    пользователь
+   */
+  void createMultipurposeHaulDocument(MultipurposeHaulLog model, UserBase usr);
+
+  /**
+   * Создание документов исполнения универсальных плеч с консолидацией
    *
    * @param models список моделей (Журнал универсальных плеч)
    * @param usr    пользователь

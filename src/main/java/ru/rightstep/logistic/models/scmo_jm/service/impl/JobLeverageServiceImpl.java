@@ -1375,6 +1375,15 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }));
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void createMultipurposeHaulDocument(MultipurposeHaulLog model, UserBase usr) {
+    if (model == null) {
+      return;
+    }
+    self.createMultipurposeHaulDocuments(Collections.singletonList(model), usr);
+  }
+
   /** {@inheritDoc} */
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)

@@ -61,11 +61,13 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   public static final String EXECUTOR = "Executor";
 
   public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
+  public static final String CREATE_DOCUMENT_ACTION = "createDocument";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу", "Create documents");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу с консолидацией", "Create documents with consolidation");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION), "Запустить в работу без консолидации", "Create document");
   }
 
 
@@ -293,6 +295,23 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
           JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
           try {
             jobLeverageService.createMultipurposeHaulDocuments(model, usr);
+          } catch (Exception e) {
+            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+          return BaseController.ok();
+        }
+      }
+    );
+    lst.add(
+      new StormAction<MultipurposeHaulLog>(
+        CREATE_DOCUMENT_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION))) {
+        @Override
+        protected ResponseEntity<?> execute(MultipurposeHaulLog model, UserBase usr) {
+          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
+          try {
+            jobLeverageService.createMultipurposeHaulDocument(model, usr);
           } catch (Exception e) {
             ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
             return BaseController.internalServerError(usr, false, aex);
