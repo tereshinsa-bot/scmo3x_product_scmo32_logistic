@@ -13,6 +13,7 @@ import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
+import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.FundingSource;
 import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
@@ -22,6 +23,7 @@ import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.MatchingStampReportService;
 import ru.rightstep.scmo.models.scmo_rpt.service.models.MatchingStampModel;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.FinanceHelper;
 
 import java.math.BigDecimal;
@@ -68,8 +70,9 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
       taxAmount = FinanceHelper.calcTax(total_amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
     }
 
-    FundingSource fundingSource = voucher.fundingSource_id != null ? FundingSource.findByID(FundingSource.class, voucher.fundingSource_id) : null;
-    GovernmentContract governmentContract = voucher.governmentContract_id != null ? GovernmentContract.findByID(GovernmentContract.class, voucher.governmentContract_id) : null;
+    FundingSource fundingSource = getFundingSource(voucher);
+    GovernmentContract governmentContract = getGovernmentContract(voucher);
+    String projectClassificationCode = getProjectClassificationCode(voucher);
     String fSource = String.format("%s%s", fundingSource != null ? fundingSource.presentAsSingleString() : "", governmentContract != null ? " " + governmentContract.presentAsSingleString() : "");
 
     VoucherLogisticEntity voucherLogisticEntity = entityManager
@@ -110,7 +113,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     model.setForemanProcessor(voucherEntity.getProcessingForeman() != null ? voucherEntity.getProcessingForeman().getStormSingleString() : null);
     model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getCode() : null);
     model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getCode() : null);
-    model.setProgramClassification(voucherEntity.getProjectClassification() != null ? voucherEntity.getProjectClassification().getCode() : null);
+    model.setProgramClassification(projectClassificationCode);
     model.setAnalyticalObject(voucherEntity.getAnalyticalObject() != null ? voucherEntity.getAnalyticalObject().getCode() : null);
     model.setFundingSource(fSource);
     model.setCode(getCode(id));
@@ -119,6 +122,18 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     data.add(model);
 
     return data;
+  }
+
+  protected FundingSource getFundingSource(Voucher voucher) {
+    return StormEntity.findByID(FundingSource.class, voucher.fundingSource_id);
+  }
+
+  protected GovernmentContract getGovernmentContract(Voucher voucher) {
+    return StormEntity.findByID(GovernmentContract.class, voucher.governmentContract_id);
+  }
+
+  protected String getProjectClassificationCode(Voucher voucher) {
+    return StormEntity.byIDRO(Classifier.class, voucher.projectClassification_id).map(c -> c.code).orElse(null);
   }
 
   protected String getCode(Long id) {
