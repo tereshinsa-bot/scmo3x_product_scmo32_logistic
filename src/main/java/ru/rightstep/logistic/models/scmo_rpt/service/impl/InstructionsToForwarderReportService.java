@@ -18,8 +18,6 @@ import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorContactEmail;
-import ru.rightstep.scmo.models.scmo_mdm.ContractorContactPhone;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
@@ -179,7 +177,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   }
 
   protected String getPhoneNumberWithExtension(ContractorContactPhoneEntity phone) {
-    return String.format("%s%s", phone.getPhone(), phone.getExtention() != null ? " доб. " + phone.getExtention() : "");
+    return String.format("%s%s",phone.getPhone(), phone.getExtention() != null ? " доб. " + phone.getExtention() : "");
   }
 
   protected Map<Integer, ContractorEntity> findReceivers(Map<Integer, TransportationDocumentLine> mapLines) {
@@ -212,9 +210,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 //      if (pair.getValue().orderShipperContact_id != null) {
 //        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().orderShipperContact_id);
 //      } else {
-      if (pair.getValue().shipperContact_id != null) {
-        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
-      }
+        if (pair.getValue().shipperContact_id != null) {
+          contact = entityManager.find(ContractorContactEntity.class, pair.getValue().shipperContact_id);
+        }
 //      }
       if (contact != null) {
         shippersContacts.put(pair.getKey(), contact);
@@ -231,9 +229,9 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 //      if (pair.getValue().orderReceiverContact_id != null) {
 //        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().orderReceiverContact_id);
 //      } else {
-      if (pair.getValue().receiverContact_id != null) {
-        contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
-      }
+        if (pair.getValue().receiverContact_id != null) {
+          contact = entityManager.find(ContractorContactEntity.class, pair.getValue().receiverContact_id);
+        }
 //      }
       if (contact != null) {
         receiversContacts.put(pair.getKey(), contact);
@@ -298,16 +296,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       contactShortFullNames.put(pair.getKey(), contactShortFullName);
     }
     return listToStringWithCount(contactShortFullNames);
-  }
-
-  protected String findContactShortFullName(ContractorContactEntity contact) {
-    if (contact == null) {
-      return null;
-    }
-    return String.format("%s%s%s",
-            contact.getLastName() != null ? contact.getLastName() : StormEntity.STR_EMPTY,
-            contact.getFirstName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getFirstName(),
-            contact.getMiddleName() == null ? StormEntity.STR_EMPTY : StormEntity.STR_SPACE + contact.getMiddleName());
   }
 
   protected String findShipperPhone(Map<Integer, ContractorContactEntity> contacts, Map<Integer, TransportationDocumentLine> mapLines) {
@@ -385,26 +373,6 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       }
     }
     return listToStringWithCount(contactEmails);
-  }
-
-  protected String findEmails(Long contractorContactId) {
-    if (contractorContactId == null) {
-      return null;
-    }
-    return ContractorContactEmail.asStream(ContractorContactEmail.class, null, "",
-                    new Search().eqUnquoted("contractorContact_id", contractorContactId).eqUnquoted("obsoleted", false))
-            .map(StormEntity::presentAsSingleString)
-            .collect(Collectors.joining(Storm.ORDERBY_COL_SEP));
-  }
-
-  protected String findPhones(Long contractorContactId) {
-    if (contractorContactId == null) {
-      return null;
-    }
-    return ContractorContactPhone.asStream(ContractorContactPhone.class, null, "",
-                    new Search().eqUnquoted("contractorContact_id", contractorContactId).eqUnquoted("obsoleted", false))
-            .map(StormEntity::presentAsSingleString)
-            .collect(Collectors.joining(Storm.ORDERBY_COL_SEP));
   }
 
   protected String findAddress(Map<Integer, ContractorAddressEntity> addresses) {
@@ -501,8 +469,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       String gcNumber = null;
       if (logisticsOrderEntity.getGovernmentContracts() != null) {
         gcNumber = logisticsOrderEntity.getGovernmentContracts().stream()
-                .map(EntityBase::getStormSingleString).filter(StringUtils::isNotBlank)
-                .collect(Collectors.joining(STR_COMMA_SPACE));
+          .map(EntityBase::getStormSingleString).filter(StringUtils::isNotBlank)
+          .collect(Collectors.joining(STR_COMMA_SPACE));
       }
       if (shipmentName != null) {
         result += shipmentName;
