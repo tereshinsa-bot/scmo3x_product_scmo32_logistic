@@ -29,6 +29,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.StormResult;
@@ -53,6 +54,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
 @StormFieldGroupDef(fieldGroupName = EXECUTOR, ru = "Исполнитель", type = StormFieldGroupDef.GroupType.PANE, orderNum = 150, headerless = true, collapsable = false)
 @StormFieldGroupDef(fieldGroupName = LINES, ru = "Консолидация в ДИ")
 @StormFieldGroupDef(fieldGroupName = PACKAGES, ru = "Тарные места")
+@StormFieldGroupDef(fieldGroupName = VOUCHER_LINES, ru = "Строки Актов")
 @StormLang(ru = "Документы исполнения универсального плеча", en = "Multipurpose haul documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 @StormSmartPack(shortPackRef = true)
@@ -62,6 +64,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   public static final String EXECUTOR = "Executor";
   public static final String LINES = "Lines";
   public static final String PACKAGES = "Packages";
+  public static final String VOUCHER_LINES = "Voucher lines";
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
 
@@ -97,18 +100,28 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   @StormColumn(orderNum = 1020, showOnTable = false, isPersisted = false, useOnEdit = false,
     widgetType = extTable,
     widgetParms = @StormWidgetParams(
-      contexts = @StormContext(
-        context = @StormContextItem(
-          key = LogisticsOrderPackages.CONTEXT_MODE, value = LogisticsOrderPackages.DISABLE_EDIT)),
       links = @StormEntityRef(
-        lazyLinkTo = LogisticsOrderPackages.class,
-        backFilterJS = "bf().in('!logisticsorder_id', O.logisticsOrders_ids || 0).endBf"
+        lazyLinkTo = LeverageDocumentPackage.class,
+        backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
       )
     )
   )
   @StormFieldGroup(fieldGroupName = PACKAGES)
   @StormLang(ru = "Тарные места", en = "Packages")
   public String packages;
+
+  @StormColumn(orderNum = 1030, showOnTable = false, isPersisted = false, useOnEdit = false,
+    widgetType = extTable,
+    widgetParms = @StormWidgetParams(
+      links = @StormEntityRef(
+        lazyLinkTo = VoucherLine.class,
+        backFilterJS = "bf().eqUnq('!document_id', O.id).endBf"
+      )
+    )
+  )
+  @StormFieldGroup(fieldGroupName = VOUCHER_LINES)
+  @StormLang(ru = "Строки Актов", en = "Voucher lines")
+  public String voucherLines;
 
 
   @Override

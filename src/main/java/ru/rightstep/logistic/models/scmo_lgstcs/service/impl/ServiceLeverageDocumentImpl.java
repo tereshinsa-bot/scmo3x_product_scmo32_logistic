@@ -423,21 +423,26 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       bundle = document.getBundle();
     }
     boolean isBundle = bundle != null;
-    Set<Long> ttIds = new HashSet<>();
-    if (isBundle) {
-      ttIds = bundle.getDocuments().stream()
-        .map(LeverageDocumentEntity::getTransportationType).filter(Objects::nonNull)
-        .map(EntityBase::getId).collect(Collectors.toSet());
-    } else if (document.getTransportationType() != null) {
-      ttIds.add(document.getTransportationType().getId());
+    // Стоимость услуг ДИ универсального плеча распределяется пропорционально общему весу БРУТТО.
+    // Для ДИ транспортировки согласно виду траспорта.
+    boolean byPaidWeight = false;
+    if (isBundle || !LeverageDocument.DOCUMENT_TYPE.MH.equals(document.getDocumentType())) {
+      Set<Long> ttIds = new HashSet<>();
+      if (isBundle) {
+        ttIds = bundle.getDocuments().stream()
+          .map(LeverageDocumentEntity::getTransportationType).filter(Objects::nonNull)
+          .map(EntityBase::getId).collect(Collectors.toSet());
+      } else if (document.getTransportationType() != null) {
+        ttIds.add(document.getTransportationType().getId());
+      }
+      ttIds.add(StormEntity.EMPTY_ID);
+      byPaidWeight = 0 < entityManager
+        .createQuery("select count(e) from TransportationTypeEntity e " +
+          "where e.id in (:ids) and e.serviceAllocation = :srvcAlloc", Long.class)
+        .setParameter("ids", ttIds)
+        .setParameter("srvcAlloc", TransportationType.SERVICE_ALLOCATION.PAID_WEIGHT)
+        .getSingleResult();
     }
-    ttIds.add(StormEntity.EMPTY_ID);
-    boolean byPaidWeight = 0 < entityManager
-      .createQuery("select count(e) from TransportationTypeEntity e " +
-        "where e.id in (:ids) and e.serviceAllocation = :srvcAlloc", Long.class)
-      .setParameter("ids", ttIds)
-      .setParameter("srvcAlloc", TransportationType.SERVICE_ALLOCATION.PAID_WEIGHT)
-      .getSingleResult();
     Long id = isBundle ? bundle.getId() : documentId;
     Map<Long, BigDecimal> mapAmountBasicCurrency = calcPackageAmount(id, isBundle, true, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
     Map<Long, BigDecimal> mapAmount = calcPackageAmount(id, isBundle, false, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
