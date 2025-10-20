@@ -2401,7 +2401,7 @@
 							</box>
 						</jr:tableFooter>
 						<jr:detailCell style="Table 1_TD" height="50">
-							<textField pattern="###,##0.00" isBlankWhenNull="true">
+							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="60" height="50" uuid="e369cddb-20bd-4139-86fb-fc5f2d9af526"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
 									<font size="9"/>
@@ -2491,7 +2491,7 @@
 							</staticText>
 						</jr:tableFooter>
 						<jr:detailCell style="Table 1_TD" height="50">
-							<textField pattern="###,##0.00" isBlankWhenNull="true">
+							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="70" height="50" uuid="f6e73aef-7235-4766-a7c2-2ded807ea10f"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
 									<font size="9"/>
@@ -2513,7 +2513,7 @@
 							</staticText>
 						</jr:tableHeader>
 						<jr:tableFooter height="30" rowSpan="1">
-							<textField pattern="###,##0.00" isBlankWhenNull="true">
+							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="70" height="30" uuid="6fda5e49-98c8-4af1-8f18-0142c9bb22ac"/>
 								<box>
 									<pen lineWidth="0.5"/>
@@ -2525,7 +2525,7 @@
 							</textField>
 						</jr:tableFooter>
 						<jr:detailCell style="Table 1_TD" height="50">
-							<textField pattern="###,##0.00" isBlankWhenNull="true">
+							<textField isBlankWhenNull="true">
 								<reportElement x="0" y="0" width="70" height="50" uuid="ac73e6f4-33c8-4aed-a6f6-b14ebcdece5b"/>
 								<textElement textAlignment="Center" verticalAlignment="Middle">
 									<font size="9"/>
@@ -2549,7 +2549,7 @@
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="9" isBold="true"/>
 				</textElement>
-				<text><![CDATA[КАЛЬКУЛЯЦИЯ К ПОРУЧЕНИЮ ЭКСПЕДИТОРУ]]></text>
+				<text><![CDATA[ДЕТАЛИЗАЦИЯ К ПОРУЧЕНИЮ ЭКСПЕДИТОРУ]]></text>
 			</staticText>
 			<staticText>
 				<reportElement x="5" y="0" width="550" height="80" uuid="1171ff41-9558-4d71-8411-4b926e2dec3f">
