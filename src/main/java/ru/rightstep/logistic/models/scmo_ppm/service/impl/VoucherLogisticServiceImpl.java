@@ -99,6 +99,134 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  public void syncMultipurposeHaulDocumentVoucherLines(Long documentId, UserBase usr) {
+    if (ScmoTools.isEmptyId(documentId)) {
+      return;
+    }
+    LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, documentId);
+    if (document == null) {
+      return;
+    }
+
+    Locale locale = HttpRequestHelper.getCurrentLocale();
+    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+    Long logisticsServiceId = defaults != null ? defaults.logisticsService_id : null;
+    MetaEntity me = MetaEntity.getForEntityClass(Bundle.class);
+    assert me != null;
+    Long voucherTypeId = VoucherType2Object.getVoucherTypeId(me.id);
+
+    Search search = new Search()
+      .eqUnquoted("document_id", documentId)
+      .eqUnquoted("isObsolete", false);
+    // Уже существующие строки Актов
+    Map<VoucherLineAggregator, List<VoucherLine>> vlineMap = StormEntity
+      .asStream(VoucherLine.class, usr, "", search)
+      .collect(Collectors.groupingBy(VoucherLineAggregator::new));
+
+    search = new Search().eqUnquoted("document_id", documentId);
+    Map<VoucherLineAggregator, List<LeverageDocumentPackage>> pckMap = StormEntity
+      .asStream(LeverageDocumentPackage.class, usr, "", search)
+      .collect(Collectors.groupingBy(VoucherLineAggregator::new));
+
+    Map<Long, Long> stoppedVoucherMap = new HashMap<>(); //связь остановленных Актов для существующих строк с дочерними Актами
+
+    for (VoucherLineAggregator aggregator : pckMap.keySet()) {
+
+      VoucherLine vline;
+      if (vlineMap.containsKey(aggregator)) {
+        vline = vlineMap.get(aggregator).get(0); //в списке д.б. только один элемент
+        if (vline.voucher_id != null && !vline.voucher_status_isNew && !vline.voucher_status_isStopped) {
+          continue;
+        }
+        // Если Акт остановлен, создать дочерний
+        createChildVoucher(vline, stoppedVoucherMap, usr);
+      } else {
+        vline = new VoucherLine();
+      }
+
+      List<LeverageDocumentPackage> pckList = pckMap.get(aggregator);
+
+      LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, aggregator.getLogisticsorder_id());
+      BigDecimal totalServicesAmount = pckList.stream()
+        .map(pck -> pck.totalServicesAmount).filter(Objects::nonNull)
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
+      BigDecimal grossWeight = pckList.stream()
+        .map(pck -> pck.total_gross_weight).filter(Objects::nonNull)
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
+      BigDecimal paidWeight = pckList.stream()
+        .map(pck -> pck.paid_weight).filter(Objects::nonNull)
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
+      int numberOfPackages = pckList.size();
+
+      if (vline.voucher_id != null && vline.voucher_status_isStopped) {
+        Long voucherId = vline.voucher_id;
+        totalServicesAmount = totalServicesAmount.subtract(vline.totalServicesAmount);
+        vline = new VoucherLine();
+        vline.voucher_id = stoppedVoucherMap.get(voucherId);
+      }
+
+      vline.voucherType_id = voucherTypeId;
+      vline.logisticsService_id = logisticsServiceId;
+      vline.totalServicesAmount = totalServicesAmount;
+      vline.contractor_id = document.getContractor() != null ? document.getContractor().getId() : null;
+      vline.contract_id = document.getContract() != null ? document.getContract().getId() : null;
+      vline.currency_id = document.getServicesCurrency() != null ? document.getServicesCurrency().getId() : null;
+      vline.programClassification_id = lo.getProgramClassification() != null ? lo.getProgramClassification().getId() : null;
+      vline.projectClassification_id = lo.getProjectClassification() != null ? lo.getProjectClassification().getId() : null;
+      vline.costcenter_id = lo.getCostcenter() != null ? lo.getCostcenter().getId() : null;
+      vline.fundingSource_id = lo.getFundingSource() != null ? lo.getFundingSource().getId() : null;
+      vline.costReclaim = lo.getCostReclaim();
+      vline.analyticalObject_id = lo.getAnalyticalObject() != null ? lo.getAnalyticalObject().getId() : null;
+      vline.cashflowbidgetitem_id = lo.getCashflowbidgetitem() != null ? lo.getCashflowbidgetitem().getId() : null;
+      vline.externalCols.put("document_id", aggregator.getDocument_id());
+      vline.externalCols.put("logisticsorder_id", aggregator.getLogisticsorder_id());
+      vline.externalCols.put("grossWeight", grossWeight);
+      vline.externalCols.put("paidWeight", paidWeight);
+      vline.externalCols.put("numberOfPackages", numberOfPackages);
+      vline.externalCols.put("dateActualStart", document.getDateActualStart());
+      vline.externalCols.put("dateActualEnd", document.getDateActualEnd());
+      StormResult res = vline.save(usr, false, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
+    }
+
+    // Удалить ставшие не актуальными строки Актов
+    Set<VoucherLineAggregator> arrgs = vlineMap.keySet();
+    arrgs.removeAll(pckMap.keySet());
+    for (VoucherLineAggregator aggregator : arrgs) {
+      VoucherLine vline = vlineMap.get(aggregator).get(0); //в списке д.б. только один элемент
+      if (vline.voucher_id == null || vline.voucher_status_isNew) {
+        StormResult res = vline.delete(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      } else if (vline.voucher_status_isStopped) {
+        // Если Акт остановлен и нет дочернего, создать
+        createChildVoucher(vline, stoppedVoucherMap, usr);
+        Long childVoucherId = stoppedVoucherMap.get(vline.voucher_id);
+
+        VoucherLine childVline = StormEntity.copyEntity(vline, new VoucherLine(), f -> true);
+        childVline.voucher_id = childVoucherId;
+        childVline.totalServicesAmount = childVline.totalServicesAmount.negate();
+        StormResult res = childVline.save(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+
+    // Вернуть остановленные исходные Акты на предыдущий шаг
+    for (Long voucherId : stoppedVoucherMap.keySet()) {
+      Long wfStepId = wfService.getPreviousStep(voucherId);
+      if (wfStepId != null) {
+        wfService.changeStep(VoucherEntity.class, voucherId, wfStepId, null, null, false, locale);
+      }
+    }
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void syncBundleVoucherLines(Long bundleId, UserBase usr) {
     if (ScmoTools.isEmptyId(bundleId)) {
       return;

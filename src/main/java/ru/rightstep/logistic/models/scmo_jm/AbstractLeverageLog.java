@@ -167,7 +167,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 75, useOnEdit = false)
   @StormLang(ru = "Договор поставщика", en = "Supplier contract")
-  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eq('!contractor_id', O.supplier_id).endBf")
+  @StormEntityRef(lazyLinkTo = Contract.class,
+    backFilterJS = "bf().eq('!contractor_id', O.supplier_id).eqUnq('!isActual', true).endBf")
   @StormJPA("logisticsorder_supplierContract_id")
   public Long supplierContract_id;
 
@@ -192,7 +193,8 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 
   @StormColumn(orderNum = 110, showOnTable = false)
   @StormLang(ru = "Договор", en = "Contract")
-  @StormEntityRef(lazyLinkTo = Contract.class, backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+  @StormEntityRef(lazyLinkTo = Contract.class,
+    backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!isActual', true).endBf")
   @StormValidator(screenRequired = true)
   @StormJPA("jobComponentLogistic_contract_id")
   public Long contract_id;

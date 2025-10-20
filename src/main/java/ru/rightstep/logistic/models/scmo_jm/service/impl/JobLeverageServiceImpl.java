@@ -1515,6 +1515,22 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           // Изменить шаг РП заявки
           logisticsOrderService.changeWorkflowStepByLeveragesStatus(jcl.getLogisticsOrder().getId());
         }
+        // Заполнение тарных мест из заявок
+        List<Long> loIds = leverageList.stream()
+          .map(l -> l.logisticsorder_id).filter(Objects::nonNull)
+          .distinct().collect(Collectors.toList());
+        List<LogisticsOrderPackages> pckList = asList(LogisticsOrderPackages.class, null, "",
+          new Search().in("!logisticsorder_id", loIds));
+        for (LogisticsOrderPackages loPck : pckList) {
+          LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
+          docPck.document_id = doc.id;
+          docPck.logisticsorderPackage_id = loPck.id;
+          docPck.number = null;
+          res = docPck.save(usr, false, false, null);
+          if (!res.wasSuccessful()) {
+            throw new ApplicationException(res.getLastMessage());
+          }
+        }
       }
     }
   }

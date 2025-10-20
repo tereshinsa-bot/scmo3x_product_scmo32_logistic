@@ -849,14 +849,11 @@ public abstract class AbstractLeverageDocumentLine extends StormEntityJPA<Levera
           m.currency_id = currs.get(0);
           m.amount = invoiceMap.get(m.logisticsorder_id).stream()
             .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-          if (m.currency_id != null && !m.currency_id.equals(systemParams.currency_id)) {
-            m.amount_basic_currency = invoiceService.getSumAmountBasicCurrencyByOrder(m.logisticsorder_id, systemParams.currency_id);
-          }
         } else {
           m.currency_id = systemParams.currency_id;
           m.amount = invoiceService.getSumAmountBasicCurrencyByOrder(m.logisticsorder_id, systemParams.currency_id);
-          m.amount_basic_currency = m.amount;
         }
+        m.amount_basic_currency = invoiceService.getSumTotalAmountBasicCurrencyByOrder(m.logisticsorder_id, systemParams.currency_id);
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
         m.mainContractId = contractMap.get(m.contract_id);

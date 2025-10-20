@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service;
 
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 
 import javax.persistence.EntityManager;
@@ -24,13 +26,22 @@ public interface LogisticsOrderInvoiceService {
   BigDecimal getAmountBasicCurrency(BigDecimal amount, Long currencyId, LocalDateTime date, Long currencyBaseId);
 
   /**
-   * Получение общей суммы в рублях по всем Товарным накладным/инвойсам логиситической заявки
+   * Получение суммарной стоимости груза в рублях по всем Товарным накладным/инвойсам логиситической заявки
    *
    * @param logisticsOrderId ID логистической заявки
    * @param currencyBaseId   ID базовой валюты (опционально)
    * @return Общая сумма в рублях по всем Товарным накладным/инвойсам заявки
    */
   BigDecimal getSumAmountBasicCurrencyByOrder(Long logisticsOrderId, Long currencyBaseId);
+
+  /**
+   * Получение суммарной стоимости груза в рублях с НДС по всем Товарным накладным/инвойсам логиситической заявки
+   *
+   * @param logisticsOrderId ID логистической заявки
+   * @param currencyBaseId   ID базовой валюты (опционально)
+   * @return Общая сумма в рублях по всем Товарным накладным/инвойсам заявки
+   */
+  BigDecimal getSumTotalAmountBasicCurrencyByOrder(Long logisticsOrderId, Long currencyBaseId);
 
   /**
    * Получение общей суммы в рублях по всем Товарным накладным/инвойсам в разрезе документов исполнения

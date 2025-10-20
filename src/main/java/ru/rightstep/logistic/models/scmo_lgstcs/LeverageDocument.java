@@ -268,7 +268,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormColumn(orderNum = 40, showOnTable = false)
   @StormLang(ru = "Договор", en = "Contract")
   @StormEntityRef(lazyLinkTo = Contract.class, forceShortPack = true,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf")
+    backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!isActual', true).endBf")
   @StormValidator(screenRequired = true)
   public Long contract_id;
 

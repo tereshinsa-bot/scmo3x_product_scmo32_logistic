@@ -89,6 +89,24 @@ public class LogisticsOrderInvoiceServiceImpl extends ServiceCommon implements L
 
   @Override
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public BigDecimal getSumTotalAmountBasicCurrencyByOrder(Long logisticsOrderId, Long currencyBaseId) {
+    BigDecimal sumAmountBasicCurrency = BigDecimal.ZERO;
+    if (ScmoTools.isEmptyId(logisticsOrderId)) {
+      return sumAmountBasicCurrency;
+    }
+    sumAmountBasicCurrency = self.getInvoiceByLogisticsOrderMap(Arrays.asList(logisticsOrderId), entityManager)
+      .values().stream()
+      .flatMap(List::stream)
+      .filter(invoice -> invoice.getCurrency() != null)
+      .map(invoice ->
+        self.getAmountBasicCurrency(invoice.getTotalAmount(), invoice.getCurrency().getId(), invoice.getDateDocument(), currencyBaseId))
+      .filter(Objects::nonNull)
+      .reduce(BigDecimal.ZERO, BigDecimal::add);
+    return sumAmountBasicCurrency.setScale(2, RoundingMode.HALF_UP);
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
   public Map<Long, BigDecimal> getSumAmountBasicCurrencyByDocument(List<Long> documnentIds, Long currencyBaseId) {
     HashMap<Long, BigDecimal> ret = new HashMap<>();
     if (documnentIds == null || documnentIds.isEmpty()) {
