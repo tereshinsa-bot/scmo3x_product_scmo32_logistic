@@ -1,21 +1,21 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
 import org.springframework.stereotype.Service;
+
 import ru.rightstep.core.annotations.OverrideBean;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLogisticEntity;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.MatchingStampLogisticApprovalModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.MatchingStampLogisticModel;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
-import ru.rightstep.scmo.models.scmo_mdm.Classifier;
-import ru.rightstep.scmo.models.scmo_mdm.FundingSource;
-import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
@@ -26,21 +26,11 @@ import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.FinanceHelper;
 
-import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 @Service(MatchingStampLogisticReportService.RPT_CODE)
 @OverrideBean(MatchingStampReportService.RPT_CODE)
 public class MatchingStampLogisticReportService extends MatchingStampReportService {
 
   public static final String RPT_CODE = "MatchingStampLogistic";
-
-  @Autowired
-  protected IEmployeeService empService;
 
   @Override
   protected List<? extends MatchingStampModel> makeReportData(ScmoReport scmoReport, Map<String, Object> params, Long usrId) {
