@@ -3,8 +3,8 @@ package ru.rightstep.logistic.extensions;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
+import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
-import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -40,7 +40,7 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
   @StormColumn(orderNum = 160,  useOnEdit = false)
   @StormLang(ru = "Документ исполнения транспортировки", en = "Transportation document")
   @StormFieldGroup(fieldGroupName = LOGISTIC_PARAMETERS)
-  @StormEntityRef(lazyLinkTo = TransportationDocument.class, forceShortPack = true)
+  @StormEntityRef(lazyLinkTo = LeverageDocument.class, forceShortPack = true)
   public Long document_id;
 
   @StormColumn(orderNum = 165,  useOnEdit = false)
