@@ -24,6 +24,7 @@ import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.persistence.EntityManager;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -105,38 +106,38 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
           }
         }
       }
-      if (voucher.docsPackageDate != null) {
+      if (voucher.docsPackageDate != null && voucher.processingForeman_id != null) {
         int actAgreePer = 0;
         if (voucher.contract_id != null) {
           actAgreePer = Optional.ofNullable(em.find(ContractEntity.class, voucher.contract_id)).map(ContractEntity::getActAgreePer).orElse(0);
         }
-        voucher.voucherAcceptanceDueDate = calcDate(jobTimesheets, voucher.docsPackageDate.plusDays(actAgreePer)).toLocalDate().atStartOfDay();
+        voucher.voucherAcceptanceDueDate = calcDate(jobTimesheets, voucher.docsPackageDate, actAgreePer);
       } else {
         voucher.voucherAcceptanceDueDate = null;
       }
-      if (voucher.voucherApprovalActualDate != null) {
+      if (voucher.voucherApprovalActualDate != null && voucher.processingForeman_id != null) {
         int actPayPer = 0;
         if (voucher.contract_id != null) {
           actPayPer = Optional.ofNullable(em.find(ContractEntity.class, voucher.contract_id)).map(ContractEntity::getActPayPer).orElse(0);
         }
-        voucher.paymentDueDate = calcDate(jobTimesheets, voucher.voucherApprovalActualDate.plusDays(actPayPer)).toLocalDate().atStartOfDay();
+        voucher.paymentDueDate = calcDate(jobTimesheets, voucher.voucherApprovalActualDate, actPayPer);
       } else {
         voucher.paymentDueDate = null;
       }
     }
   }
 
-  private static LocalDateTime calcDate(List<JobTimesheet> jobTimesheets, LocalDateTime date) {
-    if (jobTimesheets != null) {
-      int indexJobTS = getJobCalendarService().findIndexByDateFwd(jobTimesheets, date);
-      if (indexJobTS >= 0) {
-        JobTimesheet jobTimesheet = jobTimesheets.get(indexJobTS);
-        if (!date.isAfter(jobTimesheet.date)) {
-          return jobTimesheet.date;
-        }
-      }
+  private static LocalDateTime calcDate(List<JobTimesheet> jobTimesheets, LocalDateTime date, int workdays) {
+    if (jobTimesheets == null || date == null) {
+      return null;
     }
-    return date;
+    return jobTimesheets.stream()
+      .map(s -> s.date.toLocalDate())
+      .filter(d -> d.isAfter(date.toLocalDate()))
+      .distinct().sorted()
+      .limit(workdays)
+      .max(LocalDate::compareTo).orElse(date.toLocalDate()).atStartOfDay();
+
   }
 
   private static JobCalendarService getJobCalendarService() {
