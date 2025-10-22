@@ -129,9 +129,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       .collect(Collectors.toList());
   }
 
+  private  List<LeverageDocumentService> _leverageDocumentServices = null;
+
   public List<LeverageDocumentService> lstLeverageDocumentService() {
-    return StormEntity.asList(LeverageDocumentService.class, null, "",
-      new Search().eqUnquoted("document_id", this.id));
+    if (_leverageDocumentServices == null) {
+      _leverageDocumentServices = StormEntity.asList(LeverageDocumentService.class, null, "",
+        new Search().eqUnquoted("document_id", this.id));
+    }
+    return _leverageDocumentServices;
   }
 
   @Override
@@ -2115,9 +2120,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
     return getServiceLeverageDocument().overrideMetaEntityRefs(mef, refs, this);
   }
 
+  List<LeverageDocumentPackage> _leverageDocumentPackages = null;
+
   public List<LeverageDocumentPackage> lstLeverageDocumentPackage() {
-    return StormEntity.asList(LeverageDocumentPackage.class, null, "",
-            new Search().eqUnquoted("document_id", this.id));
+    if (_leverageDocumentPackages == null) {
+      _leverageDocumentPackages = StormEntity.asList(LeverageDocumentPackage.class, null, "",
+        new Search().eqUnquoted("document_id", this.id));
+    }
+    return _leverageDocumentPackages;
   }
 
   public String findReceiverPhoneNumbersSeparatedByComma() {

@@ -1,21 +1,23 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import ru.rightstep.core.annotations.OverrideBean;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLogisticEntity;
+import ru.rightstep.logistic.models.scmo_rpt.service.MatchingStampLogisticReportHelperService;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.MatchingStampLogisticApprovalModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.MatchingStampLogisticModel;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
+import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
-import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
-import ru.rightstep.scmo.models.scmo_mdm.Classifier;
-import ru.rightstep.scmo.models.scmo_mdm.FundingSource;
-import ru.rightstep.scmo.models.scmo_mdm.GovernmentContract;
+import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
@@ -23,15 +25,7 @@ import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.MatchingStampReportService;
 import ru.rightstep.scmo.models.scmo_rpt.service.models.MatchingStampModel;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.FinanceHelper;
-
-import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 @Service(MatchingStampLogisticReportService.RPT_CODE)
 @OverrideBean(MatchingStampReportService.RPT_CODE)
@@ -39,8 +33,12 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
 
   public static final String RPT_CODE = "MatchingStampLogistic";
 
+  /*
+    При переопределении сервиса в специфике через @OverrideBean могут возникнуть проблемы с инициализацией entityManager,
+     поэтому используется вспомогательный сервис.
+  */
   @Autowired
-  protected IEmployeeService empService;
+  protected MatchingStampLogisticReportHelperService helper;
 
   @Override
   protected List<? extends MatchingStampModel> makeReportData(ScmoReport scmoReport, Map<String, Object> params, Long usrId) {
@@ -70,9 +68,9 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
       taxAmount = FinanceHelper.calcTax(total_amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
     }
 
-    FundingSource fundingSource = getFundingSource(voucher);
-    GovernmentContract governmentContract = getGovernmentContract(voucher);
-    String projectClassificationCode = getProjectClassificationCode(voucher);
+    FundingSource fundingSource = helper.getFundingSource(voucher);
+    GovernmentContract governmentContract = helper.getGovernmentContract(voucher);
+    String projectClassificationCode = helper.getProjectClassificationCode(voucher);
     String fSource = String.format("%s%s", fundingSource != null ? fundingSource.presentAsSingleString() : "", governmentContract != null ? " " + governmentContract.presentAsSingleString() : "");
 
     VoucherLogisticEntity voucherLogisticEntity = entityManager
@@ -116,7 +114,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     model.setProgramClassification(projectClassificationCode);
     model.setAnalyticalObject(voucherEntity.getAnalyticalObject() != null ? voucherEntity.getAnalyticalObject().getCode() : null);
     model.setFundingSource(fSource);
-    model.setCode(getCode(id));
+    model.setCode(helper.getCode(id));
     model.setPropertyCode(voucherLogisticEntity != null && voucherLogisticEntity.getPropertyCode() != null ? voucherLogisticEntity.getPropertyCode().getCode() : null);
 
     data.add(model);
@@ -124,19 +122,4 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     return data;
   }
 
-  protected FundingSource getFundingSource(Voucher voucher) {
-    return StormEntity.findByID(FundingSource.class, voucher.fundingSource_id);
-  }
-
-  protected GovernmentContract getGovernmentContract(Voucher voucher) {
-    return StormEntity.findByID(GovernmentContract.class, voucher.governmentContract_id);
-  }
-
-  protected String getProjectClassificationCode(Voucher voucher) {
-    return StormEntity.byIDRO(Classifier.class, voucher.projectClassification_id).map(c -> c.code).orElse(null);
-  }
-
-  protected String getCode(Long id) {
-    return null;
-  }
 }

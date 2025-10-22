@@ -22,6 +22,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.models.scmo_jm.StoringLogConf;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -401,8 +402,13 @@ public class ShipmentDocument extends LeverageDocument {
       new Search().eqUnquoted("document_id", docId));
   }
 
+  private List<ShipmentDocumentLine> _shipmentDocumentLines = null;
+
   public List<ShipmentDocumentLine> lstShipmentDocumentLine() {
-    return lstShipmentDocumentLine(this.id);
+    if (_shipmentDocumentLines == null) {
+      _shipmentDocumentLines =  lstShipmentDocumentLine(this.id);
+    }
+    return _shipmentDocumentLines;
   }
 
   @Override
@@ -467,6 +473,32 @@ public class ShipmentDocument extends LeverageDocument {
     LeverageDocumentEntity parentDoc = entity.getParentDocument();
     if (parentDoc != null) {
       parentDoc.setDateActualStart(this.dateActualEnd);
+    }
+  }
+
+  @Override
+  public void afterDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
+    StormResult res = StormResult.emptySuccess();
+    // удаление и пересчет того что по дереву удалили
+    List<Long> lgOrderPackIds = this.lstLeverageDocumentPackage().stream()
+      .filter(f -> !f.mark)
+      .map(m -> m.logisticsorderPackage_id)
+      .distinct().collect(Collectors.toList());
+    List<LogisticsOrderPackages> loPcks = asList(LogisticsOrderPackages.class, null, "",
+      new Search().in("id", lgOrderPackIds));
+    for(LogisticsOrderPackages loPck:loPcks) {
+      if (!loPck.mark) {
+        loPck.mark = true;
+        res = loPck.save(usr, false, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
+      }
+    }
+    ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
+    if (bundle_id != null) {
+      sld.allocateServicesAmountByPackage(bundle_id, null, usr);
     }
   }
 

@@ -59,6 +59,7 @@ public class InstructionsToForwarderModel {
   private String contractorSignatoryPosition;
   private String foremanSignatoryPosition;
   private String logisticOrdersAndProjects;
+  private String qrCode;
 
   private List<InstructionsToForwarderTableModel> table;
   private List<InstructionsToForwarderServiceModel> services;
@@ -528,4 +529,13 @@ public class InstructionsToForwarderModel {
   public void setCurrencyName(String currencyName) {
     this.currencyName = currencyName;
   }
+
+  public String getQrCode() {
+    return qrCode;
+  }
+
+  public void setQrCode(String qrCode) {
+    this.qrCode = qrCode;
+  }
+
 }

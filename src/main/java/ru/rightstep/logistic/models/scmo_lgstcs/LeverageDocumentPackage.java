@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 
@@ -446,36 +447,38 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
+
     StormResult res = StormResult.emptySuccess();
-    LogisticsOrderPackages loPck;
-    if (this.isFromCRUD) {
-      // Удалить тарное место из заявки
-      loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
-      if (loPck != null) {
-        loPck.fromDocPackage_id = this.id;
-        res = loPck.delete(usr, true, false, null);
-      }
-    } else if (!this.mark) {
-      boolean isShDoc = false;
-      if (this.document_id != null) {
-        isShDoc = Optional.ofNullable(entityManager.find(ShipmentDocumentEntity.class, this.document_id)).isPresent();
-      }
-      // В тарных местах заявки и других ДИ вернуть Отметку к значению по умолчанию.
-      // Если это ДИ отгрузки, Отметку оставляем. Отметка будет сброшена в родительском ДИ после удаления плеча.
-      if (!isShDoc) {
+    if (!this.getParentContext()) {
+      LogisticsOrderPackages loPck;
+      if (this.isFromCRUD) {
+        // Удалить тарное место из заявки
         loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
         if (loPck != null) {
-          loPck.mark = true;
-          res = loPck.save(usr, false, false, null);
+          loPck.fromDocPackage_id = this.id;
+          res = loPck.delete(usr, true, false, null);
+        }
+      } else if (!this.mark) {
+        boolean isShDoc = false;
+        if (this.document_id != null) {
+          isShDoc = Optional.ofNullable(entityManager.find(ShipmentDocumentEntity.class, this.document_id)).isPresent();
+        }
+        // В тарных местах заявки и других ДИ вернуть Отметку к значению по умолчанию.
+        // Если это ДИ отгрузки, Отметку оставляем. Отметка будет сброшена в родительском ДИ после удаления плеча.
+        if (!isShDoc) {
+          loPck = StormEntity.findByID(LogisticsOrderPackages.class, this.logisticsorderPackage_id);
+          if (loPck != null) {
+            loPck.mark = true;
+            res = loPck.save(usr, false, false, null);
+          }
         }
       }
-    }
-    if (!res.wasSuccessful()) {
-      throw new ApplicationException(res);
-    }
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res);
+      }
 
-    recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
-
+      recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+    }
     //TODO service.renumberPackages
   }
 
@@ -554,7 +557,18 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   }
 
   @Override
+  @JsonIgnore
   public boolean getParentContext() {
-    return false;
+    return parentContext;
   }
+
+  @JsonIgnore
+  private boolean parentContext = false;
+
+  @Override
+  @JsonIgnore
+  public void setParentContext(boolean parentContext) {
+    this.parentContext = parentContext;
+  }
+
 }
