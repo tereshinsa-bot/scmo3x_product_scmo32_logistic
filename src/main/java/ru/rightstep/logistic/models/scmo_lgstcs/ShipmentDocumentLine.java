@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -274,10 +275,20 @@ public class ShipmentDocumentLine extends AbstractLeverageDocumentLine implement
   }
 
   @Override
+  @JsonIgnore
   public boolean getParentContext() {
-    return false;
+    return parentContext;
   }
 
+  @Override
+  @JsonIgnore
+  public void setParentContext(boolean parentContext) {
+    this.parentContext = parentContext;
+  }
+
+
+  @JsonIgnore
+  private boolean parentContext = false;
 
   @Override
   public List<StormAction<?>> getAvailableActions(UserBase usr) {
