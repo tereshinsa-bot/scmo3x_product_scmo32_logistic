@@ -477,10 +477,11 @@ public class ShipmentDocument extends LeverageDocument {
   }
 
   @Override
-  public void afterDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
-    super.afterDelete(request, context, entityManager, appContext, usr);
-    StormResult res = StormResult.emptySuccess();
-    // удаление и пересчет того что по дереву удалили
+  public StormResult extDelete(UserBase usr, boolean isSilent) {
+    StormResult res = super.extDelete(usr, isSilent);
+    if (!res.wasSuccessful()) {
+      return res;
+    }
     List<Long> lgOrderPackIds = this.lstLeverageDocumentPackage().stream()
       .filter(f -> !f.mark)
       .map(m -> m.logisticsorderPackage_id)
@@ -497,10 +498,15 @@ public class ShipmentDocument extends LeverageDocument {
       }
     }
     ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
-    if (bundle_id != null) {
-      sld.allocateServicesAmountByPackage(bundle_id, null, usr);
+    try {
+      sld.allocateServicesAmountByPackage(this.bundle_id, this.document_id, usr);
+    } catch (Exception ex) {
+      log.error(ex.getLocalizedMessage(), ex);
+      return StormResult.dBProcessError(StormResult.Action.DELETE, usr, true, ex.getLocalizedMessage());
     }
+    return res;
   }
+
 
   @Override
   public Stream<ITreeView> streamChildren() {
