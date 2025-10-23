@@ -2574,11 +2574,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           if (!listLeverageDocumentPackageEntity.isEmpty()) {
             docPck.containerIdentifier = listLeverageDocumentPackageEntity.get(0).getContainerIdentifier();
           }
+          docPck.postRecalc = true;
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res.getLastMessage());
           }
         }
+        serviceLeverageDocument.allocateServicesAmountByPackage(doc.bundle_id, doc.id, usr);
       }
     }
   }

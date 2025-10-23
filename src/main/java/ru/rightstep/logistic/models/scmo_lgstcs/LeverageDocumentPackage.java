@@ -188,6 +188,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormJPA("document_status_isObsolete")
   public Boolean isObsolete; //TODO удалить после выполнения #18647
 
+  public boolean postRecalc = false; // пересчет потом - для массовых действий
 
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, Contexts contextWp) {
@@ -440,7 +441,9 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public void afterSave(LeverageDocumentPackageEntity entity, HttpServletRequest request, Contexts context, EntityManager entityManager,	ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, request, context, entityManager, appContext, usr);
     if (!(context != null && context.getContextItem(ServiceLeverageDocument.CONTEXT_RECALC_PACKAGE_AMOUNT) != null)) { // Чтоб избежать зацикливания в afterSave
-      recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+      if (!postRecalc) {
+        recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+      }
     }
   }
 
