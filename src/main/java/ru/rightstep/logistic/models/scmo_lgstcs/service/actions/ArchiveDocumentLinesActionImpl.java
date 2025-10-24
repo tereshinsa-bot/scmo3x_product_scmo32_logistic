@@ -29,6 +29,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
@@ -52,6 +53,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static ru.rightstep.scmo.storm.base.StormEntity.asList;
+
 @Service(ArchiveDocumentLinesActionImpl.NAME)
 public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
 
@@ -62,6 +65,9 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
 
   @Autowired
   protected StatusTransitionService stService;
+
+  @Autowired
+  private ServiceLeverageDocument serviceLeverageDocument;
 
   @Override
   public void updateLang() {
@@ -102,6 +108,7 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
 
     LeverageDocument doc = StormEntity.findByID(LeverageDocument.class, objectId);
     if (doc != null) {
+      StormResult res = StormResult.emptySuccess();
       Set<ITreeView> children = doc.streamChildren()
         .filter(ch
           -> ch instanceof AbstractLeverageDocumentLine
@@ -115,29 +122,45 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
         copyLineToArchiveOrder(usr, document, docline, statusObsolete);
 
         line.setParentContext(true);
-        StormResult res = docline.delete(usr, true, false, null);
+        res = docline.delete(usr, true, false, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res.getLastMessage());
         }
-
-        Search search = new Search().eqUnquoted("document_id", docline.document_id);
-        // Удалить из ДИ тарные места. Эти тарные места не должны удаляться из Заявки и других ДИ.
-        List<LeverageDocumentPackage> listDocPck = StormEntity.asList(LeverageDocumentPackage.class, usr, null, search);
-        for (LeverageDocumentPackage docPck : listDocPck) {
-          res = docPck.delete(usr, true, false, null);
-          if (!res.wasSuccessful()) {
-            throw new ApplicationException(res.getLastMessage());
-          }
+      }
+      // Удалить из ДИ тарные места. Эти тарные места не должны удаляться из Заявки и других ДИ.
+      List<LeverageDocumentPackage> listDocPck = doc.lstLeverageDocumentPackage();
+      List<Long> lgOrderPackIds = listDocPck.stream()
+        .filter(f -> !f.mark)
+        .map(m -> m.logisticsorderPackage_id)
+        .distinct().collect(Collectors.toList());
+      for (LeverageDocumentPackage docPck : listDocPck) {
+        docPck.setParentContext(true);
+        res = docPck.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
         }
-        // Удалить из ДИ услуги
-        List<LeverageDocumentService> listDocSrv = StormEntity.asList(LeverageDocumentService.class, usr, null, search);
-        for (LeverageDocumentService docSrv : listDocSrv) {
-          res = docSrv.delete(usr, true, false, null);
+      }
+      // Удалить из ДИ услуги
+      List<LeverageDocumentService> listDocSrv = doc.lstLeverageDocumentService();
+      for (LeverageDocumentService docSrv : listDocSrv) {
+        docSrv.setParentContext(true);
+        res = docSrv.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+      List<LogisticsOrderPackages> loPcks = asList(LogisticsOrderPackages.class, null, "",
+        new Search().in("id", lgOrderPackIds));
+      for(LogisticsOrderPackages loPck:loPcks) {
+        if (!loPck.mark) {
+          loPck.mark = true;
+          res = loPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
-            throw new ApplicationException(res.getLastMessage());
+            throw new ApplicationException(res);
           }
         }
       }
+      serviceLeverageDocument.allocateServicesAmountByPackage(doc.bundle_id, doc.id, usr);
     }
   }
 
