@@ -21,7 +21,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
-import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.FilterExpression;
@@ -34,8 +33,6 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
-import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
-import ru.rightstep.scmo.domain.entity.mdm.ExchangeRatesEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -44,7 +41,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
-import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -59,7 +55,6 @@ import javax.annotation.Nullable;
 import javax.persistence.EntityManager;
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -166,6 +161,19 @@ public class TransportationDocument extends LeverageDocument {
   @StormFieldGroup(fieldGroupName = SHIPPER_RECEIVER)
   @StormEntityRef(lazyLinkTo = Area.class)
   public Long arrivalArea_id;
+
+  @StormColumn(orderNum = 450, useOnEdit = false)
+  @StormLang(ru = "Стоимость", en = "Amount")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormJPA("view_invoicesTotalAmount")
+  public BigDecimal amount;
+
+  @StormColumn(orderNum = 460, useOnEdit = false)
+  @StormLang(ru = "Валюта", en = "Currency")
+  @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
+  @StormEntityRef(lazyLinkTo = Currency.class)
+  @StormJPA("view_invoicesCurrency_id")
+  public Long currency_id;
 
   /* Особые требования */
   @StormColumn(orderNum = 770)
@@ -290,6 +298,8 @@ public class TransportationDocument extends LeverageDocument {
       case "documentReceipt":
       case "dateDocumentReceipt":
       case "contractorNotificationDate":
+      case "currency_id":
+      case "amount":
         break;
       case "transportationType_id":
         mef.refreshFormOnChange = true;
@@ -379,13 +389,6 @@ public class TransportationDocument extends LeverageDocument {
       case "foremanmandate_id":
       case "contractorOrderNumber":
         mef.group_name = EXECUTOR;
-        break;
-      case "currency_id":
-        mef.show_on_detail = true;
-        mef.group_name = SHIPMENT_INFORMATION;
-        break;
-      case "amount":
-        mef.group_name = SHIPMENT_INFORMATION;
         break;
       case "programClassification_ids":
       case "projectClassification_ids":
@@ -590,18 +593,18 @@ public class TransportationDocument extends LeverageDocument {
 
     ExchangeRatesService exchRatesService = getExchangeRatesService();
 
-    // Инвойсы
-    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
-      .filter(doc -> !doc.getLogisticsOrders().isEmpty())
-      .filter(doc -> doc.getLogisticsOrders().stream()
-        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream).findAny().isPresent())
-      .collect(Collectors.toMap(
-        EntityBase::getId,
-        doc -> doc.getLogisticsOrders().stream()
-          .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
-          .collect(Collectors.toList()),
-        (f, s) -> f
-      ));
+//    // Инвойсы
+//    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
+//      .filter(doc -> !doc.getLogisticsOrders().isEmpty())
+//      .filter(doc -> doc.getLogisticsOrders().stream()
+//        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream).findAny().isPresent())
+//      .collect(Collectors.toMap(
+//        EntityBase::getId,
+//        doc -> doc.getLogisticsOrders().stream()
+//          .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
+//          .collect(Collectors.toList()),
+//        (f, s) -> f
+//      ));
 
     // Услуги
     Map<Long, List<LeverageDocumentService>> servicesMap = entities.stream()
@@ -610,7 +613,7 @@ public class TransportationDocument extends LeverageDocument {
       .map(s -> getDataSource().entity2Model(s, LeverageDocumentService.class, null, null, em))
       .collect(Collectors.groupingBy(s -> s.document_id));
 
-    SystemParams systemParams = SystemParams.obtainRO();
+//    SystemParams systemParams = SystemParams.obtainRO();
 
     for (StormEntity model : models) {
       TransportationDocument m = (TransportationDocument) model;
@@ -654,53 +657,53 @@ public class TransportationDocument extends LeverageDocument {
             ;
       }
 
-      if (invoiceMap.containsKey(m.id)) {
-        /**
-         * Если у заявок указана разная валюта, то указывается валюта системных параметров.
-         * Иначе указывается общая валюта. Если валюты нет в одной заявке, то эту заявку не учитывать.
-         * Если нет во всех заявках,то пусто.
-         * Если во всех строках Консолидации в ДИ одинакое значение Валюты,
-         * то на вкладке Общая Стоимость груза с НДС = Сумма по всем строкам Консолидации в ДИ (Стоимость груза с НДС)
-         * и указывается Валюта из любой строки.
-         * Если в строках Консолидации в ДИ разное значение Валюты,
-         * то на вкладке Общая Стоимость груза с НДС = Сумма по всем строкам Консолидации в ДИ (Стоимость груза в рублях с НДС)
-         * и указывается Валюта из системных параметров (RUB).
-         */
-        List<LogisticsOrderInvoiceEntity> listInvoice = invoiceMap.get(m.id);
-        List<Long> currs = listInvoice.stream()
-            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
-          if (currs.size() == 1) {
-            m.currency_id = currs.get(0);
-          } else {
-            m.currency_id = systemParams.currency_id;
-          }
-          if (m.currency_id != null) {
-          	BigDecimal sumAmount = BigDecimal.ZERO;
-            for (LogisticsOrderInvoiceEntity enInvoice : listInvoice) {
-              if (enInvoice.getCurrency() == null) {
-                continue;
-              }
-              Long currencyId = enInvoice.getCurrency().getId();
-              BigDecimal sum = enInvoice.getTotalAmount();
-              if (currs.size() > 1 && !currencyId.equals(systemParams.currency_id)) {
-                ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
-                if (exchangeRate != null) {
-                  BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
-                  BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
-                  if (exchangeRateValue != null) {
-                    int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
-                        ? exchangeRate.getCurrencybase().getPlacesStore()
-                        : 2;
-                    sum = sum.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP);
-                  }
-                }
-              }
-              sumAmount = sumAmount.add(sum);
-            }
-            m.amount = sumAmount;
-          }
-      }
+//      if (invoiceMap.containsKey(m.id)) {
+//        /**
+//         * Если у заявок указана разная валюта, то указывается валюта системных параметров.
+//         * Иначе указывается общая валюта. Если валюты нет в одной заявке, то эту заявку не учитывать.
+//         * Если нет во всех заявках,то пусто.
+//         * Если во всех строках Консолидации в ДИ одинакое значение Валюты,
+//         * то на вкладке Общая Стоимость груза с НДС = Сумма по всем строкам Консолидации в ДИ (Стоимость груза с НДС)
+//         * и указывается Валюта из любой строки.
+//         * Если в строках Консолидации в ДИ разное значение Валюты,
+//         * то на вкладке Общая Стоимость груза с НДС = Сумма по всем строкам Консолидации в ДИ (Стоимость груза в рублях с НДС)
+//         * и указывается Валюта из системных параметров (RUB).
+//         */
+//        List<LogisticsOrderInvoiceEntity> listInvoice = invoiceMap.get(m.id);
+//        List<Long> currs = listInvoice.stream()
+//            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
+//            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+//          if (currs.size() == 1) {
+//            m.currency_id = currs.get(0);
+//          } else {
+//            m.currency_id = systemParams.currency_id;
+//          }
+//          if (m.currency_id != null) {
+//          	BigDecimal sumAmount = BigDecimal.ZERO;
+//            for (LogisticsOrderInvoiceEntity enInvoice : listInvoice) {
+//              if (enInvoice.getCurrency() == null) {
+//                continue;
+//              }
+//              Long currencyId = enInvoice.getCurrency().getId();
+//              BigDecimal sum = enInvoice.getTotalAmount();
+//              if (currs.size() > 1 && !currencyId.equals(systemParams.currency_id)) {
+//                ExchangeRatesEntity exchangeRate = exchRatesService.getExchangeRateByDate(currencyId, enInvoice.getDateDocument());
+//                if (exchangeRate != null) {
+//                  BigDecimal ratio = exchangeRate.getRatio() == null ? BigDecimal.ONE : BigDecimal.valueOf(exchangeRate.getRatio());
+//                  BigDecimal exchangeRateValue = exchangeRate.getExchangeRate();
+//                  if (exchangeRateValue != null) {
+//                    int places = exchangeRate.getCurrencybase() != null && exchangeRate.getCurrencybase().getPlacesStore() != null
+//                        ? exchangeRate.getCurrencybase().getPlacesStore()
+//                        : 2;
+//                    sum = sum.multiply(exchangeRateValue).divide(ratio, places, RoundingMode.HALF_UP);
+//                  }
+//                }
+//              }
+//              sumAmount = sumAmount.add(sum);
+//            }
+//            m.amount = sumAmount;
+//          }
+//      }
 
       if (servicesMap.containsKey(m.id)) {
         m.services_currency_id = servicesMap.get(m.id).stream()

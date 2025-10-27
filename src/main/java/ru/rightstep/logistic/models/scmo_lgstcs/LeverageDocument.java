@@ -57,7 +57,6 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
-import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
@@ -640,15 +639,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
        validateOnChange = "foremansignatory_id"
       )
   public Long foremanmandate_id;
-
-  @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Стоимость", en = "Amount")
-  public BigDecimal amount;
-
-  @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false, isPersisted = false)
-  @StormLang(ru = "Валюта", en = "Currency")
-  @StormEntityRef(lazyLinkTo = Currency.class)
-  public Long currency_id;
 
   @StormColumn(orderNum = 470)
   @StormLang(ru = "Документы получены", en = "Documents received")

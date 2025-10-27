@@ -21,14 +21,11 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.scmo.components.scmo.model.TreeModel;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -124,8 +121,9 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
   public BigDecimal logisticsorder_packages_paid_weight;
 
-  @StormColumn(orderNum = 450, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 450, useOnEdit = false)
   @StormLang(ru = "Стоимость груза", en = "Amount basic currency")
+  @StormJPA("view_invoicesAmountBasicCurrency")
   public BigDecimal amount_basic_currency;
 
   @StormColumn(orderNum = 460, useOnEdit = false, isPersisted = false)
@@ -230,8 +228,8 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @Override
   protected void afterFillModelList(EntityManager em, List<? extends BundleEntity> entities, List<? extends StormEntity> models, Search search) {
     super.afterFillModelList(em, entities, models, search);
-    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
-    SystemParams systemParams = SystemParams.obtainRO();
+//    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
+//    SystemParams systemParams = SystemParams.obtainRO();
 
     Map<Long, List<LeverageDocumentPackageEntity>> mapPackages = entities.stream()
       .map(BundleEntity::getDocuments).filter(Objects::nonNull)
@@ -244,10 +242,10 @@ public class BundlePivot extends Bundle implements ITreeTable {
       .map(BundleEntity::getDocuments).filter(Objects::nonNull)
       .flatMap(Collection::stream)
       .collect(Collectors.groupingBy(doc -> doc.getBundle().getId()));
-    List<Long> docIds = mapDoc.values().parallelStream()
-      .flatMap(Collection::stream)
-      .map(EntityBase::getId).collect(Collectors.toList());
-    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(docIds, systemParams.currency_id);
+//    List<Long> docIds = mapDoc.values().parallelStream()
+//      .flatMap(Collection::stream)
+//      .map(EntityBase::getId).collect(Collectors.toList());
+//    Map<Long, BigDecimal> amountMap = invoiceService.getSumAmountBasicCurrencyByDocument(docIds, systemParams.currency_id);
 
     Map<Long, Long> currencyMap = entities.stream()
       .filter(b -> b.getServicesCurrency() != null)
@@ -267,11 +265,11 @@ public class BundlePivot extends Bundle implements ITreeTable {
         m.logisticsorder_packages_total_gross_weight = pcks.stream()
           .map(LeverageDocumentPackageEntity::getTotalGrossWeight).filter(Objects::nonNull)
           .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
-        if (mapDoc.containsKey(m.id)) {
-          m.amount_basic_currency = mapDoc.get(m.id).stream()
-            .map(doc -> amountMap.get(doc.getId())).filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
+//        if (mapDoc.containsKey(m.id)) {
+//          m.amount_basic_currency = mapDoc.get(m.id).stream()
+//            .map(doc -> amountMap.get(doc.getId())).filter(Objects::nonNull)
+//            .reduce(BigDecimal.ZERO, BigDecimal::add);
+//        }
         m.services_currency_id = currencyMap.get(m.id);
       }
 

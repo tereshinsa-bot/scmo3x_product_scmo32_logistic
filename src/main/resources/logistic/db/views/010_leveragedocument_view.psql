@@ -1,0 +1,73 @@
+drop view if exists leveragedocument_view cascade;
+create view leveragedocument_view as
+select
+  doc.id
+  , line.date_start
+  , line.date_calc_start
+  , line.date_due
+  , line.date_calc_end
+  , case when single_currency then inv.currency_id else sp.currency_id end as invoices_currency_id
+  , case when single_currency or inv.currency_id = sp.currency_id then inv.amount else inv.amount_basic_currency end as invoices_amount
+  , case when single_currency or inv.currency_id = sp.currency_id then inv.total_amount else inv.total_amount_basic_currency end as invoices_total_amount
+  , inv.amount_basic_currency as invoices_amount_basic_currency
+  , inv.total_amount_basic_currency as invoices_total_amount_basic_currency
+from lgstcs_leverage_document doc
+left join lateral (select sp.currency_id from sys_systemparams sp limit 1) sp on true
+left join lateral (
+  select
+    max(jc.date_start) as date_start,
+    max(jc.date_calc_start) as date_calc_start,
+    min(jc.date_due) as date_due, -- MIN #16734#note-32
+    max(jc.date_calc_end) as date_calc_end
+  from lgstcs_leverage_documentline line
+  join jm_jobcomponentlogistic jc_ext on jc_ext.id = line.jobcomponentlogistic_id
+  join jm_jobcomponent jc on jc.id = jc_ext.jobcomponent_id
+  where line.document_id = doc.id
+) line on true
+join lateral (
+  select
+    case when min(inv.currency_id) = max(inv.currency_id) then true else false end single_currency
+  , max(inv.currency_id) as currency_id
+  , sum(inv.amount) as amount
+  , sum(
+        inv.amount +
+        case
+          when tax.id is not null then round(inv.amount * coalesce(tax.tax_rate, 0) / 100, coalesce(curr.places_store, 2))
+          else 0 end
+   ) as total_amount
+ , sum(round(inv.amount * coalesce(er.exchange_rate, 1) / coalesce(er.ratio, 1), curr.places_store)) as amount_basic_currency
+ , sum(
+        round(
+          (inv.amount +
+          case
+            when tax.id is not null then round(inv.amount * coalesce(tax.tax_rate, 0) / 100, coalesce(curr.places_store, 2))
+            else 0 end) * coalesce(er.exchange_rate, 1) / coalesce(er.ratio, 1), curr.places_store)
+   ) as total_amount_basic_currency
+  from lgstcs_leverage_documentline line
+  join jm_jobcomponentlogistic jc_ext on jc_ext.id = line.jobcomponentlogistic_id
+  join jm_jobcomponent jc on jc.id = jc_ext.jobcomponent_id
+  join lgstcs_logisticsorder_invoice inv on inv.logisticsorder_id = jc.primarydemand_id
+  join mdm_currency curr on curr.id = inv.currency_id
+  left join mdm_tax tax on tax.id = inv.tax_id
+  left join lateral (
+    select
+      oinv.id
+    from lgstcs_logisticsorder_invoice oinv
+    where oinv.logisticsorder_id = inv.logisticsorder_id
+      and oinv.currency_id != inv.currency_id
+    limit 1
+  ) oinv on true
+  left join lateral (
+    select
+      er.*
+    from mdm_exchangerates er
+    where er.currencybase_id = sp.currency_id
+      and er.currency_id = inv.currency_id
+      and er.exchange_rate_date <= date_trunc('day', coalesce(inv.date_document, now())) + INTERVAL '1 day - 1 second'
+    order by er.exchange_rate_date desc
+    limit 1
+  ) er on true
+  where line.document_id = doc.id
+    and inv.amount != 0
+) inv on true
+;
