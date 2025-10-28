@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -65,7 +66,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     SystemParams systemParams = SystemParams.obtainRO();
     CurrencyEntity currency = contract != null && contract.getCurrency() != null ? contract.getCurrency() : entityManager.find(CurrencyEntity.class, systemParams.currency_id);
     if (tax != null && currency != null) {
-      taxAmount = FinanceHelper.calcTax(total_amount, false, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
+      taxAmount = FinanceHelper.calcTax(total_amount, true, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
     }
 
     FundingSource fundingSource = helper.getFundingSource(voucher);
