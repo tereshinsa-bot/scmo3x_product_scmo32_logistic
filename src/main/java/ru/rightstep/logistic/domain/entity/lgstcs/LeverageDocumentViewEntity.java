@@ -17,8 +17,10 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import org.hibernate.annotations.Subselect;
+import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 
 import javax.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -39,6 +41,22 @@ public class LeverageDocumentViewEntity {
 
   @Column(name = "date_calc_end")
   private LocalDateTime dateCalcEnd;  //РД завершения
+
+  @Column(name = "invoices_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal invoicesAmountBasicCurrency; //Стоимость груза в рублях
+
+  @Column(name = "invoices_total_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal invoicesTotalAmountBasicCurrency; //Стоимость груза в рублях с НДС
+
+  @Column(name = "invoices_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal invoicesAmount; //Стоимость груза
+
+  @Column(name = "invoices_total_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal invoicesTotalAmount; //Стоимость груза с НДС
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "invoices_currency_id")
+  private CurrencyEntity invoicesCurrency;  //Валюта стоимости груза
 
 
   public Long getId() {
@@ -80,4 +98,45 @@ public class LeverageDocumentViewEntity {
   public void setDateCalcEnd(LocalDateTime dateCalcEnd) {
     this.dateCalcEnd = dateCalcEnd;
   }
+
+  public BigDecimal getInvoicesAmountBasicCurrency() {
+    return invoicesAmountBasicCurrency;
+  }
+
+  public void setInvoicesAmountBasicCurrency(BigDecimal invoicesAmountBasicCurrency) {
+    this.invoicesAmountBasicCurrency = invoicesAmountBasicCurrency;
+  }
+
+  public BigDecimal getInvoicesTotalAmountBasicCurrency() {
+    return invoicesTotalAmountBasicCurrency;
+  }
+
+  public void setInvoicesTotalAmountBasicCurrency(BigDecimal invoicesTotalAmountBasicCurrency) {
+    this.invoicesTotalAmountBasicCurrency = invoicesTotalAmountBasicCurrency;
+  }
+
+  public BigDecimal getInvoicesAmount() {
+    return invoicesAmount;
+  }
+
+  public void setInvoicesAmount(BigDecimal invoicesAmount) {
+    this.invoicesAmount = invoicesAmount;
+  }
+
+  public BigDecimal getInvoicesTotalAmount() {
+    return invoicesTotalAmount;
+  }
+
+  public void setInvoicesTotalAmount(BigDecimal invoicesTotalAmount) {
+    this.invoicesTotalAmount = invoicesTotalAmount;
+  }
+
+  public CurrencyEntity getInvoicesCurrency() {
+    return invoicesCurrency;
+  }
+
+  public void setInvoicesCurrency(CurrencyEntity invoicesCurrency) {
+    this.invoicesCurrency = invoicesCurrency;
+  }
+
 }

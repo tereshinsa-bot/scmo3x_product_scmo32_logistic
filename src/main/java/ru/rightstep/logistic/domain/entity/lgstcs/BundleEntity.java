@@ -133,6 +133,10 @@ public class BundleEntity extends EntityBase {
   @ColumnDefault("false")
   private Boolean priceconfirmed = false; //Ставка Согласована
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "id", insertable = false, updatable = false)
+  private BundleViewEntity view;
+
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -449,6 +453,14 @@ public class BundleEntity extends EntityBase {
 
   public void setPriceconfirmed(Boolean priceconfirmed) {
     this.priceconfirmed = priceconfirmed;
+  }
+
+  public BundleViewEntity getView() {
+    return view;
+  }
+
+  public void setView(BundleViewEntity view) {
+    this.view = view;
   }
 
 }
