@@ -22,4 +22,46 @@
     </dependency>
   </dependencies>
 
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>ru.rightstep.maven</groupId>
+				<artifactId>rstp-maven-plugin</artifactId>
+				<version>${rstp-maven-plugin.version}</version>
+				<executions>
+					<execution>
+						<id>setup</id>
+						<phase>validate</phase>
+						<goals>
+							<goal>setup</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>git</id>
+						<phase>process-resources</phase>
+						<goals>
+							<goal>git</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<version>3.3.0</version>
+				<configuration>
+					<archive>
+						<manifest>
+							<addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+						</manifest>
+						<manifestEntries>
+							<Dirty-Build>${dirtySources}</Dirty-Build>
+							<Commit-Hash>${commitId}</Commit-Hash>
+							<Build-Date>${buildLocalDateTime}</Build-Date>
+						</manifestEntries>
+					</archive>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
 </project>
