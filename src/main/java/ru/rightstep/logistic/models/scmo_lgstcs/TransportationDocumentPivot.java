@@ -19,7 +19,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
-import ru.rightstep.scmo.components.scmo.model.TreeModel;
+import ru.rightstep.scmo.components.controllers.model.TreeModel;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
