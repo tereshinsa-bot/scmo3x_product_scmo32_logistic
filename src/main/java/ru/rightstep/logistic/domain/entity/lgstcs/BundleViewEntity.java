@@ -34,6 +34,12 @@ public class BundleViewEntity {
   @Column(name = "invoices_total_amount_basic_currency", length = 22, precision = 20, scale = 8)
   private BigDecimal invoicesTotalAmountBasicCurrency; //Стоимость груза в рублях с НДС
 
+  @Column(name = "services_total_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal servicesTotalAmount; //Стоимость услуг с НДС
+
+  @Column(name = "services_total_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal servicesTotalAmountBasicCurrency; //Сумма услуг в рублях с НДС
+
 
   public Long getId() {
     return id;
@@ -57,6 +63,22 @@ public class BundleViewEntity {
 
   public void setInvoicesTotalAmountBasicCurrency(BigDecimal invoicesTotalAmountBasicCurrency) {
     this.invoicesTotalAmountBasicCurrency = invoicesTotalAmountBasicCurrency;
+  }
+
+  public BigDecimal getServicesTotalAmount() {
+    return servicesTotalAmount;
+  }
+
+  public void setServicesTotalAmount(BigDecimal servicesTotalAmount) {
+    this.servicesTotalAmount = servicesTotalAmount;
+  }
+
+  public BigDecimal getServicesTotalAmountBasicCurrency() {
+    return servicesTotalAmountBasicCurrency;
+  }
+
+  public void setServicesTotalAmountBasicCurrency(BigDecimal servicesTotalAmountBasicCurrency) {
+    this.servicesTotalAmountBasicCurrency = servicesTotalAmountBasicCurrency;
   }
 
 }

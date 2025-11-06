@@ -58,6 +58,12 @@ public class LeverageDocumentViewEntity {
   @JoinColumn(name = "invoices_currency_id")
   private CurrencyEntity invoicesCurrency;  //Валюта стоимости груза
 
+  @Column(name = "services_total_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal servicesTotalAmount; //Стоимость услуг с НДС
+
+  @Column(name = "services_total_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal servicesTotalAmountBasicCurrency; //Сумма услуг в рублях с НДС
+
 
   public Long getId() {
     return id;
@@ -137,6 +143,22 @@ public class LeverageDocumentViewEntity {
 
   public void setInvoicesCurrency(CurrencyEntity invoicesCurrency) {
     this.invoicesCurrency = invoicesCurrency;
+  }
+
+  public BigDecimal getServicesTotalAmount() {
+    return servicesTotalAmount;
+  }
+
+  public void setServicesTotalAmount(BigDecimal servicesTotalAmount) {
+    this.servicesTotalAmount = servicesTotalAmount;
+  }
+
+  public BigDecimal getServicesTotalAmountBasicCurrency() {
+    return servicesTotalAmountBasicCurrency;
+  }
+
+  public void setServicesTotalAmountBasicCurrency(BigDecimal servicesTotalAmountBasicCurrency) {
+    this.servicesTotalAmountBasicCurrency = servicesTotalAmountBasicCurrency;
   }
 
 }

@@ -131,6 +131,30 @@ public class BundlePivot extends Bundle implements ITreeTable {
   @StormEntityRef(lazyLinkTo = Currency.class)
   public Long services_currency_id;
 
+  @StormColumn(orderNum = 470, useOnEdit = false, showOnDetail = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  @StormJPA("view_servicesTotalAmount")
+  public BigDecimal servicesTotalAmount;
+
+
+  @StormColumn(orderNum = 480, useOnEdit = false, showOnDetail = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount of services in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!bundle_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  @StormJPA("view_servicesTotalAmountBasicCurrency")
+  public BigDecimal servicesTotalAmountBasicCurrency;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
   public String documentType;

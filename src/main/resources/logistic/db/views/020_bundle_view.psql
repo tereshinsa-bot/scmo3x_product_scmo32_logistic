@@ -4,11 +4,15 @@ select
   bundle.id
   , doc.invoices_amount_basic_currency
   , doc.invoices_total_amount_basic_currency
+  , doc.services_total_amount
+  , doc.services_total_amount_basic_currency
 from lgstcs_bundle bundle
 join lateral (
   select
     sum(vdoc.invoices_amount_basic_currency) as invoices_amount_basic_currency
   , sum(vdoc.invoices_total_amount_basic_currency) as invoices_total_amount_basic_currency
+  , sum(vdoc.services_total_amount) as services_total_amount
+  , sum(vdoc.services_total_amount_basic_currency) as services_total_amount_basic_currency
   from lgstcs_leverage_document doc
   join leveragedocument_view vdoc on vdoc.id = doc.id
   where doc.bundle_id = bundle.id
