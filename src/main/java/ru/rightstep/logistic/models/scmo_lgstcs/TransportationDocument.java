@@ -168,7 +168,31 @@ public class TransportationDocument extends LeverageDocument {
   @StormJPA("view_invoicesTotalAmount")
   public BigDecimal amount;
 
-  @StormColumn(orderNum = 460, useOnEdit = false)
+  @StormColumn(orderNum = 455, useOnEdit = false, showOnDetail = false)
+  @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  @StormJPA("view_servicesTotalAmount")
+  public BigDecimal servicesTotalAmount;
+
+  @StormColumn(orderNum = 460, useOnEdit = false, showOnDetail = false)
+  @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount of services in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackage.class,
+      backFilterJS = "bf().eqUnq('!document_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Тарные места", en = "Packages")
+    )
+  )
+  @StormJPA("view_servicesTotalAmountBasicCurrency")
+  public BigDecimal servicesTotalAmountBasicCurrency;
+
+  @StormColumn(orderNum = 470, useOnEdit = false)
   @StormLang(ru = "Валюта", en = "Currency")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
   @StormEntityRef(lazyLinkTo = Currency.class)
@@ -297,6 +321,8 @@ public class TransportationDocument extends LeverageDocument {
       case "services_currency_id":
       case "documentReceipt":
       case "dateDocumentReceipt":
+      case "servicesTotalAmount":
+      case "servicesTotalAmountBasicCurrency":
       case "contractorNotificationDate":
       case "currency_id":
       case "amount":

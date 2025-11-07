@@ -11,6 +11,8 @@ select
   , case when single_currency or inv.currency_id = sp.currency_id then inv.total_amount else inv.total_amount_basic_currency end as invoices_total_amount
   , inv.amount_basic_currency as invoices_amount_basic_currency
   , inv.total_amount_basic_currency as invoices_total_amount_basic_currency
+  , pck.services_total_amount
+  , pck.services_total_amount_basic_currency
 from lgstcs_leverage_document doc
 left join lateral (select sp.currency_id from sys_systemparams sp limit 1) sp on true
 left join lateral (
@@ -70,4 +72,11 @@ join lateral (
   where line.document_id = doc.id
     and inv.amount != 0
 ) inv on true
+left join lateral (
+  select
+    coalesce(sum(pck.services_amount), 0) as services_total_amount
+  , coalesce(sum(pck.services_amount_basic_currency), 0) as services_total_amount_basic_currency
+  from lgstcs_leveragedocument_package pck
+  where pck.document_id = doc.id
+) pck on true
 ;
