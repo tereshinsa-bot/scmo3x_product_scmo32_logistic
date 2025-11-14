@@ -1,0 +1,11 @@
+include:
+  - project: "scmo3x/root"
+    ref: "$CI_COMMIT_BRANCH"
+    file: "src/ci/gitlab-jar-template.yml"
+    rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true"
+  - project: "scmo3x/root"
+    ref: "$CI_DEFAULT_BRANCH"
+    file: "src/ci/gitlab-jar-template.yml"
+    rules:
+    - if: $CI_COMMIT_REF_PROTECTED != "true"
