@@ -276,7 +276,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "dateActualStart", queryField="docView_lastDocument_dateActualStart")
   public LocalDateTime date_actual_start;
 
-  @StormColumn(orderNum = 140, useOnEdit = false)
+  @StormColumn(orderNum = 140, useOnEdit = false, widgetType = StormColumn.widget.datepicker)
   @StormLang(ru = "Дата завершения", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
   @StormJPA("dateDue")
