@@ -246,7 +246,10 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   public BigDecimal production_time_edit;
 
   public BigDecimal getProduction_time_edit() {
-    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
+    if (this.production_time_edit == null) {
+      this.production_time_edit = this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
+    }
+    return this.production_time_edit;
   }
 
   @StormColumn(orderNum = 90, useOnCreate = true, refreshFormOnChange = true)
@@ -276,7 +279,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "dateActualStart", queryField="docView_lastDocument_dateActualStart")
   public LocalDateTime date_actual_start;
 
-  @StormColumn(orderNum = 140, useOnEdit = false)
+  @StormColumn(orderNum = 140, useOnEdit = false, widgetType = StormColumn.widget.datepicker)
   @StormLang(ru = "Дата завершения", en = "Due date")
   @StormValidator(required = true, screenRequired = true)
   @StormJPA("dateDue")
