@@ -1494,8 +1494,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       if (this.funding_source_id == null) {
         this.funding_source_id = FundingSource.getDefaultRecordId();
       }
+      if (this.demand_type == null) {
+        this.demand_type = DEMAND_TYPE.LOG.name();
+      }
     }
-    if (!this.isJustCreated) {
+    else {
       this.old_item_id = entity.getItem().getId();
     }
     if (this.getQty() == null) {
@@ -1513,11 +1516,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
     if (ScmoTools.isNotEmptyId(this.copyFrom_id)) {
       this.date_receive = null;
-    }
-    if (this.isJustCreated) {
-      if (this.demand_type == null) {
-        this.demand_type = DEMAND_TYPE.LOG.name();
-      }
     }
     if (this.routerevision_id != null) {
       RouteRevisionLog revision = StormEntity.findByIDRO(RouteRevisionLog.class, this.routerevision_id);
@@ -1614,6 +1612,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       this.programClassification_id = checkIfActive(this.programClassification_id, ClassifierEntity.class, ClassifierEntity::isObsoleted, true, em);
       this.projectClassification_id = checkIfActive(this.projectClassification_id, ClassifierEntity.class, ClassifierEntity::isObsoleted, true, em);
       this.supplier_contract_id = checkIfActive(this.supplier_contract_id, Contract.class, Contract::getIsActual, false);
+      this.shipment_name = null;
+      this.shipment_name_eng = null;
     }
 
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
