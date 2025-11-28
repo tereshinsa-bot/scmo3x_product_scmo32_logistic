@@ -638,7 +638,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       row.setWidth(pack.getDimWidth() != null ? pack.getDimWidth().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
       row.setLength(pack.getDimLength() != null ? pack.getDimLength().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
       row.setContainerSSS(container != null ? number + container.presentAsSingleString() : null);
-      row.setGrossWeight(decimalFormatter.format(grossWeight));
+      row.setGrossWeight(grossWeight);
       row.setQtyPackages(pack.getCode());
       row.setNumberOfLine(numberOfLine);
       table.add(row);

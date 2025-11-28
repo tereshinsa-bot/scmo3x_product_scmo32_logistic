@@ -10,7 +10,7 @@ public class InstructionsToForwarderTableModel {
   private BigDecimal length;
   private BigDecimal width;
   private BigDecimal height;
-  private String grossWeight;
+  private BigDecimal grossWeight;
   private Integer numberOfLine;
   private String note;
 
@@ -78,11 +78,11 @@ public class InstructionsToForwarderTableModel {
     this.height = height;
   }
 
-  public String getGrossWeight() {
+  public BigDecimal getGrossWeight() {
     return grossWeight;
   }
 
-  public void setGrossWeight(String grossWeight) {
+  public void setGrossWeight(BigDecimal grossWeight) {
     this.grossWeight = grossWeight;
   }
 }
