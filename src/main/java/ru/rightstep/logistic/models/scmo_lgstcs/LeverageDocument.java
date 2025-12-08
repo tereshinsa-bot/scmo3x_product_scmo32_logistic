@@ -875,6 +875,15 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
     if (ScmoTools.isNotEmptyId(entId)) {
+      boolean editPriceconfirmed = !getDataSource().executeInCommonTransaction((em, l) -> Optional
+        .ofNullable(em.find(TransportationDocumentEntity.class, entId))
+        .filter(doc -> doc.getVoucherLines().stream()
+          .anyMatch(line
+            -> line.getVoucher() != null
+            && line.getVoucher().getStatus() != null
+            && line.getVoucher().getStatus().compareToMaxInternalFlag(Status.InternalFlags.IS_NEW) > 0
+            && line.getVoucher().getStatus().compareToMaxInternalFlag(Status.InternalFlags.IS_OBSOLETE) < 0))
+        .isPresent(), null);
       mefs.forEach(col -> {
         switch (col.field_name) {
           case "contractor_id":
@@ -889,6 +898,9 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             break;
           case "foremanmandate_id":
             col.use_on_edit = (col.use_on_edit && this.foremansignatory_id != null);
+            break;
+          case "priceconfirmed":
+            col.use_on_edit = editPriceconfirmed && col.use_on_edit;
             break;
         }
       });
@@ -2108,6 +2120,17 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
     return getServiceLeverageDocument().overrideMetaEntityRefs(mef, refs, this);
+  }
+
+  /** TURE - если в Пакете только один (Д)окумент (И)сполнения или ДИ не входит в Пакет.  */
+  public boolean onlyOneDocumentInBundle() {
+    if (ScmoTools.isEmptyId(this.bundle_id)) {
+      return true;
+    }
+    return getDataSource().executeInCommonTransaction((em, l) -> Optional
+      .ofNullable(em.find(BundleEntity.class, this.bundle_id))
+      .filter(b -> b.getDocuments() != null && b.getDocuments().size() == 1)
+      .isPresent(), null);
   }
 
   List<LeverageDocumentPackage> _leverageDocumentPackages = null;
