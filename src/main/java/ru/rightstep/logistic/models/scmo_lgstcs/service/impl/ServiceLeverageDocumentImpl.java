@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
@@ -33,6 +34,8 @@ import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.domain.entity.bpm.AbstractWorkflowEntity;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ServiceEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ServiceTypeForVoucherEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.models.scmo_adm.*;
@@ -444,36 +447,51 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
         .getSingleResult();
     }
     Long id = isBundle ? bundle.getId() : documentId;
-    Map<Long, BigDecimal> mapAmountBasicCurrency = calcPackageAmount(id, isBundle, true, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
-    Map<Long, BigDecimal> mapAmount = calcPackageAmount(id, isBundle, false, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
+    Map<Long, Map<Long, BigDecimal>> mapAmountBasicCurrency = calcPackageAmount(id, isBundle, true, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
+    Map<Long, Map<Long, BigDecimal>> mapAmount = calcPackageAmount(id, isBundle, false, byPaidWeight); //<ID LeverageDocumentPackage, Amount>
     if (isBundle) {
       for (LeverageDocumentEntity doc : bundle.getDocuments()) {
-        Map<Long, BigDecimal> mapByDocBasicCurrency = calcPackageAmount(doc.getId(), false, true, byPaidWeight);
-        for (Map.Entry<Long, BigDecimal> entry : mapByDocBasicCurrency.entrySet()) {
-          mapAmountBasicCurrency.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
-        }
-        Map<Long, BigDecimal> mapByDoc = calcPackageAmount(doc.getId(), false, false, byPaidWeight);
-        for (Map.Entry<Long, BigDecimal> entry : mapByDoc.entrySet()) {
-          mapAmount.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
-        }
+        Map<Long, Map<Long, BigDecimal>> mapByDocBasicCurrency = calcPackageAmount(doc.getId(), false, true, byPaidWeight);
+        mapAmountBasicCurrency = mergeMaps(mapAmountBasicCurrency, mapByDocBasicCurrency);
+        Map<Long, Map<Long, BigDecimal>> mapByDoc = calcPackageAmount(doc.getId(), false, false, byPaidWeight);
+        mapAmount = mergeMaps(mapAmount, mapByDoc);
       }
     }
     setPackageServicesAmount(mapAmountBasicCurrency, true, usr);
     setPackageServicesAmount(mapAmount, false, usr);
   }
 
-  private static void setPackageServicesAmount(Map<Long, BigDecimal> mapAmountByPackage, boolean isBasicCurrency, UserBase usr) {
+  private static Map<Long, Map<Long, BigDecimal>> mergeMaps(Map<Long, Map<Long, BigDecimal>> map1, Map<Long, Map<Long, BigDecimal>> map2) {
+    Map<Long, Map<Long, BigDecimal>> result = new HashMap<>(map1);
+
+    map2.forEach((key, subMap) ->
+      result.merge(key, subMap, (subMap1, subMap2) -> {
+        Map<Long, BigDecimal> map = new HashMap<>(subMap1);
+        subMap2.forEach((subKey, value) -> map.merge(subKey, value, BigDecimal::add));
+        return map;
+      })
+    );
+
+    return result;
+  }
+
+  private void setPackageServicesAmount(Map<Long, Map<Long, BigDecimal>> mapAmountByPackage, boolean isBasicCurrency, UserBase usr) {
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts();
     context = context.assignContext(CONTEXT_RECALC_PACKAGE_AMOUNT, "false"); // Чтоб избежать зацикливания в afterSave
 
-    for (Map.Entry<Long, BigDecimal> entry : mapAmountByPackage.entrySet()) {
+    entityManager
+      .createQuery("delete from LeverageDocumentPackageAmountEntity e where e.documentPackage.id in (:ids)")
+      .setParameter("ids", mapAmountByPackage.keySet())
+      .executeUpdate();
+
+    for (Map.Entry<Long, Map<Long, BigDecimal>> entry : mapAmountByPackage.entrySet()) {
       LeverageDocumentPackage pck = StormEntity.findByID(LeverageDocumentPackage.class, entry.getKey());
       assert pck != null;
       BigDecimal currAmount = isBasicCurrency ? pck.totalServicesAmountBasicCurrency : pck.totalServicesAmount;
       if (currAmount == null) {
         currAmount = BigDecimal.ZERO;
       }
-      BigDecimal amount = entry.getValue();
+      BigDecimal amount = entry.getValue().values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
       if (currAmount.compareTo(amount) != 0) {
         if (amount.compareTo(BigDecimal.ZERO) == 0) {
           amount = null;
@@ -488,6 +506,18 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
           throw new ApplicationException(res.getLastMessage());
         }
       }
+
+      for (Map.Entry<Long, BigDecimal> subentry : entry.getValue().entrySet()) {
+        LeverageDocumentPackageAmountEntity docpckAmount = new LeverageDocumentPackageAmountEntity();
+        docpckAmount.setDocumentPackage(JPAHelper.getReference(LeverageDocumentPackageEntity.class, entry.getKey(), entityManager));
+        docpckAmount.setServiceTypeForVoucher(JPAHelper.getReference(ServiceTypeForVoucherEntity.class, subentry.getKey(), entityManager));
+        if (isBasicCurrency) {
+          docpckAmount.setTotalServicesAmountBasicCurrency(subentry.getValue());
+        } else {
+          docpckAmount.setTotalServicesAmount(subentry.getValue());
+        }
+        entityManager.persist(docpckAmount);
+      }
     }
   }
 
@@ -498,10 +528,10 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
    * @param isBundle         TRUE - объект Пакет, FALSE - объект ДИ
    * @param useBasicCurrency TRUE - сумма услуг в базовой валюте, FALSE - сумма услуг в валюте Контракта
    * @param byPaidWeight     TRUE - распределение суммы пропорционально платному весу, FALSE - пропорционально общему весу БРУТТО
-   * @return Карта &lt;ID Тарного места, Сумма услуг распределенная на тарное место&gt;
+   * @return Мап &lt;ID тарного места, Мап &lt;ID вида услуг для Актов, Сумма услуг распределенная на тарное место&gt;&gt;
    */
-  private Map<Long, BigDecimal> calcPackageAmount(Long id, boolean isBundle, boolean useBasicCurrency, boolean byPaidWeight) {
-    Map<Long, BigDecimal> ret = new HashMap<>();
+  private Map<Long, Map<Long, BigDecimal>> calcPackageAmount(Long id, boolean isBundle, boolean useBasicCurrency, boolean byPaidWeight) {
+    Map<Long, Map<Long, BigDecimal>> ret = new HashMap<>();
     Search search = new Search();
     if (isBundle) {
       search.eqUnquoted("bundle_id", id);
@@ -514,47 +544,74 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       return ret;
     }
 
-    BigDecimal serviceTotalAmount = getServiceTotalAmountBasicCurrency(search.clone(), isBundle, useBasicCurrency);
+    Map<Long, BigDecimal> serviceTotalAmountMap = getServiceTotalAmountBasicCurrency(search.clone(), isBundle, useBasicCurrency);
 
     BigDecimal sumWeight = pcks.stream()
       .map(l -> byPaidWeight ? l.paid_weight : l.total_gross_weight).filter(Objects::nonNull)
       .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-    BigDecimal coef = sumWeight.compareTo(BigDecimal.ZERO) > 0
-      ? serviceTotalAmount.divide(sumWeight, 8, RoundingMode.HALF_UP)
-      : BigDecimal.ZERO;
-
-    BigDecimal totalAmount = BigDecimal.ZERO;
     int i = 0;
     for (LeverageDocumentPackage pck : pcks) {
       i++;
+
+      Map<Long, BigDecimal> subMap = new HashMap<>(); //Мап <ID вида услуг для Актов, Сумма услуг распределенная на тарное место>
       BigDecimal weight = byPaidWeight ? pck.paid_weight : pck.total_gross_weight;
-      BigDecimal total_amount = i == pcks.size()
-        ? serviceTotalAmount.subtract(totalAmount)
-        : weight.multiply(coef).setScale(2, RoundingMode.HALF_DOWN);
-      totalAmount = totalAmount.add(total_amount);
-      ret.put(pck.id, total_amount);
+
+      for (Map.Entry<Long, BigDecimal> entry : serviceTotalAmountMap.entrySet()) {
+        BigDecimal serviceAmount = entry.getValue();
+        BigDecimal total_amount;
+        if (i == pcks.size()) {
+          BigDecimal otherAmount = ret.values().stream()
+            .map(map -> map.get(entry.getKey())).filter(Objects::nonNull)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+          total_amount = serviceAmount.subtract(otherAmount);
+        } else {
+          BigDecimal coef = sumWeight.compareTo(BigDecimal.ZERO) > 0
+            ? serviceAmount.divide(sumWeight, 8, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
+          total_amount = weight.multiply(coef).setScale(2, RoundingMode.HALF_DOWN);
+        }
+        subMap.put(entry.getKey(), total_amount);
+      }
+
+      ret.put(pck.id, subMap);
     }
     return ret;
   }
 
   /**
-   * Расчет общей суммы услуг объекта (Пакет или ДИ)
+   * Расчет сумм услуг объекта (Пакет или ДИ) в разрезе Видов услуг для Актов
    *
    * @param search           фильтр для поиска услуг объекта
    * @param isBundle         TRUE - объект Пакет, FALSE - объект ДИ
    * @param useBasicCurrency TRUE - сумма услуг в базовой валюте, FALSE - сумма услуг в валюте Контракта
-   * @return Общая Сумма услуг по объекту
+   * @return Мап &lt;ID вида услуг для Актов, Сумма услуг по объекту&gt;
    */
-  private BigDecimal getServiceTotalAmountBasicCurrency(Search search, boolean isBundle, boolean useBasicCurrency) {
+  private Map<Long, BigDecimal> getServiceTotalAmountBasicCurrency(Search search, boolean isBundle, boolean useBasicCurrency) {
     if (isBundle) {
       return StormEntity.asStream(ServiceOfBundle.class, null, null, search)
-        .map(l -> useBasicCurrency ? l.total_amount_basic_currency : l.total_amount).filter(Objects::nonNull)
-        .reduce(BigDecimal.ZERO, BigDecimal::add);
+        .filter(l -> (useBasicCurrency ? l.total_amount_basic_currency : l.total_amount) != null)
+        .collect(Collectors.groupingBy(
+          s -> s.service_id == null
+            ? EMPTY_ID
+            : Optional
+            .ofNullable(entityManager.find(ServiceEntity.class, s.service_id))
+            .map(ServiceEntity::getServiceTypeForVoucher)
+            .map(EntityBase::getId).orElse(EMPTY_ID),
+          Collectors.mapping(s -> useBasicCurrency ? s.total_amount_basic_currency : s.total_amount,
+            Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))));
     }
     return StormEntity.asStream(LeverageDocumentService.class, null, null, search)
-      .map(l -> useBasicCurrency ? l.total_amount_basic_currency : l.total_amount).filter(Objects::nonNull)
-      .reduce(BigDecimal.ZERO, BigDecimal::add);
+      .filter(l -> (useBasicCurrency ? l.total_amount_basic_currency : l.total_amount) != null)
+      .collect(Collectors.groupingBy(
+        s -> s.service_id == null
+          ? EMPTY_ID
+          : Optional
+          .ofNullable(entityManager.find(ServiceEntity.class, s.service_id))
+          .map(ServiceEntity::getServiceTypeForVoucher)
+          .map(EntityBase::getId).orElse(EMPTY_ID),
+        Collectors.mapping(s -> useBasicCurrency ? s.total_amount_basic_currency : s.total_amount,
+          Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))));
   }
 
 }
