@@ -148,6 +148,13 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   @StormLang(ru = "Ставка согласована", en = "Price confirmed")
   public Boolean priceconfirmed = false;
 
+  @StormColumn(orderNum = 140, useOnEdit = false)
+  @StormEntityRef(lazyLinkTo = ServiceTypeForVoucher.class)
+  @StormLang(ru = "Вид услуги для Актов", en = "Service type for Vouchers")
+  @StormJPA("service2Contract_service_serviceTypeForVoucher_id")
+  public Long serviceTypeForVoucher_id;
+
+
   @StormColumn(useOnTable = false, useOnEdit = false)
   @StormJPA("service2Contract_priceCorrectionAllowed")
   public Boolean priceCorrectionAllowed;

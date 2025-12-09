@@ -20,12 +20,15 @@ import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.ppm.PaymentScheduleLogisticEntity;
+import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.domain.entity.bpm.WorkflowStepEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherLineEntity;
 import ru.rightstep.scmo.interfaces.IHasStatus;
 import ru.rightstep.scmo.interfaces.IWorkflowEntity;
 
@@ -344,6 +347,9 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
   @ColumnDefault("false")
   private Boolean priceconfirmed = false; //Ставка Согласована
 
+  @OneToMany(mappedBy = "document")
+  private Set<VoucherLineLogisticEntity> voucherLineLogisticSet = new HashSet<>(); //Строки Акта
+
 
   @Transient
   public LocalDateTime getDateStart() {
@@ -509,6 +515,28 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
       return this.getReceiverAddress().getArea();
     }
     return null;
+  }
+
+  @Transient
+  public List<VoucherLineEntity> getVoucherLines() {
+    if (this.getVoucherLineLogisticSet() == null || this.getVoucherLineLogisticSet().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getVoucherLineLogisticSet().stream()
+      .map(VoucherLineLogisticEntity::getVoucherLine)
+      .collect(Collectors.toList());
+  }
+
+  @Transient
+  public List<VoucherEntity> getVouchers() {
+    if (this.getVoucherLineLogisticSet() == null || this.getVoucherLineLogisticSet().isEmpty()) {
+      return new ArrayList<>();
+    }
+    return this.getVoucherLineLogisticSet().stream()
+      .map(VoucherLineLogisticEntity::getVoucherLine)
+      .map(VoucherLineEntity::getVoucher).filter(Objects::nonNull)
+      .distinct().sorted(Comparator.comparing(EntityBase::getId))
+      .collect(Collectors.toList());
   }
 
 
@@ -1142,6 +1170,14 @@ public abstract class LeverageDocumentEntity extends EntityBase implements IWork
 
   public void setPriceconfirmed(Boolean priceconfirmed) {
     this.priceconfirmed = priceconfirmed;
+  }
+
+  public Set<VoucherLineLogisticEntity> getVoucherLineLogisticSet() {
+    return voucherLineLogisticSet;
+  }
+
+  public void setVoucherLineLogisticSet(Set<VoucherLineLogisticEntity> voucherLineLogisticSet) {
+    this.voucherLineLogisticSet = voucherLineLogisticSet;
   }
 
 }
