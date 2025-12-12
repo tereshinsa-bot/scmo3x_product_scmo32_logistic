@@ -462,35 +462,34 @@ public class TransportationDocument extends LeverageDocument {
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
 
+    IDataSource ds = getDataSource();
     boolean editBundleFields = true;
+    boolean editPriceconfirmed = true;
     List<DOCUMENT_TYPE> docTypes = new ArrayList<>();
     boolean disableEditShipperContact = false;
     boolean disableEditReceiverContact = false;
     if (ScmoTools.isNotEmptyId(entId)) {
-      docTypes = getDataSource().executeInCommonTransaction((em, l) -> em
+      docTypes = ds.executeInCommonTransaction((em, l) -> em
         .createQuery("select e.documentType from LeverageDocumentEntity e " +
           "where e.parentDocument.id = :id and e.documentType is not null", DOCUMENT_TYPE.class)
         .setParameter("id", this.id)
         .getResultList(), null);
        disableEditShipperContact = this.shipper_id != null && this.shipperAddress_id != null && this.shipperContact_id == null &&
-        getDataSource().executeInCommonTransaction((em, l) -> {
+        ds.executeInCommonTransaction((em, l) -> {
           TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
           return doc != null && doc.getLeverages().stream()
             .map(JobComponentLogisticEntity::getShipperContact).filter(Objects::nonNull)
             .collect(Collectors.toSet()).size() > 1;
         }, null);
        disableEditReceiverContact = this.receiver_id != null && this.receiverAddress_id != null && this.receiverContact_id == null &&
-        getDataSource().executeInCommonTransaction((em, l) -> {
+        ds.executeInCommonTransaction((em, l) -> {
           TransportationDocumentEntity doc = em.find(TransportationDocumentEntity.class, entId);
           return doc != null && doc.getLeverages().stream()
             .map(JobComponentLogisticEntity::getReceiverContact).filter(Objects::nonNull)
             .collect(Collectors.toSet()).size() > 1;
         }, null);
       if (ScmoTools.isNotEmptyId(this.bundle_id)) {
-        editBundleFields = getDataSource().executeInCommonTransaction((em, l) -> Optional
-          .ofNullable(em.find(BundleEntity.class, this.bundle_id))
-          .filter(b -> b.getDocuments().size() < 2)
-          .isPresent(), null);
+        editBundleFields = onlyOneDocumentInBundle();
       }
     }
     for (MetaEntityField col : mefs) {

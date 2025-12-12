@@ -31,6 +31,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
+import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
@@ -433,11 +434,22 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
+    IDataSource ds = getDataSource();
+
     if (ScmoTools.isNotEmptyId(entId)) {
-      boolean editDocFields = getDataSource().executeInCommonTransaction((em, l) -> Optional
+      boolean editDocFields = ds.executeInCommonTransaction((em, l) -> Optional
         .ofNullable(em.find(BundleEntity.class, entId))
         .map(BundleEntity::getDocuments)
         .filter(docs -> docs.size() != 1)
+        .isPresent(), null);
+      boolean editPriceconfirmed = editDocFields && !ds.executeInCommonTransaction((em, l) -> Optional
+        .ofNullable(em.find(BundleEntity.class, entId))
+        .filter(bundle -> bundle.getVoucherLines().stream()
+          .anyMatch(line
+            -> line.getVoucher() != null
+            && line.getVoucher().getStatus() != null
+            && line.getVoucher().getStatus().compareToMaxInternalFlag(Status.InternalFlags.IS_NEW) > 0
+            && line.getVoucher().getStatus().compareToMaxInternalFlag(Status.InternalFlags.IS_OBSOLETE) < 0))
         .isPresent(), null);
       mefs.forEach(col -> {
         switch (col.field_name) {
@@ -455,8 +467,10 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
           case "dateActualEnd":
           case "foreman_id":
           case "foremansignatory_id":
-          case "priceconfirmed":
             col.use_on_edit = editDocFields && col.use_on_edit;
+            break;
+          case "priceconfirmed":
+            col.use_on_edit = editPriceconfirmed && col.use_on_edit;
             break;
           case "foremanmandate_id":
             col.use_on_edit = editDocFields && this.foremansignatory_id != null && col.use_on_edit;

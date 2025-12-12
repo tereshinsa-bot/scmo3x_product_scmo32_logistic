@@ -168,10 +168,24 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
 
   @StormColumn(orderNum = 400, useOnEdit = false)
   @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackageAmount.class,
+      backFilterJS = "bf().eqUnq('!documentPackage_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Стоимость услуг с НДС", en = "Services amount")
+    )
+  )
   public BigDecimal totalServicesAmountBasicCurrency;
 
   @StormColumn(orderNum = 580, useOnEdit = false)
   @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
+  @StormCrudLookup(
+    links = @StormEntityRef(
+      lazyLinkTo = LeverageDocumentPackageAmount.class,
+      backFilterJS = "bf().eqUnq('!documentPackage_id', O.id).endBf",
+      tabLang = @StormLang(ru = "Стоимость услуг с НДС", en = "Services amount")
+    )
+  )
   public BigDecimal totalServicesAmount;
 
   @StormColumn(useOnTable = false, useOnEdit = false)

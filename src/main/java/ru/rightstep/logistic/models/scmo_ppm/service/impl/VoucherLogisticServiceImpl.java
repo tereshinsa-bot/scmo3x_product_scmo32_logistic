@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.models.scmo_ppm.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,10 +10,10 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageAmountEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
-import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
@@ -52,15 +53,24 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
     private Long bundle_id; //Пакет
     private Long document_id; //Документ исполнения
     private Long logisticsorder_id; //Логистическая заявка
+    private Long serviceTypeForVoucher_id; //Вид услуги для Актов
 
     public VoucherLineAggregator() {
       super();
+    }
+
+    public VoucherLineAggregator(Long bundle_id, Long document_id, Long logisticsorder_id, Long serviceTypeForVoucher_id) {
+      this.bundle_id = bundle_id;
+      this.document_id = document_id;
+      this.logisticsorder_id = logisticsorder_id;
+      this.serviceTypeForVoucher_id = serviceTypeForVoucher_id;
     }
 
     public VoucherLineAggregator(VoucherLine voucherLine) {
       this.bundle_id = (Long) voucherLine.externalCols.get("bundle_id");
       this.document_id = (Long) voucherLine.externalCols.get("document_id");
       this.logisticsorder_id = (Long) voucherLine.externalCols.get("logisticsorder_id");
+      this.serviceTypeForVoucher_id = voucherLine.serviceTypeForVoucher_id;
     }
 
     public VoucherLineAggregator(LeverageDocumentPackage documentPackage) {
@@ -75,12 +85,13 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       VoucherLineAggregator that = (VoucherLineAggregator) o;
       return Objects.equals(bundle_id, that.bundle_id) &&
         Objects.equals(document_id, that.document_id) &&
-        Objects.equals(logisticsorder_id, that.logisticsorder_id);
+        Objects.equals(logisticsorder_id, that.logisticsorder_id) &&
+        Objects.equals(serviceTypeForVoucher_id, that.serviceTypeForVoucher_id);
     }
 
     @Override
     public int hashCode() {
-      return Objects.hash(bundle_id, document_id, logisticsorder_id);
+      return Objects.hash(bundle_id, document_id, logisticsorder_id, serviceTypeForVoucher_id);
     }
 
     public Long getBundle_id() {
@@ -93,6 +104,10 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
 
     public Long getLogisticsorder_id() {
       return logisticsorder_id;
+    }
+
+    public Long getServiceTypeForVoucher_id() {
+      return serviceTypeForVoucher_id;
     }
   }
 
@@ -107,10 +122,18 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
     if (document == null) {
       return;
     }
+    boolean notOk = document.getLeverageDocumentServices() != null && document.getLeverageDocumentServices().stream()
+      .anyMatch(s
+        -> s.getService2Contract() == null
+        || s.getService2Contract().getService() == null
+        || s.getService2Contract().getService().getServiceTypeForVoucher() == null);
+    if (notOk) {
+      throw new ApplicationException("Строки Акта создать нельзя, так как для услуги не указан Вид услуги для Актов.");
+    }
 
     Locale locale = HttpRequestHelper.getCurrentLocale();
-    LogisticDefaults defaults = LogisticDefaults.obtainRO();
-    Long logisticsServiceId = defaults != null ? defaults.logisticsService_id : null;
+//    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+//    Long logisticsServiceId = defaults != null ? defaults.logisticsService_id : null;
     MetaEntity me = MetaEntity.getForEntityClass(Bundle.class);
     assert me != null;
     Long voucherTypeId = VoucherType2Object.getVoucherTypeId(me.id);
@@ -124,9 +147,27 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       .collect(Collectors.groupingBy(VoucherLineAggregator::new));
 
     search = new Search().eqUnquoted("document_id", documentId);
-    Map<VoucherLineAggregator, List<LeverageDocumentPackage>> pckMap = StormEntity
-      .asStream(LeverageDocumentPackage.class, usr, "", search)
-      .collect(Collectors.groupingBy(VoucherLineAggregator::new));
+    List<LeverageDocumentPackage> pcks = StormEntity.asList(LeverageDocumentPackage.class, usr, "", search);
+    List<Long> pckIds = pcks.stream().map(StormEntity::getId).collect(Collectors.toList());
+    Map<Long, List<LeverageDocumentPackageAmountEntity>> pckAmountMap = entityManager
+      .createQuery("select e from LeverageDocumentPackageAmountEntity e " +
+        "where e.documentPackage.id in (:pckIds)", LeverageDocumentPackageAmountEntity.class)
+      .setParameter("pckIds", pckIds)
+      .getResultStream()
+      .collect(Collectors.groupingBy(e -> e.getDocumentPackage().getId()));
+
+    Map<VoucherLineAggregator, List<LeverageDocumentPackage>> pckMap = pcks.stream()
+      .filter(pck -> pckAmountMap.containsKey(pck.id))
+      .flatMap(pck -> pckAmountMap.get(pck.id).stream()
+        .filter(pckAmnt -> pckAmnt.getServiceTypeForVoucher() != null)
+        .map(pckAmnt -> Pair.of(pck, pckAmnt.getServiceTypeForVoucher().getId()))
+      )
+      .collect(Collectors.groupingBy(pair -> {
+          LeverageDocumentPackage pck = pair.getFirst();
+          return new VoucherLineAggregator(pck.bundle_id, pck.document_id, pck.logisticsorder_id, pair.getSecond());
+        },
+        Collectors.mapping(Pair::getFirst, Collectors.toList())
+      ));
 
     Map<Long, Long> stoppedVoucherMap = new HashMap<>(); //связь остановленных Актов для существующих строк с дочерними Актами
 
@@ -148,7 +189,12 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
 
       LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, aggregator.getLogisticsorder_id());
       BigDecimal totalServicesAmount = pckList.stream()
-        .map(pck -> pck.totalServicesAmount).filter(Objects::nonNull)
+        .map(pck -> pckAmountMap.get(pck.id)).filter(Objects::nonNull)
+        .flatMap(Collection::stream)
+        .filter(pckAmnt
+          -> pckAmnt.getServiceTypeForVoucher() != null
+          && pckAmnt.getServiceTypeForVoucher().getId().equals(aggregator.getServiceTypeForVoucher_id()))
+        .map(LeverageDocumentPackageAmountEntity::getTotalServicesAmount).filter(Objects::nonNull)
         .reduce(BigDecimal.ZERO, BigDecimal::add);
       BigDecimal grossWeight = pckList.stream()
         .map(pck -> pck.total_gross_weight).filter(Objects::nonNull)
@@ -166,7 +212,8 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       }
 
       vline.voucherType_id = voucherTypeId;
-      vline.logisticsService_id = logisticsServiceId;
+//      vline.logisticsService_id = logisticsServiceId;
+      vline.serviceTypeForVoucher_id = aggregator.getServiceTypeForVoucher_id();
       vline.totalServicesAmount = totalServicesAmount;
       vline.contractor_id = document.getContractor() != null ? document.getContractor().getId() : null;
       vline.contract_id = document.getContract() != null ? document.getContract().getId() : null;
@@ -235,10 +282,27 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
     if (bundle == null) {
       return;
     }
+    boolean notOk = bundle.getServices() != null && bundle.getServices().stream()
+      .anyMatch(s
+        -> s.getService2Contract() == null
+        || s.getService2Contract().getService() == null
+        || s.getService2Contract().getService().getServiceTypeForVoucher() == null);
+    if (!notOk && bundle.getDocuments() != null) {
+      notOk = bundle.getDocuments().stream()
+        .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
+        .flatMap(Collection::stream)
+        .anyMatch(s
+          -> s.getService2Contract() == null
+          || s.getService2Contract().getService() == null
+          || s.getService2Contract().getService().getServiceTypeForVoucher() == null);
+    }
+    if (notOk) {
+      throw new ApplicationException("Строки Акта создать нельзя, так как для услуги не указан Вид услуги для Актов.");
+    }
 
     Locale locale = HttpRequestHelper.getCurrentLocale();
-    LogisticDefaults defaults = LogisticDefaults.obtainRO();
-    Long logisticsServiceId = defaults != null ? defaults.logisticsService_id : null;
+//    LogisticDefaults defaults = LogisticDefaults.obtainRO();
+//    Long logisticsServiceId = defaults != null ? defaults.logisticsService_id : null;
     MetaEntity me = MetaEntity.getForEntityClass(Bundle.class);
     assert me != null;
     Long voucherTypeId = VoucherType2Object.getVoucherTypeId(me.id);
@@ -252,9 +316,27 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       .collect(Collectors.groupingBy(VoucherLineAggregator::new));
 
     search = new Search().eqUnquoted("bundle_id", bundleId);
-    Map<VoucherLineAggregator, List<LeverageDocumentPackage>> pckMap = StormEntity
-      .asStream(LeverageDocumentPackage.class, usr, "", search)
-      .collect(Collectors.groupingBy(VoucherLineAggregator::new));
+    List<LeverageDocumentPackage> pcks = StormEntity.asList(LeverageDocumentPackage.class, usr, "", search);
+    List<Long> pckIds = pcks.stream().map(StormEntity::getId).collect(Collectors.toList());
+    Map<Long, List<LeverageDocumentPackageAmountEntity>> pckAmountMap = entityManager
+      .createQuery("select e from LeverageDocumentPackageAmountEntity e " +
+        "where e.documentPackage.id in (:pckIds)", LeverageDocumentPackageAmountEntity.class)
+      .setParameter("pckIds", pckIds)
+      .getResultStream()
+      .collect(Collectors.groupingBy(e -> e.getDocumentPackage().getId()));
+
+    Map<VoucherLineAggregator, List<LeverageDocumentPackage>> pckMap = pcks.stream()
+      .filter(pck -> pckAmountMap.containsKey(pck.id))
+      .flatMap(pck -> pckAmountMap.get(pck.id).stream()
+        .filter(pckAmnt -> pckAmnt.getServiceTypeForVoucher() != null)
+        .map(pckAmnt -> Pair.of(pck, pckAmnt.getServiceTypeForVoucher().getId()))
+      )
+      .collect(Collectors.groupingBy(pair -> {
+          LeverageDocumentPackage pck = pair.getFirst();
+          return new VoucherLineAggregator(pck.bundle_id, pck.document_id, pck.logisticsorder_id, pair.getSecond());
+        },
+        Collectors.mapping(Pair::getFirst, Collectors.toList())
+      ));
 
     Map<Long, Long> stoppedVoucherMap = new HashMap<>(); //связь остановленных Актов для существующих строк с дочерними Актами
 
@@ -277,7 +359,12 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, aggregator.getLogisticsorder_id());
       LeverageDocumentEntity doc = entityManager.find(LeverageDocumentEntity.class, aggregator.getDocument_id());
       BigDecimal totalServicesAmount = pckList.stream()
-        .map(pck -> pck.totalServicesAmount).filter(Objects::nonNull)
+        .map(pck -> pckAmountMap.get(pck.id)).filter(Objects::nonNull)
+        .flatMap(Collection::stream)
+        .filter(pckAmnt
+          -> pckAmnt.getServiceTypeForVoucher() != null
+          && pckAmnt.getServiceTypeForVoucher().getId().equals(aggregator.getServiceTypeForVoucher_id()))
+        .map(LeverageDocumentPackageAmountEntity::getTotalServicesAmount).filter(Objects::nonNull)
         .reduce(BigDecimal.ZERO, BigDecimal::add);
       BigDecimal grossWeight = pckList.stream()
         .map(pck -> pck.total_gross_weight).filter(Objects::nonNull)
@@ -295,7 +382,8 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       }
 
       vline.voucherType_id = voucherTypeId;
-      vline.logisticsService_id = logisticsServiceId;
+//      vline.logisticsService_id = logisticsServiceId;
+      vline.serviceTypeForVoucher_id = aggregator.getServiceTypeForVoucher_id();
       vline.totalServicesAmount = totalServicesAmount;
       vline.contractor_id = bundle.getContractor() != null ? bundle.getContractor().getId() : null;
       vline.contract_id = bundle.getContract() != null ? bundle.getContract().getId() : null;
