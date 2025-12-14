@@ -1,10 +1,14 @@
 package ru.rightstep.logistic.extensions;
 
+import org.apache.commons.lang3.StringUtils;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.scmo.models.base.ColorClass;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
@@ -14,13 +18,18 @@ import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.annotation.*;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import static java.math.BigDecimal.ZERO;
 
 public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
 
@@ -154,6 +163,52 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
         mef.back_filter_js = "bf().eqUnq('!is_logistic', true).endBf";
         break;
     }
+  }
+
+  @Override
+  public void overrideTableFooterColEach(StormEntity model, UserBase usr, MetaEntityField mef, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideTableFooterColEach(model, usr, mef, colSearch, contextWp);
+
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    if (me == null || contextWp == null || contextWp.getContextItem("lookup_ref") == null ||
+      !contextWp.getContextItem("lookup_ref").getValue().contains(me.getFullName())) {
+      return;
+    }
+    StormWidgetParamsMeta params;
+    if (StringUtils.isBlank(mef.wdg_pars)) {
+      params = new StormWidgetParamsMeta();
+    } else {
+      params = JsonHelper.jsonNodeToObject(JsonHelper.parse(mef.wdg_pars), StormWidgetParamsMeta.class);
+    }
+    params.assignColorClassConfig(new StormWidgetParamsMeta.ColorClassConfig().addColorClass(ColorClass.total));
+
+    mef.wdg_pars = params.toJson();
+  }
+
+  @Override
+  public void overrideTableFooterData(StormEntity emptyLoader, Map<String, Object> baseFooterData, UserBase usr, String orderBy, Search colSearch, StormWidgetParamsMeta.Contexts contextWp, List<? extends StormEntity> data) {
+    super.overrideTableFooterData(emptyLoader, baseFooterData, usr, orderBy, colSearch, contextWp, data);
+
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    if (me == null || contextWp == null || contextWp.getContextItem("lookup_ref") == null ||
+      !contextWp.getContextItem("lookup_ref").getValue().contains(me.getFullName())) {
+      return;
+    }
+    Map<String, Object> res = new HashMap<>();
+    BigDecimal sumTotalServicesAmount = ZERO;
+    baseFooterData.put("contractor_id", "Итого");
+    if (data != null) {
+      // Придется заново вычитать все данные, т.к. они могли не уместиться в окно запроса (кадр=100).
+      // Но и считать, что если в data.size() < 100, то это полный набор данных тоже нельзя.
+      // Потому что это может быть оставшийся хвост при пролистывании списка.
+      List<VoucherLine> fullData = StormEntity.asList(VoucherLine.class, usr, "", colSearch); //сортировка здесь не имеет значения
+      for (VoucherLine model : fullData) {
+        if (model.totalServicesAmount != null) {
+          sumTotalServicesAmount = sumTotalServicesAmount.add(model.totalServicesAmount);
+        }
+      }
+    }
+    baseFooterData.put("totalServicesAmount", sumTotalServicesAmount.compareTo(ZERO) == 0 ? null : sumTotalServicesAmount);
   }
 
   @Override
