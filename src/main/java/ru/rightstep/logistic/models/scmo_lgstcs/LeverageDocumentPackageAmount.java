@@ -37,7 +37,7 @@ public class LeverageDocumentPackageAmount extends StormEntityJPA<LeverageDocume
   @StormLang(ru = "Вид услуги для Актов", en = "Service type for Vouchers")
   public Long serviceTypeForVoucher_id;
 
-  @StormColumn(orderNum = 30, useOnEdit = false)
+  @StormColumn(orderNum = 30, useOnTable = false, useOnEdit = false)
   @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
   public BigDecimal totalServicesAmountBasicCurrency;
 

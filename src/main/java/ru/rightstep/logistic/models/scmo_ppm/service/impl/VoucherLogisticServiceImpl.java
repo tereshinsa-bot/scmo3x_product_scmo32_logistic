@@ -1,11 +1,13 @@
 package ru.rightstep.logistic.models.scmo_ppm.service.impl;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.util.Pair;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
@@ -15,6 +17,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
+import ru.rightstep.scmo.domain.entity.mdm.ServiceEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -32,6 +35,8 @@ import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
 
 /** Сервис для работы с Актами (модуль Логистика) */
 @Service(VoucherLogisticServiceImpl.BEAN_NAME)
@@ -122,13 +127,20 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
     if (document == null) {
       return;
     }
-    boolean notOk = document.getLeverageDocumentServices() != null && document.getLeverageDocumentServices().stream()
-      .anyMatch(s
-        -> s.getService2Contract() == null
-        || s.getService2Contract().getService() == null
-        || s.getService2Contract().getService().getServiceTypeForVoucher() == null);
-    if (notOk) {
-      throw new ApplicationException("Строки Акта создать нельзя, так как для услуги не указан Вид услуги для Актов.");
+    if (document.getLeverageDocumentServices() != null && !document.getLeverageDocumentServices().isEmpty()) {
+      List<ServiceEntity> brokenServices = document.getLeverageDocumentServices().stream()
+        .filter(s
+          -> s.getService2Contract() != null
+          && s.getService2Contract().getService() != null
+          && s.getService2Contract().getService().getServiceTypeForVoucher() == null)
+        .map(s -> s.getService2Contract().getService())
+        .collect(Collectors.toList());
+      if (!brokenServices.isEmpty()) {
+        String brokenServicesStr = brokenServices.stream()
+          .map(EntityBase::getStormSingleString).filter(StringUtils::isNotBlank).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
+        String msg = String.format("Строки Акта создать нельзя, так как для услуг %s не указан Вид услуги для Актов.", brokenServicesStr);
+        throw new ApplicationException(msg);
+      }
     }
 
     Locale locale = HttpRequestHelper.getCurrentLocale();
@@ -282,22 +294,34 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
     if (bundle == null) {
       return;
     }
-    boolean notOk = bundle.getServices() != null && bundle.getServices().stream()
-      .anyMatch(s
-        -> s.getService2Contract() == null
-        || s.getService2Contract().getService() == null
-        || s.getService2Contract().getService().getServiceTypeForVoucher() == null);
-    if (!notOk && bundle.getDocuments() != null) {
-      notOk = bundle.getDocuments().stream()
-        .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
-        .flatMap(Collection::stream)
-        .anyMatch(s
-          -> s.getService2Contract() == null
-          || s.getService2Contract().getService() == null
-          || s.getService2Contract().getService().getServiceTypeForVoucher() == null);
+    List<ServiceEntity> brokenServices = new ArrayList<>();
+    if (bundle.getServices() != null && !bundle.getServices().isEmpty()) {
+      brokenServices = bundle.getServices().stream()
+        .filter(s
+          -> s.getService2Contract() != null
+          && s.getService2Contract().getService() != null
+          && s.getService2Contract().getService().getServiceTypeForVoucher() == null)
+        .map(s -> s.getService2Contract().getService())
+        .collect(Collectors.toList());
     }
-    if (notOk) {
-      throw new ApplicationException("Строки Акта создать нельзя, так как для услуги не указан Вид услуги для Актов.");
+    if (bundle.getDocuments() != null) {
+      brokenServices.addAll(
+        bundle.getDocuments().stream()
+          .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
+          .flatMap(Collection::stream)
+          .filter(s
+            -> s.getService2Contract() != null
+            && s.getService2Contract().getService() != null
+            && s.getService2Contract().getService().getServiceTypeForVoucher() == null)
+          .map(s -> s.getService2Contract().getService())
+          .collect(Collectors.toList())
+      );
+    }
+    if (!brokenServices.isEmpty()) {
+      String brokenServicesStr = brokenServices.stream()
+        .map(EntityBase::getStormSingleString).filter(StringUtils::isNotBlank).distinct().collect(Collectors.joining(STR_COMMA_SPACE));
+      String msg = String.format("Строки Акта создать нельзя, так как для услуг %s не указан Вид услуги для Актов.", brokenServicesStr);
+      throw new ApplicationException(msg);
     }
 
     Locale locale = HttpRequestHelper.getCurrentLocale();
