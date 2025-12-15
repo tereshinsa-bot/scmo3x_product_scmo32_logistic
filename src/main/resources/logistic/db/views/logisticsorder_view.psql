@@ -11,6 +11,7 @@ select
   , doc.date_actual_end
   , pck.services_amount as package_services_amount
   , pck.services_amount_basic_currency as package_services_amount_basic_currency
+  , vl.services_amount as voucherline_services_amount
 from lgstcs_logisticsorder lo
 left join lateral (
   select
@@ -49,4 +50,11 @@ left join lateral (
   from lgstcs_leveragedocument_package pck
   where pck.logisticsorder_id = lo.id
 ) pck on true
+left join lateral (
+  select
+    sum(vl.total_services_amount) as services_amount
+  from ppm_voucherline vl
+  join ppm_voucherline_logistic vll on vll.voucherline_id = vl.id
+  where vll.logisticsorder_id = lo.id
+) vl on true
 ;

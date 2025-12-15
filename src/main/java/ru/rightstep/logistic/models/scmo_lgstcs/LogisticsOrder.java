@@ -772,7 +772,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 1150, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Стоимость услуг с НДС", en = "Cost with tax")
-  @StormFieldGroup(fieldGroupName = LogisticsOrder.ANALYTICS)
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormCrudLookup(
     links = @StormEntityRef(
       lazyLinkTo = LeverageDocumentPackage.class,
@@ -785,7 +785,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
 
   @StormColumn(orderNum = 1160, useOnEdit = false, showOnDetail = false)
   @StormLang(ru = "Сумма услуг в рублях с НДС", en = "Amount in basic currency with tax")
-  @StormFieldGroup(fieldGroupName = LogisticsOrder.ANALYTICS)
+  @StormFieldGroup(fieldGroupName = ANALYTICS)
   @StormCrudLookup(
     links = @StormEntityRef(
       lazyLinkTo = LeverageDocumentPackage.class,
@@ -795,6 +795,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   )
   @StormJPA("view_packageServicesAmount")
   public BigDecimal totalServicesAmountBasicCurrency;
+
+  @StormColumn(orderNum = 1170, useOnEdit = false)
+  @StormLang(ru = "Стоимость услуг с НДС из строк Актов", en = "Services total amount of Voucher lines")
+  @StormFieldGroup(fieldGroupName = FINANCIAL_ANALYSTS)
+  @StormJPA("view_voucherlineServicesAmount")
+  public BigDecimal voucherlineTotalServicesAmount;
 
 
   @StormColumn(orderNum = 2010, showOnTable = false, isPersisted = false, useOnEdit = false,

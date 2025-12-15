@@ -49,6 +49,9 @@ public class LogisticsOrderViewEntity {
   @Column(name = "package_services_amount_basic_currency", length = 22, precision = 20, scale = 8)
   private BigDecimal packageServicesAmountBasicCurrency; //Сумма услуг в рублях с НДС из тарных мест
 
+  @Column(name = "voucherline_services_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal voucherlineServicesAmount; //Стоимость услуг с НДС из строк Актов
+
 
   public Long getId() {
     return id;
@@ -104,6 +107,14 @@ public class LogisticsOrderViewEntity {
 
   public void setPackageServicesAmountBasicCurrency(BigDecimal packageServicesAmountBasicCurrency) {
     this.packageServicesAmountBasicCurrency = packageServicesAmountBasicCurrency;
+  }
+
+  public BigDecimal getVoucherlineServicesAmount() {
+    return voucherlineServicesAmount;
+  }
+
+  public void setVoucherlineServicesAmount(BigDecimal voucherlineServicesAmount) {
+    this.voucherlineServicesAmount = voucherlineServicesAmount;
   }
 
 }
