@@ -99,10 +99,10 @@ public class TransportationDocument extends LeverageDocument {
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
   public static final String COMBINE_INTO_BUNDLE_ACTION = "combineIntoBundle";
   public static final String REMOVE_FROM_BUNDLE_ACTION = "removeFromBundle";
-  private static final String CHANGE_STEP_ACTION = "changeStep";
+  public static final String CHANGE_STEP_ACTION = "changeStep";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
   public static final String BUNDLE_MESSAGE_ACTION = "bundleMessageToCustomer";
-  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
+//  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
 
   @Override
   public void checkEntityStructure() {
@@ -113,7 +113,7 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION), "Сменить шаг", "Change Step");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Распределение стоимости услуг", "Allocate services amount by package");
+//    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Распределение стоимости услуг", "Allocate services amount by package");
   }
 
   @Override
@@ -967,19 +967,18 @@ public class TransportationDocument extends LeverageDocument {
         BUNDLE_MESSAGE_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION)),
         BundleMessageModal.class
-      ),
+      )
 
-      new StormModalAction(
-        ALLOCATE_SERVICES_AMOUNT_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION)),
-        AllocateServicesAmountModal.class) {
-        @Override
-        protected void init() {
-          super.init();
-          this.setNeedSelection(false);
-        }
-
-      }
+//      new StormModalAction(
+//        ALLOCATE_SERVICES_AMOUNT_ACTION,
+//        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION)),
+//        AllocateServicesAmountModal.class) {
+//        @Override
+//        protected void init() {
+//          super.init();
+//          this.setNeedSelection(false);
+//        }
+//      }
     );
   }
 
