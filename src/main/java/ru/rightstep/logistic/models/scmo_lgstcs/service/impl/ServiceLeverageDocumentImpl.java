@@ -476,6 +476,9 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
   }
 
   private void setPackageServicesAmount(Map<Long, Map<Long, BigDecimal>> mapAmountByPackage, boolean isBasicCurrency, UserBase usr) {
+    if (mapAmountByPackage.isEmpty()) {
+      return;
+    }
     StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts();
     context = context.assignContext(CONTEXT_RECALC_PACKAGE_AMOUNT, "false"); // Чтоб избежать зацикливания в afterSave
 
