@@ -1677,7 +1677,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       stringBuilder.append(temperatureMax).append(delimiter);
     }
     String shipmentInformation = stringBuilder.toString();
-    if (shipmentInformation.contains(STR_COMMA)) {
+    if (shipmentInformation.charAt(shipmentInformation.length() - 1) == ',') {
       return shipmentInformation.substring(0, shipmentInformation.lastIndexOf(STR_COMMA));
     }
     return shipmentInformation;
