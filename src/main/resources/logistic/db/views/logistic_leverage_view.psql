@@ -32,7 +32,7 @@ cte as (
                     and cast(i.str_code as int) between coalesce(rm.sn_from, 0) and coalesce(rm.sn_to, 2147483647))
     limit 1
   ) rr on true
-  join pdm_step s on s.routerevision_id = rr.id
+  join pdm_step s on s.routerevision_id = rr.id and s.altnumber = 0
   join pdm_component c on c.step_id = s.id
   join pdm_route cr on cr.item_id = c.component_item_id and cr.is_primary and cr.route_type = 'LOGISTIC_ROUTE'
   join lateral (
@@ -65,7 +65,7 @@ cte as (
     crr.id as component_routerevision_id,
     c.number as component_number
   from cte
-  join pdm_step s on s.routerevision_id = cte.component_routerevision_id
+  join pdm_step s on s.routerevision_id = cte.component_routerevision_id and s.altnumber = 0
   join pdm_component c on c.step_id = s.id
   join pdm_route cr on cr.item_id = c.component_item_id and cr.is_primary and cr.route_type = 'LOGISTIC_ROUTE'
   join lateral (select d.model_id from mdm_logistic_defaults d where d.model_id is not null limit 1) defaults on true
@@ -102,7 +102,8 @@ select
 from cte
 join pdm_routerevision crr on crr.id = cte.component_routerevision_id
 left join pdm_routerevisionlogistic crrl on crrl.revision_id = cte.component_routerevision_id
-left join lateral (select s.id from pdm_step s where s.routerevision_id = cte.component_routerevision_id order by s.number limit 1) s on true
+left join lateral (select s.id from pdm_step s where s.routerevision_id = cte.component_routerevision_id and s.altnumber = 0
+order by s.number limit 1) s on true
 left join mdm_itemlogistic til on til.item_id = cte.top_item_id
 left join mdm_itemlogistic il on il.item_id = cte.item_id
 left join mdm_itemlogistic cil on cil.item_id = cte.component_item_id
