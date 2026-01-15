@@ -31,6 +31,7 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -99,6 +100,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     Long foremanUserId = empService.getUserByEmployee(docStorm.foreman_id);
     UserEntity foremanUser = (foremanUserId == null) ? null : entityManager.find(UserEntity.class, foremanUserId);
     EmployeeEntity foremanEmpl = doc.getForeman();
+    LocalDateTime dateCalcStart = (LocalDateTime) docStorm.externalCols.get("dateCalcStartManual");
+    LocalDateTime dateCalcEnd = (LocalDateTime) docStorm.externalCols.get("dateCalcEndManual");
 
     List<InstructionsToForwarderModel> data = new ArrayList<>();
     InstructionsToForwarderModel model = new InstructionsToForwarderModel();
@@ -109,7 +112,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setNote(findNotes(mapLines));
     model.setReportWorkDone(docStorm.reportWorkDone);
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
-    model.setDeliveryTime(findDeliveryTime(docStorm) + " д.");
+    model.setDeliveryTime(findDeliveryTime(dateCalcStart, dateCalcEnd) + " д.");
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
     model.setTable(getTable(docId, mapLines));
@@ -807,10 +810,19 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     return listToStringWithCount(notes);
   }
 
-  protected String findDeliveryTime(TransportationDocument docStorm) {
-    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
-    Integer days = serviceLeverageDocument.calcExecutionTime(docStorm.id);
-    return days != null ? String.valueOf(days) : null;
+//  protected String findDeliveryTime(TransportationDocument docStorm) {
+//    ServiceLeverageDocument serviceLeverageDocument = Storm.getBean(ServiceLeverageDocument.class);
+//    Integer days = serviceLeverageDocument.calcExecutionTime(docStorm.id);
+//    return days != null ? String.valueOf(days) : null;
+//  }
+
+  protected String findDeliveryTime(LocalDateTime dateCalcStart, LocalDateTime dateCalcEnd) {
+    String res = String.valueOf(1);
+    if (dateCalcStart != null && dateCalcEnd != null) {
+      Long days = ChronoUnit.DAYS.between(dateCalcStart.toLocalDate(), dateCalcEnd.toLocalDate());
+      res = !days.equals(0L) ? String.valueOf(days) : String.valueOf(1);
+    }
+    return res;
   }
 
   protected String findDateCalcStart(TransportationDocument docStorm, DateTimeFormatter formatter) {
