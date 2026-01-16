@@ -1,17 +1,10 @@
 package ru.rightstep.logistic.models.scmo_lgstcs;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.google.common.collect.Lists;
 import ru.rightstep.logistic.domain.entity.lgstcs.UniversalReportConfEntity;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
-import ru.rightstep.scmo.models.scmo_admin.CloseObsoleteObjectsModal;
 import ru.rightstep.scmo.models.scmo_amm.AbstractReportConf;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormModalAction;
 import ru.rightstep.scmo.storm.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderType.LOGISTICS_ORDER_TYPE_BACK_FILTER_JS;
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
