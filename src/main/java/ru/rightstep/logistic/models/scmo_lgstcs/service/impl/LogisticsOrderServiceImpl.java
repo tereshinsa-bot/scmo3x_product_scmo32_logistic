@@ -2008,6 +2008,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
     }
 
+    StormCache.remove(routeRevision);
     routeRevision = StormEntity.findByID(RouteRevisionLog.class, routeRevision.id);
     assert routeRevision != null;
     routeRevision.status_id = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
