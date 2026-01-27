@@ -9,8 +9,7 @@ BEGIN
 
     ALTER TABLE lgstcs_universal_report_line
     ALTER COLUMN description TYPE VARCHAR(4000),
-    ALTER COLUMN customerorderDesc TYPE VARCHAR(4000),
-    ALTER COLUMN note TYPE VARCHAR(4000);
+    ALTER COLUMN customerorderDesc TYPE VARCHAR(4000);
 
     END IF;
 END
