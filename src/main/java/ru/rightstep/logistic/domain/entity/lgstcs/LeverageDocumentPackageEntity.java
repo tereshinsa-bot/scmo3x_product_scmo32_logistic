@@ -19,10 +19,12 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IParent;
+import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 /** Тарное место документа исполнения */
 @Entity
@@ -92,6 +94,9 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
 
   @Column(name = "services_amount", length = 22, precision = 20, scale = 8)
   private BigDecimal totalServicesAmount; //Стоимость услуг с НДС
+
+  @OneToMany(mappedBy="documentPackage", fetch = FetchType.LAZY, cascade=CascadeType.REMOVE)
+  private List<LeverageDocumentPackageAmountEntity> amounts;  //Рапрделение стоимости услуг по Видам услуг для Актов
 
 
   @Transient
@@ -261,6 +266,13 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
     this.totalServicesAmount = totalServicesAmount;
   }
 
+  public List<LeverageDocumentPackageAmountEntity> getAmounts() {
+    return amounts;
+  }
+
+  public void setAmounts(List<LeverageDocumentPackageAmountEntity> amounts) {
+    this.amounts = amounts;
+  }
 
   public BigDecimal getVolume() {
     BigDecimal lengthMetre = getDimLength() != null ? getDimLength() : BigDecimal.ZERO;
