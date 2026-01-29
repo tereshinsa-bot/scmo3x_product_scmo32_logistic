@@ -29,12 +29,15 @@ import ru.rightstep.scmo.utils.FinanceHelper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static java.lang.Math.abs;
+import static java.lang.Math.ceil;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
 
 @Service(InstructionsToForwarderReportService.RPT_CODE)
@@ -819,9 +822,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
   protected String findDeliveryTime(LocalDateTime dateCalcStart, LocalDateTime dateCalcEnd) {
     String res = String.valueOf(1);
     if (dateCalcStart != null && dateCalcEnd != null) {
-      Long days = ChronoUnit.DAYS.between(dateCalcStart.toLocalDate(), dateCalcEnd.toLocalDate());
-      res = !days.equals(0L) ? String.valueOf(days) : String.valueOf(1);
+      double daysDouble = Duration.between(dateCalcStart, dateCalcEnd).toHours() / 24.0;
+      long daysCeil = (long) ceil(daysDouble - 0.5);
+      res = daysCeil != 0L ? String.valueOf(abs(daysCeil)) : String.valueOf(1);
     }
+
     return res;
   }
 
