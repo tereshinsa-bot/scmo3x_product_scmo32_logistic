@@ -37,6 +37,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.AbstractLeverageLog;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverageOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
@@ -1987,6 +1988,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   protected static PowerOfAttorneyService getPowerOfAttorneyService() {
     return Storm.getBean(PowerOfAttorneyService.class);
     //TODO
+  }
+
+  @Override
+  public void afterDelete(HttpServletRequest request, StormWidgetParamsMeta.Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterDelete(request, context, entityManager, appContext, usr);
+
+    BundleService bundleService = Storm.getBean(BundleService.class);
+    bundleService.deleteEmptyBundles(Collections.singletonList(this.bundle_id), usr);
   }
 
   public String fillForemanContact() {
