@@ -51,10 +51,7 @@ import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
-import ru.rightstep.scmo.models.scmo_adm.User;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
@@ -900,7 +897,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
       }
     }
 
-    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    JobLeverageService jobLeverageService = getJobLeverageService();
     try {
       if (this.isJustCreated) {
         this.id = jobLeverageService.createLeverage(this, usr);
@@ -911,6 +908,25 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
       log.error(ex.getLocalizedMessage(), ex);
       return StormResult.validationError(usr, isSilent, ex);
     }
+
+    try {
+      if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
+        Long oldForemanId = null;
+        if (!this.isJustCreated) {
+          oldForemanId = StormEntity.byIDInNewTransRO(JobLeverage.class, this.id)
+            .map(l -> l.foreman_id).orElse(null);
+        }
+        if (!Objects.equals(oldForemanId, this.foreman_id)) {
+          jobLeverageService.messageToForeman(this.id, oldForemanId, this.foreman_id, usr);
+        }
+      }
+    } catch (Exception ex) {
+      log.error(ex.getLocalizedMessage(), ex);
+      if (usr != null) {
+        usr.createMessage(UserMessageLevel.ERROR, ex.getLocalizedMessage());
+      }
+    }
+
     StormResult stormResult = StormResult.emptySuccess();
     if (usr != null) {
       stormResult.addSuccess(StormResult.Action.SAVE, usr, isSilent, this.presentAsSingleString());
@@ -933,7 +949,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
 
   @Override
   protected Boolean insteadOfDelete(StormEntity model, EntityManager em, ApplicationContext appContext) {
-    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    JobLeverageService jobLeverageService = getJobLeverageService();
     try {
       UserBase usr = User.findByLogin(Storm.getBean(Security.class).getUser(null));
       jobLeverageService.deleteLeverage(this, usr);
@@ -945,7 +961,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
 
   @Override
   public boolean overrideMetaEntityRefs(MetaEntityField mef, List<MetaEntityRef> refs) {
-    JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+    JobLeverageService jobLeverageService = getJobLeverageService();
     ServiceLeverageDocument documentService = Storm.getBean(ServiceLeverageDocument.class);
     if (mef == null || mef.field_name == null) {
       return false;
@@ -1046,6 +1062,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @Override
   public boolean getParentContext() {
     return false;
+  }
+
+  @JsonIgnore
+  private static JobLeverageService getJobLeverageService() {
+    return Storm.getBean(JobLeverageService.class);
   }
 
 }
