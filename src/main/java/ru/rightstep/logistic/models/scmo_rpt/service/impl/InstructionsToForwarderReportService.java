@@ -115,6 +115,11 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     model.setNote(findNotes(mapLines));
     model.setReportWorkDone(docStorm.reportWorkDone);
     model.setTransportationType(doc.getTransportationType() != null ? doc.getTransportationType().getName() : TAB);
+
+    String time1 = findDeliveryTime(
+            LocalDateTime.of(2026, 01, 30, 00,00),
+            LocalDateTime.of(2026, 01, 31, 12,00));
+
     model.setDeliveryTime(findDeliveryTime(dateCalcStart, dateCalcEnd) + " д.");
     model.setGovernmentContractNames(docStorm.getGovernmentContractNames());
     model.setInvoicesName(docStorm.findInvoicesNames());
@@ -823,8 +828,8 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String res = String.valueOf(1);
     if (dateCalcStart != null && dateCalcEnd != null) {
       double daysDouble = Duration.between(dateCalcStart, dateCalcEnd).toHours() / 24.0;
-      long daysCeil = (long) ceil(daysDouble - 0.5);
-      res = daysCeil != 0L ? String.valueOf(abs(daysCeil)) : String.valueOf(1);
+      long daysCeil = abs(Math.round(daysDouble));
+      res = daysCeil != 0L ? String.valueOf(daysCeil) : String.valueOf(1);
     }
 
     return res;
