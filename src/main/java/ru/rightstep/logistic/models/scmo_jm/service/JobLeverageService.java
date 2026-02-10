@@ -231,4 +231,15 @@ public interface JobLeverageService {
    * @param packsGrossWeight    суммарный показатель веса тарных мест
    */
   String checkVolumeAndGrossWeightExceed(TransportationTypeEntity transportationType, BigDecimal packsVolume, BigDecimal packsGrossWeight);
+
+  /**
+   * Отправка сообщения о назначении ответственным за плечо заявки
+   *
+   * @param leverageId   id плеча (Id JobComponent)
+   * @param oldForemanId предыдущий ответственный
+   * @param newForemanId новый ответственный
+   * @param usr          пользователь
+   */
+  void messageToForeman(Long leverageId, Long oldForemanId, Long newForemanId, UserBase usr);
+
 }

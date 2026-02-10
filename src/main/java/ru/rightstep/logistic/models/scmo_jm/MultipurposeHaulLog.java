@@ -17,9 +17,11 @@ package ru.rightstep.logistic.models.scmo_jm;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
+import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument;
@@ -27,6 +29,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
@@ -40,11 +43,10 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_jm.MultipurposeHaulLog.DATES_FOREMAN;
@@ -67,7 +69,9 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу с консолидацией", "Create documents with consolidation");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION, StormAction.ACTION_MSG_CODE_CONFIRM), "Вы действительно хотите взять плечо в работу? После подтверждения вы станете ответственным за это плечо?");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION), "Запустить в работу без консолидации", "Create document");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION, StormAction.ACTION_MSG_CODE_CONFIRM), "Вы действительно хотите взять плечо в работу? После подтверждения вы станете ответственным за это плечо?");
   }
 
 
@@ -218,6 +222,9 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
       case "supplierContract_id":
         mef.order_num = 270;
         break;
+      case "transportationType_id":
+        mef.is_screen_required = false;
+        break;
       default:
         mef.show_on_table = false;
         mef.show_on_detail = false;
@@ -228,13 +235,21 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   @Override
   protected List<MetaEntityField> overrideCols(UserBase usr, List<MetaEntityField> cols, Search colSearch, Long entId, StormWidgetParamsMeta.Contexts contextWp) {
     List<MetaEntityField> mefs = super.overrideCols(usr, cols, colSearch, entId, contextWp);
-    mefs.forEach(mef -> {
-      switch (mef.field_name) {
-        case "transportationType_id":
-          mef.is_screen_required = false;
-          break;
+    if (ScmoTools.isEmptyId(entId)) {
+      return mefs;
+    }
+
+//    boolean userCanEdit = usr.isAdmin() || this.foreman_id == null;
+    mefs.forEach(col -> {
+        switch (col.field_name) {
+          case "foreman_id":
+//            col.use_on_edit = col.use_on_edit && userCanEdit;
+            col.use_on_edit = col.use_on_edit || this.foreman_id == null; //TODO проверить возможность настройки доступа к foreman_id штатными разрешениями на поле
+            break;
+        }
       }
-    });
+    );
+
     return mefs;
   }
 
@@ -272,11 +287,14 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
     }
     StormResult res = super.save(usr, isSilent, disableSec, contextWp);
     if (res.wasSuccessful() && needCreateDoc) {
-      JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
+      JobLeverageService jobLeverageService = getJobLeverageService();
       try {
         jobLeverageService.createMultipurposeHaulDocuments(Arrays.asList(this), usr);
       } catch (Exception e) {
-        usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+        log.error(e.getLocalizedMessage(), e);
+        if (usr != null) {
+          usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+        }
       }
     }
     return res;
@@ -286,41 +304,70 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
     List<StormAction<?>> lst = super.getAvailableActions(usr);
     ApplicationContext appContext = Storm.getInstance().getApplicationContext();
-    lst.add(
-      new StormMultiLineAction<MultipurposeHaulLog>(
-        CREATE_DOCUMENTS_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(List<MultipurposeHaulLog> model, UserBase usr) {
-          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
-          try {
-            jobLeverageService.createMultipurposeHaulDocuments(model, usr);
-          } catch (Exception e) {
-            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
-            return BaseController.internalServerError(usr, false, aex);
-          }
-          return BaseController.ok();
+    JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
+
+    StormAction<MultipurposeHaulLog> stormAction = new StormMultiLineAction<MultipurposeHaulLog>(
+      CREATE_DOCUMENTS_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
+      @Override
+      protected ResponseEntity<?> execute(List<MultipurposeHaulLog> model, UserBase usr) {
+        try {
+          jobLeverageService.createMultipurposeHaulDocuments(model, usr);
+        } catch (Exception e) {
+          ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+          return BaseController.internalServerError(usr, false, aex);
         }
+        return BaseController.ok();
       }
-    );
-    lst.add(
-      new StormAction<MultipurposeHaulLog>(
-        CREATE_DOCUMENT_ACTION,
-        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION))) {
-        @Override
-        protected ResponseEntity<?> execute(MultipurposeHaulLog model, UserBase usr) {
-          JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
-          try {
-            jobLeverageService.createMultipurposeHaulDocument(model, usr);
-          } catch (Exception e) {
-            ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
-            return BaseController.internalServerError(usr, false, aex);
-          }
-          return BaseController.ok();
+    };
+    stormAction.setNeedConfirm(true);
+    lst.add(stormAction);
+
+    stormAction = new StormAction<MultipurposeHaulLog>(
+      CREATE_DOCUMENT_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION))) {
+      @Override
+      protected ResponseEntity<?> execute(MultipurposeHaulLog model, UserBase usr) {
+        try {
+          jobLeverageService.createMultipurposeHaulDocument(model, usr);
+        } catch (Exception e) {
+          ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+          return BaseController.internalServerError(usr, false, aex);
         }
+        return BaseController.ok();
       }
-    );
+    };
+    stormAction.setNeedConfirm(true);
+    lst.add(stormAction);
     return lst;
+  }
+
+  @Override
+  public List<String> getDisabledActions() {
+    List<String> res = new ArrayList<>(super.getDisabledActions());
+
+    if (!userCan(null)) {
+      res.add(CREATE_DOCUMENT_ACTION);
+      res.add(CREATE_DOCUMENTS_ACTION);
+    }
+
+    return res;
+  }
+
+  private boolean userCan(Long userId) {
+    if (userId == null) {
+      userId = Security.getInstance().getCurrentUserId();
+    }
+    User user = StormEntity.findByIDRO(User.class, userId);
+    if (user == null) {
+      return false;
+    }
+    return this.foreman_id == null || user.employee_id != null && user.employee_id.equals(this.foreman_id) || user.isAdmin();
+  }
+
+  @JsonIgnore
+  private static JobLeverageService getJobLeverageService() {
+    return Storm.getBean(JobLeverageService.class);
   }
 
 }

@@ -53,10 +53,13 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
+import ru.rightstep.scmo.domain.entity.sys.ObjectMessageType;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
 import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
+import ru.rightstep.scmo.models.scmo_hrm.Employee;
+import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_jm.JobComponent;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
@@ -66,6 +69,8 @@ import ru.rightstep.scmo.models.scmo_mlm.Site;
 import ru.rightstep.scmo.models.scmo_pdm.Component;
 import ru.rightstep.scmo.models.scmo_pdm.Route;
 import ru.rightstep.scmo.models.scmo_pdm.service.IRouteRevisionService;
+import ru.rightstep.scmo.models.scmo_sys.ObjectMessage;
+import ru.rightstep.scmo.models.scmo_sys.service.IObjectMessageService;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
@@ -121,6 +126,12 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
   @Autowired
   protected PrimaryDemandService primaryDemandService;
+
+  @Autowired
+  protected IEmployeeService employeeService;
+
+  @Autowired
+  protected IObjectMessageService objectMessageService;
 
 
   private static class TrDocAggregator {
@@ -1410,6 +1421,31 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       usr.createMessage(UserMessageLevel.WARN, "Статус логистической заявки плеч на равен \"Согласование\" или \"Выполняется\".");
       return;
     }
+    Long employeeId;
+    if (usr != null) {
+      User user = StormEntity.findByIDRO(User.class, usr.id);
+      if (user != null) {
+        employeeId = user.employee_id;
+        if (employeeId != null) {
+          models.stream()
+            .map(l -> entityManager.find(TransportationLogViewEntity.class, l.id))
+            .filter(l
+              -> l != null
+              && l.getJobComponentLogistic() != null
+              && l.getJobComponentLogistic().getForeman() != null
+              && !l.getJobComponentLogistic().getForeman().getId().equals(employeeId)
+            )
+            .findAny().ifPresent(l -> {
+                throw new ApplicationException("Внимание! Данные были изменены другим пользователем, выполняется обновление экранной формы.");
+              }
+            );
+        }
+      } else {
+        employeeId = null;
+      }
+    } else {
+      employeeId = null;
+    }
     leverages = leverages.stream()
       .filter(l -> l.status_id != null)
       .filter(l -> {
@@ -1418,7 +1454,9 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
       })
       .collect(Collectors.toList());
     if (leverages.isEmpty()) {
-      usr.createMessage(UserMessageLevel.WARN, LangRU.get(AbstractLeverageLog.ERR_LEVERAGE_STATUS));
+      if (usr != null) {
+        usr.createMessage(UserMessageLevel.WARN, LangRU.get(AbstractLeverageLog.ERR_LEVERAGE_STATUS));
+      }
       return;
     }
     Map<MhDocAggregator, List<MultipurposeHaulLog>> aggMap = leverages.stream().collect(Collectors.groupingBy(MhDocAggregator::new));
@@ -1466,6 +1504,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
 
         long cntContracts = leverageList.stream().map(l -> l.contract_id).filter(Objects::nonNull).distinct().count();
         MultipurposeHaulLog leverage0 = leverageList.get(0);
+        Long foremanId = leverage0.foreman_id != null ? leverage0.foreman_id : employeeId;
 
         MultipurposeHaulDocument doc = new MultipurposeHaulDocument();
         doc.shipper_id = subAggregator.getShipper_id();
@@ -1478,7 +1517,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         doc.contractor_id = subAggregator.getContractor_id();
         doc.contract_id = cntContracts == 1 ? leverage0.contract_id : subAggregator.getContract_id();
         doc.contractorContact_id = leverage0.contractorContact_id;
-        doc.foreman_id = leverage0.foreman_id;
+        doc.foreman_id = foremanId;
         doc.documentsReceived = leverage0.documentsReceived;
         doc.status_id = docInitStatusId;
         if (workflowId != null) {
@@ -1497,23 +1536,40 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           // Добавить строку документа
           JobComponentLogisticEntity jcl = entityManager.find(JobComponentLogisticEntity.class, jclId);
           if (jcl != null) {
-          LeverageDocumentLineEntity line = new LeverageDocumentLineEntity();
-          line.setDocument(document);
-          line.setJobComponentLogistic(jcl);
-          entityManager.persist(line);
-          // Синхронизировать договор в плече заявки с ДИ
-            if (jcl.getContract() == null && subAggregator.contract_id != null) {
-              ContractEntity contract = entityManager.find(ContractEntity.class, subAggregator.contract_id);
-              jcl.setContract(contract);
+            LeverageDocumentLineEntity line = new LeverageDocumentLineEntity();
+            line.setDocument(document);
+            line.setJobComponentLogistic(jcl);
+            entityManager.persist(line);
+            // Изменить статус плеча заявки
+            JobStepEntity js = jcl.getFirstJobstep();
+            if (lvStatus != null && js != null) {
+              js.setStatus(lvStatus);
             }
+            // Синхронизировать договор в плече заявки с ДИ
+            if (jcl.getContract() == null && subAggregator.contract_id != null) {
+              jcl.setContract(entityManager.getReference(ContractEntity.class, subAggregator.contract_id));
+            }
+            if (jcl.getForeman() == null && employeeId != null) {
+              jcl.setForeman(entityManager.getReference(EmployeeEntity.class, employeeId));
+              JobComponentEntity jc = jcl.getJobcomponent();
+              MlmNodeEntity mlmNode = getMlmNodeByForeman(jcl.getForeman().getId());
+              if (mlmNode != null) {
+                if (js != null) {
+                  js.setMlmNode(mlmNode);
+                }
+                if (jc != null) {
+                  jc.setFirstJobStepMlmNode(mlmNode);
+                  jc.setLastJobStepMlmNode(mlmNode);
+                }
+              }
+              if (jc != null) {
+                // Отправить сообщение о назначении ответственным за плечо заявки
+                self.messageToForeman(jc.getId(), null, employeeId, usr);
+              }
+            }
+            // Изменить шаг РП заявки
+            logisticsOrderService.changeWorkflowStepByLeveragesStatus(jcl.getLogisticsOrder().getId());
           }
-          // Изменить статус плеча заявки
-          JobStepEntity js = jcl.getFirstJobstep();
-          if (lvStatus != null && js != null) {
-            js.setStatus(lvStatus);
-          }
-          // Изменить шаг РП заявки
-          logisticsOrderService.changeWorkflowStepByLeveragesStatus(jcl.getLogisticsOrder().getId());
         }
         // Заполнение тарных мест из заявок
         List<Long> loIds = leverageList.stream()
@@ -3140,6 +3196,81 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     }
     return "";
   }
+
+
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
+  @Override
+  public void messageToForeman(Long leverageId, Long oldForemanId, Long newForemanId, UserBase usr) {
+    if (ScmoTools.isEmptyId(leverageId) || Objects.equals(oldForemanId, newForemanId)) {
+      return;
+    }
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    if (me == null) {
+      return;
+    }
+
+    TransportationLogViewEntity leverage = entityManager.find(TransportationLogViewEntity.class, leverageId);
+    if (leverage == null || leverage.getLogisticsorder() == null) {
+      return;
+    }
+    boolean isOk = Optional
+      .ofNullable(leverage.getFirstJobstep())
+      .map(JobStepEntity::getStatus)
+      .filter(s
+        -> s.compareToMaxInternalFlag(Status.InternalFlags.IS_COMPLETED) < 0
+        && s.compareToMinInternalFlag(Status.InternalFlags.IS_STOPPED) > 0)
+      .isPresent();
+    if (!isOk) {
+      return;
+    }
+    Employee oldForeman = StormEntity.findByIDRO(Employee.class, oldForemanId);
+    Employee newForeman = StormEntity.findByIDRO(Employee.class, newForemanId);
+    if (oldForeman == null && newForeman == null) {
+      return;
+    }
+
+    List<Long> grpIdList = new ArrayList<>();
+    if (oldForeman != null) {
+      Long recipientId = employeeService.getUserByEmployee(oldForemanId);
+      if (recipientId != null) {
+        grpIdList.add(recipientId);
+      }
+    }
+    if (newForeman != null) {
+      Long recipientId = employeeService.getUserByEmployee(newForemanId);
+      if (recipientId != null) {
+        grpIdList.add(recipientId);
+      }
+    }
+    if (grpIdList.isEmpty()) {
+      return;
+    }
+
+    String locode = leverage.getLogisticsorder().getCode();
+    String subject = String.format("Изменился ответственный за плечо заявки %s", locode);
+    String body;
+    if (oldForeman != null && newForeman != null) {
+      body = String.format("Ответственный за плечо заявки %s изменился с %s на %s", locode, oldForeman.presentAsSingleString(), newForeman.presentAsSingleString());
+    } else if (newForeman != null) {
+      body = String.format("Ответственным за плечо заявки %s назначен %s", locode, newForeman.presentAsSingleString());
+    } else {
+      body = String.format("%s удален из ответственных за плечо заявки %s", oldForeman.presentAsSingleString(), locode);
+    }
+
+    ObjectMessage msg = new ObjectMessage();
+    msg.objectId = leverage.getLogisticsorder().getId();
+    msg.me_id = me.id;
+    msg.messageType = ObjectMessageType.NOTIFICATION.name();
+    msg.subject = subject;
+    msg.body = body;
+    StormResult res = msg.save(usr, false, false, null);
+    if (!res.wasSuccessful()) {
+      throw new ApplicationException(res.getLastMessage());
+    }
+
+    objectMessageService.saveRecipients(grpIdList, msg.id, usr.id);
+  }
+
 
   private static <T extends EntityBase> Long getEntityId(T entity) {
     return entity != null ? entity.getId() : null;
