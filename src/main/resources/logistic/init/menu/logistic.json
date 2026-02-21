@@ -135,22 +135,10 @@
             "order_num": 30
           },
           {
-            "code": "mLogisticsOrderWorkflow",
-            "menu_name": "Рабочий процесс для логистической заявки",
-            "page_url": "/vue/crud/scmo_lgstcs/LogisticsOrderWorkflow",
-            "order_num": 40
-          },
-          {
             "code": "mTransportationLogConf",
             "menu_name": "Журнал транспортировок",
             "page_url": "/vue/monitoring/scmo_jm/TransportationLogConf",
             "order_num": 50
-          },
-          {
-            "code": "mTransportationDocumentWorkflow",
-            "menu_name": "Рабочий процесс для документа исполнения",
-            "page_url": "/vue/crud/scmo_lgstcs/TransportationDocumentWorkflow",
-            "order_num": 60
           },
           {
             "code": "mMultipurposeHaulLogConf",
@@ -165,18 +153,6 @@
             "order_num": 90
           },
           {
-            "code": "mStoringDocumentWorkflow",
-            "menu_name": "Рабочий процесс для документа исполнения поступления на СВХ",
-            "page_url": "/vue/crud/scmo_lgstcs/StoringDocumentWorkflow",
-            "order_num": 100
-          },
-          {
-            "code": "mShipmentDocumentWorkflow",
-            "menu_name": "Рабочий процесс для документа исполнения отгрузки с СВХ",
-            "page_url": "/vue/crud/scmo_lgstcs/ShipmentDocumentWorkflow",
-            "order_num": 110
-          },
-          {
             "code": "mPaymentSchedule",
             "menu_name": "Журнал платежей",
             "page_url": "/vue/crud/scmo_ppm/PaymentSchedule",
@@ -187,12 +163,6 @@
             "menu_name": "Журнал актов",
             "page_url": "/vue/crud/scmo_ppm/PaymentStatement",
             "order_num": 130
-          },
-          {
-            "code": "mLogisticsPaymentStatementWorkflow",
-            "menu_name": "Рабочий процесс для Акта",
-            "page_url": "/vue/crud/scmo_ppm/PaymentStatementWorkflow",
-            "order_num": 140
           },
           {
             "code": "mUniversalReportConf",
