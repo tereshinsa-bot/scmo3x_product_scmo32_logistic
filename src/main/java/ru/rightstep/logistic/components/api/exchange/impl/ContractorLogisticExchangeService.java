@@ -1,0 +1,50 @@
+package ru.rightstep.logistic.components.api.exchange.impl;
+
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.components.api.exchange.models.ContractorLogisticModel;
+import ru.rightstep.scmo.components.api.exchange.impl.ContractorExchangeService;
+import ru.rightstep.scmo.components.api.exchange.models.ContractorModel;
+import ru.rightstep.scmo.models.scmo_adm.User;
+import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
+
+public class ContractorLogisticExchangeService extends ContractorExchangeService {
+
+	@Override
+	protected Long createElement(ContractorModel element, int index, Long appId, Long userId) throws Exception {
+		Long id = super.createElement(element, index, appId, userId);
+		setExtContractor(element, id, appId, userId);
+		return id;
+	}
+
+	@Override
+	protected void updateElement(ContractorModel element, Long id, Long appId, Long userId) throws Exception {
+		super.updateElement(element, id, appId, userId);
+		setExtContractor(element, id, appId, userId);
+	}
+
+	private void setExtContractor(ContractorModel element, Long id, Long appId, Long userId) {
+		if (id != null) {
+			User usr = StormEntity.findByID(User.class, userId);
+			Contractor contractor = Contractor.findByID(Contractor.class, id);
+			ContractorLogisticModel customElement = (ContractorLogisticModel) element;
+			if (customElement.getHolding_id() != null) {
+				contractor.externalCols.put("holding_id", customElement.getHolding_id());
+			}
+			if (customElement.getResponsible_id() != null) {
+				contractor.externalCols.put("responsible_id", customElement.getResponsible_id());
+			}
+			if (customElement.getDate_off() != null) {
+				contractor.externalCols.put("date_off", customElement.getDate_off());
+			}
+			if (customElement.getSupplier_code() != null) {
+				contractor.externalCols.put("supplier_code", customElement.getSupplier_code());
+			}
+			StormResult res = contractor.save(usr, true, false, null);
+			if (!res.wasSuccessful()) {
+				throw new ApplicationException(res.getLastMessage());
+			}
+		}
+	}
+}
