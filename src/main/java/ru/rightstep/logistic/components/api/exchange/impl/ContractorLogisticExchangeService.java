@@ -1,14 +1,20 @@
 package ru.rightstep.logistic.components.api.exchange.impl;
 
+import org.springframework.stereotype.Service;
+import ru.rightstep.core.annotations.OverrideBean;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.components.api.exchange.models.ContractorLogisticModel;
+import ru.rightstep.logistic.components.api.exchange.models.root.ContractorLogisticRoot;
 import ru.rightstep.scmo.components.api.exchange.impl.ContractorExchangeService;
 import ru.rightstep.scmo.components.api.exchange.models.ContractorModel;
+import ru.rightstep.scmo.components.api.exchange.models.root.ContractorRoot;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
+@Service(ContractorLogisticRoot.NAME)
+@OverrideBean(ContractorRoot.NAME)
 public class ContractorLogisticExchangeService extends ContractorExchangeService {
 
 	@Override

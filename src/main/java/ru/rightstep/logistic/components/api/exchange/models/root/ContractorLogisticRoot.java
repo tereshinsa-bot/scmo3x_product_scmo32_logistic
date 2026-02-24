@@ -28,7 +28,7 @@ import java.util.List;
 @XmlRootElement(name = "root")
 @XmlAccessorType(XmlAccessType.FIELD)
 public class ContractorLogisticRoot extends AbstractRootModel<ContractorLogisticModel>{
-	public static final String NAME = "BProcessDocumentYak";
+	public static final String NAME = "ContractorLogistic";
 
 	@XmlElement(name="contractor")
 	private List<ContractorLogisticModel> data;
