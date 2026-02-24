@@ -495,7 +495,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     line.plannerMlmnode_id = lo.planner_mlmnode_id;
     line.plannerContact_id = lo.planner_contact_id;
     line.economistMlmnode_id = mlmNode != null ? mlmNode.getId() : null;
-    line.economist = lo.economist;
+    line.economist = loEnt.getEconomist() != null && loEnt.getEconomist().getPersonRole() != null ? loEnt.getEconomist().getPersonRole().getStormSingleString() : null;
     line.servicesCurrency_id = systemParams.currency_id;
   }
 

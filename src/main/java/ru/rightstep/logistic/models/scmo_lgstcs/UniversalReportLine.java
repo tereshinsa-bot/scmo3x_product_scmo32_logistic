@@ -411,7 +411,7 @@ public class UniversalReportLine extends StormEntityJPA<UniversalReportLineEntit
   public Long economistMlmnode_id;
 
   @StormColumn(orderNum = 730, useOnEdit = false)
-  @StormLang(ru = "Финансовый контролер", en = "Comptroller")
+  @StormLang(ru = "Финансовый контролёр", en = "Comptroller")
   public String economist;
 
   @StormColumn(orderNum = 740, useOnEdit = false)
