@@ -52,10 +52,7 @@ import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
-import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
-import ru.rightstep.scmo.models.scmo_adm.User;
-import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_adm.*;
 import ru.rightstep.scmo.models.scmo_attachment.FileToEntitySummary;
 import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
@@ -731,24 +728,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public BigDecimal completion_rate;
 
   @StormColumn(orderNum = 990, useOnEdit = false)
-  @StormLang(ru = "Финансовый контролер", en = "Comptroller")
+  @StormLang(ru = "Финансовый контролёр", en = "Comptroller")
   @StormFieldGroup(fieldGroupName = COMPTROLLER)
-  @StormJPA("economist_personRole_stormSingleString")
-  public String economist;
+  @StormEntityRef(lazyLinkTo = PersonRole.class)
+  public Long economist_personRole_id;
 
   @StormColumn(orderNum = 991, useOnEdit = false, isPersisted = false)
-  @StormLang(ru = "Подразделение финансового контролера", en = "Comptroller department")
+  @StormLang(ru = "Подразделение финансового контролёра", en = "Comptroller department")
   @StormFieldGroup(fieldGroupName = COMPTROLLER)
   @StormEntityRef(lazyLinkTo = MlmNode.class)
   public Long economist_mlmnode_id;
 
   @StormColumn(orderNum = 992, useOnEdit = false)
-  @StormLang(ru = "E-mail финансового контролера", en = "Comptroller e-mail")
+  @StormLang(ru = "E-mail финансового контролёра", en = "Comptroller e-mail")
   @StormFieldGroup(fieldGroupName = COMPTROLLER)
   public String economist_email;
 
   @StormColumn(orderNum = 993, useOnEdit = false)
-  @StormLang(ru = "Телефон финансового контролера", en = "Comptroller phone")
+  @StormLang(ru = "Телефон финансового контролёра", en = "Comptroller phone")
   @StormFieldGroup(fieldGroupName = COMPTROLLER)
   public String economist_phone;
 
