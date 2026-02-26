@@ -33,10 +33,10 @@ public class ContractorLogisticModel extends ContractorModel {
 	private Long responsible_id; // Ответственный от Корпорации
 
 	@XmlAttribute()
-	private LocalDateTime date_off; // Дата снятия с учета
+	private LocalDateTime dateOff; // Дата снятия с учета
 
 	@XmlAttribute()
-	private String supplier_code; // Идентификационный код поставщика
+	private String supplierCode; // Идентификационный код поставщика
 
 	public RefModel getHolding() {
 		return holding;
@@ -70,19 +70,19 @@ public class ContractorLogisticModel extends ContractorModel {
 		this.responsible_id = responsible_id;
 	}
 
-	public LocalDateTime getDate_off() {
-		return date_off;
+	public LocalDateTime getDateOff() {
+		return dateOff;
 	}
 
-	public void setDate_off(LocalDateTime date_off) {
-		this.date_off = date_off;
+	public void setDateOff(LocalDateTime dateOff) {
+		this.dateOff = dateOff;
 	}
 
-	public String getSupplier_code() {
-		return supplier_code;
+	public String getSupplierCode() {
+		return supplierCode;
 	}
 
-	public void setSupplier_code(String supplier_code) {
-		this.supplier_code = supplier_code;
+	public void setSupplierCode(String supplierCode) {
+		this.supplierCode = supplierCode;
 	}
 }

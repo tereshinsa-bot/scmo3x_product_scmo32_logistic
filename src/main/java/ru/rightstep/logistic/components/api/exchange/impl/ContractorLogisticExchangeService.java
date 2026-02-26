@@ -41,11 +41,11 @@ public class ContractorLogisticExchangeService extends ContractorExchangeService
 			if (customElement.getResponsible_id() != null) {
 				contractor.externalCols.put("responsible_id", customElement.getResponsible_id());
 			}
-			if (customElement.getDate_off() != null) {
-				contractor.externalCols.put("date_off", customElement.getDate_off());
+			if (customElement.getDateOff() != null) {
+				contractor.externalCols.put("date_off", customElement.getDateOff());
 			}
-			if (customElement.getSupplier_code() != null) {
-				contractor.externalCols.put("supplier_code", customElement.getSupplier_code());
+			if (customElement.getSupplierCode() != null) {
+				contractor.externalCols.put("supplier_code", customElement.getSupplierCode());
 			}
 			StormResult res = contractor.save(usr, true, false, null);
 			if (!res.wasSuccessful()) {
