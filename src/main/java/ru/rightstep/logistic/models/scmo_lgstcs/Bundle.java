@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -97,6 +98,15 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public static final String GROUP4 = "Group4";
   public static final String GROUP5 = "Group5";
   public static final String GROUP6 = "Group6";
+
+  public static final String ERR_EMPTY_DOCUMENT_SERVICES = "The price cannot be confirmed because the Documents %s does not specify the services.";
+
+  @Override
+  public void checkEntityStructure() {
+    super.checkEntityStructure();
+    LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документах Исполнения %s не указаны услугии.");
+  }
+
 
   @StormColumn(orderNum = 10, useOnEdit = false, useInSingleString = true, useOnLookup = true)
   @StormLang(ru = "Номер пакета", en = "Bundle number")
@@ -579,6 +589,21 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
 //    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
 //      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
 //    }
+
+    if (!this.isJustCreated && TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed()) &&
+      entity.getDocuments() != null && !entity.getDocuments().isEmpty()) {
+      String errdocs = entity.getDocuments().stream()
+        .filter(doc
+          -> doc.getLeverageDocumentServices() == null
+          || doc.getLeverageDocumentServices().isEmpty())
+        .map(LeverageDocumentEntity::getCode)
+        .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+      if (StringUtils.isNotBlank(errdocs)) {
+        StormResult res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_EMPTY_DOCUMENT_SERVICES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString(), errdocs);
+        throw new ApplicationException(res);
+      }
+    }
 
     List<TransportationDocument> docs = lstTransportationDocument();
     boolean docsCompleted = !docs.isEmpty() && docs.stream()

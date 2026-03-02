@@ -104,6 +104,9 @@ public class TransportationDocument extends LeverageDocument {
   public static final String BUNDLE_MESSAGE_ACTION = "bundleMessageToCustomer";
 //  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
 
+  public static final String ERR_EMPTY_DOCUMENT_SERVICES = "The price cannot be confirmed because the Document does not specify the services.";
+
+
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
@@ -114,6 +117,7 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
 //    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Распределение стоимости услуг", "Allocate services amount by package");
+    LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документе Исполнения не указаны услуги.");
   }
 
   @Override
@@ -802,6 +806,15 @@ public class TransportationDocument extends LeverageDocument {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
     StormResult res;
+
+    if (!this.isJustCreated && TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed())) {
+      if (entity.getLeverageDocumentServices() == null || entity.getLeverageDocumentServices().isEmpty()) {
+        res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
+          ERR_EMPTY_DOCUMENT_SERVICES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+        throw new ApplicationException(res);
+      }
+    }
+
     if (updateBundle) {
       Bundle bundle = StormEntity.findByID(Bundle.class, this.bundle_id);
       if (bundle == null) {
