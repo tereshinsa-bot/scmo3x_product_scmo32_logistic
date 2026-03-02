@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class ContractorLogisticModel extends ContractorModel {
 
 	@KeyMapping(entity= ContractorEntity.class, internal="holding_id", refObject = ContractorRoot.NAME)
-	@ModelFieldDescription(stormColumn = "holding_id")
+	@ModelFieldDescription(label = "Холдинг")
 	private RefModel holding; // Холдинг
 
 	@JsonIgnore
@@ -25,7 +25,7 @@ public class ContractorLogisticModel extends ContractorModel {
 	private Long holding_id; // Холдинг
 
 	@KeyMapping(entity= EmployeeEntity.class, internal="responsible_id", refObject = EmployeeRoot.NAME)
-	@ModelFieldDescription(stormColumn = "responsible_id")
+	@ModelFieldDescription(label = "Ответственный от Корпорации")
 	private RefModel responsible; // Ответственный от Корпорации
 
 	@JsonIgnore
@@ -33,9 +33,11 @@ public class ContractorLogisticModel extends ContractorModel {
 	private Long responsible_id; // Ответственный от Корпорации
 
 	@XmlAttribute()
+	@ModelFieldDescription(label = "Дата снятия с учета")
 	private LocalDateTime dateOff; // Дата снятия с учета
 
 	@XmlAttribute()
+	@ModelFieldDescription(label = "Идентификационный код поставщика")
 	private String supplierCode; // Идентификационный код поставщика
 
 	public RefModel getHolding() {
