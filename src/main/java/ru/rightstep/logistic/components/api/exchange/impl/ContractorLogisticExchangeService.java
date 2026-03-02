@@ -18,6 +18,11 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 public class ContractorLogisticExchangeService extends ContractorExchangeService {
 
 	@Override
+	public Class<ContractorLogisticModel> getExtendedDataClass() {
+		return ContractorLogisticModel.class;
+	}
+
+	@Override
 	protected Long createElement(ContractorModel element, int index, Long appId, Long userId) throws Exception {
 		Long id = super.createElement(element, index, appId, userId);
 		setExtContractor(element, id, appId, userId);
