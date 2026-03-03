@@ -104,7 +104,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
-    LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документах Исполнения %s не указаны услугии.");
+    LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документах Исполнения %s не указаны услуги.");
   }
 
 
