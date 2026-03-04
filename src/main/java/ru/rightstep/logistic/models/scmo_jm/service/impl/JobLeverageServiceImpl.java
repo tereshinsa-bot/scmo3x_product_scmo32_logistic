@@ -1679,7 +1679,25 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
     moveDocServicesToDoc(documentId, docIds);
 
     // Удаление документов
+    int lastNumber = 1;
+    List<LeverageDocumentPackageEntity> baseLpd = baseDoc.getLeverageDocumentPackages();
+    if (!baseLpd.isEmpty()) {
+      lastNumber = baseLpd.get(baseDoc.getLeverageDocumentPackages().size() - 1).getNumber() + 1;
+    }
     for (Long docId : docIds) {
+      // перенос тары
+      MultipurposeHaulDocumentEntity cDoc = entityManager.find(MultipurposeHaulDocumentEntity.class, docId);
+      for (LeverageDocumentPackageEntity lpd : cDoc.getLeverageDocumentPackages()) {
+        if (baseLpd.stream().anyMatch(pack
+          -> Objects.equals(pack.getLogisticsOrder(), lpd.getLogisticsOrder())
+          && Objects.equals(pack.getCode(), lpd.getCode()))) {
+          continue;
+        }
+        lpd.setDocument(baseDoc);
+        lpd.setNumber(lastNumber);
+        lastNumber = lastNumber + 1;
+      }
+
       if (LeverageDocument.needObsoleteDocument(docId, entityManager)) {
         Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
         Long toStepId = serviceLeverageDocument.getWorkflowStepId(docId, statusObsoleteId);
