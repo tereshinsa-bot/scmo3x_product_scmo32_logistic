@@ -1212,12 +1212,14 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
           // Если у заявок разные виды, то указывается наименьшее значение по приоритету
           LogisticsOrderTypeEntity enLogisticsOrderTypePriority = enLogisticsOrder.getLogisticsOrderType();
-          if (
+          Integer priority = enLogisticsOrderTypePriority != null ? enLogisticsOrderTypePriority.getPriority() : null;
+          if (priority != null &&
+            (
               enMinLogisticsOrderTypePriority == null
-              ||
-              enMinLogisticsOrderTypePriority.getPriority().compareTo(enLogisticsOrderTypePriority.getPriority()) > 0
-              ) 
-          {
+                ||
+                enMinLogisticsOrderTypePriority.getPriority().compareTo(priority) > 0
+            )
+          ) {
             enMinLogisticsOrderTypePriority = enLogisticsOrderTypePriority;
           }
 
