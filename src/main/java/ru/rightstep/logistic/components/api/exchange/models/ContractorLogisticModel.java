@@ -3,6 +3,7 @@ package ru.rightstep.logistic.components.api.exchange.models;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.RefModel;
+import ru.rightstep.core.utils.LocalDateTimeAdapter;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelFieldDescription;
 import ru.rightstep.scmo.components.api.exchange.models.ContractorModel;
 import ru.rightstep.scmo.components.api.exchange.models.root.ContractorRoot;
@@ -12,6 +13,8 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 
 import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlTransient;
+import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
+
 import java.time.LocalDateTime;
 
 public class ContractorLogisticModel extends ContractorModel {
@@ -34,6 +37,7 @@ public class ContractorLogisticModel extends ContractorModel {
 
 	@XmlAttribute()
 	@ModelFieldDescription(label = "Дата снятия с учета")
+	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime dateOff; // Дата снятия с учета
 
 	@XmlAttribute()
