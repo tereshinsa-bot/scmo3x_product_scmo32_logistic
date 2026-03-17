@@ -33,14 +33,17 @@ import ru.rightstep.logistic.models.scmo_jm.JobStepLog;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
+import ru.rightstep.scmo.events.TransactionAfterCompleteEvent;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
+import ru.rightstep.scmo.models.scmo_dm.service.PrimaryDemandService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.models.scmo_mdm.StatusAllowed;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusTransitionService;
@@ -71,6 +74,9 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
   @Autowired
   private IWorkflowService workflowService;
+
+  @Autowired
+  private PrimaryDemandService primaryDemandService;
 
   @Autowired
   private LogisticsOrderService logisticsOrderService;
@@ -135,6 +141,10 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
       throw new ApplicationException(String.format("Плечо имеет неправильный статус для перехода: %s вместо %s.", wStatus, rStatus));
     }
 
+    // Блокировать Заявки
+    Map<Long,List<Long>> mapJobLeverageIds = logisticsOrderService.getMapJobLeverageIdsByLeverageDocumentId(objectId);
+    lockPds(mapJobLeverageIds.keySet());
+
     for (JobStepEntity jsE : lineSteps) {
       JobStepLog js = StormEntity.findByID(JobStepLog.class, jsE.getId());
       assert js != null;
@@ -168,7 +178,6 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
 
     // Закрывать логистические заявки
     if (cfg.complete_logisticsorder) {
-      Map<Long,List<Long>> mapJobLeverageIds = logisticsOrderService.getMapJobLeverageIdsByLeverageDocumentId(objectId);
       if (!mapJobLeverageIds.isEmpty()) {
         Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getCompletedStatusId();
         Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
@@ -248,6 +257,10 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
       throw new ApplicationException(String.format("В настройках действия %s не задан переход статуса для строк документа исполнения.", NAME));
     }
 
+    // Блокировать Заявки
+    List<Long> listLogisticsOrderIds = logisticsOrderService.getListLogisticsOrderIdsByLeverageDocumentId(objectId);
+    lockPds(listLogisticsOrderIds);
+
     StatusTransitionEntity statusTransition = em.find(StatusTransitionEntity.class, cfg.statusTransition_id);
 
     if (statusTransition.getStatusTo() != null && statusTransition.getStatusTo().getIsCompleted()) {
@@ -302,7 +315,6 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     if (cfg.complete_logisticsorder) {
       // Откат изменяет статус Заявки только, если Заявка в статусе Выполнен.
       // Статус Заявки Выполнен определяется наличием статуса Выполнен во всех плечах.
-      List<Long> listLogisticsOrderIds = logisticsOrderService.getListLogisticsOrderIdsByLeverageDocumentId(objectId);
       if (!listLogisticsOrderIds.isEmpty()) {
         for (Long logisticsOrderId : listLogisticsOrderIds) {
           LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsOrderId);
@@ -319,6 +331,21 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
             workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
           }
         }
+      }
+    }
+  }
+
+  private void lockPds(Collection<Long> pdIds) {
+    for (Long pdId : pdIds) {
+      if (primaryDemandService.lockPrimaryDemand(pdId)) {
+        appContext.publishEvent(new TransactionAfterCompleteEvent(() -> primaryDemandService.unlockPrimaryDemand(pdId)));
+      } else {
+        String pdSSS = Optional
+          .of(entityManager.find(PrimaryDemandEntity.class, pdId))
+          .map(EntityBase::getStormSingleString)
+          .orElse(pdId.toString());
+        StormResult res = StormResult.lockError(StormResult.Action.EXEC, null, true, pdSSS);
+        throw new ApplicationException(res);
       }
     }
   }
