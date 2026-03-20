@@ -277,6 +277,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(screenRequired = true)
   public Long contract_id;
 
+  @StormColumn(orderNum = 45, useOnEdit = false)
+  @StormLang(ru = "Основной договор", en = "Main contract")
+  @StormEntityRef(lazyLinkTo = Contract.class)
+  @StormJPA("contract_mainContract_id")
+  public Long mainContract_id;
+
   @StormColumn(orderNum = 50, refreshFormOnChange = true)
   @StormLang(ru = "Ответственный", en = "Contact")
   @StormEntityRef(lazyLinkTo = ContractorContact.class, forceShortPack = true,
@@ -822,7 +828,8 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   public String logisticsOrders_ids;
 
   @StormColumn(useOnTable = false, useOnEdit = false, isPersisted = false)
-  public Long mainContractId;
+  @StormLang(ru = "Головной контракт", en = "Top contract")
+  public Long topContractId;
 
   /** График авансовых платежей создан */
   @StormColumn(useOnTable = false, useOnEdit = false, showOnDetail = false)
@@ -1163,7 +1170,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
       LeverageDocumentEntity entity = em.find(LeverageDocumentEntity.class, model.id);
 
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {
-        m.mainContractId = contractMap.get(m.contract_id);
+        m.topContractId = contractMap.get(m.contract_id);
       }
 
       m.logisticsorder_packages_volum = BigDecimal.ZERO;

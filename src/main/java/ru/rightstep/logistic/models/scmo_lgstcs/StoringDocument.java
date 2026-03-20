@@ -173,6 +173,7 @@ public class StoringDocument extends LeverageDocument {
   public void overrideColEach(MetaEntityField mef) {
     super.overrideColEach(mef);
     switch (mef.field_name) {
+      case "mainContract_id":
       case "stepRoute":
       case "auditlog":
       case "services":

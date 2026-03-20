@@ -356,6 +356,7 @@ public class TransportationDocument extends LeverageDocument {
         break;
       case "contractor_id":
       case "contract_id":
+      case "mainContract_id":
       case "contractorContact_id":
       case "contractorEmails_ids":
       case "contractorPhones_ids":
