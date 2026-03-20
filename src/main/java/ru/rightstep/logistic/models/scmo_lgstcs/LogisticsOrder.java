@@ -19,12 +19,15 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
+import org.hibernate.Hibernate;
+import org.hibernate.proxy.HibernateProxy;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.PersonRoleEntity;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
@@ -658,10 +661,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("leader_personRole_stormSingleString")
   public String leader;
 
-  @StormColumn(orderNum = 911, useOnEdit = false, showOnTable = false, isPersisted = false)
+  @StormColumn(orderNum = 911, useOnEdit = false, showOnTable = false)
   @StormLang(ru = "Подразделение руководителя заказчика", en = "Department of customer's leader")
   @StormFieldGroup(fieldGroupName = LEADER)
   @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("leader_personRole_mlmNode_id")
   public Long leader_mlmnode_id;
 
   @StormColumn(orderNum = 912, useOnEdit = false, showOnTable = false)
@@ -733,10 +737,11 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormEntityRef(lazyLinkTo = PersonRole.class)
   public Long economist_personRole_id;
 
-  @StormColumn(orderNum = 991, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 991, useOnEdit = false)
   @StormLang(ru = "Подразделение финансового контролёра", en = "Comptroller department")
   @StormFieldGroup(fieldGroupName = COMPTROLLER)
   @StormEntityRef(lazyLinkTo = MlmNode.class)
+  @StormJPA("economist_personRole_mlmNode_id")
   public Long economist_mlmnode_id;
 
   @StormColumn(orderNum = 992, useOnEdit = false)
@@ -1300,8 +1305,33 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   public void entity2Model(PrimaryDemandEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
     super.entity2Model(entity, locale, context, em, appContext);
     LogisticsOrderEntity line = (LogisticsOrderEntity) entity;
+    UserEntityBase economist = line.getEconomist();
+    if (economist != null) {
+      this.economist_mlmnode_id = getUserMlmNodeId(economist);
+    }
+    UserEntityBase leader = line.getLeader();
+    if (leader != null) {
+      this.leader_mlmnode_id = getUserMlmNodeId(leader);
+    }
     this.hasCost = line.getLogOrderInvoiceList().stream()
       .anyMatch(f -> f.getAmount() != null && f.getAmount().compareTo(BigDecimal.ZERO) > 0);
+  }
+
+  private static Long getUserMlmNodeId(UserEntityBase user) {
+    Long mlmNodeId = null;
+    PersonRoleEntity personRole = user.getPersonRole();
+    if (personRole != null) {
+      if (personRole.getJPAClass().equals(EmployeeEntity.class)) {
+        if (personRole instanceof HibernateProxy) {
+          personRole = Hibernate.unproxy(personRole, PersonRoleEntity.class);
+        }
+        MlmNodeEntity mlmNode = ((EmployeeEntity) personRole).getMlmNode();
+        if (mlmNode != null) {
+           mlmNodeId = mlmNode.getId();
+        }
+      }
+    }
+    return mlmNodeId;
   }
 
   @Override
@@ -1388,16 +1418,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
 
-    List<Long> leaderIds = models.parallelStream()
-      .map(m -> ((LogisticsOrder) m).leader_id).filter(Objects::nonNull)
-      .distinct().collect(Collectors.toList());
-    Map<Long, EmployeeEntity> leaderEmplMap = empService.getEmployeeByUserMap(leaderIds, em);
-
-    List<Long> economistIds = models.parallelStream()
-      .map(m -> ((LogisticsOrder) m).economist_id).filter(Objects::nonNull)
-      .distinct().collect(Collectors.toList());
-    Map<Long, EmployeeEntity> economistEmplMap = empService.getEmployeeByUserMap(economistIds, em);
-
     SystemParams systemParams = SystemParams.obtainRO();
     List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
     Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = em
@@ -1423,17 +1443,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         m.planner_email = user.getEmail();
         m.planner_phone = user.getPhone();
       }
-      if (m.leader_id != null && leaderEmplMap.containsKey(m.leader_id)) {
-        if (leaderEmplMap.get(m.leader_id).getMlmNode() != null) {
-          m.leader_mlmnode_id = leaderEmplMap.get(m.leader_id).getMlmNode().getId();
-        }
-      }
-      if (m.economist_id != null && economistEmplMap.containsKey(m.economist_id)) {
-        if (economistEmplMap.get(m.economist_id).getMlmNode() != null) {
-          m.economist_mlmnode_id = economistEmplMap.get(m.economist_id).getMlmNode().getId();
-        }
-      }
-      m.isMyDivision = m.customer_mlmnode_id == userMlmNodeId || m.planner_mlmnode_id == userMlmNodeId;
+      m.isMyDivision = Objects.equals(m.customer_mlmnode_id, userMlmNodeId) || Objects.equals(m.planner_mlmnode_id, userMlmNodeId);
       if (invoiceMap.containsKey(m.id)) {
         List<Long> currs = invoiceMap.get(m.id).stream()
           .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
