@@ -127,6 +127,7 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
+      case "mainContract_id":
       case "stepRoute":
       case "auditlog":
       case "services":

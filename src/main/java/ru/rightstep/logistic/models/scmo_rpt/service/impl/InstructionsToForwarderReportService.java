@@ -8,7 +8,6 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
-import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderModel;
 import ru.rightstep.logistic.models.scmo_rpt.service.models.InstructionsToForwarderServiceModel;
@@ -32,12 +31,10 @@ import java.text.DecimalFormat;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static java.lang.Math.abs;
-import static java.lang.Math.ceil;
 import static ru.rightstep.scmo.storm.base.StormEntity.STR_COMMA_SPACE;
 
 @Service(InstructionsToForwarderReportService.RPT_CODE)
