@@ -5,7 +5,6 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
-import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocumentLine;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
@@ -126,7 +125,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getContractName(TransportationDocumentEntity doc, DateTimeFormatter formatter) {
-    ContractEntity contract = doc.getContract();
+    ContractEntity contract = doc.getContract().getMainContract();
     ContractorEntity receiver = doc.getContractor();
     String code = null;
     String contractClass = null;

@@ -133,6 +133,12 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).eqUnq('!isActual', true).endBf")
   public Long contract_id;
 
+  @StormColumn(orderNum = 45, useOnEdit = false)
+  @StormLang(ru = "Основной договор", en = "Main contract")
+  @StormEntityRef(lazyLinkTo = Contract.class)
+  @StormJPA("contract_mainContract_id")
+  public Long mainContract_id;
+
   @StormColumn(orderNum = 50)
   @StormLang(ru = "Поручение экспедитору", en = "Contractor order number")
   public String contractorOrderNumber;
