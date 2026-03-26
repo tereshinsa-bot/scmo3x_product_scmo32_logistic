@@ -2,16 +2,11 @@
   {
     "name": "Журнал актов. Просмотр",
     "menus": [
-      "mLogisticsPaymentStatement",
-      "mLogisticsPaymentStatementWorkflow"
+      "mLogisticsPaymentStatement"
     ],
     "entities": [
       {
         "name": "scmo_ppm.PaymentStatement",
-        "canView": true
-      },
-      {
-        "name": "scmo_ppm.PaymentStatementWorkflow",
         "canView": true
       }
     ]
@@ -23,13 +18,6 @@
         "name": "scmo_ppm.PaymentStatement",
         "canEdit": true,
         "canDelete": true
-      },
-      {
-        "name": "scmo_ppm.PaymentStatementWorkflow",
-        "canCreate": true,
-        "canDelete": true,
-        "canEdit": true,
-        "canExecute": true
       }
     ]
   }

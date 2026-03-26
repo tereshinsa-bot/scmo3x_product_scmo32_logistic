@@ -131,6 +131,15 @@ public class InitLogisticData extends AbstractInitScmoClass {
 
 		runOnce("#16713", (em) -> Storm.sysRepareSingleString(TransportFleet.class, true));
 
+		runOnce("#21283-logistic", (em)-> {
+			deleteMenu("mLogisticsPaymentStatementWorkflow");
+			deleteMenu("mLogisticsOrderWorkflow");
+			deleteMenu("mShipmentDocumentWorkflow");
+			deleteMenu("mStoringDocumentWorkflow");
+			deleteMenu("mTransportationDocumentWorkflow");
+		}
+	);
+
 	}
 
 	/** Инициализация записи параметров по-умолчанию */
@@ -374,8 +383,8 @@ public class InitLogisticData extends AbstractInitScmoClass {
 			List<StatusTransitionEntity> listExistsStatusTransition = mapExistsStatusTransitionsCodes
 					.values()
 					.stream()
-					.filter((e) 
-							-> Objects.equals(e.getEntityName(),entityName) 
+					.filter((e)
+							-> Objects.equals(e.getEntityName(),entityName)
 							&& Objects.equals(e.getStatusFrom(),finalStatusFrom)
 							)
 					.collect(Collectors.toList())
