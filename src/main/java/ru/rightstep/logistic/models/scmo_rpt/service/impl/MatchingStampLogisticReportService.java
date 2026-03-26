@@ -1,7 +1,6 @@
 package ru.rightstep.logistic.models.scmo_rpt.service.impl;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -58,7 +57,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
     List<MatchingStampLogisticModel> data = new ArrayList<>();
-    ContractEntity contract = voucherEntity.getContract();
+    ContractEntity contract = voucherEntity.getContract().getMainContract();
 
     TaxEntity tax = contract != null ? contract.getTax() : null;
     BigDecimal taxAmount = null;

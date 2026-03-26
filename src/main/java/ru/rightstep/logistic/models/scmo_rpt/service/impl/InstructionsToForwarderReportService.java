@@ -63,7 +63,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     DecimalFormat decimalFormatter = new DecimalFormat("###,##0.00");
-    ContractEntity contract = doc.getContract().getMainContract();
+    ContractEntity contract = doc.getContract();
     List<LeverageDocumentServiceEntity> insuranceServices = getServices(docId, false);
     Map<String, BigDecimal> totalCurrencyAmountIns = getTotalCurrencyAmount(insuranceServices);
     String amountInsurance = totalCurrencyAmountIns.entrySet().stream()
