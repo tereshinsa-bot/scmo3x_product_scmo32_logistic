@@ -23,6 +23,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.MultipurposeHaulDocument;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
@@ -34,10 +35,7 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
-import ru.rightstep.scmo.storm.Storm;
-import ru.rightstep.scmo.storm.StormAction;
-import ru.rightstep.scmo.storm.StormMultiLineAction;
-import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
@@ -62,16 +60,20 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
   public static final String DATES_FOREMAN = "Dates&Executor";
   public static final String EXECUTOR = "Executor";
 
+  public static final String RUN_CREATE_DOCUMENTS_ACTION = "runCreateDocuments";
   public static final String CREATE_DOCUMENTS_ACTION = "createDocuments";
+  public static final String CREATE_DOCUMENTS_WITH_CONFIRM_ACTION = "createDocumentsWithConfirm";
+  public static final String RUN_CREATE_DOCUMENT_ACTION = "runCreateDocument";
   public static final String CREATE_DOCUMENT_ACTION = "createDocument";
+  public static final String CREATE_DOCUMENT_WITH_CONFIRM_ACTION = "createDocumentWithConfirm";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION), "Запустить в работу с консолидацией", "Create documents with consolidation");
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION, StormAction.ACTION_MSG_CODE_CONFIRM), "Вы действительно хотите взять плечо в работу? После подтверждения вы станете ответственным за это плечо?");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_WITH_CONFIRM_ACTION, StormAction.ACTION_MSG_CODE_CONFIRM), "Вы действительно хотите взять плечо в работу? После подтверждения вы станете ответственным за это плечо?");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION), "Запустить в работу без консолидации", "Create document");
-    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION, StormAction.ACTION_MSG_CODE_CONFIRM), "Вы действительно хотите взять плечо в работу? После подтверждения вы станете ответственным за это плечо?");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_WITH_CONFIRM_ACTION, StormAction.ACTION_MSG_CODE_CONFIRM), "Вы действительно хотите взять плечо в работу? После подтверждения вы станете ответственным за это плечо?");
   }
 
 
@@ -307,12 +309,53 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
     JobLeverageService jobLeverageService = appContext.getBean(JobLeverageService.class);
 
     StormAction<MultipurposeHaulLog> stormAction = new StormMultiLineAction<MultipurposeHaulLog>(
+      RUN_CREATE_DOCUMENTS_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
+      @Override
+      protected ResponseEntity<?> execute(List<MultipurposeHaulLog> models, UserBase usr) {
+        try {
+          boolean needConfirm = models.stream().anyMatch(m -> ScmoTools.isEmptyId(m.foreman_id));
+          StormActionResponse.NextActionConfig nextAction;
+          if (needConfirm) {
+            nextAction = new StormActionResponse.NextActionConfig(MultipurposeHaulLog.class, CREATE_DOCUMENTS_WITH_CONFIRM_ACTION, models);
+          } else {
+            nextAction = new StormActionResponse.NextActionConfig(MultipurposeHaulLog.class, CREATE_DOCUMENTS_ACTION, models);
+          }
+          StormActionResponse actionResponse = new StormActionResponse();
+          actionResponse.setNextAction(nextAction);
+          return BaseController.ok(JsonHelper.objectToJsonNode(actionResponse));
+        } catch (Exception e) {
+          ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+          return BaseController.internalServerError(usr, false, aex);
+        }
+      }
+    };
+    lst.add(stormAction);
+
+    stormAction = new StormMultiLineAction<MultipurposeHaulLog>(
       CREATE_DOCUMENTS_ACTION,
       new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
       @Override
-      protected ResponseEntity<?> execute(List<MultipurposeHaulLog> model, UserBase usr) {
+      protected ResponseEntity<?> execute(List<MultipurposeHaulLog> models, UserBase usr) {
         try {
-          jobLeverageService.createMultipurposeHaulDocuments(model, usr);
+          jobLeverageService.createMultipurposeHaulDocuments(models, usr);
+        } catch (Exception e) {
+          ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+          return BaseController.internalServerError(usr, false, aex);
+        }
+        return BaseController.ok();
+      }
+    };
+    stormAction.setHidden(true);
+    lst.add(stormAction);
+
+    stormAction = new StormMultiLineAction<MultipurposeHaulLog>(
+      CREATE_DOCUMENTS_WITH_CONFIRM_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENTS_ACTION))) {
+      @Override
+      protected ResponseEntity<?> execute(List<MultipurposeHaulLog> models, UserBase usr) {
+        try {
+          jobLeverageService.createMultipurposeHaulDocuments(models, usr);
         } catch (Exception e) {
           ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
           return BaseController.internalServerError(usr, false, aex);
@@ -321,6 +364,31 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
       }
     };
     stormAction.setNeedConfirm(true);
+    stormAction.setHidden(true);
+    lst.add(stormAction);
+
+    stormAction = new StormAction<MultipurposeHaulLog>(
+      RUN_CREATE_DOCUMENT_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION))) {
+      @Override
+      protected ResponseEntity<?> execute(MultipurposeHaulLog model, UserBase usr) {
+        try {
+          boolean needConfirm = ScmoTools.isEmptyId(model.foreman_id);
+          StormActionResponse.NextActionConfig nextAction;
+          if (needConfirm) {
+            nextAction = new StormActionResponse.NextActionConfig(MultipurposeHaulLog.class, CREATE_DOCUMENT_WITH_CONFIRM_ACTION, model);
+          } else {
+            nextAction = new StormActionResponse.NextActionConfig(MultipurposeHaulLog.class, CREATE_DOCUMENT_ACTION, model);
+          }
+          StormActionResponse actionResponse = new StormActionResponse();
+          actionResponse.setNextAction(nextAction);
+          return BaseController.ok(JsonHelper.objectToJsonNode(actionResponse));
+        } catch (Exception e) {
+          ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+          return BaseController.internalServerError(usr, false, aex);
+        }
+      }
+    };
     lst.add(stormAction);
 
     stormAction = new StormAction<MultipurposeHaulLog>(
@@ -337,8 +405,27 @@ public class MultipurposeHaulLog extends AbstractLeverageLog {
         return BaseController.ok();
       }
     };
-    stormAction.setNeedConfirm(true);
+    stormAction.setHidden(true);
     lst.add(stormAction);
+
+    stormAction = new StormAction<MultipurposeHaulLog>(
+      CREATE_DOCUMENT_WITH_CONFIRM_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CREATE_DOCUMENT_ACTION))) {
+      @Override
+      protected ResponseEntity<?> execute(MultipurposeHaulLog model, UserBase usr) {
+        try {
+          jobLeverageService.createMultipurposeHaulDocument(model, usr);
+        } catch (Exception e) {
+          ApplicationException aex = new ApplicationException(e.getLocalizedMessage(), e);
+          return BaseController.internalServerError(usr, false, aex);
+        }
+        return BaseController.ok();
+      }
+    };
+    stormAction.setNeedConfirm(true);
+    stormAction.setHidden(true);
+    lst.add(stormAction);
+
     return lst;
   }
 
