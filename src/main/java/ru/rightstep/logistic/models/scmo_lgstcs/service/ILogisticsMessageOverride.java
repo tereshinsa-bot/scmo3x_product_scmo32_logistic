@@ -10,4 +10,6 @@ public interface ILogisticsMessageOverride extends IObjectMessageOverride {
   String GRP_LOGISTICSORDERPLANNER = "LogisticsOrderPlanner";
   String GRP_LOGISTICSORDERLEADERS = "LogisticsOrderLeaders";
   String GRP_LOGISTICSORDERCONTROLLERS = "LogisticsOrderControllers";
+  String GRP_CUSTOMERLEADERS = "CustomerLeaders";
+  String GRP_CUSTOMERCONTROLLERS = "CustomerControllers";
 }
