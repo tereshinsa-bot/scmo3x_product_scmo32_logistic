@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
  * #L%
  */
 
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.domain.entity.adm.User2GroupEntity;
 import ru.rightstep.core.domain.entity.adm.UserGroupEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
@@ -113,6 +115,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static java.lang.Boolean.TRUE;
@@ -2554,6 +2557,55 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (lo != null && lo.getEconomist() != null) {
       res.add(lo.getEconomist().getId());
     }
+
+    return res;
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getCustomerLeaders(Long logisticsorderId) {
+    return getCustomerGroupsMembers(logisticsorderId, User2GroupEntity::isLeader);
+  }
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public List<Long> getCustomerControllers(Long logisticsorderId) {
+    return getCustomerGroupsMembers(logisticsorderId, User2GroupEntity::isController);
+  }
+
+  private List<Long> getCustomerGroupsMembers(Long logisticsorderId, Predicate<User2GroupEntity> memberFilter) {
+    List<Long> res = new ArrayList<>();
+    if (logisticsorderId == null) {
+      return res;
+    }
+    LogisticsOrderEntity logisticsOrder = entityManager.find(LogisticsOrderEntity.class, logisticsorderId);
+    if (logisticsOrder == null) {
+      return res;
+    }
+    MetaEntity me = MetaEntity.getForEntityClass(LogisticsOrder.class);
+    if (me == null) {
+      return res;
+    }
+    List<Long> orderCustomerIds = self.getOrderCustomer(logisticsorderId);
+    if (orderCustomerIds.isEmpty()) {
+      return res;
+    }
+    UserEntity user = entityManager.find(UserEntity.class, orderCustomerIds.get(0));
+    if (user == null) {
+      return res;
+    }
+    List<User2GroupEntity> user2GroupList = user.getUser2GroupList();
+    if (CollectionUtils.isEmpty(user2GroupList)) {
+      return res;
+    }
+    res = user2GroupList.stream()
+      .map(User2GroupEntity::getGroup).filter(Objects::nonNull)
+      .filter(g -> g.getMe() != null && me.id.equals(g.getMe().getId()))
+      .map(UserGroupEntity::getMembers).filter(Objects::nonNull)
+      .flatMap(Collection::stream)
+      .filter(memberFilter)
+      .map(ug -> ug.getUser().getId())
+      .collect(Collectors.toList());
 
     return res;
   }

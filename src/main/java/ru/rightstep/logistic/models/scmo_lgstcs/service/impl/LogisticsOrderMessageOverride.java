@@ -4,6 +4,7 @@ import java.util.*;
 
 import javax.annotation.PostConstruct;
 
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,7 +38,9 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 				new ObjectUserGroup(GRP_LOGISTICSORDERCUSTOMER, se->getOrderCustomer(se)),
 				new ObjectUserGroup(GRP_LOGISTICSORDERPLANNER, se->getOrderPlanner(se)),
 				new ObjectUserGroup(GRP_LOGISTICSORDERLEADERS, se->getOrderLeaders(se)),
-				new ObjectUserGroup(GRP_LOGISTICSORDERCONTROLLERS, se->getOrderControllers(se))
+				new ObjectUserGroup(GRP_LOGISTICSORDERCONTROLLERS, se->getOrderControllers(se)),
+				new ObjectUserGroup(GRP_CUSTOMERLEADERS, se->getCustomerLeaders(se)),
+				new ObjectUserGroup(GRP_CUSTOMERCONTROLLERS, se->getCustomerControllers(se))
 		);
 	}
 
@@ -46,9 +49,11 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 		LangRU.put(GRP_LOGISTICSORDERALLMEMBERS, "Участники заявки", "Order participants");
 		LangRU.put(GRP_LOGISTICSORDEREXECUTORS, "Исполнители заявки", "Order executors");
 		LangRU.put(GRP_LOGISTICSORDERCUSTOMER, "Заказчик", "Customer");
-		LangRU.put(GRP_LOGISTICSORDERPLANNER, "Плановик ", "Planner");
-		LangRU.put(GRP_LOGISTICSORDERLEADERS, "Руководители ", "Leaders");
-		LangRU.put(GRP_LOGISTICSORDERCONTROLLERS, "Контролеры ", "Controllers");
+		LangRU.put(GRP_LOGISTICSORDERPLANNER, "Плановик", "Planner");
+		LangRU.put(GRP_LOGISTICSORDERLEADERS, "Руководители", "Leaders");
+		LangRU.put(GRP_LOGISTICSORDERCONTROLLERS, "Контролеры", "Controllers");
+		LangRU.put(GRP_CUSTOMERLEADERS, "Руководители заказчика", "Customer leaders");
+		LangRU.put(GRP_CUSTOMERCONTROLLERS, "Контролеры заказчика", "Customer controllers");
 	}
 
 	@Override
@@ -142,6 +147,32 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 		if (se != null) {
 			List<Long> listIds = logisticsOrderService.getOrderController(se.getId());
 			if (listIds != null && !listIds.isEmpty()) {
+				res.addAll(listIds);
+			}
+		}
+		return new ArrayList<>(res);
+	}
+
+	/** id руководителей заказчика заявки */
+	private List<Long> getCustomerLeaders(StormEntity se) {
+		Set<Long> res = new HashSet<>();
+
+		if (se != null) {
+			List<Long> listIds = logisticsOrderService.getCustomerLeaders(se.getId());
+			if (CollectionUtils.isNotEmpty(listIds)) {
+				res.addAll(listIds);
+			}
+		}
+		return new ArrayList<>(res);
+	}
+
+	/** id контролеров заказчика заявки */
+	private List<Long> getCustomerControllers(StormEntity se) {
+		Set<Long> res = new HashSet<>();
+
+		if (se != null) {
+			List<Long> listIds = logisticsOrderService.getCustomerControllers(se.getId());
+			if (CollectionUtils.isNotEmpty(listIds)) {
 				res.addAll(listIds);
 			}
 		}
