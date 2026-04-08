@@ -10,8 +10,8 @@ import ru.rightstep.scmo.components.api.exchange.models.ContractorModel;
 import ru.rightstep.scmo.components.api.exchange.models.root.ContractorRoot;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.models.scmo_mdm.Contractor;
+import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
-import ru.rightstep.scmo.storm.base.StormEntity;
 
 @Service(ContractorLogisticRoot.NAME)
 @OverrideBean(ContractorRoot.NAME)
@@ -37,7 +37,8 @@ public class ContractorLogisticExchangeService extends ContractorExchangeService
 
 	private void setExtContractor(ContractorModel element, Long id, Long appId, Long userId) {
 		if (id != null) {
-			User usr = StormEntity.findByID(User.class, userId);
+			User usr = User.findByIDRO(User.class, userId);
+			StormCache.remove(Contractor.class, id);
 			Contractor contractor = Contractor.findByID(Contractor.class, id);
 			ContractorLogisticModel customElement = (ContractorLogisticModel) element;
 			if (customElement.getHolding_id() != null) {
