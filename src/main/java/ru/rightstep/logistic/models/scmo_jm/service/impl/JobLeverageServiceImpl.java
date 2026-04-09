@@ -1436,7 +1436,7 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
               && !l.getJobComponentLogistic().getForeman().getId().equals(employeeId)
             )
             .findAny().ifPresent(l -> {
-                throw new ApplicationException("Внимание! Данные были изменены другим пользователем, выполняется обновление экранной формы.");
+                throw new ApplicationException("Внимание! Недостаточно прав для изменения ответственного.");
               }
             );
         }
