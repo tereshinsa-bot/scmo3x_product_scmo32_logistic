@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
+import org.hibernate.annotations.Immutable;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -24,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
+@Immutable
 @Subselect("select * from leveragedocument_view")
 public class LeverageDocumentViewEntity {
 

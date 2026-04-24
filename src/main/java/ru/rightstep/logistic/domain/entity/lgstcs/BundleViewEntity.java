@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
+import org.hibernate.annotations.Immutable;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -22,6 +24,7 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
+@Immutable
 @Subselect("select * from bundle_view")
 public class BundleViewEntity {
 

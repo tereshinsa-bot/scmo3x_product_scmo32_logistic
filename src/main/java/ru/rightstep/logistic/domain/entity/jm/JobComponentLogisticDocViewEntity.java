@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.domain.entity.jm;
 
+import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -12,6 +13,7 @@ import javax.persistence.*;
 // Атрибуты выделенные в отдельное представление
 // для обхода ошибок типа "object references an unsaved transient instance - save the transient instance before flushing"
 @Entity
+@Immutable
 @Subselect("select * from logistic_jobcomponent_doc_view")
 public class JobComponentLogisticDocViewEntity extends EntityBase {
 
