@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.domain.entity.jm;
 
+import org.hibernate.annotations.Immutable;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -33,6 +35,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Entity
+@Immutable
 @Subselect("select * from transportation_log_view")
 public class TransportationLogViewEntity extends EntityBase {
 

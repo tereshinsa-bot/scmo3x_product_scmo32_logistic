@@ -1,5 +1,7 @@
 package ru.rightstep.logistic.domain.entity.pdm;
 
+import org.hibernate.annotations.Immutable;
+
 /*-
  * #%L
  * RightStep SCMO
@@ -26,6 +28,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import javax.persistence.*;
 
 @Entity
+@Immutable
 @Subselect("select * from routerevision_leverage_view")
 public class RouteRevisionLeverageViewEntity {
 
