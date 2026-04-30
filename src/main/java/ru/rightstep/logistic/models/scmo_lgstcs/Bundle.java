@@ -19,7 +19,10 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
@@ -31,9 +34,11 @@ import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
@@ -50,6 +55,7 @@ import ru.rightstep.scmo.models.scmo_mdm.service.PowerOfAttorneyService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.StormAction;
 import ru.rightstep.scmo.storm.StormCache;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.*;
@@ -106,11 +112,14 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public static final String ERR_EMPTY_DOCUMENT_SERVICES = "The price cannot be confirmed because the Documents %s does not specify the services.";
   public static final String ERR_VOUCHERS_STATUSES = "To update the price, you must set the vouchers %s to edit mode.";
 
+  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
+
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документах Исполнения %s не указаны услуги.");
     LangRU.put(ERR_VOUCHERS_STATUSES, "Для корректировки стоимости услуг необходимо перевести Акты %s на редактирование.");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Расчет стоимости услуг по тарным местам", "Allocate services amount by package");
   }
 
 
@@ -717,12 +726,19 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
       }
     }
 
-    if (TRUE.equals(this.priceconfirmed) && entity.getStatus() != null && entity.getStatus().getIsCompleted()) {
-      boolean dbUnCompleted = StormEntity.byIDInNewTransRO(Bundle.class, this.id)
-        .flatMap(bundle -> StormEntity.byIDRO(Status.class, bundle.status_id))
-        .filter(s -> !s.is_completed).isPresent();
-      if (dbUnCompleted) {
-        getVoucherLogisticService().syncBundleVoucherLines(this.id, usr);
+    if (!this.isJustCreated && TRUE.equals(this.priceconfirmed)) {
+      Bundle dbBundle = StormEntity.findByIDInNewTransRO(Bundle.class, this.id);
+      if (dbBundle != null) {
+        if (!TRUE.equals(dbBundle.priceconfirmed)) {
+          getServiceLeverageDocument().allocateServicesAmountByPackage(this.id, null, usr);
+        }
+        if (entity.getStatus() != null && entity.getStatus().getIsCompleted()) {
+          boolean dbUnCompleted = StormEntity.byIDRO(Status.class, dbBundle.status_id)
+            .filter(s -> !s.is_completed).isPresent();
+          if (dbUnCompleted) {
+            getVoucherLogisticService().syncBundleVoucherLines(this.id, usr);
+          }
+        }
       }
     }
   }
@@ -749,6 +765,32 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     return getBundleService().overrideMetaEntityRefs(mef, refs, this);
   }
 
+  @Override
+  public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    List<StormAction<?>> actions = new ArrayList<>();
+    ServiceLeverageDocument serviceDoc = getServiceLeverageDocument();
+
+    StormAction<?> action = new StormAction<Bundle>(
+      ALLOCATE_SERVICES_AMOUNT_ACTION,
+      new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION))) {
+
+      @Override
+      protected ResponseEntity<?> execute(Bundle model, UserBase usr) {
+        try {
+          serviceDoc.allocateServicesAmountByPackage(model.id, null, usr);
+          return BaseController.ok();
+        } catch (Exception ex) {
+          log.error(ex.getLocalizedMessage(), ex);
+          ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+          return BaseController.internalServerError(usr, false, aex);
+        }
+      }
+    };
+    actions.add(action);
+
+    return actions;
+  }
+
   @JsonIgnore
   private static BundleService getBundleService() {
     return Storm.getBean(BundleService.class);
@@ -757,6 +799,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @JsonIgnore
   private static VoucherLogisticService getVoucherLogisticService() {
     return Storm.getBean(VoucherLogisticService.class);
+  }
+
+  @JsonIgnore
+  private static ServiceLeverageDocument getServiceLeverageDocument() {
+    return Storm.getBean(ServiceLeverageDocument.class);
   }
 
   @Override

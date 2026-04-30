@@ -606,7 +606,6 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormColumn(orderNum = 820, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Стоимость груза с НДС", en = "Cost of goods with VAT")
   @StormFieldGroup(fieldGroupName = SHIPMENT_INFORMATION)
-  @StormValidator(valGE = 0)
   public BigDecimal cost_of_goods;
 
   @StormColumn(orderNum = 830, showOnTable = false, useOnEdit = false, isPersisted = false)
@@ -1439,18 +1438,29 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       }
       m.isMyDivision = Objects.equals(m.customer_mlmnode_id, userMlmNodeId) || Objects.equals(m.planner_mlmnode_id, userMlmNodeId);
       if (invoiceMap.containsKey(m.id)) {
-        List<Long> currs = invoiceMap.get(m.id).stream()
-          .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-          .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+        Set<Long> currs = new HashSet<>();
+        BigDecimal sumTotalAmount = BigDecimal.ZERO;
+        BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
+        for (LogisticsOrderInvoiceEntity invoice : invoiceMap.get(m.id)) {
+          CurrencyEntity currency = invoice.getCurrency();
+          if (currency != null) {
+            currs.add(currency.getId());
+          }
+          BigDecimal totalAmount = invoice.getTotalAmount();
+          if (totalAmount != null) {
+            sumTotalAmount = sumTotalAmount.add(totalAmount);
+          }
+          BigDecimal totalAmountBasicCurrency = invoice.getTotalAmountBasicCurrency();
+          if (totalAmountBasicCurrency != null) {
+            sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(totalAmountBasicCurrency);
+          }
+        }
         if (currs.size() == 1) {
-          m.currency_id = currs.get(0);
-          m.cost_of_goods = invoiceMap.get(m.id).stream()
-            .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.currency_id = new ArrayList<>(currs).get(0);
+          m.cost_of_goods = sumTotalAmount;
         } else {
           m.currency_id = systemParams.currency_id;
-          m.cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
-            new Search().eqUnquoted("logisticsorder_id", m.id)).stream()
-            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.cost_of_goods = sumTotalAmountBasicCurrency;
         }
       }
       if (m.logisticsorder_type_id != null && loTypeMap.containsKey(m.logisticsorder_type_id)) {
@@ -1925,18 +1935,24 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
                     "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
             .setParameter("id", this.id)
             .getResultList();
-    List<Long> currencies = invoices.stream()
-            .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-            .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
-    BigDecimal cost_of_goods;
-    if (currencies.size() == 1) {
-      cost_of_goods = invoices.stream().map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-    } else {
-      cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-                      new Search().eqUnquoted("logisticsorder_id", this.id)).stream()
-              .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    Set<Long> currencies = new HashSet<>();
+    BigDecimal sumTotalAmount = BigDecimal.ZERO;
+    BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
+    for (LogisticsOrderInvoiceEntity invoice : invoices) {
+      CurrencyEntity currency = invoice.getCurrency();
+      if (currency != null) {
+        currencies.add(currency.getId());
+      }
+      BigDecimal totalAmount = invoice.getTotalAmount();
+      if (totalAmount != null) {
+        sumTotalAmount = sumTotalAmount.add(totalAmount);
+      }
+      BigDecimal totalAmountBasicCurrency = invoice.getTotalAmountBasicCurrency();
+      if (totalAmountBasicCurrency != null) {
+        sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(totalAmountBasicCurrency);
+      }
     }
-    return cost_of_goods;
+    return currencies.size() == 1 ? sumTotalAmount : sumTotalAmountBasicCurrency;
   }
 
   /** Дополнения к истории изменений */

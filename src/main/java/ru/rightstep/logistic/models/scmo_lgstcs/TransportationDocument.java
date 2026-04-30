@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.google.common.collect.Lists;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -32,6 +33,7 @@ import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -44,7 +46,6 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mdm.*;
 import ru.rightstep.scmo.models.scmo_mdm.Currency;
-import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
@@ -106,7 +107,7 @@ public class TransportationDocument extends LeverageDocument {
   public static final String CHANGE_STEP_ACTION = "changeStep";
   public static final String MESSAGE_TO_CUSTOMER_ACTION = "messageToCustomer";
   public static final String BUNDLE_MESSAGE_ACTION = "bundleMessageToCustomer";
-//  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
+  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
 
   public static final String ERR_EMPTY_DOCUMENT_SERVICES = "The price cannot be confirmed because the Document does not specify the services.";
 
@@ -120,7 +121,7 @@ public class TransportationDocument extends LeverageDocument {
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CHANGE_STEP_ACTION), "Сменить шаг", "Change Step");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), MESSAGE_TO_CUSTOMER_ACTION), "Уведомление заказчика", "Customer notification");
     LangRU.put(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION), "Выборочные комментарии", "Selected comments");
-//    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Распределение стоимости услуг", "Allocate services amount by package");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Расчет стоимости услуг по тарным местам", "Allocate services amount by package");
     LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документе Исполнения не указаны услуги.");
   }
 
@@ -625,21 +626,6 @@ public class TransportationDocument extends LeverageDocument {
       return;
     }
 
-    ExchangeRatesService exchRatesService = getExchangeRatesService();
-
-//    // Инвойсы
-//    Map<Long, List<LogisticsOrderInvoiceEntity>> invoiceMap = entities.stream()
-//      .filter(doc -> !doc.getLogisticsOrders().isEmpty())
-//      .filter(doc -> doc.getLogisticsOrders().stream()
-//        .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream).findAny().isPresent())
-//      .collect(Collectors.toMap(
-//        EntityBase::getId,
-//        doc -> doc.getLogisticsOrders().stream()
-//          .map(LogisticsOrderEntity::getLogOrderInvoiceList).filter(Objects::nonNull).flatMap(Set::parallelStream)
-//          .collect(Collectors.toList()),
-//        (f, s) -> f
-//      ));
-
     // Услуги
     Map<Long, List<LeverageDocumentService>> servicesMap = entities.stream()
       .map(LeverageDocumentEntity::getLeverageDocumentServices).filter(Objects::nonNull)
@@ -928,21 +914,30 @@ public class TransportationDocument extends LeverageDocument {
         throw new ApplicationException(res);
       }
     }
-    if (!this.isJustCreated && entity.getChildDocuments() != null && !entity.getChildDocuments().isEmpty()) {
-      TransportationDocument dbDoc = StormEntity.findByIDInNewTransRO(TransportationDocument.class, this.id);
-      if (dbDoc != null) {
-        Set<Long> driverPhones = new HashSet<>(ScmoTools.StringToIds(this.driverPhones_ids));
-        Set<Long> dbDriverPhones = new HashSet<>(ScmoTools.StringToIds(dbDoc.driverPhones_ids));
-        if (Objects.equals(this.driverContact_id, dbDoc.driverContact_id) ||
-          Objects.equals(this.transportfleet_id, dbDoc.transportfleet_id) ||
-          driverPhones.size() != dbDriverPhones.size() || !driverPhones.containsAll(dbDriverPhones)) {
-          entity.getChildDocuments().stream()
-            .filter(doc -> Arrays.asList(DOCUMENT_TYPE.ST, DOCUMENT_TYPE.SH).contains(doc.getDocumentType()))
-            .forEach(doc -> {
-              doc.setDriverContact(entity.getDriverContact());
-              doc.setTransportfleet(entity.getTransportfleet());
-              doc.setDriverPhones(new HashSet<>(entity.getDriverPhones()));
-            });
+    if (!this.isJustCreated) {
+      if (TRUE.equals(this.priceconfirmed)) {
+        Boolean dbPriceconfirmed = StormEntity.byIDInNewTransRO(Bundle.class, this.id)
+          .map(bundle -> bundle.priceconfirmed).orElse(false);
+        if (!dbPriceconfirmed) {
+          getServiceLeverageDocument().allocateServicesAmountByPackage(null, this.id, usr);
+        }
+      }
+      if (entity.getChildDocuments() != null && !entity.getChildDocuments().isEmpty()) {
+        TransportationDocument dbDoc = StormEntity.findByIDInNewTransRO(TransportationDocument.class, this.id);
+        if (dbDoc != null) {
+          Set<Long> driverPhones = new HashSet<>(ScmoTools.StringToIds(this.driverPhones_ids));
+          Set<Long> dbDriverPhones = new HashSet<>(ScmoTools.StringToIds(dbDoc.driverPhones_ids));
+          if (Objects.equals(this.driverContact_id, dbDoc.driverContact_id) ||
+            Objects.equals(this.transportfleet_id, dbDoc.transportfleet_id) ||
+            driverPhones.size() != dbDriverPhones.size() || !driverPhones.containsAll(dbDriverPhones)) {
+            entity.getChildDocuments().stream()
+              .filter(doc -> Arrays.asList(DOCUMENT_TYPE.ST, DOCUMENT_TYPE.SH).contains(doc.getDocumentType()))
+              .forEach(doc -> {
+                doc.setDriverContact(entity.getDriverContact());
+                doc.setTransportfleet(entity.getTransportfleet());
+                doc.setDriverPhones(new HashSet<>(entity.getDriverPhones()));
+              });
+          }
         }
       }
     }
@@ -950,7 +945,9 @@ public class TransportationDocument extends LeverageDocument {
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
-    BundleService bundleService = Storm.getBean(BundleService.class);
+    BundleService bundleService = getBundleService();
+    ServiceLeverageDocument serviceDoc = getServiceLeverageDocument();
+
     return Lists.newArrayList(
       new StormModalAction(
         CONSOLIDATE_DOCUMENTS_ACTION,
@@ -1002,7 +999,24 @@ public class TransportationDocument extends LeverageDocument {
         BUNDLE_MESSAGE_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), BUNDLE_MESSAGE_ACTION)),
         BundleMessageModal.class
-      )
+      ),
+
+      new StormAction<TransportationDocument>(
+        ALLOCATE_SERVICES_AMOUNT_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION))) {
+
+        @Override
+        protected ResponseEntity<?> execute(TransportationDocument model, UserBase usr) {
+          try {
+            serviceDoc.allocateServicesAmountByPackage(null, model.id, usr);
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
 
 //      new StormModalAction(
 //        ALLOCATE_SERVICES_AMOUNT_ACTION,
@@ -1049,8 +1063,9 @@ public class TransportationDocument extends LeverageDocument {
     return StatusAllowed.ENTITY_NAME_TRANSPORTATIONDOCUMENT;
   }
 
-  private static ExchangeRatesService getExchangeRatesService() {
-    return Storm.getBean(ExchangeRatesService.class);
+  @JsonIgnore
+  private static BundleService getBundleService() {
+    return Storm.getBean(BundleService.class);
   }
 
 }

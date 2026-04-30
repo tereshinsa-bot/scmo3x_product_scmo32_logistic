@@ -33,10 +33,7 @@ import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.ServiceTypeEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.domain.entity.pdm.RouteRevisionLeverageViewEntity;
@@ -2729,9 +2726,12 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         }
 
         if (!leaderCheck && ScmoTools.coalesce(defaults.maxCost, BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0) {
-          BigDecimal amount = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-              new Search().eqUnquoted("logisticsorder_id", logisticsorderId)).stream()
-            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          BigDecimal amount = BigDecimal.ZERO;
+          if (CollectionUtils.isNotEmpty(logisticsOrder.getLogOrderInvoiceList())) {
+            amount = logisticsOrder.getLogOrderInvoiceList().stream()
+              .map(LogisticsOrderInvoiceEntity::getTotalAmountBasicCurrency).filter(Objects::nonNull)
+              .reduce(BigDecimal.ZERO, BigDecimal::add);
+          }
           leaderCheck = amount.compareTo(defaults.maxCost) > 0;
         }
       }

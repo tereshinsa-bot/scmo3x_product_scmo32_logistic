@@ -160,7 +160,6 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
           }
         }
       }
-      serviceLeverageDocument.allocateServicesAmountByPackage(doc.bundle_id, doc.id, usr);
     }
   }
 

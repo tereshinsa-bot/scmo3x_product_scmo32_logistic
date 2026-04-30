@@ -1376,7 +1376,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   }
 
   @JsonIgnore
-  private static ServiceLeverageDocument getServiceLeverageDocument() {
+  protected static ServiceLeverageDocument getServiceLeverageDocument() {
     return Storm.getBean(ServiceLeverageDocument.class);
   }
 

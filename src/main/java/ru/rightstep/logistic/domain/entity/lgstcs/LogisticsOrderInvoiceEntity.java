@@ -56,8 +56,14 @@ public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
   @Column(length = 22, precision = 20, scale = 8)
   private BigDecimal amount; //Сумма
 
-  @Column(name="total_amount", length = 22, precision = 20, scale = 8)
+  @Column(name = "total_amount", length = 22, precision = 20, scale = 8)
   private BigDecimal totalAmount; //Сумма с НДС
+
+  @Column(name = "amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal amountBasicCurrency; //Сумма в рублях
+
+  @Column(name = "total_amount_basic_currency", length = 22, precision = 20, scale = 8)
+  private BigDecimal totalAmountBasicCurrency; //Сумма в рублях с НДС
 
   @ManyToOne(fetch = FetchType.LAZY)
   private TaxEntity tax; //Налог
@@ -126,6 +132,22 @@ public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
 
   public void setTotalAmount(BigDecimal totalAmount) {
     this.totalAmount = totalAmount;
+  }
+
+  public BigDecimal getAmountBasicCurrency() {
+    return amountBasicCurrency;
+  }
+
+  public void setAmountBasicCurrency(BigDecimal amountBasicCurrency) {
+    this.amountBasicCurrency = amountBasicCurrency;
+  }
+
+  public BigDecimal getTotalAmountBasicCurrency() {
+    return totalAmountBasicCurrency;
+  }
+
+  public void setTotalAmountBasicCurrency(BigDecimal totalAmountBasicCurrency) {
+    this.totalAmountBasicCurrency = totalAmountBasicCurrency;
   }
 
   public TaxEntity getTax() {
