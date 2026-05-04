@@ -108,7 +108,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormValidator(screenRequired = true)
   public Long currency_id;
 
-  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true)
+  @StormColumn(orderNum = 70, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Сумма без НДС", en = "Amount")
   @StormValidator(valGE = 0, screenRequired = true, js = "function(x,o,oo){ return !isNumeric(o.amount) " +
     "|| o.amount <= 10000000000 ? true : \"@{incorrect value_@@_некорректное значение}@\"; }")
@@ -119,8 +119,9 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormLang(ru = "НДС, %", en = "Tax")
   public Long tax_id;
 
-  @StormColumn(orderNum = 90, useOnCopy = true, isPersisted = false)
+  @StormColumn(orderNum = 90, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Сумма с НДС", en = "Total amount")
+  @StormJPA("totalAmount")
   public BigDecimal total_amount;
 
   @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
@@ -247,6 +248,9 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
         }
       });
     }
+    if ("amount".equals(fieldName)) {
+      this.total_amount = calcTotalAmount();
+    }
     return cols;
   }
 
@@ -268,12 +272,6 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
         }
       }
     }
-  }
-
-  @Override
-  public void entity2Model(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext) throws Exception {
-    super.entity2Model(entity, locale, context, em, appContext);
-    this.total_amount = entity.getTotalAmount();
   }
 
   @Override
@@ -306,8 +304,8 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   @Override
-	public void validateBeforeSave(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
-		super.validateBeforeSave(entity, locale, context, em, appContext, usr);
+  public void validateBeforeSave(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
     if (this.logisticsorder_id == null) {
       throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
@@ -315,14 +313,9 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     if (this.number == null) {
       this.number = getNextNumber();
     }
-    boolean needCaclAmount = this.amount == null && this.total_amount != null;
-    if (!needCaclAmount && !this.isJustCreated) {
-      LogisticsOrderInvoice dbInvoice = StormEntity.findByIDInNewTransRO(LogisticsOrderInvoice.class, this.id);
-      needCaclAmount = dbInvoice != null &&
-        this.total_amount != null && dbInvoice.total_amount != null &&
-        this.total_amount.compareTo(dbInvoice.total_amount) != 0;
-    }
-    if (needCaclAmount) {
+    if (this.total_amount == null) {
+      this.total_amount = calcTotalAmount();
+    } else {
       this.amount = caclAmount();
     }
     this.amount_basic_currency = getAmountBasicCurrency(null);
@@ -333,13 +326,28 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   }
 
   private BigDecimal caclAmount() {
-    Tax tax = StormEntity.findByIDRO(Tax.class, this.tax_id);
-    if (tax != null) {
-      Currency currency = StormEntity.findByIDRO(Currency.class, this.currency_id);
-      int places = currency != null ? currency.places_store : 2;
-      return FinanceHelper.getPriceWOTax(this.total_amount, true, tax.tax_rate, places);
+    if (this.total_amount != null && this.total_amount.compareTo(BigDecimal.ZERO) != 0) {
+      Tax tax = StormEntity.findByIDRO(Tax.class, this.tax_id);
+      if (tax != null) {
+        Currency currency = StormEntity.findByIDRO(Currency.class, this.currency_id);
+        int places = currency != null ? currency.places_store : 2;
+        return FinanceHelper.getPriceWOTax(this.total_amount, true, tax.tax_rate, places);
+      }
     }
-    return null;
+    return this.total_amount;
+  }
+
+  public BigDecimal calcTotalAmount() {
+    if (this.amount != null && this.amount.compareTo(BigDecimal.ZERO) != 0) {
+      Tax tax = StormEntity.findByIDRO(Tax.class, this.tax_id);
+      if (tax != null) {
+        Currency currency = StormEntity.findByIDRO(Currency.class, this.currency_id);
+        int places = currency != null ? currency.places_store : 2;
+        return this.amount.add(
+          FinanceHelper.calcTax(this.amount, false, tax.tax_rate, BigDecimal.ONE, places));
+      }
+    }
+    return this.amount;
   }
 
   @Override

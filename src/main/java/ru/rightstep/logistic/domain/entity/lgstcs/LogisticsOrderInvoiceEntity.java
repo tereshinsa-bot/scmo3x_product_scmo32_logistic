@@ -21,7 +21,6 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TaxEntity;
-import ru.rightstep.scmo.utils.FinanceHelper;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
@@ -57,22 +56,15 @@ public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
   @Column(length = 22, precision = 20, scale = 8)
   private BigDecimal amount; //Сумма
 
+  @Column(name="total_amount", length = 22, precision = 20, scale = 8)
+  private BigDecimal totalAmount; //Сумма с НДС
+
   @ManyToOne(fetch = FetchType.LAZY)
   private TaxEntity tax; //Налог
 
   @Column(name = "document_number", length = 4000)
   private String documentNumber; //Номер документа
 
-
-  @Transient
-  public BigDecimal getTotalAmount() {
-    if (this.getCurrency() != null && this.getTax() != null) {
-      return this.getAmount().add(
-        FinanceHelper.calcTax(this.getAmount(), false, this.getTax().getTaxRate(), BigDecimal.ONE, this.getCurrency().getPlacesStore()));
-    } else {
-      return this.getAmount();
-    }
-  }
 
 	@Override
 	public EntityBase getParent() {
@@ -126,6 +118,14 @@ public class LogisticsOrderInvoiceEntity extends EntityBase implements IParent {
 
   public void setAmount(BigDecimal amount) {
     this.amount = amount;
+  }
+
+  public BigDecimal getTotalAmount() {
+    return totalAmount;
+  }
+
+  public void setTotalAmount(BigDecimal totalAmount) {
+    this.totalAmount = totalAmount;
   }
 
   public TaxEntity getTax() {
