@@ -53,6 +53,7 @@ import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
+import ru.rightstep.scmo.interfaces.IOverrideLogObjectFieldsDetailed;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.*;
@@ -123,7 +124,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Логистическая заявка", en = "Logistics order")
 @StormEntityConfig(useAutoCreate = true, defaultOrder = {@StormDefaultOrder(column = "str_code", isDesc = true)})
 @StormSmartPack(shortPackRef = true)
-public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary {
+public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeView, IOverrideFileToEntitySummary, IOverrideLogObjectFieldsDetailed {
 
   public static final String JS_VALIDATOR_SHIPMENT = "function(x,o,oo){" +
     "return o.shipment_RF || o.shipment_abroad" +
@@ -1944,5 +1945,23 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     }
     return cost_of_goods;
   }
+
+  /** Дополнения к истории изменений */
+	@Override
+	public Map<Class<? extends StormEntity>, List<Long>> getAdditionalLogObjectIds(Long objectId) {
+		Map<Class<? extends StormEntity>, List<Long>> res = new HashMap<>();
+		IDataSource ds = getDataSource();
+
+		// Явно указываем список Тарных мест, чтобы в лог включились также их расширения
+		List<Long> pckIds = ds.executeInCommonTransaction((em, l)->{
+			return em.createQuery("select e.id from LogisticsOrderPackagesEntity e where e.logisticsOrder.id = :id", Long.class)
+					.setParameter("id", objectId)
+					.getResultList();
+		}, null);
+
+		res.put(LogisticsOrderPackages.class, pckIds);
+
+		return res;
+	}
 
 }
