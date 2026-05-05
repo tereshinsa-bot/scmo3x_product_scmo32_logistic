@@ -4,9 +4,10 @@ import ru.rightstep.logistic.domain.entity.lgstcs.DangerClassesEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPADict;
+import ru.rightstep.scmo.storm.iface.ICanLoadFromExcel;
 
 @StormLang(ru = "Классы опасности", en = "Danger classes")
-public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> {
+public class DangerClasses extends StormEntityJPADict<DangerClassesEntity> implements ICanLoadFromExcel{
 
   public static final String DANGER_CLASSES_BACK_FILTER_JS = "bf().eqUnq('!obsoleted', false).endBf";
 
