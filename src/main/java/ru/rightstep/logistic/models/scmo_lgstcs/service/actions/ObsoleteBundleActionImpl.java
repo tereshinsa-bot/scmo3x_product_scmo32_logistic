@@ -22,6 +22,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
@@ -33,6 +34,8 @@ import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
+
+import java.util.Set;
 
 /** Действие "Перевод Пакета в статус Аннулирован" */
 @Service(ObsoleteBundleActionImpl.NAME)
@@ -71,11 +74,19 @@ public class ObsoleteBundleActionImpl extends ServiceCommon implements IWorkflow
       return;
     }
     LeverageDocumentEntity document = entityManager.find(LeverageDocumentEntity.class, objectId);
-    if (document == null || document.getBundle() == null ||
-      document.getBundle().getDocuments() != null && document.getBundle().getDocuments().size() > 1) {
+    if (document == null || document.getBundle() == null) {
       return;
     }
-    Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
+    BundleEntity bundleEn = document.getBundle();
+    Set<LeverageDocumentEntity> documents = bundleEn.getDocuments();
+    if (documents != null && documents.size() > 1) {
+      boolean cantObsolete = documents.stream()
+        .anyMatch(doc -> !objectId.equals(doc.getId()) && doc.getStatus() != null && !doc.getStatus().getIsObsolete());
+      if (cantObsolete) {
+        return;
+      }
+    }
+    Bundle bundle = StormEntity.findByID(Bundle.class, bundleEn.getId());
     if (bundle != null) {
       bundle.status_id = statusService.getObsoleteStatusId();
       StormResult res = bundle.save(usr, true, false, null);
