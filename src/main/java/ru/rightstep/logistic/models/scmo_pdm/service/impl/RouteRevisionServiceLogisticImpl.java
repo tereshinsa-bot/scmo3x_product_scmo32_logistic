@@ -157,16 +157,17 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       routeRevision.externalCols.get("logisticOrderType_id") == null) {
       return null;
     }
-    boolean useArea = routeRevision.externalCols.get("shippingArea_id") != null || routeRevision.externalCols.get("deliveryArea_id") != null;
+    boolean useArea = routeRevision.externalCols.get("viewLeverage_shippingArea_id") != null ||
+      routeRevision.externalCols.get("viewLeverage_deliveryArea_id") != null;
     if (useArea &&
-      (routeRevision.externalCols.get("shippingArea_id") == null || routeRevision.externalCols.get("deliveryArea_id") == null)) {
+      (routeRevision.externalCols.get("viewLeverage_shippingArea_id") == null || routeRevision.externalCols.get("viewLeverage_deliveryArea_id") == null)) {
       return null;
     }
     if (!useArea &&
-      (routeRevision.externalCols.get("shipper_id") == null ||
-        routeRevision.externalCols.get("shipperAddress_id") == null ||
-        routeRevision.externalCols.get("receiver_id") == null ||
-        routeRevision.externalCols.get("receiverAddress_id") == null)) {
+      (routeRevision.externalCols.get("viewLeverage_shipper_id") == null ||
+        routeRevision.externalCols.get("viewLeverage_shipperAddress_id") == null ||
+        routeRevision.externalCols.get("viewLeverage_receiver_id") == null ||
+        routeRevision.externalCols.get("viewLeverage_receiverAddress_id") == null)) {
       return null;
     }
     StormResult res;
@@ -251,12 +252,12 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     }
 
     Object logisticOrderTypeId = routeRevision.externalCols.get("logisticOrderType_id");
-    Object shippingAreaId = routeRevision.externalCols.get("shippingArea_id");
-    Object deliveryAreaId = routeRevision.externalCols.get("deliveryArea_id");
-    Object shipperId = routeRevision.externalCols.get("shipper_id");
-    Object shipperAddressId = routeRevision.externalCols.get("shipperAddress_id");
-    Object receiverId = routeRevision.externalCols.get("receiver_id");
-    Object receiverAddressId = routeRevision.externalCols.get("receiverAddress_id");
+    Object shippingAreaId = routeRevision.externalCols.get("viewLeverage_shippingArea_id");
+    Object deliveryAreaId = routeRevision.externalCols.get("viewLeverage_deliveryArea_id");
+    Object shipperId = routeRevision.externalCols.get("viewLeverage_shipper_id");
+    Object shipperAddressId = routeRevision.externalCols.get("viewLeverage_shipperAddress_id");
+    Object receiverId = routeRevision.externalCols.get("viewLeverage_receiver_id");
+    Object receiverAddressId = routeRevision.externalCols.get("viewLeverage_receiverAddress_id");
 
     if (logisticOrderTypeId == null) {
       throw new ApplicationException("Вид заявки должен быть заполнен.");
@@ -332,12 +333,12 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     }
 
     Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
-    Long shippingAreaId = (Long) routeRevision.externalCols.get("shippingArea_id");
-    Long deliveryAreaId = (Long) routeRevision.externalCols.get("deliveryArea_id");
-    Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
-    Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
-    Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
-    Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
+    Long shippingAreaId = (Long) routeRevision.externalCols.get("viewLeverage_shippingArea_id");
+    Long deliveryAreaId = (Long) routeRevision.externalCols.get("viewLeverage_deliveryArea_id");
+    Long shipperId = (Long) routeRevision.externalCols.get("viewLeverage_shipper_id");
+    Long shipperAddressId = (Long) routeRevision.externalCols.get("viewLeverage_shipperAddress_id");
+    Long receiverId = (Long) routeRevision.externalCols.get("viewLeverage_receiver_id");
+    Long receiverAddressId = (Long) routeRevision.externalCols.get("viewLeverage_receiverAddress_id");
     boolean useArea = shippingAreaId != null || deliveryAreaId != null;
     if (!useArea && (shipperId == null || shipperAddressId == null || receiverId == null || receiverAddressId == null)) {
       throw new ApplicationException("В эталонном маршруте должны быть заполнены атрибуты: Грузоотправитель, Адрес отгрузки, Грузополучатель, Адрес доставки.");
@@ -567,8 +568,8 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     }
     Long logisticOrderTypeId = (Long) routeRevision.externalCols.get("logisticOrderType_id");
 
-    Long shippingAreaId = (Long) routeRevision.externalCols.get("shippingArea_id");
-    Long deliveryAreaId = (Long) routeRevision.externalCols.get("deliveryArea_id");
+    Long shippingAreaId = (Long) routeRevision.externalCols.get("viewLeverage_shippingArea_id");
+    Long deliveryAreaId = (Long) routeRevision.externalCols.get("viewLeverage_deliveryArea_id");
     boolean useArea = shippingAreaId != null || deliveryAreaId != null;
     if (useArea) {
       if (logisticOrderTypeId != null && shippingAreaId != null && deliveryAreaId != null) {
@@ -585,10 +586,10 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
           .setMaxResults(1).getResultStream().findAny().orElse(null);
       }
     } else {
-      Long shipperId = (Long) routeRevision.externalCols.get("shipper_id");
-      Long shipperAddressId = (Long) routeRevision.externalCols.get("shipperAddress_id");
-      Long receiverId = (Long) routeRevision.externalCols.get("receiver_id");
-      Long receiverAddressId = (Long) routeRevision.externalCols.get("receiverAddress_id");
+      Long shipperId = (Long) routeRevision.externalCols.get("viewLeverage_shipper_id");
+      Long shipperAddressId = (Long) routeRevision.externalCols.get("viewLeverage_shipperAddress_id");
+      Long receiverId = (Long) routeRevision.externalCols.get("viewLeverage_receiver_id");
+      Long receiverAddressId = (Long) routeRevision.externalCols.get("viewLeverage_receiverAddress_id");
       if (logisticOrderTypeId != null &&
         shipperId != null && shipperAddressId != null && receiverId != null && receiverAddressId != null) {
         return entityManager
@@ -739,8 +740,8 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
     if (ScmoTools.isEmptyId(leverage.serviceType_id)) {
       throw new ApplicationException("Тип услуги не должен быть пустыми.");
     }
-    Object shippingAreaId = rrTop.externalCols.get("shippingArea_id");
-    Object deliveryAreaId = rrTop.externalCols.get("deliveryArea_id");
+    Object shippingAreaId = rrTop.externalCols.get("viewLeverage_shippingArea_id");
+    Object deliveryAreaId = rrTop.externalCols.get("viewLeverage_deliveryArea_id");
     boolean useArea = shippingAreaId != null || deliveryAreaId != null;
     if (!useArea &&
       (ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
@@ -871,7 +872,7 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
       res = StormResult.processError(StormResult.Action.EXEC, usr, true, String.format(LangRU.get(LogisticLeverage.ERR_STANDARD_ROUTE), leverage.presentAsSingleString()));
       throw new ApplicationException(res);
     }
-    boolean useArea = rrTop.externalCols.get("shippingArea_id") != null || rrTop.externalCols.get("deliveryArea_id") != null;
+    boolean useArea = rrTop.externalCols.get("viewLeverage_shippingArea_id") != null || rrTop.externalCols.get("viewLeverage_deliveryArea_id") != null;
     if (!useArea &&
       (ScmoTools.isEmptyId(leverage.shipper_id) || ScmoTools.isEmptyId(leverage.shipperAddress_id) ||
        ScmoTools.isEmptyId(leverage.receiver_id) || ScmoTools.isEmptyId(leverage.receiverAddress_id))) {
@@ -1109,19 +1110,35 @@ public class RouteRevisionServiceLogisticImpl extends ServiceCommon implements I
         mefRrev.fld(routeRevision, mefLeverage.fld(leverage));
       }
     }
+    routeRevision.externalCols.put("viewLeverage_shipper_id", leverage.shipper_id);
+    routeRevision.externalCols.put("viewLeverage_shipperAddress_id", leverage.shipperAddress_id);
+    routeRevision.externalCols.put("viewLeverage_receiver_id", leverage.receiver_id);
+    routeRevision.externalCols.put("viewLeverage_receiverAddress_id", leverage.receiverAddress_id);
+    routeRevision.externalCols.put("viewLeverage_serviceType_id", leverage.serviceType_id);
   }
 
-  /** Копирование значений атрибутов из LogisticLeverage/RouteRevision в ItemLogistic по совпадению наименования атрибута */
-  private static <T extends StormEntity> void setItemExternalCols(T fromEntity, ItemLog item) {
+  /** Копирование значений атрибутов из LogisticLeverage в ItemLogistic по совпадению наименования атрибута */
+  private static void setItemExternalCols(LogisticLeverage leverage, ItemLog item) {
     List<MetaEntityField> itemCols = MetaEntityField.getEntityBaseColumns(ItemLog.class).stream()
       .filter(mef -> ItemLogistic.class.getName().equals(mef.extensionClass))
       .collect(Collectors.toList());
     for (MetaEntityField mefItem : itemCols) {
-      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(fromEntity.getClass(), mefItem.field_name);
+      MetaEntityField mefLeverage = MetaEntityField.getFieldMeta(leverage.getClass(), mefItem.field_name);
       if (mefLeverage != null) {
-        mefItem.fld(item, mefLeverage.fld(fromEntity));
+        mefItem.fld(item, mefLeverage.fld(leverage));
       }
     }
+  }
+
+  /** Копирование значений атрибутов из RouteRevision в ItemLogistic */
+  private static void setItemExternalCols(RouteRevisionLog routeRevision, ItemLog item) {
+    item.externalCols.put("serviceType_id", routeRevision.externalCols.get("viewLeverage_serviceType_id"));
+    item.externalCols.put("shipper_id", routeRevision.externalCols.get("viewLeverage_shipper_id"));
+    item.externalCols.put("shipperAddress_id", routeRevision.externalCols.get("viewLeverage_shipperAddress_id"));
+    item.externalCols.put("receiver_id", routeRevision.externalCols.get("viewLeverage_receiver_id"));
+    item.externalCols.put("receiverAddress_id", routeRevision.externalCols.get("viewLeverage_receiverAddress_id"));
+    item.externalCols.put("shippingArea_id", routeRevision.externalCols.get("viewLeverage_shippingArea_id"));
+    item.externalCols.put("deliveryArea_id", routeRevision.externalCols.get("viewLeverage_deliveryArea_id"));
   }
 
   /** {@inheritDoc} */

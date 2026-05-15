@@ -3121,6 +3121,13 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         mefRrev.fld(routeRevision, mefLeverage.fld(leverage));
       }
     }
+    routeRevision.externalCols.put("viewLeverage_shipper_id", leverage.shipper_id);
+    routeRevision.externalCols.put("viewLeverage_shipperAddress_id", leverage.shipperAddress_id);
+    routeRevision.externalCols.put("viewLeverage_receiver_id", leverage.receiver_id);
+    routeRevision.externalCols.put("viewLeverage_receiverAddress_id", leverage.receiverAddress_id);
+    routeRevision.externalCols.put("viewLeverage_shippingArea_id", leverage.shippingArea_id);
+    routeRevision.externalCols.put("viewLeverage_deliveryArea_id", leverage.deliveryArea_id);
+    routeRevision.externalCols.put("viewLeverage_serviceType_id", leverage.serviceType_id);
   }
 
   /**
