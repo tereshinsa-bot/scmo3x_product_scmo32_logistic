@@ -68,10 +68,10 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
 
   public static final String LEVERAGES = "Leverages";
 
-  public static final String JS_VALID_ADDRESS_BY_SHIPPER = "function(x,o,oo){ return !isNumeric(o.shipperAddress_id) " +
-    "|| o.shipper_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
-  public static final String JS_VALID_ADDRESS_BY_RECEIVER = "function(x,o,oo){ return !isNumeric(o.receiverAddress_id) " +
-    "|| o.receiver_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
+  public static final String JS_VALID_ADDRESS_BY_SHIPPER = "function(x,o,oo){ return !isNumeric(o.viewLeverage_shipperAddress_id) " +
+    "|| o.viewLeverage_shipper_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
+  public static final String JS_VALID_ADDRESS_BY_RECEIVER = "function(x,o,oo){ return !isNumeric(o.viewLeverage_receiverAddress_id) " +
+    "|| o.viewLeverage_receiver_id == x.contractor_id ? true : \"@{incorrect value_@@_некорректное значение}@\"; }";
 
   @StormColumn(orderNum = 30, useOnTable = false)
   @StormLang(ru = "Номер маршрута", en = "Route number")
@@ -86,62 +86,41 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   @StormColumn(orderNum = 70, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузоотправитель", en = "Shipper")
-  @StormJPA(value = "viewLeverage_shipper_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-      expression = "(select il.shipper.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long shipper_id;
+  public Long viewLeverage_shipper_id;
 
   @StormColumn(orderNum = 80, useOnEdit = false, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес отгрузки", en = "Shipper address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf().eqUnq('!contractor_id', O.viewLeverage_shipper_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(js = JS_VALID_ADDRESS_BY_SHIPPER)
-  @StormJPA(value = "viewLeverage_shipperAddress_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-      expression = "(select il.shipperAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long shipperAddress_id;
+  public Long viewLeverage_shipperAddress_id;
 
   @StormColumn(orderNum = 100, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormEntityRef(lazyLinkTo = ContractorLog.class)
   @StormLang(ru = "Грузополучатель", en = "Receiver")
-  @StormJPA(value = "viewLeverage_receiver_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-      expression = "(select il.receiver.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long receiver_id;
+  public Long viewLeverage_receiver_id;
 
   @StormColumn(orderNum = 110, useOnEdit = false, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Адрес доставки", en = "Receiver address")
   @StormEntityRef(lazyLinkTo = ContractorAddress.class,
-    backFilterJS = "bf().eqUnq('!contractor_id', O.receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
+    backFilterJS = "bf().eqUnq('!contractor_id', O.viewLeverage_receiver_id).eq('!address_type', '" + ContractorAddressEntity.ADDRESS_TYPE.CONST.SHIPPING + "').endBf")
   @StormValidator(js = JS_VALID_ADDRESS_BY_RECEIVER)
-  @StormJPA(value = "viewLeverage_receiverAddress_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-    expression = "(select il.receiverAddress.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long receiverAddress_id;
+  public Long viewLeverage_receiverAddress_id;
 
   @StormColumn(orderNum = 160, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Зона отгрузки", en = "Shipping area")
   @StormEntityRef(lazyLinkTo = Area.class)
-  @StormJPA(value = "viewLeverage_shippingArea_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-      expression = "(select il.shippingArea.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long shippingArea_id;
+  public Long viewLeverage_shippingArea_id;
 
   @StormColumn(orderNum = 170, useOnEdit = false, useOnCreate = true, useOnCopy = true, refreshFormOnChange = true)
   @StormLang(ru = "Зона доставки", en = "Delivery area")
   @StormEntityRef(lazyLinkTo = Area.class)
-  @StormJPA(value = "viewLeverage_deliveryArea_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-      expression = "(select il.deliveryArea.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long deliveryArea_id;
+  public Long viewLeverage_deliveryArea_id;
 
   @StormColumn(orderNum = 720, useOnTable = false, refreshFormOnChange = true)
   @StormLang(ru = "Тип", en = "Service type")
   @StormEntityRef(lazyLinkTo = ServiceType.class, backFilterJS = SERVICE_TYPE_BACK_FILTER_JS)
-  @StormJPA(value = "viewLeverage_serviceType_id",
-    fieldExpression = @StormJPAFunction( //по другому обойти soft-фильтрацию не удалось
-      expression = "(select il.serviceType.id from ItemLogisticEntity il where il.item = {0})", fields = "route_item_id"))
-  public Long serviceType_id;
+  public Long viewLeverage_serviceType_id;
 
   @StormColumn(orderNum = 730, useOnTable = false)
   @StormLang(ru = "Исполнитель", en = "Contractor")
@@ -187,20 +166,19 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public String leverages;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormJPA("status_isApproved")
-  public Boolean isApproved;
+  public Boolean status_isApproved;
 
 
   @Override
   public void overrideColEach(MetaEntityField mef) {
     switch (mef.field_name) {
       case "logisticOrderType_id":
-      case "shipper_id":
-      case "shipperAddress_id":
-      case "receiver_id":
-      case "receiverAddress_id":
-      case "shippingArea_id":
-      case "deliveryArea_id":
+      case "viewLeverage_shipper_id":
+      case "viewLeverage_shipperAddress_id":
+      case "viewLeverage_receiver_id":
+      case "viewLeverage_receiverAddress_id":
+      case "viewLeverage_shippingArea_id":
+      case "viewLeverage_deliveryArea_id":
       case "created_at":
       case "status_id":
         mef.use_on_table = true;
@@ -220,7 +198,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
         mef.show_on_detail = false;
         mef.use_on_edit = false;
         break;
-      case "servicetype_id":
+      case "viewLeverage_servicetype_id":
       case "leverages":
         mef.use_on_table = true;
         mef.show_on_table = false;
@@ -255,16 +233,16 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
           case "status_id":
             mef.use_on_edit = true;
             break;
-          case "shipperAddress_id":
+          case "viewLeverage_shipperAddress_id":
             mef.columnNameRU = standardRoute ? "Адрес отгрузки" : "Адрес грузоотправителя";
             break;
-          case "receiverAddress_id":
+          case "viewLeverage_receiverAddress_id":
             mef.columnNameRU = standardRoute ? "Адрес доставки" : "Адрес грузополучателя";
             break;
-          case "shippingArea_id":
-          case "deliveryArea_id":
+          case "viewLeverage_shippingArea_id":
+          case "viewLeverage_deliveryArea_id":
             if (standardRoute) {
-              mef.is_screen_required = model.externalCols.get("shippingArea_id") != null || model.externalCols.get("deliveryArea_id") != null;
+              mef.is_screen_required = model.externalCols.get("viewLeverage_shippingArea_id") != null || model.externalCols.get("viewLeverage_deliveryArea_id") != null;
             }
             break;
         }
@@ -302,29 +280,29 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public void refreshOnDataChange(String fieldName, UserBase usr, Search search, StormWidgetParamsMeta.Contexts contextWp, StormEntity model, List<MetaEntityField> newCols) {
     super.refreshOnDataChange(fieldName, usr, search, contextWp, model, newCols);
     switch (fieldName) {
-      case "shipper_id":
-        model.externalCols.remove("shipperAddress_id");
+      case "viewLeverage_shipper_id":
+        model.externalCols.remove("viewLeverage_shipperAddress_id");
         break;
-      case "receiver_id":
-        model.externalCols.remove("receiverAddress_id");
+      case "viewLeverage_receiver_id":
+        model.externalCols.remove("viewLeverage_receiverAddress_id");
         break;
-      case "serviceType_id":
+      case "viewLeverage_serviceType_id":
         this.stockNode_id = null;
         break;
-      case "shippingArea_id":
-      case "deliveryArea_id":
+      case "viewLeverage_shippingArea_id":
+      case "viewLeverage_deliveryArea_id":
         if (isStandardRoute(model.id)) {
-          boolean useArea = model.externalCols.get("shippingArea_id") != null || model.externalCols.get("deliveryArea_id") != null;
+          boolean useArea = model.externalCols.get("viewLeverage_shippingArea_id") != null || model.externalCols.get("viewLeverage_deliveryArea_id") != null;
           if (useArea) {
-            model.externalCols.remove("shipper_id");
-            model.externalCols.remove("shipperAddress_id");
-            model.externalCols.remove("receiver_id");
-            model.externalCols.remove("receiverAddress_id");
+            model.externalCols.remove("viewLeverage_shipper_id");
+            model.externalCols.remove("viewLeverage_shipperAddress_id");
+            model.externalCols.remove("viewLeverage_receiver_id");
+            model.externalCols.remove("viewLeverage_receiverAddress_id");
           }
           for (MetaEntityField col : newCols) {
             switch (col.field_name) {
-              case "shippingArea_id":
-              case "deliveryArea_id":
+              case "viewLeverage_shippingArea_id":
+              case "viewLeverage_deliveryArea_id":
                 col.is_screen_required = useArea;
                 break;
             }
@@ -407,11 +385,11 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
     routeRevision.copyRouteRevisionRestrictions = false;
 
     if (standardRoute) {
-      if (model.externalCols.get("shippingArea_id") != null && model.externalCols.get("deliveryArea_id") != null) {
-        model.externalCols.remove("shipper_id");
-        model.externalCols.remove("shipperAddress_id");
-        model.externalCols.remove("receiver_id");
-        model.externalCols.remove("receiverAddress_id");
+      if (model.externalCols.get("viewLeverage_shippingArea_id") != null && model.externalCols.get("viewLeverage_deliveryArea_id") != null) {
+        model.externalCols.remove("viewLeverage_shipper_id");
+        model.externalCols.remove("viewLeverage_shipperAddress_id");
+        model.externalCols.remove("viewLeverage_receiver_id");
+        model.externalCols.remove("viewLeverage_receiverAddress_id");
       }
       revisionLogisticService.validateStandardRoute(routeRevision);
       if (routeRevision.isJustCreated && ScmoTools.isEmptyId(routeRevision.route_id)) {

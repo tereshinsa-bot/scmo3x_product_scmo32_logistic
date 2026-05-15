@@ -1955,12 +1955,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     RouteRevisionLog routeRevision = new RouteRevisionLog();
     routeRevision.name = name;
     routeRevision.externalCols.put("logisticOrderType_id", logisticsOrder.logisticsorder_type_id);
-    routeRevision.externalCols.put("shippingArea_id", logisticsOrder.shippingArea_id);
-    routeRevision.externalCols.put("deliveryArea_id", logisticsOrder.deliveryArea_id);
-//    routeRevision.externalCols.put("shipper_id", logisticsOrder.shipper_id);
-//    routeRevision.externalCols.put("shipperAddress_id", logisticsOrder.shipper_address_id);
-//    routeRevision.externalCols.put("receiver_id", logisticsOrder.receiver_id);
-//    routeRevision.externalCols.put("receiverAddress_id", logisticsOrder.receiver_address_id);
+    routeRevision.externalCols.put("viewLeverage_shippingArea_id", logisticsOrder.shippingArea_id);
+    routeRevision.externalCols.put("viewLeverage_deliveryArea_id", logisticsOrder.deliveryArea_id);
     routeRevision.routerevision_version = 0L;
     routeRevision.copyFrom_id = StormEntity.EMPTY_ID; //костыль! иначе при создании будет копироваться ТСИ последней ревизии
     routeRevision.copyBOM = false;
@@ -2016,12 +2012,8 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     assert routeRevision != null;
     routeRevision.status_id = stService.getApprovedStatusId(StatusAllowed.ENTITY_NAME_ROUTEREVISIONLOG, usr);
     // Костыль: поля ниже нужны для валидации, берутся из viewLeverage и поэтому до закрытия транзакции при перечитывании записи не подтянутся
-    routeRevision.externalCols.put("shippingArea_id", logisticsOrder.shippingArea_id);
-    routeRevision.externalCols.put("deliveryArea_id", logisticsOrder.deliveryArea_id);
-//    routeRevision.externalCols.put("shipper_id", logisticsOrder.shipper_id);
-//    routeRevision.externalCols.put("shipperAddress_id", logisticsOrder.shipper_address_id);
-//    routeRevision.externalCols.put("receiver_id", logisticsOrder.receiver_id);
-//    routeRevision.externalCols.put("receiverAddress_id", logisticsOrder.receiver_address_id);
+    routeRevision.externalCols.put("viewLeverage_shippingArea_id", logisticsOrder.shippingArea_id);
+    routeRevision.externalCols.put("viewLeverage_deliveryArea_id", logisticsOrder.deliveryArea_id);
     res = routeRevision.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res.getLastMessage());
