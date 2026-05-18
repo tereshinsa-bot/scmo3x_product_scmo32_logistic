@@ -407,6 +407,7 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
   }
 
   @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED)
   public void allocateServicesAmountByPackage(Long bundleId, Long documentId, UserBase usr) {
     if (documentId == null && bundleId == null) {
       return;

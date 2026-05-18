@@ -197,15 +197,31 @@ public class BundleServiceImpl extends ServiceCommon implements BundleService {
     if (doc == null || doc.bundle_id == null) {
       return;
     }
-    BundleEntity bundle = entityManager.find(BundleEntity.class, doc.bundle_id);
-    if (bundle == null || bundle.getDocuments().size() < 2) {
+    Long bundleId = doc.bundle_id;
+    BundleEntity bundleE = entityManager.find(BundleEntity.class, bundleId);
+    if (bundleE == null || bundleE.getDocuments().size() < 2) {
       return;
     }
+    boolean needObsoleteBundle = bundleE.getDocuments().stream()
+        .filter(document -> !documentId.equals(document.getId()))
+        .allMatch(document -> document.getStatus() != null && document.getStatus().getIsObsolete());
+
     doc.bundle_id = null;
     doc.updateBundle = true;
     StormResult res = doc.save(usr, true, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res);
+    }
+
+    if (needObsoleteBundle) {
+      StormCache.remove(Bundle.class, bundleId);
+      Bundle bundle = StormEntity.findByID(Bundle.class, bundleId);
+      assert bundle != null;
+      bundle.status_id = statusService.getObsoleteStatusId();
+      res = bundle.save(usr, true, false, null);
+      if (!res.wasSuccessful()) {
+        throw new ApplicationException(res.getLastMessage());
+      }
     }
   }
 
