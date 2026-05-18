@@ -49,6 +49,7 @@ import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
+import ru.rightstep.scmo.interfaces.IOverrideLogObjectFieldsDetailed;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -96,7 +97,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormLang(ru = "Документы исполнения", en = "Documents")
 @StormEntityConfig(disableCreate = true, disableCopy = true)
 @StormSmartPack(shortPackRef = true)
-public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView, IOverrideMetaEntityRefs {
+public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity> implements ITreeView, IOverrideMetaEntityRefs, IOverrideLogObjectFieldsDetailed {
 
   public static final String SERVICES = "Services";
 
@@ -1251,10 +1252,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             prevStatusRankWorst = 0;
           }
           if (
-              enWorstJobComponentLogisticView == null 
-              || 
+              enWorstJobComponentLogisticView == null
+              ||
               prevStatusRank.compareTo(prevStatusRankWorst) > 0
-              ) 
+              )
           {
             enWorstJobComponentLogisticView = enJobComponentLogisticView;
           }
@@ -2044,7 +2045,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .executeInCommonTransaction((entityManager, locale) -> entityManager.find(ContractorAddressEntity.class, address_id), null);
     return address != null ? address.getFullAddress() : null;
   }
-  
+
   public String fillVehicleNo() {
     String ret = null;
     if (this.transportfleet_id != null) {
@@ -2185,4 +2186,23 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             .map(ContractorContactPhoneEntity::getPhone)
             .collect(Collectors.joining(delimeter)) : null;
   }
+
+  /** Дополнения к истории изменений */
+	@Override
+	public Map<Class<? extends StormEntity>, List<Long>> getAdditionalLogObjectIds(Long objectId) {
+		Map<Class<? extends StormEntity>, List<Long>> res = new HashMap<>();
+		IDataSource ds = getDataSource();
+
+		// Явно указываем список Тарных мест, чтобы в лог включились также их расширения
+		List<Long> pckIds = ds.executeInCommonTransaction((em, l)->{
+			return em.createQuery("select e.id from LeverageDocumentPackageEntity e where e.document.id = :id", Long.class)
+					.setParameter("id", objectId)
+					.getResultList();
+		}, null);
+
+		res.put(LeverageDocumentPackage.class, pckIds);
+
+		return res;
+	}
+
 }

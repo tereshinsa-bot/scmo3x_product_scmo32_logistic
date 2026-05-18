@@ -46,6 +46,7 @@ import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.adm.UserEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.interfaces.IOverrideLogObjectFieldsDetailed;
 import ru.rightstep.scmo.interfaces.IStormStatusModel;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -89,7 +90,7 @@ import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.textArea;
 @StormEntityConfig(disableCreate = true, disableCopy = true, disableDelete = true,
   defaultOrder = @StormDefaultOrder(column = "logisticsorder_id", isDesc = true))
 @StormSmartPack(shortPackRef = true)
-public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs, IStormStatusModel {
+public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationLogViewEntity> implements IOverrideMetaEntityRefs, IStormStatusModel, IOverrideLogObjectFieldsDetailed {
 
   public static final String SERVICES = "Services";
   public static final String PACKAGES = "Packages";
@@ -998,6 +999,25 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
 	@Override
 	public String getStatusAllowedEntityName() {
 		return StatusAllowed.ENTITY_NAME_JOBSTEPLOG;
+	}
+
+  /** Дополнения к истории изменений */
+	@Override
+	public Map<Class<? extends StormEntity>, List<Long>> getAdditionalLogObjectIds(Long objectId) {
+		Map<Class<? extends StormEntity>, List<Long>> res = new HashMap<>();
+		IDataSource ds = getDataSource();
+		// Явно указываем список Тарных мест, чтобы в лог включились также их расширения
+		List<Long> pckIds = ds.executeInCommonTransaction((em, l)->{
+			return em.createQuery("select p.id from TransportationLogViewEntity e"
+					+ " join e.logisticsorder lo"
+					+ " join lo.logOrderPackageList p where e.id = :id", Long.class)
+					.setParameter("id", objectId)
+					.getResultList();
+		}, null);
+
+		res.put(LogisticsOrderPackages.class, pckIds);
+
+		return res;
 	}
 
 }
