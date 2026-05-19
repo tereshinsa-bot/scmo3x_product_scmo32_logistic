@@ -166,7 +166,7 @@ public class RouteRevisionLogistic extends AbstractStormExtension<RouteRevisionL
   public String leverages;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  public Boolean status_isApproved;
+  public Boolean revision_status_isApproved;
 
 
   @Override
