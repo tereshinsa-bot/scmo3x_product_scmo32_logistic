@@ -396,6 +396,28 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   }
 
   @Override
+  public StormResult validateAllBeforeSave(List<? extends StormEntity> models, UserBase usr, boolean isSilent, Contexts contextWp) {
+    if (models.size() > 1) {
+      Map<Long, Long> docMap = new HashMap<>(); //мап последних по порядку записей в разрезе ДИ
+      // Для каждого ДИ определяем последнюю запись,
+      // чтобы пересчет стоимости услуг выполнить только по ней (нет смысла пересчитывать по каждой записи)
+      for (StormEntity model : models) {
+        LeverageDocumentPackage m = (LeverageDocumentPackage) model;
+        if (m.document_id != null) {
+          docMap.put(m.document_id, m.id);
+        }
+      }
+      for (StormEntity model : models) {
+        LeverageDocumentPackage m = (LeverageDocumentPackage) model;
+        if (m.document_id == null || !m.id.equals(docMap.get(m.document_id))) {
+          m.postRecalc = true; //не выполнять пересчет после сохранения
+        }
+      }
+    }
+    return super.validateAllBeforeSave(models, usr, isSilent, contextWp);
+  }
+
+  @Override
   public void validateBeforeSave(LeverageDocumentPackageEntity entity, Locale locale, Contexts context, EntityManager em,	ApplicationContext appContext, UserBase usr) throws Exception {
   	super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
@@ -454,10 +476,8 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @Override
   public void afterSave(LeverageDocumentPackageEntity entity, HttpServletRequest request, Contexts context, EntityManager entityManager,	ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, request, context, entityManager, appContext, usr);
-    if (!(context != null && context.getContextItem(ServiceLeverageDocument.CONTEXT_RECALC_PACKAGE_AMOUNT) != null)) { // Чтоб избежать зацикливания в afterSave
-      if (!postRecalc) {
-        recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
-      }
+    if (!this.postRecalc) {
+      recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
     }
   }
 
