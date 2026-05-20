@@ -26,7 +26,6 @@ import java.util.List;
 public interface ServiceLeverageDocument {
 
   String NAME = "ServiceLeverageDocument";
-  String CONTEXT_RECALC_PACKAGE_AMOUNT = "recalcPackageAmount";
 
   /**
    * Перенос данных тарных мест для документа исполнения

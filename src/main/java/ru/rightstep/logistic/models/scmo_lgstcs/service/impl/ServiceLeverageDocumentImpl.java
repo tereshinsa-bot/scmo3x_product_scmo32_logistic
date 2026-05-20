@@ -46,7 +46,6 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
-import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.math.BigDecimal;
@@ -480,8 +479,6 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     if (mapAmountByPackage.isEmpty()) {
       return;
     }
-    StormWidgetParamsMeta.Contexts context = new StormWidgetParamsMeta.Contexts();
-    context = context.assignContext(CONTEXT_RECALC_PACKAGE_AMOUNT, "false"); // Чтоб избежать зацикливания в afterSave
 
     entityManager
       .createQuery("delete from LeverageDocumentPackageAmountEntity e where e.documentPackage.id in (:ids)")
@@ -489,9 +486,9 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
       .executeUpdate();
 
     for (Map.Entry<Long, Map<Long, BigDecimal>> entry : mapAmountByPackage.entrySet()) {
-      LeverageDocumentPackage pck = StormEntity.findByID(LeverageDocumentPackage.class, entry.getKey());
-      assert pck != null;
-      BigDecimal currAmount = isBasicCurrency ? pck.totalServicesAmountBasicCurrency : pck.totalServicesAmount;
+      LeverageDocumentPackageEntity pckEn = entityManager.find(LeverageDocumentPackageEntity.class, entry.getKey());
+      assert pckEn != null;
+      BigDecimal currAmount = isBasicCurrency ? pckEn.getTotalServicesAmountBasicCurrency() : pckEn.getTotalServicesAmount();
       if (currAmount == null) {
         currAmount = BigDecimal.ZERO;
       }
@@ -501,14 +498,11 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
           amount = null;
         }
         if (isBasicCurrency) {
-          pck.totalServicesAmountBasicCurrency = amount;
+          pckEn.setTotalServicesAmountBasicCurrency(amount);
         } else {
-          pck.totalServicesAmount = amount;
+          pckEn.setTotalServicesAmount(amount);
         }
-        StormResult res = pck.save(usr, true, false, context);
-        if (!res.wasSuccessful()) {
-          throw new ApplicationException(res.getLastMessage());
-        }
+        entityManager.merge(pckEn);
       }
 
       for (Map.Entry<Long, BigDecimal> subentry : entry.getValue().entrySet()) {
