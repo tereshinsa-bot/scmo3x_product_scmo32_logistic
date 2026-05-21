@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.google.common.collect.Lists;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -27,6 +28,7 @@ import ru.rightstep.core.meta.query.FilterExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_jm.MessageToTrDocCustomerModal;
 import ru.rightstep.logistic.models.scmo_jm.TransportationLogConf;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
@@ -34,6 +36,8 @@ import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherLineEntity;
 import ru.rightstep.scmo.models.base.ColorClass;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -808,11 +812,28 @@ public class TransportationDocument extends LeverageDocument {
 
     StormResult res;
 
-    if (!this.isJustCreated && TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed())) {
-      if (entity.getLeverageDocumentServices() == null || entity.getLeverageDocumentServices().isEmpty()) {
-        res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
-          ERR_EMPTY_DOCUMENT_SERVICES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
-        throw new ApplicationException(res);
+    if (!this.isJustCreated) {
+      if (TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed())) {
+        if (entity.getLeverageDocumentServices() == null || entity.getLeverageDocumentServices().isEmpty()) {
+          res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
+            ERR_EMPTY_DOCUMENT_SERVICES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString());
+          throw new ApplicationException(res);
+        }
+      }
+      if (!TRUE.equals(this.priceconfirmed) && TRUE.equals(entity.getPriceconfirmed()) &&
+        CollectionUtils.isNotEmpty(entity.getVoucherLineLogisticSet())) {
+        String voucherCodes = entity.getVoucherLineLogisticSet().stream()
+          .map(VoucherLineLogisticEntity::getVoucherLine).filter(Objects::nonNull)
+          .map(VoucherLineEntity::getVoucher)
+          .filter(v -> v != null &&
+            v.getStatus() != null && !v.getStatus().getIsStopped() && !v.getStatus().getIsNew())
+          .map(VoucherEntity::getCode)
+          .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+        if (StringUtils.isNotBlank(voucherCodes)) {
+          res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
+            Bundle.ERR_VOUCHERS_STATUSES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString(), voucherCodes);
+          throw new ApplicationException(res);
+        }
       }
     }
 
