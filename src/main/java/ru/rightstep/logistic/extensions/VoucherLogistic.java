@@ -5,15 +5,12 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.ppm.VoucherLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.PropertyCodes;
-import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
 import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
-import ru.rightstep.scmo.domain.entity.mlm.JobCalendarEntity;
-import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_mlm.JobTimesheet;
-import ru.rightstep.scmo.models.scmo_mlm.service.JobCalendarService;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.Storm;
@@ -24,8 +21,6 @@ import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
 import javax.persistence.EntityManager;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.*;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;
@@ -80,6 +75,7 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
     super.validateBeforeSave(model, entity, locale, context, em, appContext, usr);
     Voucher voucher = (Voucher) model;
     VoucherEntity voucherEn = (VoucherEntity) entity;
+    VoucherLogisticService voucherLogisticService = getVoucherLogisticService();
 
     if (model.isJustCreated && model.externalCols.get("propertyCode_id") == null) {
       Long propertyCodeId = em
@@ -88,60 +84,29 @@ public class VoucherLogistic extends AbstractStormExtension<Voucher> {
       model.externalCols.put("propertyCode_id", propertyCodeId);
     }
 
+    List<JobTimesheet> jobTimesheets = null;
     if (model.isJustCreated ||
       !Objects.equals(voucher.docsPackageDate, voucherEn.getDocsPackageDate()) ||
-      !Objects.equals(voucher.voucherApprovalActualDate, voucherEn.getVoucherApprovalActualDate()) ||
       !Objects.equals(voucher.processingForeman_id, voucherEn.getProcessingForeman() != null ? voucherEn.getProcessingForeman().getId() : null)
     ) {
-
-      List<JobTimesheet> jobTimesheets = null;
-      if (voucher.processingForeman_id != null && (voucher.docsPackageDate != null || voucher.voucherApprovalActualDate != null)) {
-        MlmNodeEntity mlmNode = Optional
-          .ofNullable(em.find(EmployeeEntity.class, voucher.processingForeman_id))
-          .map(EmployeeEntity::getMlmNode).orElse(null);
-        if (mlmNode != null) {
-          JobCalendarEntity jobCalendar = mlmNode.getJobcalendarInh();
-          if (jobCalendar != null) {
-          jobTimesheets = getJobCalendarService().getTimeSheet(jobCalendar.getId(), null, mlmNode.getId());
-          }
-        }
+      if (voucher.processingForeman_id != null && voucher.docsPackageDate != null) {
+        jobTimesheets = voucherLogisticService.getJobTimesheetsOfEmployee(voucher.processingForeman_id);
       }
       if (voucher.docsPackageDate != null && voucher.processingForeman_id != null) {
         int actAgreePer = 0;
         if (voucher.contract_id != null) {
           actAgreePer = Optional.ofNullable(em.find(ContractEntity.class, voucher.contract_id)).map(ContractEntity::getActAgreePer).orElse(0);
         }
-        voucher.voucherAcceptanceDueDate = calcDate(jobTimesheets, voucher.docsPackageDate, actAgreePer);
+        voucher.voucherAcceptanceDueDate = voucherLogisticService.calcDate(jobTimesheets, voucher.docsPackageDate, actAgreePer);
       } else {
         voucher.voucherAcceptanceDueDate = null;
       }
-      if (voucher.voucherApprovalActualDate != null && voucher.processingForeman_id != null) {
-        int actPayPer = 0;
-        if (voucher.contract_id != null) {
-          actPayPer = Optional.ofNullable(em.find(ContractEntity.class, voucher.contract_id)).map(ContractEntity::getActPayPer).orElse(0);
-        }
-        voucher.paymentDueDate = calcDate(jobTimesheets, voucher.voucherApprovalActualDate, actPayPer);
-      } else {
-        voucher.paymentDueDate = null;
-      }
     }
+    voucher.paymentDueDate = voucherLogisticService.calcPaymentDueDate(voucher, jobTimesheets);
   }
 
-  private static LocalDateTime calcDate(List<JobTimesheet> jobTimesheets, LocalDateTime date, int workdays) {
-    if (jobTimesheets == null || date == null) {
-      return null;
-    }
-    return jobTimesheets.stream()
-      .map(s -> s.date.toLocalDate())
-      .filter(d -> d.isAfter(date.toLocalDate()))
-      .distinct().sorted()
-      .limit(workdays)
-      .max(LocalDate::compareTo).orElse(date.toLocalDate()).atStartOfDay();
-
-  }
-
-  private static JobCalendarService getJobCalendarService() {
-    return Storm.getBean(JobCalendarService.class);
+  private static VoucherLogisticService getVoucherLogisticService() {
+    return Storm.getBean(VoucherLogisticService.class);
   }
 
   @Override
