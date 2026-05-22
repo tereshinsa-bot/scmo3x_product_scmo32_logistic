@@ -10,6 +10,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageAmountEntity;
@@ -17,12 +18,18 @@ import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocumentPackage;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
+import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.mdm.ContractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ServiceEntity;
+import ru.rightstep.scmo.domain.entity.mlm.JobCalendarEntity;
+import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.models.scmo_mdm.service.StatusService;
+import ru.rightstep.scmo.models.scmo_mlm.JobTimesheet;
+import ru.rightstep.scmo.models.scmo_mlm.service.JobCalendarService;
 import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherLine;
 import ru.rightstep.scmo.models.scmo_ppm.VoucherType2Object;
@@ -33,6 +40,8 @@ import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -49,6 +58,9 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
 
   @Autowired
   private IWorkflowService wfService;
+
+  @Autowired
+  private JobCalendarService jobCalendarService;
 
 
 
@@ -502,6 +514,66 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
       .filter(code -> code.matches(voucher.str_code + "_\\d+"))
       .map(item -> Integer.parseInt(item.split("_")[1]))
       .max(Integer::compareTo).orElse(0);
+  }
+
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  @Override
+  public LocalDateTime calcPaymentDueDate(Voucher voucher, List<JobTimesheet> jobTimesheets) {
+    if (voucher == null) {
+      return null;
+    }
+    VoucherEntity voucherEn = null;
+    if (ScmoTools.isNotEmptyId(voucher.id)) {
+      voucherEn = entityManager.find(VoucherEntity.class, voucher.id);
+    }
+    LocalDateTime paymentDueDate = voucher.paymentDueDate;
+    if (voucherEn == null ||
+      !Objects.equals(voucher.voucherApprovalActualDate, voucherEn.getVoucherApprovalActualDate()) ||
+      !Objects.equals(voucher.processingForeman_id, voucherEn.getProcessingForeman() != null ? voucherEn.getProcessingForeman().getId() : null)
+    ) {
+      paymentDueDate = null;
+      if (voucher.voucherApprovalActualDate != null && voucher.processingForeman_id != null) {
+        int actPayPer = 0;
+        if (voucher.contract_id != null) {
+          actPayPer = Optional.ofNullable(entityManager.find(ContractEntity.class, voucher.contract_id)).map(ContractEntity::getActPayPer).orElse(0);
+        }
+        if (jobTimesheets == null) {
+          jobTimesheets = getJobTimesheetsOfEmployee(voucher.processingForeman_id);
+        }
+        paymentDueDate = calcDate(jobTimesheets, voucher.voucherApprovalActualDate, actPayPer);
+      }
+    }
+    return paymentDueDate;
+  }
+
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  @Override
+  public List<JobTimesheet> getJobTimesheetsOfEmployee(Long employeeId) {
+    List<JobTimesheet> jobTimesheets = null;
+    MlmNodeEntity mlmNode = Optional
+      .ofNullable(JPAHelper.find(EmployeeEntity.class, employeeId, entityManager))
+      .map(EmployeeEntity::getMlmNode).orElse(null);
+    if (mlmNode != null) {
+      JobCalendarEntity jobCalendar = mlmNode.getJobcalendarInh();
+      if (jobCalendar != null) {
+        jobTimesheets = jobCalendarService.getTimeSheet(jobCalendar.getId(), null, mlmNode.getId());
+      }
+    }
+    return jobTimesheets;
+  }
+
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  @Override
+  public LocalDateTime calcDate(List<JobTimesheet> jobTimesheets, LocalDateTime fromDate, int workdays) {
+    if (jobTimesheets == null || fromDate == null) {
+      return null;
+    }
+    return jobTimesheets.stream()
+      .map(s -> s.date.toLocalDate())
+      .filter(d -> d.isAfter(fromDate.toLocalDate()))
+      .distinct().sorted()
+      .limit(workdays)
+      .max(LocalDate::compareTo).orElse(fromDate.toLocalDate()).atStartOfDay();
   }
 
 }

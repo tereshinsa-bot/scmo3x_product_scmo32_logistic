@@ -1,6 +1,11 @@
 package ru.rightstep.logistic.models.scmo_ppm.service;
 
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mlm.JobTimesheet;
+import ru.rightstep.scmo.models.scmo_ppm.Voucher;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Интерфейс для работы с Актами (модуль "Логистика")
@@ -23,4 +28,22 @@ public interface VoucherLogisticService {
    */
   void syncBundleVoucherLines(Long bundleId, UserBase usr);
 
+  /**
+   * Расчет плановой даты оплаты Акта
+   *
+   * @param voucher       модель Акта
+   * @param jobTimesheets рабочее время сотрудника ответственного за обработку документов
+   * @return Плановая дата оплаты Акта
+   */
+  LocalDateTime calcPaymentDueDate(Voucher voucher, List<JobTimesheet> jobTimesheets);
+
+  /**
+   * Рабочее время сотрудника
+   *
+   * @param employeeId ID сотрудника
+   * @return список часов рабочего времени сотрудника
+   */
+  List<JobTimesheet> getJobTimesheetsOfEmployee(Long employeeId);
+
+  LocalDateTime calcDate(List<JobTimesheet> jobTimesheets, LocalDateTime fromDate, int workdays);
 }
