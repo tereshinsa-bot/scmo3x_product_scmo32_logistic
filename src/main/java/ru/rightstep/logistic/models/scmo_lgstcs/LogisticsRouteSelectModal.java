@@ -122,12 +122,12 @@ public class LogisticsRouteSelectModal extends StormEntityModal<Long> {
   public void overrideColEach(MetaEntityField mef) {
     if (mef.field_name.equals("routerevision_id")) {
       mef.back_filter_js = "bf()" +
-        ".eqUnqOrNull('!shipper_id', O.shipper_id)" +
-        ".eqUnqOrNull('!shipperAddress_id', O.shipperAddress_id)" +
-        ".eqUnqOrNull('!receiver_id', O.receiver_id)" +
-        ".eqUnqOrNull('!receiverAddress_id', O.receiverAddress_id)" +
-        ".eqUnqOrNull('!shippingArea_id', O.shippingArea_id)" +
-        ".eqUnqOrNull('!deliveryArea_id', O.deliveryArea_id)" +
+        ".eqUnqOrNull('!viewLeverage_shipper_id', O.shipper_id)" +
+        ".eqUnqOrNull('!viewLeverage_shipperAddress_id', O.shipperAddress_id)" +
+        ".eqUnqOrNull('!viewLeverage_receiver_id', O.receiver_id)" +
+        ".eqUnqOrNull('!viewLeverage_receiverAddress_id', O.receiverAddress_id)" +
+        ".eqUnqOrNull('!viewLeverage_shippingArea_id', O.shippingArea_id)" +
+        ".eqUnqOrNull('!viewLeverage_deliveryArea_id', O.deliveryArea_id)" +
         ".eqUnq('!logisticOrderType_id', O.logisticsorder_type_id)" +
         ".eqUnq('!revision_status_isApproved', true)" +
         ".eq('!itemtype_code', '" + ItemTypeEntity.Codes.STANDARD_ROUTES + "')" +
