@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
@@ -28,12 +29,15 @@ import ru.rightstep.core.meta.query.QueryMeta;
 import ru.rightstep.core.utils.DateHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
+import ru.rightstep.logistic.domain.entity.ppm.VoucherLineLogisticEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.BundleService;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactLookup;
 import ru.rightstep.logistic.models.scmo_mdm.ContractorContactPhoneLookup;
 import ru.rightstep.logistic.models.scmo_ppm.service.VoucherLogisticService;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
+import ru.rightstep.scmo.domain.entity.ppm.VoucherLineEntity;
 import ru.rightstep.scmo.interfaces.IOverrideFileToEntitySummary;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -100,11 +104,13 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   public static final String GROUP6 = "Group6";
 
   public static final String ERR_EMPTY_DOCUMENT_SERVICES = "The price cannot be confirmed because the Documents %s does not specify the services.";
+  public static final String ERR_VOUCHERS_STATUSES = "To update the price, you must set the vouchers %s to edit mode.";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(ERR_EMPTY_DOCUMENT_SERVICES, "Ставка не может быть согласована, так как в Документах Исполнения %s не указаны услуги.");
+    LangRU.put(ERR_VOUCHERS_STATUSES, "Для корректировки стоимости услуг необходимо перевести Акты %s на редактирование.");
   }
 
 
@@ -589,25 +595,37 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
 
   @Override
   public void validateBeforeSave(BundleEntity entity, Locale locale, StormWidgetParamsMeta.Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
-//    if (this.dateActualStart == null && this.dateActualEnd != null) {
-//      throw new ApplicationException("Не введена фактическая дата начала.");
-//    }
-//    if (this.dateActualStart != null && this.dateActualEnd != null && this.dateActualStart.isAfter(this.dateActualEnd)) {
-//      throw new ApplicationException("Фактическая дата начала не может быть позже фактической даты завершения.");
-//    }
+    StormResult res;
 
-    if (!this.isJustCreated && TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed()) &&
-      entity.getDocuments() != null && !entity.getDocuments().isEmpty()) {
-      String errdocs = entity.getDocuments().stream()
-        .filter(doc
-          -> doc.getLeverageDocumentServices() == null
-          || doc.getLeverageDocumentServices().isEmpty())
-        .map(LeverageDocumentEntity::getCode)
-        .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
-      if (StringUtils.isNotBlank(errdocs)) {
-        StormResult res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
-          ERR_EMPTY_DOCUMENT_SERVICES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString(), errdocs);
-        throw new ApplicationException(res);
+    if (!this.isJustCreated) {
+      if (TRUE.equals(this.priceconfirmed) && !TRUE.equals(entity.getPriceconfirmed()) &&
+        CollectionUtils.isNotEmpty(entity.getDocuments())) {
+        String errdocs = entity.getDocuments().stream()
+          .filter(doc
+            -> doc.getLeverageDocumentServices() == null
+            || doc.getLeverageDocumentServices().isEmpty())
+          .map(LeverageDocumentEntity::getCode)
+          .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+        if (StringUtils.isNotBlank(errdocs)) {
+          res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
+            ERR_EMPTY_DOCUMENT_SERVICES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString(), errdocs);
+          throw new ApplicationException(res);
+        }
+      }
+      if (!TRUE.equals(this.priceconfirmed) && TRUE.equals(entity.getPriceconfirmed()) &&
+        CollectionUtils.isNotEmpty(entity.getVoucherLineLogisticSet())) {
+        String voucherCodes = entity.getVoucherLineLogisticSet().stream()
+          .map(VoucherLineLogisticEntity::getVoucherLine).filter(Objects::nonNull)
+          .map(VoucherLineEntity::getVoucher)
+          .filter(v -> v != null &&
+            v.getStatus() != null && !v.getStatus().getIsStopped() && !v.getStatus().getIsNew())
+          .map(VoucherEntity::getCode)
+          .sorted().collect(Collectors.joining(STR_COMMA_SPACE));
+        if (StringUtils.isNotBlank(voucherCodes)) {
+          res = StormResult.validationError(StormResult.Action.SAVE, usr, true,
+            ERR_VOUCHERS_STATUSES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString(), voucherCodes);
+          throw new ApplicationException(res);
+        }
       }
     }
 
