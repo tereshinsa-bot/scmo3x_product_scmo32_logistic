@@ -626,6 +626,8 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
             ERR_VOUCHERS_STATUSES, StormResult.STR_CHECK_AND_REPLY, this.presentAsSingleString(), voucherCodes);
           throw new ApplicationException(res);
         }
+
+        getVoucherLogisticService().deleteBundleVoucherLines(this.id, usr);
       }
     }
 
@@ -718,10 +720,9 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
     if (TRUE.equals(this.priceconfirmed) && entity.getStatus() != null && entity.getStatus().getIsCompleted()) {
       boolean dbUnCompleted = StormEntity.byIDInNewTransRO(Bundle.class, this.id)
         .flatMap(bundle -> StormEntity.byIDRO(Status.class, bundle.status_id))
-        .filter(s -> s == null || !s.is_completed).isPresent();
+        .filter(s -> !s.is_completed).isPresent();
       if (dbUnCompleted) {
-        VoucherLogisticService voucherLogisticService = Storm.getBean(VoucherLogisticService.class);
-        voucherLogisticService.syncBundleVoucherLines(this.id, usr);
+        getVoucherLogisticService().syncBundleVoucherLines(this.id, usr);
       }
     }
   }
@@ -751,6 +752,11 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
   @JsonIgnore
   private static BundleService getBundleService() {
     return Storm.getBean(BundleService.class);
+  }
+
+  @JsonIgnore
+  private static VoucherLogisticService getVoucherLogisticService() {
+    return Storm.getBean(VoucherLogisticService.class);
   }
 
   @Override
