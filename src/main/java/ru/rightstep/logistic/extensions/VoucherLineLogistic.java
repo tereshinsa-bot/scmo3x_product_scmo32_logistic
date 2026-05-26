@@ -20,6 +20,7 @@ import ru.rightstep.scmo.storm.AbstractStormExtension;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
@@ -152,6 +153,12 @@ public class VoucherLineLogistic extends AbstractStormExtension<VoucherLine> {
     groupMeta.setHeaderless(true);
     groupMeta.setOrderNum(140);
     baseGroupList.add(groupMeta);
+  }
+
+  @Override
+  public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
+    super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+    entityConfigMeta.setDisableDelete(true);
   }
 
   @Override

@@ -29,6 +29,14 @@ public interface VoucherLogisticService {
   void syncBundleVoucherLines(Long bundleId, UserBase usr);
 
   /**
+   * Удаление строк Акта в Пакете
+   *
+   * @param bundleId ID Пакета
+   * @param usr      пользователь
+   */
+  void deleteBundleVoucherLines(Long bundleId, UserBase usr);
+
+  /**
    * Расчет плановой даты оплаты Акта
    *
    * @param voucher       модель Акта

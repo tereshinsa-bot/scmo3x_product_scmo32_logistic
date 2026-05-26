@@ -518,6 +518,26 @@ public class VoucherLogisticServiceImpl extends ServiceCommon implements Voucher
 
   @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
   @Override
+  public void deleteBundleVoucherLines(Long bundleId, UserBase usr) {
+    if (ScmoTools.isEmptyId(bundleId)) {
+      return;
+    }
+
+    Search search = new Search().eqUnquoted("bundle_id", bundleId);
+    List<VoucherLine> vlines = StormEntity.asList(VoucherLine.class, usr, "", search);
+    boolean hasVoucher = vlines.stream().anyMatch(vline -> vline.voucher_id != null);
+    if (!hasVoucher) {
+      for (VoucherLine vline : vlines) {
+        StormResult res = vline.delete(usr, true, false, null);
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res.getLastMessage());
+        }
+      }
+    }
+  }
+
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  @Override
   public LocalDateTime calcPaymentDueDate(Voucher voucher, List<JobTimesheet> jobTimesheets) {
     if (voucher == null) {
       return null;
