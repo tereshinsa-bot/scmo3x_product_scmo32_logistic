@@ -12,6 +12,8 @@ select
   , pck.services_amount as package_services_amount
   , pck.services_amount_basic_currency as package_services_amount_basic_currency
   , vl.services_amount as voucherline_services_amount
+  , customer.email as customer_email
+  , customer.phone as customer_phone
 from lgstcs_logisticsorder lo
 left join lateral (
   select
@@ -57,4 +59,13 @@ left join lateral (
   join ppm_voucherline_logistic vll on vll.voucherline_id = vl.id
   where vll.logisticsorder_id = lo.id
 ) vl on true
+left join lateral (
+  select
+     email,
+     phone
+  from adm_user usr
+  where usr.personrole_id = lo.customer_contact_id
+  order by usr.id desc
+  limit 1
+) customer on true
 ;

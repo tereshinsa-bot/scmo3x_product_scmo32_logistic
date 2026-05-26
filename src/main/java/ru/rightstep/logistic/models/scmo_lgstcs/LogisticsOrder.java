@@ -486,14 +486,16 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
   @StormJPA("customerContact_id")
   public Long customer_contact_id;
 
-  @StormColumn(orderNum = 530, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 530, useOnEdit = false)
   @StormLang(ru = "E-mail", en = "Customer e-mail")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
+  @StormJPA("view_customerEmail")
   public String customer_email;
 
-  @StormColumn(orderNum = 540, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 540, useOnEdit = false)
   @StormLang(ru = "Телефон", en = "Customer phone")
   @StormFieldGroup(fieldGroupName = CUSTOMER)
+  @StormJPA("view_customerPhone")
   public String customer_phone;
 
 
@@ -1409,12 +1411,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       userMlmNodeId = usr.findEmployee().mlm_node_id;
     }
 
-    List<Long> customerIds = models.parallelStream()
-      .map(m -> ((LogisticsOrder) m).customer_contact_id).filter(Objects::nonNull)
-      .distinct().collect(Collectors.toList());
-    Map<Long, UserEntity> customerUserMap = empService.getUserByEmployeeMap(customerIds, em);
-
-    List<Long> plannerIds = models.parallelStream()
+    List<Long> plannerIds = models.stream()
       .map(m -> ((LogisticsOrder) m).planner_contact_id).filter(Objects::nonNull)
       .distinct().collect(Collectors.toList());
     Map<Long, UserEntity> plannerUserMap = empService.getUserByEmployeeMap(plannerIds, em);
@@ -1428,17 +1425,13 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       .getResultStream()
       .collect(Collectors.groupingBy(i -> i.getLogisticsOrder().getId()));
 
-    Map<Long, String> loTypeMap = entities.parallelStream()
+    Map<Long, String> loTypeMap = entities.stream()
       .map(e -> ((LogisticsOrderEntity) e).getLogisticsOrderType()).filter(Objects::nonNull)
       .collect(Collectors.toMap(EntityBase::getId, LogisticsOrderTypeEntity::getCode, (f, s) -> f));
 
     for (StormEntity model : models) {
       LogisticsOrder m = (LogisticsOrder) model;
-      if (m.customer_contact_id != null && customerUserMap.containsKey(m.customer_contact_id)) {
-        UserEntityBase user = customerUserMap.get(m.customer_contact_id);
-        m.customer_email = user.getEmail();
-        m.customer_phone = user.getPhone();
-      }
+
       if (m.planner_contact_id != null && plannerUserMap.containsKey(m.planner_contact_id)) {
         UserEntityBase user = plannerUserMap.get(m.planner_contact_id);
         m.planner_email = user.getEmail();
