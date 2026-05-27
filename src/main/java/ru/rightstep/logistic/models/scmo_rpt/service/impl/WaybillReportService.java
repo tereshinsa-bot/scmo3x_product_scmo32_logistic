@@ -125,7 +125,7 @@ public class WaybillReportService extends AbstractReportDataService<WaybillModel
   }
 
   private String getContractName(TransportationDocumentEntity doc, DateTimeFormatter formatter) {
-    ContractEntity contract = doc.getContract().getMainContract();
+    ContractEntity contract = doc.getContract() != null ? doc.getContract().getMainContract() : null;
     ContractorEntity receiver = doc.getContractor();
     String code = null;
     String contractClass = null;
