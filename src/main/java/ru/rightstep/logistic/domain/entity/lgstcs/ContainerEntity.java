@@ -7,13 +7,13 @@ import javax.persistence.*;
 
 /** Тара */
 @Entity
-@Table(name="lgstcs_сontainer", uniqueConstraints={
-        @UniqueConstraint(name="bk_lgstcs_сontainer_сontainer_place_type_idx", columnNames={"сontainer_place_type"})
+@Table(name="lgstcs_container", uniqueConstraints={
+        @UniqueConstraint(name="bk_lgstcs_container_container_place_type_idx", columnNames={"container_place_type"})
 })
 public class ContainerEntity extends DictEntityBase {
 
-  @Column(name="сontainer_place_type")
-  private String сontainerPlaceType;
+  @Column(name="container_place_type")
+  private String containerPlaceType;
 
   @ManyToOne(fetch=FetchType.LAZY)
   private MaterialEntity material;
@@ -32,14 +32,14 @@ public class ContainerEntity extends DictEntityBase {
 
   @Column(name="is_do_not_stack")
   @ColumnDefault("false")
-  private Boolean IsDoNotStack = false;
+  private Boolean isDoNotStack = false;
 
-  public String getСontainerPlaceType() {
-    return сontainerPlaceType;
+  public String getContainerPlaceType() {
+    return containerPlaceType;
   }
 
-  public void setСontainerPlaceType(String сontainerPlaceType) {
-    this.сontainerPlaceType = сontainerPlaceType;
+  public void setContainerPlaceType(String containerPlaceType) {
+    this.containerPlaceType = containerPlaceType;
   }
 
   public MaterialEntity getMaterial() {
@@ -54,31 +54,31 @@ public class ContainerEntity extends DictEntityBase {
     return isReusable;
   }
 
-  public void setIsReusable(Boolean reusable) {
-    isReusable = reusable;
+  public void setIsReusable(Boolean isReusable) {
+    this.isReusable = isReusable;
   }
 
   public Boolean getIsFolding() {
     return isFolding;
   }
 
-  public void setIsFolding(Boolean folding) {
-    isFolding = folding;
+  public void setIsFolding(Boolean isFolding) {
+    this.isFolding = isFolding;
   }
 
   public Boolean getIsDoNotTurnOver() {
     return isDoNotTurnOver;
   }
 
-  public void setIsDoNotTurnOver(Boolean doNotTurnOver) {
-    isDoNotTurnOver = doNotTurnOver;
+  public void setIsDoNotTurnOver(Boolean isDoNotTurnOver) {
+    this.isDoNotTurnOver = isDoNotTurnOver;
   }
 
   public Boolean getIsDoNotStack() {
-    return IsDoNotStack;
+    return isDoNotStack;
   }
 
-  public void setIsDoNotStack(Boolean doNotStack) {
-    IsDoNotStack = doNotStack;
+  public void setIsDoNotStack(Boolean isDoNotStack) {
+    this.isDoNotStack = isDoNotStack;
   }
 }

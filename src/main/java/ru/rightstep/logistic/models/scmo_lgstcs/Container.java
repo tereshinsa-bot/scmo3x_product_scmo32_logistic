@@ -13,7 +13,7 @@ public class Container extends StormEntityJPA<ContainerEntity> {
   @StormColumn(orderNum = 10, useOnLookup = true, useOnCreate = true, useOnCopy = true, useInSingleString = true)
   @StormLang(ru = "Тип тарного места", en = "Container place type")
   @StormValidator(stdTypes = StormValidator.StdJS.scrvName, required = true, screenRequired = true)
-  public String сontainerPlaceType;
+  public String containerPlaceType;
 
   @StormColumn(orderNum = 20, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Материал", en = "Material")
@@ -34,7 +34,7 @@ public class Container extends StormEntityJPA<ContainerEntity> {
 
   @StormColumn(orderNum = 60, useOnCopy = true, useOnCreate = true)
   @StormLang(ru = "Особые отметки (Запрещено штабелировать)", en = "Do not stack")
-  public Boolean IsDoNotStack  = false;
+  public Boolean isDoNotStack  = false;
 
   @StormColumn(orderNum = 70)
   @StormLang(ru = "Устаревшая", en = "Obsoleted")
