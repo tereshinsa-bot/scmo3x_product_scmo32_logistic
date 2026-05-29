@@ -775,7 +775,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       String key = null;
       Integer qty = pack.getQty() != null ? pack.getQty() : 0;
       if (container != null) {
-        key = container.сontainerPlaceType;
+        key = container.containerPlaceType;
       }
       if (containerPlaceTypeQtyPackages.containsKey(key)) {
         containerPlaceTypeQtyPackages.put(key, containerPlaceTypeQtyPackages.get(key) + qty);
