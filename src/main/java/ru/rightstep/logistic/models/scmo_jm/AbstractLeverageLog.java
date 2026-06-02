@@ -799,18 +799,29 @@ public abstract class AbstractLeverageLog extends StormEntityJPA<TransportationL
         m.customerContactPhone = user.getPhone();
       }
       if (invoiceMap.containsKey(m.logisticsorder_id)) {
-        List<Long> currs = invoiceMap.get(m.logisticsorder_id).stream()
-          .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-          .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
+        Set<Long> currs = new HashSet<>();
+        BigDecimal sumTotalAmount = BigDecimal.ZERO;
+        BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
+        for (LogisticsOrderInvoiceEntity invoice : invoiceMap.get(m.logisticsorder_id)) {
+          CurrencyEntity currency = invoice.getCurrency();
+          if (currency != null) {
+            currs.add(currency.getId());
+          }
+          BigDecimal totalAmount = invoice.getTotalAmount();
+          if (totalAmount != null) {
+            sumTotalAmount = sumTotalAmount.add(totalAmount);
+          }
+          BigDecimal totalAmountBasicCurrency = invoice.getTotalAmountBasicCurrency();
+          if (totalAmountBasicCurrency != null) {
+            sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(totalAmountBasicCurrency);
+          }
+        }
         if (currs.size() == 1) {
-          m.currency_id = currs.get(0);
-          m.amount = invoiceMap.get(m.logisticsorder_id).stream()
-            .map(LogisticsOrderInvoiceEntity::getTotalAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.currency_id = new ArrayList<>(currs).get(0);
+          m.amount = sumTotalAmount;
         } else {
           m.currency_id = systemParams.currency_id;
-          m.amount = StormEntity.asList(LogisticsOrderInvoice.class, usr, "",
-              new Search().eqUnquoted("logisticsorder_id", m.logisticsorder_id)).stream()
-            .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+          m.amount = sumTotalAmountBasicCurrency;
         }
       }
       if (m.contract_id != null && contractMap.containsKey(m.contract_id)) {

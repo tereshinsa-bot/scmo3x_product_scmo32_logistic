@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
@@ -124,12 +125,14 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @StormJPA("totalAmount")
   public BigDecimal total_amount;
 
-  @StormColumn(orderNum = 100, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 100, useOnEdit = false)
   @StormLang(ru = "Сумма в рублях без НДС", en = "Amount in basic currency without tax")
+  @StormJPA("amountBasicCurrency")
   public BigDecimal amount_basic_currency;
 
-  @StormColumn(orderNum = 110, useOnEdit = false, isPersisted = false)
+  @StormColumn(orderNum = 110, useOnEdit = false)
   @StormLang(ru = "Сумма в рублях с НДС", en = "Amount in basic currency with tax")
+  @StormJPA("totalAmountBasicCurrency")
   public BigDecimal totalamount_basic_currency;
 
 
@@ -249,7 +252,7 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
       });
     }
     if ("amount".equals(fieldName)) {
-      this.total_amount = calcTotalAmount();
+      this.total_amount = calcTotalAmount(this.amount);
     }
     return cols;
   }
@@ -274,26 +277,6 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     }
   }
 
-  @Override
-  protected void afterFillModelList(EntityManager em, List<? extends LogisticsOrderInvoiceEntity> entities, List<? extends StormEntity> models, Search search) {
-    super.afterFillModelList(em, entities, models, search);
-    if (entities == null || entities.isEmpty()) {
-      return;
-    }
-    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
-    SystemParams systemParams = SystemParams.obtainRO();
-    for (StormEntity model : models) {
-      LogisticsOrderInvoice invoice = (LogisticsOrderInvoice) model;
-      invoice.amount_basic_currency = invoice.getAmountBasicCurrency(systemParams.currency_id);
-      invoice.totalamount_basic_currency = invoiceService.getAmountBasicCurrency(invoice.total_amount, invoice.currency_id, invoice.date_document, systemParams.currency_id);
-    }
-  }
-
-  private BigDecimal getAmountBasicCurrency(Long currencyBaseId) {
-    LogisticsOrderInvoiceService invoiceService = Storm.getBean(LogisticsOrderInvoiceService.class);
-    return invoiceService.getAmountBasicCurrency(this.amount, this.currency_id, this.date_document, currencyBaseId);
-  }
-
   private Integer getNextNumber() {
     return 1 + Storm.getBean(IDataSource.class).executeInCommonTransaction((em, l) -> em
       .createQuery("select e.number from LogisticsOrderInvoiceEntity e " +
@@ -307,6 +290,9 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   public void validateBeforeSave(LogisticsOrderInvoiceEntity entity, Locale locale, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.validateBeforeSave(entity, locale, context, em, appContext, usr);
 
+    LogisticsOrderInvoiceService invoiceService = getInvoiceService();
+    SystemParams systemParams = SystemParams.obtainRO();
+
     if (this.logisticsorder_id == null) {
       throw new ApplicationException(StormResult.dbError(StormResult.Action.SAVE, usr, true, this.presentAsSingleString()));
     }
@@ -314,15 +300,16 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
       this.number = getNextNumber();
     }
     if (this.total_amount == null) {
-      this.total_amount = calcTotalAmount();
+      this.total_amount = calcTotalAmount(this.amount);
     } else {
       this.amount = caclAmount();
     }
-    this.amount_basic_currency = getAmountBasicCurrency(null);
+    this.amount_basic_currency = invoiceService.getAmountBasicCurrency(this.amount, this.currency_id, this.date_document, systemParams.currency_id);
     if (usr != null && this.amount_basic_currency != null && this.amount_basic_currency.compareTo(BigDecimal.ZERO) > 0 &&
       this.amount_basic_currency.compareTo(NumbersHelper.ONE_HUNDRED) < 0) {
       usr.createMessage(UserMessageLevel.WARN, LangRU.get(WARN_AMOUNT_VALUE));
     }
+    this.totalamount_basic_currency = calcTotalAmount(this.amount_basic_currency);
   }
 
   private BigDecimal caclAmount() {
@@ -337,17 +324,17 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
     return this.total_amount;
   }
 
-  public BigDecimal calcTotalAmount() {
-    if (this.amount != null && this.amount.compareTo(BigDecimal.ZERO) != 0) {
+  private BigDecimal calcTotalAmount(BigDecimal val) {
+    if (val != null && val.compareTo(BigDecimal.ZERO) != 0) {
       Tax tax = StormEntity.findByIDRO(Tax.class, this.tax_id);
       if (tax != null) {
         Currency currency = StormEntity.findByIDRO(Currency.class, this.currency_id);
         int places = currency != null ? currency.places_store : 2;
-        return this.amount.add(
-          FinanceHelper.calcTax(this.amount, false, tax.tax_rate, BigDecimal.ONE, places));
+        return val.add(
+          FinanceHelper.calcTax(val, false, tax.tax_rate, BigDecimal.ONE, places));
       }
     }
-    return this.amount;
+    return val;
   }
 
   @Override
@@ -384,6 +371,11 @@ public class LogisticsOrderInvoice extends StormEntityJPA<LogisticsOrderInvoiceE
   @Override
   public boolean getParentContext() {
     return false;
+  }
+
+  @JsonIgnore
+  private static LogisticsOrderInvoiceService getInvoiceService() {
+    return Storm.getBean(LogisticsOrderInvoiceService.class);
   }
 
 }
