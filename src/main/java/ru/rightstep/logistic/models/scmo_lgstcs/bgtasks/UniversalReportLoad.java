@@ -22,7 +22,6 @@ import ru.rightstep.scmo.models.scmo_mdm.TransportationType;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
-import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
@@ -153,21 +152,24 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
                       "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
               .setParameter("id", lo.getId())
               .getResultList();
-      Long currencyId;
-      BigDecimal cost_of_goods_bc = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-                      new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
-              .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-      BigDecimal cost_of_goods = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-                      new Search().eqUnquoted("logisticsorder_id", lo.getId())).stream()
-              .map(i -> i.total_amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-      List<Long> currs = invoices.stream()
-              .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-              .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
-      if (currs.size() == 1) {
-        currencyId = currs.get(0);
-      } else {
-        currencyId = systemParams.currency_id;
+      Set<Long> currencies = new HashSet<>();
+      BigDecimal cost_of_goods = BigDecimal.ZERO;
+      BigDecimal cost_of_goods_bc = BigDecimal.ZERO;
+      for (LogisticsOrderInvoiceEntity invoice : invoices) {
+        CurrencyEntity currency = invoice.getCurrency();
+        if (currency != null) {
+          currencies.add(currency.getId());
+        }
+        BigDecimal totalAmount = invoice.getTotalAmount();
+        if (totalAmount != null) {
+          cost_of_goods = cost_of_goods.add(totalAmount);
+        }
+        BigDecimal totalAmountBasicCurrency = invoice.getTotalAmountBasicCurrency();
+        if (totalAmountBasicCurrency != null) {
+          cost_of_goods_bc = cost_of_goods_bc.add(totalAmountBasicCurrency);
+        }
       }
+      Long currencyId = currencies.size() == 1 ? new ArrayList<>(currencies).get(0) : systemParams.currency_id;
       UserEntityBase economist = loEnt.getEconomist();
       MlmNodeEntity mlmNode = null;
       if (economist != null) {

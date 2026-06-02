@@ -16,9 +16,12 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.core.utils.NumbersHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
@@ -62,6 +65,7 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static java.lang.Boolean.TRUE;
+import static ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument.DOCUMENT_TYPE;
 
 @StormLang(ru = "Услуги документа исполнения", en = "Document services")
 public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServiceEntity> implements IWorkflowObjectLine, IHaveTableFooter, ITreeView {
@@ -409,7 +413,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
           .publishEvent(new TransactionAfterCommitEvent(() -> bundleService.uncompleteBundle(this.bundle_id, usr)));
       }
 			// Проверка на возможность изменения при налчиии графиков платежей
-			PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
+			PaymentScheduleLogisticService paymentScheduleLogisticService = getPaymentScheduleLogicticService();
 			paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);
 		}
 
@@ -420,7 +424,10 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
-    recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+    if (this.isJustCreated ||
+      ObjectUtils.compare(this.qty, entity.getQty()) != 0 || ObjectUtils.compare(this.cost, entity.getCost()) != 0) {
+      recalcTotalAmountBasicCurrency(em, this.bundle_id, this.document_id, usr);
+    }
 
 		if (this.updatePaymentSchedule) {
 			PaymentScheduleLogisticService paymentScheduleLogicticService = getPaymentScheduleLogicticService();
@@ -432,7 +439,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
 
-    recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
+    recalcTotalAmountBasicCurrency(entityManager, this.bundle_id, this.document_id, usr);
 
     PaymentScheduleLogisticService paymentScheduleLogisticService = getPaymentScheduleLogicticService();
     try {
@@ -442,6 +449,7 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
     }
   }
 
+  @JsonIgnore
 	private static PaymentScheduleLogisticService getPaymentScheduleLogicticService() {
 		return Storm.getBean(PaymentScheduleLogisticService.class);
 	}
@@ -450,15 +458,19 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 	public void beforeDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
 
 		// Проверка на возможность удаления при наличии графиков платежей
-		PaymentScheduleLogisticService paymentScheduleLogisticService = Storm.getBean(PaymentScheduleLogisticService.class);
+		PaymentScheduleLogisticService paymentScheduleLogisticService = getPaymentScheduleLogicticService();
 		paymentScheduleLogisticService.canChangeOrDeleteLeverageDocumentService(this);
 
 		super.beforeDelete(request, context, entityManager, appContext, usr);
 	}
 
-  private void recalcTotalAmountBasicCurrency(Long bundle_id, Long document_id, UserBase usr) {
-    ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
-    sld.allocateServicesAmountByPackage(bundle_id, document_id, usr);
+  private void recalcTotalAmountBasicCurrency(EntityManager em, Long bundleId, Long documentId, UserBase usr) {
+    LeverageDocumentEntity doc = JPAHelper.find(LeverageDocumentEntity.class, documentId, em);
+    if (doc != null &&
+      (DOCUMENT_TYPE.ST.equals(doc.getDocumentType()) || DOCUMENT_TYPE.SH.equals(doc.getDocumentType()))) {
+      ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
+      sld.allocateServicesAmountByPackage(bundleId, documentId, usr);
+    }
   }
 
   @Override

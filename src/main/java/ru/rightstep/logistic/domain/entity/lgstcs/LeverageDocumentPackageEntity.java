@@ -96,7 +96,7 @@ public class LeverageDocumentPackageEntity extends EntityBase implements IParent
   private BigDecimal totalServicesAmount; //Стоимость услуг с НДС
 
   @OneToMany(mappedBy="documentPackage", fetch = FetchType.LAZY, cascade=CascadeType.REMOVE)
-  private List<LeverageDocumentPackageAmountEntity> amounts;  //Рапрделение стоимости услуг по Видам услуг для Актов
+  private List<LeverageDocumentPackageAmountEntity> amounts;  //Распределение стоимости услуг по Видам услуг для Актов
 
 
   @Transient

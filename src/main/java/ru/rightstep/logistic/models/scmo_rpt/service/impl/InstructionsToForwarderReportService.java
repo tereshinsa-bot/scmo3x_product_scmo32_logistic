@@ -22,7 +22,6 @@ import ru.rightstep.scmo.models.scmo_rpt.service.impl.AbstractReportDataService;
 import ru.rightstep.scmo.models.scmo_sys.SystemParams;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.base.StormEntity;
-import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.FinanceHelper;
 
 import java.math.BigDecimal;
@@ -509,18 +508,24 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
                         "where e.logisticsOrder.id = :id", LogisticsOrderInvoiceEntity.class)
                 .setParameter("id", pair.getValue().logisticsorder_id)
                 .getResultList();
-        List<Long> currs = invoices.stream()
-                .map(LogisticsOrderInvoiceEntity::getCurrency).filter(Objects::nonNull)
-                .map(CurrencyEntity::getId).distinct().collect(Collectors.toList());
-        if (currs.size() == 1) {
-          amount = invoices.stream()
-                  .map(LogisticsOrderInvoiceEntity::getTotalAmount)
-                  .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        } else {
-          amount = StormEntity.asList(LogisticsOrderInvoice.class, null, "",
-                          new Search().eqUnquoted("logisticsorder_id", pair.getValue().logisticsorder_id)).stream()
-                  .map(i -> i.totalamount_basic_currency).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        Set<Long> currencies = new HashSet<>();
+        BigDecimal sumTotalAmount = BigDecimal.ZERO;
+        BigDecimal sumTotalAmountBasicCurrency = BigDecimal.ZERO;
+        for (LogisticsOrderInvoiceEntity invoice : invoices) {
+          CurrencyEntity currency = invoice.getCurrency();
+          if (currency != null) {
+            currencies.add(currency.getId());
+          }
+          BigDecimal totalAmount = invoice.getTotalAmount();
+          if (totalAmount != null) {
+            sumTotalAmount = sumTotalAmount.add(totalAmount);
+          }
+          BigDecimal totalAmountBasicCurrency = invoice.getTotalAmountBasicCurrency();
+          if (totalAmountBasicCurrency != null) {
+            sumTotalAmountBasicCurrency = sumTotalAmountBasicCurrency.add(totalAmountBasicCurrency);
+          }
         }
+        amount = currencies.size() == 1 ? sumTotalAmount : sumTotalAmountBasicCurrency;
         amounts.put(pair.getKey(), decimalFormatter.format(amount.setScale(2, RoundingMode.HALF_UP)));
       }
     }

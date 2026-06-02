@@ -474,14 +474,6 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   }
 
   @Override
-  public void afterSave(LeverageDocumentPackageEntity entity, HttpServletRequest request, Contexts context, EntityManager entityManager,	ApplicationContext appContext, UserBase usr) throws Exception {
-    super.afterSave(entity, request, context, entityManager, appContext, usr);
-    if (!this.postRecalc) {
-      recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
-    }
-  }
-
-  @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
 
@@ -513,15 +505,8 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);
       }
-
-      recalcTotalAmountBasicCurrency(this.bundle_id, this.document_id, usr);
     }
     //TODO service.renumberPackages
-  }
-
-  private void recalcTotalAmountBasicCurrency(Long bundle_id, Long document_id, UserBase usr) {
-    ServiceLeverageDocument sld = Storm.getBean(ServiceLeverageDocument.class);
-    sld.allocateServicesAmountByPackage(bundle_id, document_id, usr);
   }
 
   @Override

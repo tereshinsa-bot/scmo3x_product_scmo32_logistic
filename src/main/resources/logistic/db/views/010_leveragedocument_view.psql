@@ -31,44 +31,13 @@ join lateral (
     case when min(inv.currency_id) = max(inv.currency_id) then true else false end single_currency
   , max(inv.currency_id) as currency_id
   , sum(inv.amount) as amount
-  , sum(
-        inv.amount +
-        case
-          when tax.id is not null then round(inv.amount * coalesce(tax.tax_rate, 0) / 100, coalesce(curr.places_store, 2))
-          else 0 end
-   ) as total_amount
- , sum(round(inv.amount * coalesce(er.exchange_rate, 1) / coalesce(er.ratio, 1), curr.places_store)) as amount_basic_currency
- , sum(
-        round(
-          (inv.amount +
-          case
-            when tax.id is not null then round(inv.amount * coalesce(tax.tax_rate, 0) / 100, coalesce(curr.places_store, 2))
-            else 0 end) * coalesce(er.exchange_rate, 1) / coalesce(er.ratio, 1), curr.places_store)
-   ) as total_amount_basic_currency
+  , sum(inv.total_amount) as total_amount
+  , sum(inv.amount_basic_currency) as amount_basic_currency
+  , sum(inv.total_amount_basic_currency) as total_amount_basic_currency
   from lgstcs_leverage_documentline line
   join jm_jobcomponentlogistic jc_ext on jc_ext.id = line.jobcomponentlogistic_id
   join jm_jobcomponent jc on jc.id = jc_ext.jobcomponent_id
   join lgstcs_logisticsorder_invoice inv on inv.logisticsorder_id = jc.primarydemand_id
-  join mdm_currency curr on curr.id = inv.currency_id
-  left join mdm_tax tax on tax.id = inv.tax_id
-  left join lateral (
-    select
-      oinv.id
-    from lgstcs_logisticsorder_invoice oinv
-    where oinv.logisticsorder_id = inv.logisticsorder_id
-      and oinv.currency_id != inv.currency_id
-    limit 1
-  ) oinv on true
-  left join lateral (
-    select
-      er.*
-    from mdm_exchangerates er
-    where er.currencybase_id = sp.currency_id
-      and er.currency_id = inv.currency_id
-      and er.exchange_rate_date <= date_trunc('day', coalesce(inv.date_document, now())) + INTERVAL '1 day - 1 second'
-    order by er.exchange_rate_date desc
-    limit 1
-  ) er on true
   where line.document_id = doc.id
     and inv.amount != 0
 ) inv on true
