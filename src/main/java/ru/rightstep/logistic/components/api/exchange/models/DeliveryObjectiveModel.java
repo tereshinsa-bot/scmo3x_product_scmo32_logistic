@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
 import ru.rightstep.core.interfaces.ICode;
-import ru.rightstep.logistic.domain.entity.lgstcs.PropertyCodesEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.DeliveryObjectiveEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.DeliveryObjective;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelDescription;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelFieldDescription;
@@ -15,7 +15,7 @@ import javax.xml.bind.annotation.XmlAttribute;
 
 /** Модель "Коды имущества" для использования в интеграционном модуле*/
 @XmlAccessorType(XmlAccessType.FIELD)
-@KeyMapping(entity=PropertyCodesEntity.class)
+@KeyMapping(entity= DeliveryObjectiveEntity.class)
 @ModelDescription(stormClass = DeliveryObjective.class)
 public class DeliveryObjectiveModel extends AbstractExchangeModel implements ICode {
 
