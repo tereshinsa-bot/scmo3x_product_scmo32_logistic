@@ -424,8 +424,9 @@ public class LeverageDocumentService extends StormEntityJPA<LeverageDocumentServ
 	public void afterSave(LeverageDocumentServiceEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
-    if (this.isJustCreated ||
-      ObjectUtils.compare(this.qty, entity.getQty()) != 0 || ObjectUtils.compare(this.cost, entity.getCost()) != 0) {
+    LeverageDocumentService dbServiceDoc = StormEntity.findByIDInNewTransRO(LeverageDocumentService.class, this.id);
+    if (dbServiceDoc == null ||
+      ObjectUtils.compare(this.qty, dbServiceDoc.qty) != 0 || ObjectUtils.compare(this.cost, dbServiceDoc.cost) != 0) {
       recalcTotalAmountBasicCurrency(em, this.bundle_id, this.document_id, usr);
     }
 
