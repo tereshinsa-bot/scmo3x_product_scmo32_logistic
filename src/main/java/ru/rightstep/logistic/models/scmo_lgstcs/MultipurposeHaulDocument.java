@@ -19,12 +19,15 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.google.common.collect.Lists;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.MultipurposeHaulDocumentEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
+import ru.rightstep.scmo.components.base.BaseController;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
@@ -67,11 +70,13 @@ public class MultipurposeHaulDocument extends LeverageDocument {
   public static final String VOUCHER_LINES = "Voucher lines";
 
   public static final String CONSOLIDATE_DOCUMENTS_ACTION = "consolidateDocuments";
+  public static final String ALLOCATE_SERVICES_AMOUNT_ACTION = "allocateServicesAmount";
 
   @Override
   public void checkEntityStructure() {
     super.checkEntityStructure();
     LangRU.put(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION), "Консолидировать", "Consolidate documents");
+    LangRU.put(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION), "Расчет стоимости услуг по тарным местам", "Allocate services amount by package");
   }
 
   @Override
@@ -406,12 +411,31 @@ public class MultipurposeHaulDocument extends LeverageDocument {
 
   @Override
   public List<StormAction<?>> getAvailableActions(@Nullable UserBase usr) {
+    ServiceLeverageDocument serviceDoc = getServiceLeverageDocument();
+
     return Lists.newArrayList(
       new StormModalAction(
         CONSOLIDATE_DOCUMENTS_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), CONSOLIDATE_DOCUMENTS_ACTION)),
         ConsolidateMultipurposeHaulDocumentsModal.class
-      )
+      ),
+
+      new StormAction<MultipurposeHaulDocument>(
+        ALLOCATE_SERVICES_AMOUNT_ACTION,
+        new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), ALLOCATE_SERVICES_AMOUNT_ACTION))) {
+
+        @Override
+        protected ResponseEntity<?> execute(MultipurposeHaulDocument model, UserBase usr) {
+          try {
+            serviceDoc.allocateServicesAmountByPackage(null, model.id, usr);
+            return BaseController.ok();
+          } catch (Exception ex) {
+            log.error(ex.getLocalizedMessage(), ex);
+            ApplicationException aex = new ApplicationException(ex.getLocalizedMessage(), ex);
+            return BaseController.internalServerError(usr, false, aex);
+          }
+        }
+      }
     );
   }
 
