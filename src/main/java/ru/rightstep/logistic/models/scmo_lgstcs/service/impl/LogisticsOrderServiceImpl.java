@@ -1045,7 +1045,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     }
 
     Long workflowId = wfService.getDefaultWorkflow(lo.getClass());
-    Long workflowStepId = wfService.getFirstStep(workflowId);
+    Long workflowStepId = (workflowId==null)? null : wfService.getFirstStep(workflowId);
     Long initStatusId = statusService.getInitStatusId();
     Long shipperId = jcl.getShipper() != null ? jcl.getShipper().getId() : null;
     Long shipperAddressId = jcl.getShipperAddress() != null ? jcl.getShipperAddress().getId() : null;
