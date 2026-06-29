@@ -26,6 +26,8 @@ import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import javax.persistence.EntityManager;
+
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -558,7 +560,7 @@ public class UniversalReportLoad extends BackgroundProcess<UniversalReportLoad.U
     return UniversalReportLoadConfig.class;
   }
 
-  public static class UniversalReportLoadConf {
+  public static class UniversalReportLoadConf implements Serializable{
     private int periodDays = 1; // период в днях
 
     public int getPeriodDays() {

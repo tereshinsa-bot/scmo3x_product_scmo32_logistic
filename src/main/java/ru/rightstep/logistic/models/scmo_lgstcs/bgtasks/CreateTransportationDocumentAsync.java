@@ -26,29 +26,34 @@ import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_adm.UserMessageLevel;
 import ru.rightstep.scmo.models.scmo_pln.bgtasks.Planning;
 import ru.rightstep.scmo.storm.Storm;
+import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
 import javax.persistence.EntityManager;
+
+import java.io.Serializable;
 import java.util.List;
 import java.util.Objects;
 
 /** Фоновый процесс для создания ДИ транспортировки для плеч с типом услуги Транспортировка и с видом транспорта с Самовывоз = Да */
 public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateTransportationDocumentAsync.Config> {
 
-	public static class Config {
+	public static class Config implements Serializable{
 		private List<Long> ids;
-		private UserBase usr;
+		private Long userId;
 
 		public Config() { //Пустой конструктор нужен для десериализации из JSON #14338
 		}
 
 		public Config(List<Long> ids, UserBase usr){
+			this(usr);
 			setIds(ids);
-			setUsr(usr);
 		}
 
 		public Config(UserBase usr){
-			setUsr(usr);
+			if(usr!=null) {
+				setUserId(usr.id);
+			}
 		}
 
 		public List<Long> getIds() {
@@ -59,12 +64,12 @@ public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateT
 			this.ids = ids;
 		}
 
-		public UserBase getUsr() {
-			return usr;
+		public Long getUserId() {
+			return userId;
 		}
 
-		public void setUsr(UserBase usr) {
-			this.usr = usr;
+		public void setUserId(Long userId) {
+			this.userId = userId;
 		}
 	}
 
@@ -92,16 +97,16 @@ public class CreateTransportationDocumentAsync extends BackgroundProcess<CreateT
 		if (config == null || config.getIds() == null) {
 			return;
 		}
+		UserBase usr = StormEntity.findByIDRO(UserBase.class, config.getUserId());
 		try {
-			UserBase usr = config.getUsr();
 			List<Long> ids = config.getIds();
 			List<TransportationLog> models = TransportationLog.asList(TransportationLog.class, usr, "",
 				new Search().in("id", ids));
 			JobLeverageService jobLeverageService = Storm.getBean(JobLeverageService.class);
 			jobLeverageService.createTransportationDocuments(models, usr);
 		} catch (Exception e) {
-			if (config.usr != null) {
-				config.usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
+			if (usr!= null) {
+				usr.createMessage(UserMessageLevel.ERROR, e.getLocalizedMessage());
 			}
 			log.error(e.getLocalizedMessage(), e);
 			throw new ApplicationException(e.getLocalizedMessage());
