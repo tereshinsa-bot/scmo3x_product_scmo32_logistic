@@ -1092,6 +1092,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
         LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
         docPck.document_id = doc.id;
         docPck.logisticsorderPackage_id = loPck.id;
+        docPck.totalServicesAmountBasicCurrency = null;
+        docPck.totalServicesAmount = null;
         docPck.number = null;
         res = docPck.save(usr, false, false, null);
         if (!res.wasSuccessful()) {
@@ -1581,6 +1583,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
+          docPck.totalServicesAmountBasicCurrency = null;
+          docPck.totalServicesAmount = null;
           docPck.number = null;
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
@@ -1941,6 +1945,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
+          docPck.totalServicesAmountBasicCurrency = null;
+          docPck.totalServicesAmount = null;
           docPck.number = ++lastNumber;
           res = docPck.save(usr, false, false, null);
           if (!res.wasSuccessful()) {
@@ -2625,6 +2631,8 @@ public class JobLeverageServiceImpl extends ServiceCommon implements JobLeverage
           LeverageDocumentPackage docPck = copyEntity(loPck, new LeverageDocumentPackage(), mef -> true);
           docPck.document_id = doc.id;
           docPck.logisticsorderPackage_id = loPck.id;
+          docPck.totalServicesAmountBasicCurrency = null;
+          docPck.totalServicesAmount = null;
           docPck.number = null;
           /**
            * #16949
