@@ -1,14 +1,20 @@
 package ru.rightstep.logistic.components.api.exchange.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
+import ru.rightstep.core.components.api.exchange.models.RefModel;
+import ru.rightstep.logistic.components.api.exchange.models.root.MaterialRoot;
 import ru.rightstep.logistic.domain.entity.lgstcs.ContainerEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.MaterialEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Container;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelDescription;
+import ru.rightstep.scmo.components.api.exchange.annotation.ModelFieldDescription;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlAttribute;
+import javax.xml.bind.annotation.XmlTransient;
 
 /** Модель "Страхование" для использования в интеграционном модуле*/
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -18,6 +24,13 @@ public class ContainerModel extends AbstractExchangeModel {
 
 	@XmlAttribute()
 	private String containerPlaceType;
+
+	@KeyMapping(entity = MaterialEntity.class, internal = "material_id", refObject = MaterialRoot.NAME)
+	@ModelFieldDescription(stormColumn = "material_id")
+	private RefModel material;
+	@JsonIgnore
+	@XmlTransient
+	private Long material_id;
 
 	@XmlAttribute()
 	private Boolean isDoNotStack;
@@ -40,6 +53,22 @@ public class ContainerModel extends AbstractExchangeModel {
 
 	public void setContainerPlaceType(String containerPlaceType) {
 		this.containerPlaceType = containerPlaceType;
+	}
+
+	public RefModel getMaterial() {
+		return material;
+	}
+
+	public void setMaterial(RefModel material) {
+		this.material = material;
+	}
+
+	public Long getMaterial_id() {
+		return material_id;
+	}
+
+	public void setMaterial_id(Long material_id) {
+		this.material_id = material_id;
 	}
 
 	public Boolean getIsDoNotStack() {
