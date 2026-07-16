@@ -32,6 +32,7 @@ public class ContainerExchangeService extends AbstractObjectExchangeService<Cont
 
 		Container m = new Container();
 		m.containerPlaceType = element.getContainerPlaceType();
+		m.material_id = element.getMaterial_id();
 		m.isDoNotStack = element.getIsDoNotStack();
 		m.isDoNotTurnOver = element.getIsDoNotTurnOver();
 		m.isFolding = element.getIsFolding();
@@ -63,6 +64,7 @@ public class ContainerExchangeService extends AbstractObjectExchangeService<Cont
 			Map<String, PropertyDescriptor> pdMap = getModelPropertyDescriptorsMap();
 
 			setValIfAvail(mefMap.get("containerPlaceType"), m, element, pdMap.get("containerPlaceType"));
+			setValIfAvail(mefMap.get("material_id"), m, element, pdMap.get("material_id"));
 			setValIfAvail(mefMap.get("isDoNotStack"), m, element, pdMap.get("isDoNotStack"));
 			setValIfAvail(mefMap.get("isDoNotTurnOver"), m, element, pdMap.get("isDoNotTurnOver"));
 			setValIfAvail(mefMap.get("isFolding"), m, element, pdMap.get("isFolding"));
