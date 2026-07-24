@@ -341,6 +341,11 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @StormJPA(value = "documentWorkflowStepId", queryField="docView_lastDocument_workflowStep_id")
   public Long document_workflowStep_id;
 
+  @StormColumn(orderNum = 195, useOnEdit = false)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  @StormJPA(value = "waybill", queryField = "docView_lastDocument_waybill")
+  public String waybill;
+
   @StormColumn(orderNum = 200, showOnTable = false)
   @StormLang(ru = "Задание", en = "Description")
   @StormJPA(value = "description", queryField="jcl_description")
@@ -753,6 +758,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
       this.document_ids = jcLogistic.getDocuments().parallelStream()
         .map(EntityBase::getId).map(Object::toString)
         .sorted().collect(Collectors.joining(LINKED_DELIM));
+      this.waybill = jcLogistic.getLastDocument() != null ? jcLogistic.getLastDocument().getWaybill() : null;
       this.foreman_id = jcLogistic.getForeman() != null ? jcLogistic.getForeman().getId() : null;
       this.contractor_id = jcLogistic.getContractor() != null ? jcLogistic.getContractor().getId() : null;
       this.contract_id = jcLogistic.getContract() != null ? jcLogistic.getContract().getId() : null;
