@@ -48,6 +48,7 @@ import ru.rightstep.scmo.models.scmo_dm.CustomerOrderLine;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_hrm.service.IEmployeeService;
 import ru.rightstep.scmo.models.scmo_mdm.Contract;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.service.ExchangeRatesService;
 import ru.rightstep.scmo.models.scmo_mlm.MlmNode;
 import ru.rightstep.scmo.storm.*;
@@ -119,6 +120,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormLang(ru = "№", en = "Number")
   public Integer number;
 
+  @StormColumn(orderNum = 595, useOnEdit = false)
+  @StormLang(ru = "№ ТН", en = "Waybill number")
+  @StormJPA(value = "prevJobComponentLogistic_lastDocument_waybill", queryField = "prevDocView_lastDocument_waybill")
+  public String prevLeverageWaybill;
+
   /* Особые требования */
   @StormColumn(orderNum = 700, useOnEdit = false)
   @StormLang(ru = "Хрупкий", en = "Fragile")
@@ -160,6 +166,18 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @StormLang(ru = "Особые отметки", en = "Special notes")
   @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_note")
   public String note;
+
+  @StormColumn(orderNum = 795, useOnEdit = false)
+  @StormLang(ru = "Грузоотправитель из заявки", en = "Shipper from order")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_shipper_id")
+  public Long orderShipper_id;
+
+  @StormColumn(orderNum = 825, useOnEdit = false)
+  @StormLang(ru = "Грузополучатель из заявки", en = "Receiver from order")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  @StormJPA("jobComponentLogistic_jcLogView_logisticsorder_receiver_id")
+  public Long orderReceiver_id;
 
   @StormColumn(orderNum = 860, useOnEdit = false)
   @StormLang(ru = "Подразделение планировщика", en = "Planner department")
@@ -217,9 +235,11 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "temperature_min":
       case "temperature_max":
       case "note":
+      case "orderShipper_id":
       case "orderShipperContact_id":
       case "orderShipperEmail":
       case "orderShipperPhone":
+      case "orderReceiver_id":
       case "orderReceiverContact_id":
       case "orderReceiverEmail":
       case "orderReceiverPhone":
@@ -245,6 +265,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       case "customerPhone":
       case "prevDocument_id":
       case "prevDocument_workflowStep_id":
+      case "prevLeverageWaybill":
       case "nextDocument_id":
       case "nextDocument_workflowStep_id":
       case "nextStatus_id":
