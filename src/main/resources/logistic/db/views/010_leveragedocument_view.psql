@@ -13,6 +13,7 @@ select
   , inv.total_amount_basic_currency as invoices_total_amount_basic_currency
   , pck.services_total_amount
   , pck.services_total_amount_basic_currency
+  , prev.status_id as prev_status_id
 from lgstcs_leverage_document doc
 left join lateral (select sp.currency_id from sys_systemparams sp limit 1) sp on true
 left join lateral (
@@ -26,6 +27,29 @@ left join lateral (
   join jm_jobcomponent jc on jc.id = jc_ext.jobcomponent_id
   where line.document_id = doc.id
 ) line on true
+left join lateral (
+  select
+    cjs.status_id,
+    case
+      when cst.is_closed = true then 1
+      when cst.is_completed = true then 2
+      when cst.is_processing = true then 3
+      when cst.is_approved = true then 4
+      when cst.is_approving = true then 5
+      when cst.is_new = true then 6
+      when cst.is_stopped = true then 7
+      when cst.is_obsolete = true then 8
+      else -1
+    end as rank
+  from lgstcs_leverage_documentline line
+  join jm_jobcomponentlogistic jc_ext on jc_ext.id = line.jobcomponentlogistic_id
+  join jm_jobcomponent cjc on cjc.parent_jobcomponent_id = jc_ext.jobcomponent_id
+  join jm_jobstep cjs on cjs.jobcomponent_id = cjc.id
+  left join mdm_status cst on cst.id = cjs.status_id
+  where line.document_id = doc.id
+  order by rank desc
+  limit 1
+) prev on true
 join lateral (
   select
     case when min(inv.currency_id) = max(inv.currency_id) then true else false end single_currency

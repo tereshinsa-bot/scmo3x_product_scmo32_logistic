@@ -414,12 +414,13 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
   @StormValidator(screenRequired = true)
   public Long status_id;
 
-  @StormColumn(orderNum = 185, useOnEdit = false, showOnTable = false, isPersisted = false,
+  @StormColumn(orderNum = 185, useOnEdit = false, showOnTable = false,
     widgetParms = @StormWidgetParams(
       colorClassConfig = @StormColorClass(colorClassGetter = "coloredStatusPrev")
     ))
   @StormLang(ru = "Статус предыдущего плеча", en = "Status of previous leverage")
   @StormEntityRef(lazyLinkTo = Status.class)
+  @StormJPA("view_prevStatus_id")
   public Long prevStatus_id;
 
   public String getColoredStatusPrev() {
@@ -1192,7 +1193,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         LogisticsOrderTypeEntity enMinLogisticsOrderTypePriority = null;
         LocalDateTime maxDateReceive = null;
         Set<String> listLogisticsorderShipments = new HashSet<String>();
-        JobComponentLogisticViewEntity enWorstJobComponentLogisticView = null;
         Set<String> listDescription = new HashSet<String>();
         Set<Long> listSupplierIds = new HashSet<Long>();
         Set<Long> listSupplierContractIds = new HashSet<Long>();
@@ -1213,7 +1213,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         );
         for (JobComponentLogisticEntity enJobComponentLogistic : leverages) {
 
-//          LogisticsOrderEntity enLogisticsOrder = enJobComponentLogistic.getLogisticsOrder();
           JobComponentLogisticViewEntity enJobComponentLogisticView = enJobComponentLogistic.getJcLogView();
           LogisticsOrderEntity enLogisticsOrder = enJobComponentLogisticView.getLogisticsorder();
 
@@ -1242,23 +1241,6 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
             listLogisticsorderShipments.add(shipmentName);
           }
 
-          // Самый худщий статус предыдущего плеча для всех плеч в ДИ
-          Integer prevStatusRank = enJobComponentLogisticView.getPrevStatusRank();
-          if (prevStatusRank == null) {
-            prevStatusRank = 0;
-          }
-          Integer prevStatusRankWorst = (enWorstJobComponentLogisticView == null ? null : enWorstJobComponentLogisticView.getPrevStatusRank());
-          if (prevStatusRankWorst == null) {
-            prevStatusRankWorst = 0;
-          }
-          if (
-              enWorstJobComponentLogisticView == null
-              ||
-              prevStatusRank.compareTo(prevStatusRankWorst) > 0
-              )
-          {
-            enWorstJobComponentLogisticView = enJobComponentLogisticView;
-          }
 
           if (StringUtils.isNotBlank(enJobComponentLogistic.getDescription())) {
             String description = enLogisticsOrder.getCode() + ": " + enJobComponentLogistic.getDescription();
@@ -1302,14 +1284,10 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.logisticsorder_datereceive = maxDateReceive;
         // Если несколько заявок, то они перечисляются через ";" сортировка по возрастанию
         m.logisticsorder_shipments = listLogisticsorderShipments
-          .parallelStream()
+          .stream()
           .sorted()
           .collect(Collectors.joining(";"))
         ;
-        // Самый худщий статус предыдущего плеча для всех плеч в ДИ
-        if (enWorstJobComponentLogisticView != null && enWorstJobComponentLogisticView.getPrevStatus() != null) {
-          m.prevStatus_id = enWorstJobComponentLogisticView.getPrevStatus().getId();
-        }
         // Если несколько заявок, то они перечисляются с новой строки, сортировка по возрастанию № заявки
         m.description = listDescription
           .stream()
@@ -1317,49 +1295,49 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         ;
 
         m.supplier_ids = listSupplierIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.supplierContract_ids = listSupplierContractIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.programClassification_ids = listProgramClassificationIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.projectClassification_ids = listProjectClassificationIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.colList_ids = listColListIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.deliveryObjective_ids = listDeliveryObjectiveIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.governmentContract_ids = setGovernmentContractIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
           ;
         m.fundingSource_ids = listFundingSourceIds
-            .parallelStream()
+            .stream()
             .map(Object::toString)
             .sorted()
             .collect(Collectors.joining(LINKED_DELIM))
