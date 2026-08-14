@@ -20,6 +20,7 @@ import org.hibernate.annotations.Immutable;
 
 import org.hibernate.annotations.Subselect;
 import ru.rightstep.scmo.domain.entity.mdm.CurrencyEntity;
+import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
@@ -66,6 +67,10 @@ public class LeverageDocumentViewEntity {
 
   @Column(name = "services_total_amount_basic_currency", length = 22, precision = 20, scale = 8)
   private BigDecimal servicesTotalAmountBasicCurrency; //Сумма услуг в рублях с НДС
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "prev_status_id")
+  private StatusEntity prevStatus; //"Худший" статус предыдущего плеча
 
 
   public Long getId() {
@@ -162,6 +167,14 @@ public class LeverageDocumentViewEntity {
 
   public void setServicesTotalAmountBasicCurrency(BigDecimal servicesTotalAmountBasicCurrency) {
     this.servicesTotalAmountBasicCurrency = servicesTotalAmountBasicCurrency;
+  }
+
+  public StatusEntity getPrevStatus() {
+    return prevStatus;
+  }
+
+  public void setPrevStatus(StatusEntity prevStatus) {
+    this.prevStatus = prevStatus;
   }
 
 }
