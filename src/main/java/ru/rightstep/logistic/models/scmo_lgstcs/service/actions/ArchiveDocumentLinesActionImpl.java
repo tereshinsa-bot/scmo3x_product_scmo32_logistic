@@ -285,8 +285,6 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
     toJs.setIsSumResourceTimeResourcegroup(fromJs.getIsSumResourceTimeResourcegroup());
     toJs.setMainResourceType(fromJs.getMainResourceType());
     toJs.setMainResourcegroup(fromJs.getMainResourcegroup());
-    toJs.setForsetupResourcegroup(fromJs.getForsetupResourcegroup());
-    toJs.setSetupResourcegroup(fromJs.getSetupResourcegroup());
     toJs.setMoveTime(fromJs.getMoveTime());
     toJs.setBufferOut(fromJs.getBufferOut());
     toJs.setBufferIn(fromJs.getBufferIn());
