@@ -20,7 +20,7 @@ import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Типы услуг */
 @Entity

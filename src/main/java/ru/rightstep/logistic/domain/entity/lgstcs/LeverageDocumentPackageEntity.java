@@ -21,7 +21,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IParent;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;

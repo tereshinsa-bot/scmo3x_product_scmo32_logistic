@@ -18,7 +18,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Документ исполнения поступления на СВХ */
 @Entity

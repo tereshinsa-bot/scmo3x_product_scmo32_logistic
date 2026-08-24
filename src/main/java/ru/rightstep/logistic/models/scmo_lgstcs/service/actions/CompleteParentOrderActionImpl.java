@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
@@ -60,7 +61,7 @@ public class CompleteParentOrderActionImpl extends ServiceCommon implements IWor
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CompleteParentOrderActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CompleteParentOrderActionImpl.class.getSimpleName());
   }
 
   @Override

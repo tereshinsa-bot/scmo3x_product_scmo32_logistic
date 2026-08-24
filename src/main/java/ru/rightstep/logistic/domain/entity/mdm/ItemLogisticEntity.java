@@ -23,7 +23,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "mdm_itemlogistic",

@@ -73,8 +73,8 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 
 import javax.annotation.Nullable;
-import javax.persistence.EntityGraph;
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityGraph;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;

@@ -24,7 +24,7 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherLineEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;

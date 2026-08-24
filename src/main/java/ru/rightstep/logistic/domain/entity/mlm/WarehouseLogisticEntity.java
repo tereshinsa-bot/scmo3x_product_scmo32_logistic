@@ -21,7 +21,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorAddressEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mlm.WarehouseEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name="mlm_warehouselogistic", uniqueConstraints = @UniqueConstraint(columnNames = "warehouse_id"))

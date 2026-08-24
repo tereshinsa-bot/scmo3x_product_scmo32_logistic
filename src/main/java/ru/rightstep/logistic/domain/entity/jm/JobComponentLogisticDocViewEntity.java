@@ -8,7 +8,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 // Атрибуты выделенные в отдельное представление
 // для обхода ошибок типа "object references an unsaved transient instance - save the transient instance before flushing"

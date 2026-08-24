@@ -25,7 +25,7 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntityModal;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 
 import java.io.Serializable;
 import java.math.BigDecimal;

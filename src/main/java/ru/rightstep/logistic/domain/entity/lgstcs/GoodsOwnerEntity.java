@@ -1,6 +1,6 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 import org.hibernate.annotations.ColumnDefault;
 

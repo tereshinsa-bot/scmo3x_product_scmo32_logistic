@@ -34,7 +34,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;

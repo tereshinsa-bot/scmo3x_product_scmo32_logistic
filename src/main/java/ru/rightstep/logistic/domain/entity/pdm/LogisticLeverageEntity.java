@@ -27,7 +27,7 @@ import ru.rightstep.scmo.domain.entity.pdm.RouteEntity;
 import ru.rightstep.scmo.domain.entity.pdm.RouteRevisionEntity;
 import ru.rightstep.scmo.domain.entity.pdm.StepEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Immutable

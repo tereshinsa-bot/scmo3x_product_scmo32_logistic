@@ -33,7 +33,7 @@ import ru.rightstep.scmo.storm.iface.ITreeTable;
 import ru.rightstep.scmo.storm.meta.StormEntityRefMeta;
 import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;

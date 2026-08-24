@@ -30,6 +30,7 @@ import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -107,7 +108,7 @@ import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.utils.ScmoTools;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -2604,7 +2605,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 			for (ObjectUserGroup grp:beanGroupsDefinitions) {
 				UserGroupComplex rec = new UserGroupComplex();
 				String code = grp.getCode();
-				rec.id = new Integer(code.hashCode()).longValue();
+				rec.id = SyntheticId.build(code);
 				rec.isGroup = true;
 				rec.isBean = true;
 				rec.code = code;

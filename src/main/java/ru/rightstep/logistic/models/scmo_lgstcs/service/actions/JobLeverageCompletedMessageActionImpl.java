@@ -23,6 +23,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
@@ -70,7 +71,7 @@ public class JobLeverageCompletedMessageActionImpl extends ServiceCommon impleme
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(JobLeverageCompletedMessageActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(JobLeverageCompletedMessageActionImpl.class.getSimpleName());
   }
 
   @Override

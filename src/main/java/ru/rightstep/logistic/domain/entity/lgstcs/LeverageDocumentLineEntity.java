@@ -23,7 +23,7 @@ import ru.rightstep.logistic.domain.entity.mdm.ItemLogisticEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobStepEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Строка документа исполнения */
 @Entity

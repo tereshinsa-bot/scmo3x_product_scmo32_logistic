@@ -19,9 +19,9 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.scmo.domain.entity.bpm.ActionAbstractEntity;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name="lgstcs_check_order_route_action")

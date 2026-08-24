@@ -34,7 +34,7 @@ import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.SERVICE_TYPE_
 
 import java.util.Locale;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 
 import org.springframework.context.ApplicationContext;
 

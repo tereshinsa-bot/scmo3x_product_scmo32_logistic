@@ -30,7 +30,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.iface.ITreeTable;
 import ru.rightstep.scmo.storm.meta.StormTreeTableMeta;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 

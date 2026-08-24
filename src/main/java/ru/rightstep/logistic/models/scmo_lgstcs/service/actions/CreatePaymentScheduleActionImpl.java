@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentServiceEntity;
@@ -48,7 +49,7 @@ public class CreatePaymentScheduleActionImpl extends ServiceCommon implements IW
 
 	@Override
 	public Long getActionClassId() {
-		return Integer.valueOf(CreatePaymentScheduleActionImpl.class.getSimpleName().hashCode()).longValue();
+		return SyntheticId.build(CreatePaymentScheduleActionImpl.class.getSimpleName());
 	}
 
 	@Override

@@ -1,6 +1,6 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 import ru.rightstep.core.domain.entity.DictEntityBase;
 

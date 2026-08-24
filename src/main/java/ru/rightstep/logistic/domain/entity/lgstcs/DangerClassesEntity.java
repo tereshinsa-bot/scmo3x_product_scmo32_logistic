@@ -2,9 +2,9 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.core.domain.entity.DictEntityBase;
 
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /** Классы опасности */
 @Entity

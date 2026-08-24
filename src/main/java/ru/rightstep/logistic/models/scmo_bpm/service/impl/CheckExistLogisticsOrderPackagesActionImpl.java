@@ -21,6 +21,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
 import ru.rightstep.scmo.models.base.ActionAbstract;
@@ -42,7 +43,7 @@ public class CheckExistLogisticsOrderPackagesActionImpl extends ServiceCommon im
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CheckExistLogisticsOrderPackagesActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CheckExistLogisticsOrderPackagesActionImpl.class.getSimpleName());
   }
 
   @Override

@@ -21,6 +21,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -45,7 +46,7 @@ public class CheckOwnTransportContractorActionImpl extends ServiceCommon impleme
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CheckOwnTransportContractorActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CheckOwnTransportContractorActionImpl.class.getSimpleName());
   }
 
   @Override

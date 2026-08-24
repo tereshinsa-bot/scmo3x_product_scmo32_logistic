@@ -24,7 +24,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentViewEntity;
 import ru.rightstep.scmo.models.scmo_jm.service.impl.JobComponentServiceImpl;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Map;
 

@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
@@ -77,7 +78,7 @@ public class ArchiveDocumentLinesActionImpl extends ServiceCommon implements IWo
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(ArchiveDocumentLinesActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(ArchiveDocumentLinesActionImpl.class.getSimpleName());
   }
 
   @Override

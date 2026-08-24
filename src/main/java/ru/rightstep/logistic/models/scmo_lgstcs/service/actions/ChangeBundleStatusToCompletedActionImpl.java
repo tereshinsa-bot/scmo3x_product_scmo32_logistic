@@ -22,6 +22,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
@@ -57,7 +58,7 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(ChangeBundleStatusToCompletedActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(ChangeBundleStatusToCompletedActionImpl.class.getSimpleName());
   }
 
   @Override

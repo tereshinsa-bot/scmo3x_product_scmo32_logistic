@@ -19,7 +19,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.scmo.domain.entity.bpm.ActionAbstractEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.Set;
 
 @Entity

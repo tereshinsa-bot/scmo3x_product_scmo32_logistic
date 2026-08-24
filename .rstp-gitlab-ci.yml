@@ -1,3 +1,6 @@
+variables:
+  MAVEN_IMAGE_TAG: 3.9.16-eclipse-temurin-21
+
 include:
   - project: "scmo3x/root"
     ref: "$CI_COMMIT_BRANCH"
@@ -9,3 +12,14 @@ include:
     file: "src/ci/gitlab-jar-template.yml"
     rules:
     - if: $CI_COMMIT_REF_PROTECTED != "true"
+
+deploy-to-nexus:
+  image:
+    name: maven:$MAVEN_IMAGE_TAG
+    docker:
+      user: "1000"
+  cache:
+    key: "$CI_COMMIT_REF_PROTECTED-u1000"
+    paths:
+      - .m2/repository
+    policy: pull-push

@@ -20,7 +20,7 @@ import org.hibernate.annotations.ColumnDefault;
 import ru.rightstep.scmo.domain.entity.bpm.ActionAbstractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name="jm_change_orderleverage_status_action")
