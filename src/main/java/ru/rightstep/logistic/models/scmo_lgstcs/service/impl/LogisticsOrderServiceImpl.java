@@ -422,8 +422,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       jobStep.setIsSumResourceTimeResourcegroup(step.is_sum_resource_time_resourcegroup != null ? step.is_sum_resource_time_resourcegroup : false);
       jobStep.setMainResourceType(StringUtils.isNotBlank(step.main_resource_type) ? ResourceType.valueOf(step.main_resource_type) : null);
       jobStep.setMainResourcegroup(JPAHelper.getReference(ResourceGroupEntity.class, step.main_resourcegroup_id, entityManager));
-      jobStep.setForsetupResourcegroup(JPAHelper.getReference(ResourceGroupEntity.class, step.forsetup_resourcegroup_id, entityManager));
-      jobStep.setSetupResourcegroup(JPAHelper.getReference(ResourceGroupEntity.class, step.setup_resourcegroup_id, entityManager));
       jobStep.setMoveTime(step.move_time.getValLocal() != null ? step.move_time.getValLocal() : BigDecimal.ZERO);
       jobStep.setBufferOut(BigDecimal.ZERO);
       jobStep.setBufferIn(BigDecimal.ZERO);
@@ -1396,8 +1394,6 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       toJobStep.setIsSumResourceTimeResourcegroup(fromJobStep.getIsSumResourceTimeResourcegroup());
       toJobStep.setMainResourceType(fromJobStep.getMainResourceType());
       toJobStep.setMainResourcegroup(fromJobStep.getMainResourcegroup());
-      toJobStep.setForsetupResourcegroup(fromJobStep.getForsetupResourcegroup());
-      toJobStep.setSetupResourcegroup(fromJobStep.getSetupResourcegroup());
       toJobStep.setMoveTime(fromJobStep.getMoveTime());
       toJobStep.setBufferOut(fromJobStep.getBufferOut());
       toJobStep.setBufferIn(fromJobStep.getBufferIn());
