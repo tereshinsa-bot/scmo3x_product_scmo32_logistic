@@ -55,6 +55,7 @@ import ru.rightstep.scmo.storm.*;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
@@ -541,7 +542,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   public Long getWorkflowStep_id(Search colSearch) {
     Long parentId = this.document_id;
     if (parentId == null && colSearch != null) {
-      parentId = colSearch.getSearchElementLongValue("!document_id");
+      parentId = colSearch.getSearchElementLongValue("!document_id", Eq.class);
     }
     TransportationDocument parent = StormEntity.findByID(TransportationDocument.class, parentId);
     return (parent == null) ? null : parent.getWorkflowStep_id();
