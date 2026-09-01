@@ -203,42 +203,42 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public Long top_revision_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = ItemLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = ItemLog.class)
   public Long item_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Route.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = Route.class)
   public Long route_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   public Long routerevision_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Step.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = Step.class)
   public Long step_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Component.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = Component.class)
   public Long component_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = ItemLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = ItemLog.class)
   @StormJPA("componentItem_id")
   public Long component_item_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Route.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = Route.class)
   @StormJPA("componentRoute_id")
   public Long component_route_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = RouteRevisionLog.class)
   @StormJPA("componentRevision_id")
   public Long component_revision_id;
 
   @StormColumn(useOnTable = false, useOnEdit = false)
-  @StormEntityRef(lazyLinkTo = Step.class, disableFK = true) //disableFK чтобы не словить ошибку валидации ERR_SAVE_VALIDATION_INVALID_REF при одновременном изменении нескольких строк
+  @StormEntityRef(lazyLinkTo = Step.class)
   @StormJPA("componentStep_id")
   public Long component_step_id;
 
