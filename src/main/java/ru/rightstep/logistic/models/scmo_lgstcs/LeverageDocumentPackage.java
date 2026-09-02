@@ -43,6 +43,7 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
+import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.iface.IOverrideMetaEntityRefs;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
@@ -74,7 +75,7 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormEntityRef(lazyLinkTo = LeverageDocument.class)
   public Long document_id;
 
-  @StormColumn(orderNum = 10, useOnCreate = true, useOnEdit = false, useOnLookup = true)
+  @StormColumn(orderNum = 10, useOnCreate = true, useOnCopy = true, useOnEdit = false, useOnLookup = true)
   @StormLang(ru = "Логистическая заявка", en = "Logistics order")
   @StormEntityRef(lazyLinkTo = LogisticsOrder.class, backFilterJS = "bf().in('id', O.logisticsOrders_ids).endBf")
   @StormValidator(screenRequired = true)
@@ -285,9 +286,9 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   public Long getWorkflowStep_id(Search colSearch) {
     Long parentId = this.document_id;
     if (parentId == null && colSearch != null) {
-      parentId = colSearch.getSearchElementLongValue("!document_id");
+      parentId = colSearch.getSearchElementLongValue("!document_id", Eq.class);
     }
-    LeverageDocument parent = StormEntity.findByID(LeverageDocument.class, parentId);
+    LeverageDocument parent = StormEntity.findByIDRO(LeverageDocument.class, parentId);
     return (parent == null) ? null : parent.getWorkflowStep_id();
   }
 
