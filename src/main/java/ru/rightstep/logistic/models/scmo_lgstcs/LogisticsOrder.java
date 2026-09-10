@@ -1758,6 +1758,12 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
       new StormAction<LogisticsOrder>(
         PLAN_ORDER_ACTION,
         new DefaultMessageSourceResolvable(StormEntity.entityActionCode(this.getClass(), PLAN_ORDER_ACTION))) {
+
+        @Override
+        protected void init() {
+          setRefreshOnExecute(false);
+        }
+
         @Override
         protected ResponseEntity<?> execute(LogisticsOrder model, UserBase usr) {
           StormResult res = loService.validateRoute(model.id, usr);
