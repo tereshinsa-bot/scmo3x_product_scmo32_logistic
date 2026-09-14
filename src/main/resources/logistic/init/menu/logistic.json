@@ -119,6 +119,12 @@
                 "menu_name": "Справочник согласующих",
                 "page_url": "/vue/crud/scmo_mdm/Approval",
                 "order_num": 240
+              },
+              {
+                "code": "mDangerousGoods",
+                "menu_name": "Опасные грузы ",
+                "page_url": "/vue/crud/scmo_mdm/DangerousGoods",
+                "order_num": 250
               }
             ]
           },
