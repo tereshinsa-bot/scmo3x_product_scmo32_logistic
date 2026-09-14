@@ -37,7 +37,8 @@
       "mShippingReason",
       "mStorageCondition",
       "mInsurance",
-      "mApproval"
+      "mApproval",
+      "mDangerousGoods"
     ],
     "entities": [
       {
@@ -110,6 +111,10 @@
       },
       {
         "name": "scmo_mdm.Approval",
+        "canView": true
+      },
+      {
+        "name": "scmo_mdm.DangerousGoods",
         "canView": true
       }
     ]
@@ -131,7 +136,8 @@
       "mShippingReason",
       "mStorageCondition",
       "mInsurance",
-      "mApproval"
+      "mApproval",
+      "mDangerousGoods"
     ],
     "entities": [
       {
@@ -255,6 +261,13 @@
       },
       {
         "name": "scmo_mdm.Approval",
+        "canCreate": true,
+        "canDelete": true,
+        "canEdit": true,
+        "canExecute": true
+      },
+      {
+        "name": "scmo_mdm.DangerousGoods",
         "canCreate": true,
         "canDelete": true,
         "canEdit": true,
