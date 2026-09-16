@@ -3,7 +3,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
 import java.util.Arrays;
 import java.util.List;
 
-import javax.annotation.PostConstruct;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
@@ -36,7 +35,12 @@ public abstract class AbstractLogisticsMessageOverride extends ServiceCommon imp
 		LangRU.put(GRP_LOGISTICSORDERPLANNER, "Плановик", "Planner");
 	}
 
-	@PostConstruct
+	@Override
+	public void afterPropertiesSet() throws Exception {
+		super.afterPropertiesSet();
+		postConstruct();
+	}
+
 	private void postConstruct() {
 		beanGroupsDefinitions = Arrays.asList(
 				new ObjectUserGroup(GRP_LOGISTICSORDERALLMEMBERS, (se, ids) -> getOrderMembers(se, ids)),

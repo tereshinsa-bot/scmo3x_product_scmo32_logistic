@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.domain.entity.lgstcs;
 
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.UniversalReportLine;
@@ -10,7 +11,7 @@ import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.MlmNodeEntity;
 import ru.rightstep.scmo.domain.entity.mlm.WarehouseEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -188,7 +189,7 @@ public class UniversalReportLineEntity extends DictEntityBase {
   private CurrencyEntity currency;
 
   @Lob
-  @Type(type = "text")
+  @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
   private String note;
 
   @ManyToOne(fetch = FetchType.LAZY)

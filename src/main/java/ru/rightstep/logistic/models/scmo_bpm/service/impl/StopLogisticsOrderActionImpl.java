@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -65,7 +66,7 @@ public class StopLogisticsOrderActionImpl extends ServiceCommon implements IWork
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(StopLogisticsOrderActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(StopLogisticsOrderActionImpl.class.getSimpleName());
   }
 
   @Override

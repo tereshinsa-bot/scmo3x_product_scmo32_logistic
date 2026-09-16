@@ -2,7 +2,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.scmo.domain.entity.bpm.ActionAbstractEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity

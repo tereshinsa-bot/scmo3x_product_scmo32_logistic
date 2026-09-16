@@ -2,7 +2,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Set;
 

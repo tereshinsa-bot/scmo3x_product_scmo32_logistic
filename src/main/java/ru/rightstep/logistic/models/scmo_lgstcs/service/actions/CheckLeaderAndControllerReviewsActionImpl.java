@@ -22,6 +22,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderService;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -47,7 +48,7 @@ public class CheckLeaderAndControllerReviewsActionImpl extends ServiceCommon imp
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CheckLeaderAndControllerReviewsActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CheckLeaderAndControllerReviewsActionImpl.class.getSimpleName());
   }
 
   @Override

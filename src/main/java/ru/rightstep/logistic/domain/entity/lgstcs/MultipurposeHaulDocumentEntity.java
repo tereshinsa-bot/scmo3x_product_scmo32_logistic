@@ -18,8 +18,8 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.logistic.models.scmo_lgstcs.LeverageDocument;
 
-import javax.persistence.DiscriminatorValue;
-import javax.persistence.Entity;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 
 /** Документ исполнения универсального плеча */
 @Entity

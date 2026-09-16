@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -45,7 +46,7 @@ public class SetOrderDateDueActionImpl extends ServiceCommon implements IWorkflo
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(SetOrderDateDueActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(SetOrderDateDueActionImpl.class.getSimpleName());
   }
 
   @Override

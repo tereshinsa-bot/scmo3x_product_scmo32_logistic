@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.models.scmo_jm.service.JobLeverageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -46,7 +47,7 @@ public class LaunchShipmentFromWarehouseActionImpl extends ServiceCommon impleme
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(LaunchShipmentFromWarehouseActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(LaunchShipmentFromWarehouseActionImpl.class.getSimpleName());
   }
 
   @Override

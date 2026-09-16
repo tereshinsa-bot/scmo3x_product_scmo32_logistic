@@ -18,7 +18,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Услуга */
 @Entity

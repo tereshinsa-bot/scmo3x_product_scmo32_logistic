@@ -21,7 +21,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.domain.entity.mlm.SiteEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity

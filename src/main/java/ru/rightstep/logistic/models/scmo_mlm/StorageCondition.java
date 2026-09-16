@@ -29,7 +29,7 @@ import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;

@@ -32,7 +32,7 @@ import ru.rightstep.scmo.storm.annotation.StormFieldGroupDef.GroupType;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

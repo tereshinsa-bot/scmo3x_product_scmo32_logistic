@@ -29,7 +29,7 @@ import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 
 import java.io.Serializable;
 import java.util.List;

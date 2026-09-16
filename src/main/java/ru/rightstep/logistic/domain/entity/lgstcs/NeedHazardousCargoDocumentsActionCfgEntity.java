@@ -3,10 +3,10 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.scmo.domain.entity.bpm.ActionAbstractEntity;
 
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name="lgstcs_need_hazardous_cargo_documents_action")

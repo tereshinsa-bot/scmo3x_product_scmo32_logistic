@@ -20,7 +20,7 @@ import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.meta.StormFieldGroupDefMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.util.*;
 
 import static ru.rightstep.scmo.storm.annotation.StormColumn.widget.extTable;

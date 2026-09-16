@@ -21,6 +21,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
@@ -50,7 +51,7 @@ public class CheckParentOrderLeveragesStatusActionImpl extends ServiceCommon imp
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CheckParentOrderLeveragesStatusActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CheckParentOrderLeveragesStatusActionImpl.class.getSimpleName());
   }
 
   @Override

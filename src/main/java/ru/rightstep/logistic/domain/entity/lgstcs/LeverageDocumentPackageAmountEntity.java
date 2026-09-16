@@ -19,7 +19,7 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.scmo.domain.entity.mdm.ServiceTypeForVoucherEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 

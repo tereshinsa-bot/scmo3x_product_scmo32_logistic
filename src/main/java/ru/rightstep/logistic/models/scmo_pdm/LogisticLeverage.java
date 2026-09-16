@@ -47,7 +47,7 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.utils.ScmoTools;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;

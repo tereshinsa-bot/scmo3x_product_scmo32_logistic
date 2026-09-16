@@ -17,7 +17,8 @@ package ru.rightstep.logistic.domain.entity.lgstcs;
  */
 
 import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.Type;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import ru.rightstep.core.annotations.ReferenceSearchIgnored;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
@@ -30,7 +31,7 @@ import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -238,7 +239,7 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
   private InsuranceEntity insurance; //Страхование
 
   @Lob
-  @Type(type = "text")
+  @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
   private String note; //Особые отметки
 
   @Column(name = "cost_reclaim")

@@ -22,7 +22,7 @@ import ru.rightstep.scmo.domain.entity.amm.AbstractMonitoringConfEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /** Журнал универсальных плеч. Конфигурация */

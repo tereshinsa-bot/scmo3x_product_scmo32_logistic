@@ -26,8 +26,8 @@ import ru.rightstep.scmo.storm.annotation.StormEntityConfig;
 import ru.rightstep.scmo.storm.annotation.StormLang;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 
-import javax.persistence.EntityManager;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.persistence.EntityManager;
+import jakarta.servlet.http.HttpServletRequest;
 
 /** Модель для расширения в модуле Логистика */
 @StormLang(ru = "Эталонный маршрут", en = "Standard route")

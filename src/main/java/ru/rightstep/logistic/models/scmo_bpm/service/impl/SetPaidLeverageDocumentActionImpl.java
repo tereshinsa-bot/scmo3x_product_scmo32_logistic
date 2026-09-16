@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.models.scmo_ppm.service.PaymentStatementLogisticService;
 import ru.rightstep.scmo.models.base.ActionAbstract;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -29,7 +30,7 @@ public class SetPaidLeverageDocumentActionImpl extends ServiceCommon implements 
 
 	@Override
 	public Long getActionClassId() {
-		return Integer.valueOf(SetPaidLeverageDocumentActionImpl.class.getSimpleName().hashCode()).longValue();
+		return SyntheticId.build(SetPaidLeverageDocumentActionImpl.class.getSimpleName());
 	}
 
 	@Override

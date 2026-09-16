@@ -23,6 +23,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.StoringDocumentEntity;
@@ -72,7 +73,7 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CompleteStoringJobLeverageActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CompleteStoringJobLeverageActionImpl.class.getSimpleName());
   }
 
   @Override

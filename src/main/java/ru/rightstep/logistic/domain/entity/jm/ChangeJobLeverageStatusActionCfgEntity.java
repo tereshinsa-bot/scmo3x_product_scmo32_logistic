@@ -19,7 +19,7 @@ package ru.rightstep.logistic.domain.entity.jm;
 import ru.rightstep.scmo.domain.entity.bpm.ActionAbstractEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusTransitionEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 import org.hibernate.annotations.ColumnDefault;
 

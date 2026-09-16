@@ -22,6 +22,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.CheckLogisticsOrderRouteActionCfg;
@@ -35,7 +36,7 @@ import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowAction;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 
 import java.util.List;
 import java.util.Objects;
@@ -60,7 +61,7 @@ public class CheckLogisticsOrderRouteActionImpl extends ServiceCommon implements
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(CheckLogisticsOrderRouteActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(CheckLogisticsOrderRouteActionImpl.class.getSimpleName());
   }
 
   @Override

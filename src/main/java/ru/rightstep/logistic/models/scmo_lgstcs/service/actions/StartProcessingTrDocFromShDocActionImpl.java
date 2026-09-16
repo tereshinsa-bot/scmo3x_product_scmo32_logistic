@@ -23,6 +23,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ShipmentDocument;
@@ -63,7 +64,7 @@ public class StartProcessingTrDocFromShDocActionImpl extends ServiceCommon imple
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(StartProcessingTrDocFromShDocActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(StartProcessingTrDocFromShDocActionImpl.class.getSimpleName());
   }
 
   @Override

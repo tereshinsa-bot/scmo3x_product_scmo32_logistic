@@ -4,7 +4,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.logistic.domain.entity.lgstcs.PropertyCodesEntity;
 import ru.rightstep.scmo.domain.entity.ppm.VoucherEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Акты (модуль "Логистика") */
 @Entity

@@ -20,7 +20,7 @@ import ru.rightstep.core.domain.entity.DictEntityBase;
 import ru.rightstep.scmo.domain.entity.adm.StormMetaEntity;
 import ru.rightstep.scmo.domain.entity.mdm.ContractorContactEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 
 /** Справочник согласующих */

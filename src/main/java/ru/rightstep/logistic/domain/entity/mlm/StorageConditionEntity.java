@@ -21,7 +21,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.scmo.domain.entity.mlm.StockNodeEntity;
 import ru.rightstep.scmo.interfaces.IHasDateRange;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /** Условия хранения */

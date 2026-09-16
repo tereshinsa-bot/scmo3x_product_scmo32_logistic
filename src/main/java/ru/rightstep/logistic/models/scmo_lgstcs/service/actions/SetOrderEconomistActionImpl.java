@@ -22,6 +22,7 @@ import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.adm.UserEntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
 import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.services.LangRU;
@@ -47,7 +48,7 @@ public class SetOrderEconomistActionImpl extends ServiceCommon implements IWorkf
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(SetOrderEconomistActionImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(SetOrderEconomistActionImpl.class.getSimpleName());
   }
 
   @Override

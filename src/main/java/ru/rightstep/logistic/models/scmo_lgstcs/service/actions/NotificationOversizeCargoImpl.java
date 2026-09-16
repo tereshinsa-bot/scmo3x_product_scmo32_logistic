@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.interfaces.IUpdateLang;
+import ru.rightstep.core.utils.SyntheticId;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults;
@@ -65,7 +66,7 @@ public class NotificationOversizeCargoImpl extends ServiceCommon implements IWor
 
   @Override
   public Long getActionClassId() {
-    return Integer.valueOf(NotificationOversizeCargoImpl.class.getSimpleName().hashCode()).longValue();
+    return SyntheticId.build(NotificationOversizeCargoImpl.class.getSimpleName());
   }
 
   @Override

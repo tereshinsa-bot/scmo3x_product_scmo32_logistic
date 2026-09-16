@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.utils.JPAHelper;

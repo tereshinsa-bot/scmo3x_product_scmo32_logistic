@@ -2,7 +2,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
 
 import java.util.*;
 
-import javax.annotation.PostConstruct;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +29,12 @@ public class LogisticsOrderMessageOverride extends ServiceCommon implements ILog
 	private List<ObjectUserGroup> beanGroupsDefinitions;
 
 
-	@PostConstruct
+	@Override
+	public void afterPropertiesSet() throws Exception {
+		super.afterPropertiesSet();
+		postConstruct();
+	}
+
 	private void postConstruct() {
 		beanGroupsDefinitions = Arrays.asList(
 				new ObjectUserGroup(GRP_LOGISTICSORDERALLMEMBERS, se->getOrderMembers(se)),

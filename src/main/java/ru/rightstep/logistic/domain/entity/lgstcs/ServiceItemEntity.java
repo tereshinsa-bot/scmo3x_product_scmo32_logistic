@@ -22,7 +22,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.ServiceItem;
 import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 import ru.rightstep.scmo.domain.entity.mdm.UnitMeasureEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /** Услуга */
 @Entity
