@@ -18,7 +18,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
-import org.jfree.util.Log;
 import org.springframework.context.ApplicationContext;
 import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -123,7 +122,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
           LeverageDocument doc = clazz.getDeclaredConstructor().newInstance();
           return doc.useInLeverageDocumentStreamChildren();
         } catch (Exception e) {
-          Log.error(e.getLocalizedMessage(), e);
+          log.error(e.getLocalizedMessage(), e);
           throw new ApplicationException(e.getLocalizedMessage(), e);
         }
       })

@@ -1,6 +1,5 @@
 package ru.rightstep.logistic.models.scmo_lgstcs.service.actions;
 
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
