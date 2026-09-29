@@ -35,6 +35,7 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Objects;
 import java.util.Set;
 
 /** Действие "Перевод Пакета в статус Аннулирован" */
@@ -88,7 +89,12 @@ public class ObsoleteBundleActionImpl extends ServiceCommon implements IWorkflow
     }
     Bundle bundle = StormEntity.findByID(Bundle.class, bundleEn.getId());
     if (bundle != null) {
-      bundle.status_id = statusService.getObsoleteStatusId();
+      Long obsoleteStatusId = statusService.getObsoleteStatusId();
+      if (Objects.equals(bundle.status_id, obsoleteStatusId)) {
+        return;
+      }
+      bundle.status_id = obsoleteStatusId;
+      bundle.updateDocuments = false;
       StormResult res = bundle.save(usr, true, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
