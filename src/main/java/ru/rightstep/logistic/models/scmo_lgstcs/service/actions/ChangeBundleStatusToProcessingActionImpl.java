@@ -35,6 +35,8 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Objects;
+
 /** Действие "Сменить статус пакета на Выполняется" */
 @Service(ChangeBundleStatusToProcessingActionImpl.NAME)
 public class ChangeBundleStatusToProcessingActionImpl extends ServiceCommon implements IWorkflowAction<ActionAbstract<?>, StormEntity>, IUpdateLang {
@@ -76,8 +78,11 @@ public class ChangeBundleStatusToProcessingActionImpl extends ServiceCommon impl
     Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
 
     Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
-    assert bundle != null;
+    if (bundle == null || Objects.equals(bundle.status_id, statusProcessingId)) {
+      return;
+    }
     bundle.status_id = statusProcessingId;
+    bundle.updateDocuments = false;
     StormResult res = bundle.save(usr, isSilent, false, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res);
@@ -96,13 +101,16 @@ public class ChangeBundleStatusToProcessingActionImpl extends ServiceCommon impl
 
     Long initStatusId = StormCache.findIDByStr(Status.class, Status.NEW); //statusService.getProcessingStatusId();
 
+    Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
+    if (bundle == null || Objects.equals(bundle.status_id, initStatusId)) {
+      return;
+    }
     boolean docsApproved = document.getBundle().getDocuments().stream()
       .filter(doc -> !objectId.equals(doc.getId()))
       .allMatch(doc -> doc.getStatus() != null && doc.getStatus().getIsApproved());
     if (docsApproved) {
-      Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
-      assert bundle != null;
       bundle.status_id = initStatusId;
+      bundle.updateDocuments = false;
       StormResult res = bundle.save(usr, isSilent, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res);

@@ -16,18 +16,23 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
  * #L%
  */
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.collect.Lists;
 import org.springframework.http.ResponseEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.HttpRequestHelper;
+import ru.rightstep.core.utils.JsonHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.scmo.components.base.BaseController;
+import ru.rightstep.scmo.components.services.IStormCRUDAction.CountHolder;
 import ru.rightstep.scmo.components.services.LangRU;
+import ru.rightstep.scmo.components.services.impl.ErrorInfo;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
 import ru.rightstep.scmo.models.scmo_bpm.WorkflowStep;
 import ru.rightstep.scmo.models.scmo_bpm.service.IWorkflowService;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormAction;
+import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.annotation.StormColumn;
 import ru.rightstep.scmo.storm.annotation.StormEntityRef;
 import ru.rightstep.scmo.storm.annotation.StormLang;
@@ -116,9 +121,33 @@ public class LeverageDocumentChangeStepModal extends StormEntityModal<Long> {
             Locale locale = HttpRequestHelper.getCurrentLocale();
             IWorkflowService wfService = Storm.getBean(IWorkflowService.class);
             List<Long> selectedDocIds = obtainParentData(model._parentData, Long.class, usr);
+            CountHolder ch = new CountHolder();
             for (Long docId : selectedDocIds) {
-              wfService.changeStep(LeverageDocumentEntity.class, docId, model.workflowStep_id, usr, null, false, locale);
+              try {
+                wfService.changeStep(LeverageDocumentEntity.class, docId, model.workflowStep_id, usr, null, false, locale);
+                ch.addSucceeded(1L);
+              } catch (Exception ex) {
+                log.error(ex.getLocalizedMessage(), ex);
+                ch.addFailed(1L);
+                String msg = ex instanceof ApplicationException ? ex.getMessage() : ex.getLocalizedMessage();
+                ch.addErrorInfo(docId, null, msg);
+              }
             }
+
+            if (ch.getFailed() > 0 && selectedDocIds.size() == 1) {
+              ErrorInfo err = ch.getErrorList().get(0);
+              return BaseController.internalServerError(usr, false, err.getMessage());
+            }
+
+            if (selectedDocIds.size() > 1 || ch.getFailed() > 0) {
+              String parentEntityFullName = StormEntity.entityFullName(LeverageDocument.class);
+              StormResult stormResult = StormResult.bulkProcess(usr, false, parentEntityFullName, ch.getSucceeded(), ch.getFailed(), ch.getErrorList());
+              ObjectNode jsonResult = JsonHelper.newObject();
+              jsonResult.set("recordsBatch", JsonHelper.objectToJsonNode(ch));
+              jsonResult.set("result", JsonHelper.objectToJsonNode(stormResult));
+              return BaseController.ok(jsonResult);
+            }
+
             return BaseController.ok();
           } catch (Exception ex) {
             log.error(ex.getLocalizedMessage(), ex);

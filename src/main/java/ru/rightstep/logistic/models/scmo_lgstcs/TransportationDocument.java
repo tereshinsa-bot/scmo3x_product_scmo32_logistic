@@ -905,13 +905,20 @@ public class TransportationDocument extends LeverageDocument {
             .collect(Collectors.toList());
     int num = 0;
     for (TransportationDocumentLine line : sortedLines) {
-      line.contractor_id = this.contractor_id;
-      line.contract_id = this.contract_id;
-      line.contractorContact_id = this.contractorContact_id;
-      line.number = ++num;
-      StormResult res = line.save(usr, false, true, context); //disableSec=TRUE, т.к. может выполняться из действий WF с ограниченными правами
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res);
+      num++;
+      boolean lineChanged = !Objects.equals(line.number, num)
+        || !Objects.equals(line.contractor_id, this.contractor_id)
+        || !Objects.equals(line.contract_id, this.contract_id)
+        || !Objects.equals(line.contractorContact_id, this.contractorContact_id);
+      if (lineChanged) {
+        line.contractor_id = this.contractor_id;
+        line.contract_id = this.contract_id;
+        line.contractorContact_id = this.contractorContact_id;
+        line.number = num;
+        StormResult res = line.save(usr, false, true, context); //disableSec=TRUE, т.к. может выполняться из действий WF с ограниченными правами
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
       }
     }
     if (!this.isJustCreated) {

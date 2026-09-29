@@ -38,6 +38,8 @@ import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import java.util.Objects;
+
 import static java.lang.Boolean.TRUE;
 
 /** Действие "Сменить статус пакета на Выполнен" */
@@ -86,13 +88,17 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
     }
 
     Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
-    if (bundle != null && (TRUE.equals(bundle.priceconfirmed) || TRUE.equals(bundle.ownTransport))) {
+    if (bundle == null || Objects.equals(bundle.status_id, statusCompletedId)) {
+      return;
+    }
+    if (TRUE.equals(bundle.priceconfirmed) || TRUE.equals(bundle.ownTransport)) {
       boolean docsUnCompleted = document.getBundle().getDocuments().stream()
         .anyMatch(doc
           -> !objectId.equals(doc.getId())
           && (doc.getStatus() == null || !doc.getStatus().getIsCompleted()));
       if (!docsUnCompleted) {
         bundle.status_id = statusCompletedId;
+        bundle.updateDocuments = false;
         StormResult res = bundle.save(usr, isSilent, true, null);
         if (!res.wasSuccessful()) {
           throw new ApplicationException(res);
@@ -114,8 +120,11 @@ public class ChangeBundleStatusToCompletedActionImpl extends ServiceCommon imple
     Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
 
     Bundle bundle = StormEntity.findByID(Bundle.class, document.getBundle().getId());
-    assert bundle != null;
+    if (bundle == null || Objects.equals(bundle.status_id, statusProcessingId)) {
+      return;
+    }
     bundle.status_id = statusProcessingId;
+    bundle.updateDocuments = false;
     StormResult res = bundle.save(usr, isSilent, true, null);
     if (!res.wasSuccessful()) {
       throw new ApplicationException(res);
