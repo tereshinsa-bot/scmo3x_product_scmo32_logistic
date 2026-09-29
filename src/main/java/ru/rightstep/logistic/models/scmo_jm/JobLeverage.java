@@ -104,6 +104,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
 
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Логистическая заявка", en = "Logistics order")
   @StormJPA("primarydemand_id")
   public Long logisticsorder_id;  //для фильтров по logisticsorder_id
 

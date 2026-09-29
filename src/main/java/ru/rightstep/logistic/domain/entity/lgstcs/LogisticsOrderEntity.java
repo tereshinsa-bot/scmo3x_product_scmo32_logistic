@@ -27,6 +27,7 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.scmo.domain.entity.dm.CustomerOrderLineEntity;
 import ru.rightstep.scmo.domain.entity.dm.PrimaryDemandEntity;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
 import ru.rightstep.scmo.models.scmo_dm.PrimaryDemand;
 
@@ -288,6 +289,9 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   @OneToMany(mappedBy = "logisticsorder")
   private List<JobComponentLogisticViewEntity> jcLogViews;
+
+  @OneToMany(mappedBy = "primarydemand")
+  private List<JobComponentEntity> jc;
 
   @OneToMany(mappedBy = "parentPrimaryDemand")
   private List<LogisticsOrderEntity> childPrimaryDemands; //дочерние Связанные заявки
@@ -799,6 +803,14 @@ public class LogisticsOrderEntity extends PrimaryDemandEntity implements IParent
 
   public void setJcLogViews(List<JobComponentLogisticViewEntity> jcLogViews) {
     this.jcLogViews = jcLogViews;
+  }
+
+  public List<JobComponentEntity> getJc() {
+    return jc;
+  }
+
+  public void setJc(List<JobComponentEntity> jc) {
+    this.jc = jc;
   }
 
   public List<LogisticsOrderEntity> getChildPrimaryDemands() {
