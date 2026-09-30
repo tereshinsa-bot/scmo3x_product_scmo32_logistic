@@ -119,12 +119,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime requested_date; //Требуемая дата доставки
 
-//	@KeyMapping(entity = FundingSourceEntity.class, internal = "funding_source_id", refObject = FundingSourceRoot.NAME)
-//	@ModelFieldDescription(stormColumn = "funding_source_id")
-//	private RefModel funding_source; //Источник финансирования
-//	@JsonIgnore
-//	@XmlTransient
-//	private Long funding_source_id; //Источник финансирования
+	@KeyMapping(entity = FundingSourceEntity.class, internal = "funding_source_id", refObject = FundingSourceRoot.NAME)
+	@ModelFieldDescription(stormColumn = "funding_source_id")
+	private RefModel funding_source; //Источник финансирования
+	@JsonIgnore
+	@XmlTransient
+	private Long funding_source_id; //Источник финансирования
 
 	@KeyMapping(entity = CostCenterEntity.class, internal = "costcenter_id", refObject = CostCenterRoot.NAME)
 	@ModelFieldDescription(stormColumn = "costcenter_id")
@@ -187,13 +187,6 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@JsonIgnore
 	@XmlTransient
 	private Long supplier_contract_id; //Договор поставщика
-
-//	@KeyMapping(entity = CompanyCodeYakEntity.class, internal = "companyCode_id", refObject = CompanyCodeYakRoot.NAME)
-//	@ModelFieldDescription(stormColumn = "companyCode_id")
-//	private RefModel companyCode; //Компания
-//	@JsonIgnore
-//	@XmlTransient
-//	private Long companyCode_id; //Компания
 
 	@KeyMapping(entity = MlmNodeEntity.class, internal = "planner_mlmnode_id", refObject = MlmNodeRoot.NAME)
 	@ModelFieldDescription(stormColumn = "planner_mlmnode_id")
@@ -278,15 +271,6 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@JsonIgnore
 	@XmlTransient
 	private Long insurance_id; //Страхование
-
-//	@XmlElementWrapper
-//	@XmlElement(name="productionOrder")
-//	@KeyMapping(entity = ProductionOrderYakEntity.class, internal="productionOrder_ids", refObject = ProductionOrderYakRoot.NAME)
-//	@ModelFieldDescription(stormColumn = "productionOrder_ids")
-//	private List<RefModel> productionOrders; //Номер заказа/Статья затрат
-//	@JsonIgnore
-//	@XmlTransient
-//	private List<Long> productionOrder_ids; //Номер заказа/Статья затрат
 
 	@KeyMapping(entity = EmployeeEntity.class, internal = "economist_id", refObject = EmployeeRoot.NAME)
 	@ModelFieldDescription(stormColumn = "economist_id")
@@ -485,9 +469,9 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlElement(name = "invoice")
 	private List<LogisticsOrderInvoiceModel> invoices;
 
-//	@XmlElementWrapper
-//	@XmlElement(name = "package")
-//	private List<LogisticsOrderPackagesGenerateYakModel> packages;
+	@XmlElementWrapper
+	@XmlElement(name = "package")
+	private List<LogisticsOrderPackagesModel> packages;
 
 	@XmlElementWrapper
 	@XmlElement(name = "order_route")
@@ -653,6 +637,22 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 
 	public void setRequested_date(LocalDateTime requested_date) {
 		this.requested_date = requested_date;
+	}
+
+	public RefModel getFunding_source() {
+		return funding_source;
+	}
+
+	public void setFunding_source(RefModel funding_source) {
+		this.funding_source = funding_source;
+	}
+
+	public Long getFunding_source_id() {
+		return funding_source_id;
+	}
+
+	public void setFunding_source_id(Long funding_source_id) {
+		this.funding_source_id = funding_source_id;
 	}
 
 	public RefModel getCostcenter() {
@@ -1437,6 +1437,14 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 
 	public void setInvoices(List<LogisticsOrderInvoiceModel> invoices) {
 		this.invoices = invoices;
+	}
+
+	public List<LogisticsOrderPackagesModel> getPackages() {
+		return packages;
+	}
+
+	public void setPackages(List<LogisticsOrderPackagesModel> packages) {
+		this.packages = packages;
 	}
 
 	public List<JobLeverageModel> getOrder_routes() {

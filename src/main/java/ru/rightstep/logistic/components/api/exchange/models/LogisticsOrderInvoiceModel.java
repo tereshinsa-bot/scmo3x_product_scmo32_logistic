@@ -55,17 +55,17 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime date_document; //Дата документа
 
-	@XmlAttribute() //
+	@XmlAttribute()
 	private String document_number; //Номер документа
 
-	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "logisticsorder_id", refObject = LogisticsOrderRoot.NAME)
+	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "logisticsOrder_id", refObject = LogisticsOrderRoot.NAME)
 	@ModelFieldDescription(stormColumn = "logisticsorder_id")
-	private RefModel logisticsorder; //Логистическая заявка
+	private RefModel logisticsOrder; //Логистическая заявка
 	@JsonIgnore
 	@XmlTransient
-	private Long logisticsorder_id; //Логистическая заявка
+	private Long logisticsOrder_id; //Логистическая заявка
 
-	@XmlAttribute() //
+	@XmlAttribute()
 	private Integer number; //Номер
 
 	@KeyMapping(entity = TaxEntity.class, internal = "tax_id", refObject = TaxRoot.NAME)
@@ -145,20 +145,20 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 		this.document_number = document_number;
 	}
 
-	public RefModel getLogisticsorder() {
-		return logisticsorder;
+	public RefModel getLogisticsOrder() {
+		return logisticsOrder;
 	}
 
-	public void setLogisticsorder(RefModel logisticsorder) {
-		this.logisticsorder = logisticsorder;
+	public void setLogisticsOrder(RefModel logisticsOrder) {
+		this.logisticsOrder = logisticsOrder;
 	}
 
-	public Long getLogisticsorder_id() {
-		return logisticsorder_id;
+	public Long getLogisticsOrder_id() {
+		return logisticsOrder_id;
 	}
 
-	public void setLogisticsorder_id(Long logisticsorder_id) {
-		this.logisticsorder_id = logisticsorder_id;
+	public void setLogisticsOrder_id(Long logisticsOrder_id) {
+		this.logisticsOrder_id = logisticsOrder_id;
 	}
 
 	public Integer getNumber() {

@@ -3,9 +3,9 @@ package ru.rightstep.logistic.components.api.exchange.impl;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.components.api.exchange.IJobLeverageExchangeService;
 import ru.rightstep.logistic.components.api.exchange.models.JobLeverageModel;
 import ru.rightstep.logistic.components.api.exchange.models.root.JobLeverageRoot;
-import ru.rightstep.logistic.components.api.exchange.models.root.LogisticsOrderRoot;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.scmo.components.api.exchange.impl.AbstractObjectExchangeService;
 import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
@@ -23,10 +23,10 @@ import java.util.stream.Collectors;
 
 /** Сервис загрузки "Товарные накладные/инвойсы" */
 @Service(JobLeverageRoot.NAME)
-public class JobLeverageExchangeService extends AbstractObjectExchangeService<JobLeverageRoot, JobLeverageModel> {
+public class JobLeverageExchangeService extends AbstractObjectExchangeService<JobLeverageRoot, JobLeverageModel> implements IJobLeverageExchangeService {
 
 	@Override
-	protected Long createElement(JobLeverageModel element, int index, Long appId, Long userId) throws Exception {
+	public Long createElement(JobLeverageModel element, int index, Long appId, Long userId) throws Exception {
 		Locale locale = Locale.getDefault();
 		checkElement(element, locale);
 
@@ -50,7 +50,7 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 		m.totalServicesAmount = element.getTotalServicesAmount();
 		m.totalServicesAmountBasicCurrency = element.getTotalServicesAmountBasicCurrency();
 		m.serviceType_id = element.getServiceType_id();
-		m.logisticsorder_id = element.getLogisticsorder_id();
+		m.logisticsorder_id = element.getPrimarydemand_id();
 
 		// UDF
 		setUDFVals(element, m);
@@ -65,7 +65,7 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 	}
 
 	@Override
-	protected void updateElement(JobLeverageModel element, Long id, Long appId, Long userId) throws Exception {
+	public void updateElement(JobLeverageModel element, Long id, Long appId, Long userId) throws Exception {
 		Locale locale = Locale.getDefault();
 		JobLeverage m = StormEntity.findByID(JobLeverage.class, id);
 		if (m != null) {
@@ -80,7 +80,7 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 			setValIfAvail(mefMap.get("currency_id"), m, element, pdMap.get("currency_id"));
 			setValIfAvail(mefMap.get("date_document"), m, element, pdMap.get("date_document"));
 			setValIfAvail(mefMap.get("document_number"), m, element, pdMap.get("document_number"));
-			setValIfAvail(mefMap.get("logisticsorder_id"), m, element, pdMap.get("logisticsorder_id"));
+			setValIfAvail(mefMap.get("primarydemand_id"), m, element, pdMap.get("primarydemand_id"));
 			setValIfAvail(mefMap.get("number"), m, element, pdMap.get("number"));
 			setValIfAvail(mefMap.get("tax_id"), m, element, pdMap.get("tax_id"));
 			setValIfAvail(mefMap.get("total_amount"), m, element, pdMap.get("total_amount"));
@@ -99,8 +99,8 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 	}
 
 	private void checkElement(JobLeverageModel element, Locale locale) throws Exception {
-		if(element.getLogisticsorder_id() == null) {
-			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"logisticsorder"}, locale));
+		if(element.getPrimarydemand_id() == null) {
+			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"logisticsOrder"}, locale));
 		}
 		if(element.getIndex() == null) {
 			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"index"}, locale));

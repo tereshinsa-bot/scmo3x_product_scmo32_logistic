@@ -3,6 +3,7 @@ package ru.rightstep.logistic.components.api.exchange.impl;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.components.api.exchange.ILogisticsOrderInvoiceExchangeService;
 import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderInvoiceModel;
 import ru.rightstep.logistic.components.api.exchange.models.root.LogisticsOrderInvoiceRoot;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
@@ -22,10 +23,10 @@ import java.util.stream.Collectors;
 
 /** Сервис загрузки "Товарные накладные/инвойсы" */
 @Service(LogisticsOrderInvoiceRoot.NAME)
-public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchangeService<LogisticsOrderInvoiceRoot, LogisticsOrderInvoiceModel> {
+public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchangeService<LogisticsOrderInvoiceRoot, LogisticsOrderInvoiceModel> implements ILogisticsOrderInvoiceExchangeService {
 
 	@Override
-	protected Long createElement(LogisticsOrderInvoiceModel element, int index, Long appId, Long userId) throws Exception {
+	public Long createElement(LogisticsOrderInvoiceModel element, int index, Long appId, Long userId) throws Exception {
 		Locale locale = Locale.getDefault();
 		checkElement(element, locale);
 
@@ -36,7 +37,7 @@ public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchange
 		m.currency_id = element.getCurrency_id();
 		m.date_document = element.getDate_document();
 		m.document_number = element.getDocument_number();
-		m.logisticsorder_id = element.getLogisticsorder_id();
+		m.logisticsorder_id = element.getLogisticsOrder_id();
 		m.number = element.getNumber();
 		m.tax_id = element.getTax_id();
 		m.total_amount = element.getTotal_amount();
@@ -55,7 +56,7 @@ public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchange
 	}
 
 	@Override
-	protected void updateElement(LogisticsOrderInvoiceModel element, Long id, Long appId, Long userId) throws Exception {
+	public void updateElement(LogisticsOrderInvoiceModel element, Long id, Long appId, Long userId) throws Exception {
 		Locale locale = Locale.getDefault();
 		LogisticsOrderInvoice m = StormEntity.findByID(LogisticsOrderInvoice.class, id);
 		if (m != null) {
@@ -70,7 +71,7 @@ public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchange
 			setValIfAvail(mefMap.get("currency_id"), m, element, pdMap.get("currency_id"));
 			setValIfAvail(mefMap.get("date_document"), m, element, pdMap.get("date_document"));
 			setValIfAvail(mefMap.get("document_number"), m, element, pdMap.get("document_number"));
-			setValIfAvail(mefMap.get("logisticsorder_id"), m, element, pdMap.get("logisticsorder_id"));
+			setValIfAvail(mefMap.get("logisticsorder_id"), m, element, pdMap.get("logisticsOrder_id"));
 			setValIfAvail(mefMap.get("number"), m, element, pdMap.get("number"));
 			setValIfAvail(mefMap.get("tax_id"), m, element, pdMap.get("tax_id"));
 			setValIfAvail(mefMap.get("total_amount"), m, element, pdMap.get("total_amount"));
@@ -89,8 +90,8 @@ public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchange
 	}
 
 	private void checkElement(LogisticsOrderInvoiceModel element, Locale locale) throws Exception {
-		if(element.getLogisticsorder_id() == null) {
-			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"logisticsorder"}, locale));
+		if(element.getLogisticsOrder_id() == null) {
+			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"logisticsOrder"}, locale));
 		}
 		if(element.getNumber() == null) {
 			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"number"}, locale));
