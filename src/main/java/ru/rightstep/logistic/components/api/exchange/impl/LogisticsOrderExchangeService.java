@@ -1,0 +1,378 @@
+package ru.rightstep.logistic.components.api.exchange.impl;
+
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.components.api.exchange.IJobLeverageExchangeService;
+import ru.rightstep.logistic.components.api.exchange.ILogisticsOrderInvoiceExchangeService;
+import ru.rightstep.logistic.components.api.exchange.ILogisticsOrderPackagesExchangeService;
+import ru.rightstep.logistic.components.api.exchange.models.JobLeverageModel;
+import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderInvoiceModel;
+import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderModel;
+import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderPackagesModel;
+import ru.rightstep.logistic.components.api.exchange.models.root.LogisticsOrderRoot;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
+import ru.rightstep.scmo.components.api.exchange.impl.AbstractObjectExchangeService;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
+import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
+import ru.rightstep.scmo.models.scmo_adm.User;
+import ru.rightstep.scmo.storm.StormResult;
+import ru.rightstep.scmo.storm.base.StormEntity;
+
+import javax.persistence.EntityManager;
+import java.beans.PropertyDescriptor;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** Сервис загрузки "Логистическая заявка" */
+@Service(LogisticsOrderRoot.NAME)
+public class LogisticsOrderExchangeService extends AbstractObjectExchangeService<LogisticsOrderRoot, LogisticsOrderModel> {
+
+	@Autowired
+	private ILogisticsOrderInvoiceExchangeService logisticsOrderInvoiceExchangeService;
+
+	@Autowired
+	private ILogisticsOrderPackagesExchangeService logisticsOrderPackagesExchangeService;
+
+	@Autowired
+	private IJobLeverageExchangeService jobLeverageExchangeService;
+
+	@Override
+	protected Long createElement(LogisticsOrderModel element, int index, Long appId, Long userId) throws Exception {
+		Locale locale = Locale.getDefault();
+		checkElement(element, locale);
+
+		LogisticsOrder m = new LogisticsOrder();
+		m.str_code = element.getCode();
+		m.supplier_id = element.getSupplier_id();
+		m.incoterm_id = element.getIncoterm_id();
+		m.shipper_contact_id = element.getShipper_contact_id();
+		m.receiver_id = element.getReceiver_id();
+		m.receiver_address_id = element.getReceiver_address_id();
+		m.receiver_contact_id = element.getReceiver_contact_id();
+		m.shipment_name = element.getShipment_name();
+		m.goods_owner_id = element.getGoods_owner_id();
+		m.shipper_address_id = element.getShipper_address_id();
+		m.date_ready_to_ship = element.getDate_ready_to_ship();
+		m.requested_date = element.getRequested_date();
+		m.funding_source_id = element.getFunding_source_id();
+		m.costcenter_id = element.getCostcenter_id();
+		m.analytical_object_id = element.getAnalytical_object_id();
+		m.cashflowbidgetitem_id = element.getCashflowbidgetitem_id();
+		m.delivery_objective_id = element.getDelivery_objective_id();
+		m.projectClassification_id = element.getProjectClassification_id();
+		m.cost_reclaim = element.getCost_reclaim();
+		m.hazard_class_id = element.getHazard_class_id();
+		m.hazardous = element.getHazardous();
+		m.customer_contact_id = element.getCustomer_contact_id();
+		m.supplier_contract_id = element.getSupplier_contract_id();
+		m.planner_mlmnode_id = element.getPlanner_mlmnode_id();
+		m.planner_email = element.getPlanner_email();
+		m.planner_phone = element.getPlanner_phone();
+		m.planner_contact_id = element.getPlanner_contact_id();
+		m.programClassification_id = element.getProgramClassification_id();
+		m.shipper_id = element.getShipper_id();
+		m.logisticsorder_type_id = element.getLogisticsorder_type_id();
+		m.insurance_id = element.getInsurance_id();
+		m.economist_id = element.getEconomist_id();
+		m.leader_id = element.getLeader_id();
+		m.item_id = element.getItem_id();
+		m.date_receive = element.getDate_receive();
+		m.date_due = element.getDate_due();
+		m.completion_rate = element.getCompletion_rate();
+		m.status_id = element.getStatus_id();
+		m.customs = element.getCustoms();
+		m.shipment_RF = element.getShipment_RF();
+		m.shipment_abroad = element.getShipment_abroad();
+		m.is_changed = element.getIs_changed();
+		m.deliveryBySupplier = element.getDeliveryBySupplier();
+		m.shipmentBySupplier = element.getShipmentBySupplier();
+		m.shippingArea_id = element.getShippingArea_id();
+		m.deliveryArea_id = element.getDeliveryArea_id();
+		m.customer_mlmnode_id = element.getCustomer_mlmnode_id();
+		m.customer_email = element.getCustomer_email();
+		m.customer_phone = element.getCustomer_phone();
+		m.fragile = element.getFragile();
+		m.prone_to_broke = element.getProne_to_broke();
+		m.do_not_tilt = element.getDo_not_tilt();
+		m.stacking_control = element.getStacking_control();
+		m.number_stacking_tiers = element.getNumber_stacking_tiers();
+		m.temperature_control = element.getTemperature_control();
+		m.temperature_min = element.getTemperature_min();
+		m.temperature_max = element.getTemperature_max();
+		m.shipment_name_eng = element.getShipment_name_eng();
+		m.cost_of_goods = element.getCost_of_goods();
+		m.currency_id = element.getCurrency_id();
+		m.voucherlineTotalServicesAmount = element.getVoucherlineTotalServicesAmount();
+		m.note = element.getNote();
+		m.leader_mlmnode_id = element.getLeader_mlmnode_id();
+		m.leader = element.getLeader_sss();
+		m.leader_email = element.getLeader_email();
+		m.leader_phone = element.getLeader_phone();
+		m.economist_mlmnode_id = element.getEconomist_mlmnode_id();
+		m.economist_personRole_id = element.getEconomist_personRole_id();
+		m.economist_email = element.getEconomist_email();
+		m.economist_phone = element.getEconomist_phone();
+		m.date_actual_start = element.getDate_actual_start();
+		m.date_actual_end = element.getDate_actual_end();
+		m.totalServicesAmount = element.getTotalServicesAmount();
+
+		// UDF
+		setUDFVals(element, m);
+
+		User usr = StormEntity.findByIDRO(User.class, userId);
+		StormResult res = m.save(usr, true, false, null);
+		if(!res.wasSuccessful()){
+			throw new ApplicationException(res.getLastMessage());
+		}
+
+		if (element.getInvoices()!=null){
+			for (LogisticsOrderInvoiceModel loi:element.getInvoices()){
+				if (loi.getId() != null) {
+					LogisticsOrderInvoice mef = StormEntity.findByID(LogisticsOrderInvoice.class, loi.getId());
+					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другоого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+				} else {
+					loi.setLogisticsOrder_id(m.getId());
+					Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loi, 0, appId, userId);
+					if (loi_id != null && loi_id > 0)
+						exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, loi_id, loi.getExtKey(), loi.getMapToKey());
+				}
+			}
+		}
+
+		if (element.getPackages()!=null){
+			for (LogisticsOrderPackagesModel lop:element.getPackages()){
+				if (lop.getId() != null) {
+					LogisticsOrderPackages mef = StormEntity.findByID(LogisticsOrderPackages.class, lop.getId());
+					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другоого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+				} else {
+					lop.setLogisticsOrder_id(m.getId());
+					Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
+					if (lop_id != null && lop_id > 0)
+						exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
+				}
+			}
+		}
+
+		if (element.getOrder_routes()!=null){
+			for (JobLeverageModel jl:element.getOrder_routes()){
+				if (jl.getId() != null) {
+					JobLeverage mef = StormEntity.findByID(JobLeverage.class, jl.getId());
+					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другоого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+				} else {
+					jl.setPrimarydemand_id(m.getId());
+					Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
+					if (jl_id != null && jl_id > 0)
+						exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+				}
+			}
+		}
+
+		return m.id;
+	}
+
+	@Override
+	protected void updateElement(LogisticsOrderModel element, Long id, Long appId, Long userId) throws Exception {
+		Locale locale = Locale.getDefault();
+		LogisticsOrder m = StormEntity.findByID(LogisticsOrder.class, id);
+		if (m != null) {
+			User usr = StormEntity.findByIDRO(User.class, userId);
+			List<MetaEntityField> mefs = StormEntity.getEntityColumns(m.getClass(), usr, m.id, null, null);
+			Map<String, MetaEntityField> mefMap = mefs.stream().collect(Collectors.toMap(mef->mef.field_name, Function.identity()));
+			Map<String, PropertyDescriptor> pdMap = getModelPropertyDescriptorsMap();
+
+			setValIfAvail(mefMap.get("str_code"), m, element, pdMap.get("code"));
+			setValIfAvail(mefMap.get("supplier_id"), m, element, pdMap.get("supplier_id"));
+			setValIfAvail(mefMap.get("incoterm_id"), m, element, pdMap.get("incoterm_id"));
+			setValIfAvail(mefMap.get("shipper_contact_id"), m, element, pdMap.get("shipper_contact_id"));
+			setValIfAvail(mefMap.get("receiver_id"), m, element, pdMap.get("receiver_id"));
+			setValIfAvail(mefMap.get("receiver_address_id"), m, element, pdMap.get("receiver_address_id"));
+			setValIfAvail(mefMap.get("receiver_contact_id"), m, element, pdMap.get("receiver_contact_id"));
+			setValIfAvail(mefMap.get("shipment_name"), m, element, pdMap.get("shipment_name"));
+			setValIfAvail(mefMap.get("goods_owner_id"), m, element, pdMap.get("goods_owner_id"));
+			setValIfAvail(mefMap.get("shipper_address_id"), m, element, pdMap.get("shipper_address_id"));
+			setValIfAvail(mefMap.get("date_ready_to_ship"), m, element, pdMap.get("date_ready_to_ship"));
+			setValIfAvail(mefMap.get("requested_date"), m, element, pdMap.get("requested_date"));
+			setValIfAvail(mefMap.get("funding_source_id"), m, element, pdMap.get("funding_source_id"));
+			setValIfAvail(mefMap.get("costcenter_id"), m, element, pdMap.get("costcenter_id"));
+			setValIfAvail(mefMap.get("analytical_object_id"), m, element, pdMap.get("analytical_object_id"));
+			setValIfAvail(mefMap.get("cashflowbidgetitem_id"), m, element, pdMap.get("cashflowbidgetitem_id"));
+			setValIfAvail(mefMap.get("delivery_objective_id"), m, element, pdMap.get("delivery_objective_id"));
+			setValIfAvail(mefMap.get("projectClassification_id"), m, element, pdMap.get("projectClassification_id"));
+			setValIfAvail(mefMap.get("cost_reclaim"), m, element, pdMap.get("cost_reclaim"));
+			setValIfAvail(mefMap.get("hazard_class_id"), m, element, pdMap.get("hazard_class_id"));
+			setValIfAvail(mefMap.get("hazardous"), m, element, pdMap.get("hazardous"));
+			setValIfAvail(mefMap.get("customer_contact_id"), m, element, pdMap.get("customer_contact_id"));
+			setValIfAvail(mefMap.get("supplier_contract_id"), m, element, pdMap.get("supplier_contract_id"));
+			setValIfAvail(mefMap.get("planner_mlmnode_id"), m, element, pdMap.get("planner_mlmnode_id"));
+			setValIfAvail(mefMap.get("planner_email"), m, element, pdMap.get("planner_email"));
+			setValIfAvail(mefMap.get("planner_phone"), m, element, pdMap.get("planner_phone"));
+			setValIfAvail(mefMap.get("planner_contact_id"), m, element, pdMap.get("planner_contact_id"));
+			setValIfAvail(mefMap.get("programClassification_id"), m, element, pdMap.get("programClassification_id"));
+			setValIfAvail(mefMap.get("shipper_id"), m, element, pdMap.get("shipper_id"));
+			setValIfAvail(mefMap.get("logisticsorder_type_id"), m, element, pdMap.get("logisticsorder_type_id"));
+			setValIfAvail(mefMap.get("insurance_id"), m, element, pdMap.get("insurance_id"));
+			setValIfAvail(mefMap.get("economist_id"), m, element, pdMap.get("economist_id"));
+			setValIfAvail(mefMap.get("leader_id"), m, element, pdMap.get("leader_id"));
+			setValIfAvail(mefMap.get("item_id"), m, element, pdMap.get("item_id"));
+			setValIfAvail(mefMap.get("date_receive"), m, element, pdMap.get("date_receive"));
+			setValIfAvail(mefMap.get("date_due"), m, element, pdMap.get("date_due"));
+			setValIfAvail(mefMap.get("completion_rate"), m, element, pdMap.get("completion_rate"));
+			setValIfAvail(mefMap.get("status_id"), m, element, pdMap.get("status_id"));
+			setValIfAvail(mefMap.get("customs"), m, element, pdMap.get("customs"));
+			setValIfAvail(mefMap.get("shipment_RF"), m, element, pdMap.get("shipment_RF"));
+			setValIfAvail(mefMap.get("shipment_abroad"), m, element, pdMap.get("shipment_abroad"));
+			setValIfAvail(mefMap.get("is_changed"), m, element, pdMap.get("is_changed"));
+			setValIfAvail(mefMap.get("deliveryBySupplier"), m, element, pdMap.get("deliveryBySupplier"));
+			setValIfAvail(mefMap.get("shipmentBySupplier"), m, element, pdMap.get("shipmentBySupplier"));
+			setValIfAvail(mefMap.get("shippingArea_id"), m, element, pdMap.get("shippingArea_id"));
+			setValIfAvail(mefMap.get("deliveryArea_id"), m, element, pdMap.get("deliveryArea_id"));
+			setValIfAvail(mefMap.get("customer_mlmnode_id"), m, element, pdMap.get("customer_mlmnode_id"));
+			setValIfAvail(mefMap.get("customer_email"), m, element, pdMap.get("customer_email"));
+			setValIfAvail(mefMap.get("customer_phone"), m, element, pdMap.get("customer_phone"));
+			setValIfAvail(mefMap.get("fragile"), m, element, pdMap.get("fragile"));
+			setValIfAvail(mefMap.get("prone_to_broke"), m, element, pdMap.get("prone_to_broke"));
+			setValIfAvail(mefMap.get("do_not_tilt"), m, element, pdMap.get("do_not_tilt"));
+			setValIfAvail(mefMap.get("stacking_control"), m, element, pdMap.get("stacking_control"));
+			setValIfAvail(mefMap.get("number_stacking_tiers"), m, element, pdMap.get("number_stacking_tiers"));
+			setValIfAvail(mefMap.get("temperature_control"), m, element, pdMap.get("temperature_control"));
+			setValIfAvail(mefMap.get("temperature_min"), m, element, pdMap.get("temperature_min"));
+			setValIfAvail(mefMap.get("temperature_max"), m, element, pdMap.get("temperature_max"));
+			setValIfAvail(mefMap.get("shipment_name_eng"), m, element, pdMap.get("shipment_name_eng"));
+			setValIfAvail(mefMap.get("cost_of_goods"), m, element, pdMap.get("cost_of_goods"));
+			setValIfAvail(mefMap.get("currency_id"), m, element, pdMap.get("currency_id"));
+			setValIfAvail(mefMap.get("voucherlineTotalServicesAmount"), m, element, pdMap.get("voucherlineTotalServicesAmount"));
+			setValIfAvail(mefMap.get("note"), m, element, pdMap.get("note"));
+			setValIfAvail(mefMap.get("leader_mlmnode_id"), m, element, pdMap.get("leader_mlmnode_id"));
+			setValIfAvail(mefMap.get("leader"), m, element, pdMap.get("leader"));
+			setValIfAvail(mefMap.get("leader_email"), m, element, pdMap.get("leader_email"));
+			setValIfAvail(mefMap.get("leader_phone"), m, element, pdMap.get("leader_phone"));
+			setValIfAvail(mefMap.get("economist_mlmnode_id"), m, element, pdMap.get("economist_mlmnode_id"));
+			setValIfAvail(mefMap.get("economist_personRole_id"), m, element, pdMap.get("economist_personRole_id"));
+			setValIfAvail(mefMap.get("economist_email"), m, element, pdMap.get("economist_email"));
+			setValIfAvail(mefMap.get("economist_phone"), m, element, pdMap.get("economist_phone"));
+			setValIfAvail(mefMap.get("date_actual_start"), m, element, pdMap.get("date_actual_start"));
+			setValIfAvail(mefMap.get("date_actual_end"), m, element, pdMap.get("date_actual_end"));
+			setValIfAvail(mefMap.get("totalServicesAmount"), m, element, pdMap.get("totalServicesAmount"));
+
+			// UDF
+			setUDFValsIfAvail(mefMap, m, element, pdMap);
+
+			m.checkRequiredFields(usr, locale);
+
+			StormResult res = m.save(usr, true, false, null);
+			if (!res.wasSuccessful()){
+				throw new ApplicationException(res.getLastMessage());
+			}
+
+			if (element.getInvoices()!=null){
+				for (LogisticsOrderInvoiceModel loi:element.getInvoices()){
+					if (loi.getId() != null)
+						logisticsOrderInvoiceExchangeService.updateElement(loi, loi.getId() , appId, userId);
+					else {
+						loi.setLogisticsOrder_id(m.getId());
+						Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loi, 0, appId, userId);
+						if (loi_id != null && loi_id > 0)
+							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, loi_id, loi.getExtKey(), loi.getMapToKey());
+					}
+				}
+			}
+
+			if (element.getPackages()!=null){
+				for (LogisticsOrderPackagesModel lop:element.getPackages()){
+					if (lop.getId() != null)
+						logisticsOrderPackagesExchangeService.updateElement(lop, lop.getId() , appId, userId);
+					else {
+						lop.setLogisticsOrder_id(m.getId());
+						Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
+						if (lop_id != null && lop_id > 0)
+							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
+					}
+				}
+			}
+
+			if (element.getPackages()!=null){
+				for (JobLeverageModel jl:element.getOrder_routes()){
+					if (jl.getId() != null)
+						jobLeverageExchangeService.updateElement(jl, jl.getId() , appId, userId);
+					else {
+						jl.setPrimarydemand_id(m.getId());
+						Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
+						if (jl_id != null && jl_id > 0)
+							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+					}
+				}
+			}
+		}
+	}
+
+	private void checkElement(LogisticsOrderModel element, Locale locale) throws Exception {
+		if(StringUtils.isBlank(element.getCode())) {
+			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"code"}, locale));
+		}
+
+	}
+
+	@Override
+	protected void afterFillModelList(Long appId, EntityManager em, List<? extends EntityBase> lstE, List<? extends LogisticsOrderModel> lstM) {
+		super.afterFillModelList(appId, em, lstE, lstM);
+		Map<Long, LogisticsOrderModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
+
+		for(EntityBase ent:lstE){
+			LogisticsOrderEntity lo = (LogisticsOrderEntity)ent;
+			List<LogisticsOrderInvoiceModel> lois = new ArrayList<>();
+			for (LogisticsOrderInvoiceEntity loi:lo.getLogOrderInvoiceList()){
+				LogisticsOrderInvoiceModel loiModel = dataSource.entity2Model(loi, LogisticsOrderInvoiceModel.class, null, null, em);
+				loiModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+				lois.add(loiModel);
+			}
+			List<LogisticsOrderPackagesModel> lops = new ArrayList<>();
+			for (LogisticsOrderPackagesEntity lop:lo.getLogOrderPackageList()){
+				LogisticsOrderPackagesModel lopModel = dataSource.entity2Model(lop, LogisticsOrderPackagesModel.class, null, null, em);
+				lopModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+				lops.add(lopModel);
+			}
+			List<JobLeverageModel> jls = new ArrayList<>();
+			for (JobComponentEntity jl:lo.getJc()){
+				JobLeverageModel jlModel = dataSource.entity2Model(jl, JobLeverageModel.class, null, null, em);
+				jlModel.setPrimarydemand_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+				jls.add(jlModel);
+			}
+			LogisticsOrderModel loModel = modelMap.get(lo.getId());
+			if (loModel!=null){
+				loModel.setInvoices(lois);
+				loModel.setPackages(lops);
+				loModel.setOrder_routes(jls);
+			}
+		}
+
+	}
+
+	@Override
+	public Class<? extends EntityBase> getEntityClass() {
+		return LogisticsOrderEntity.class;
+	}
+
+	@Override
+	public Class<LogisticsOrderRoot> getRootModelClass() {
+		return LogisticsOrderRoot.class;
+	}
+
+	@Override
+	public Class<LogisticsOrderModel> getDataClass() {
+		return LogisticsOrderModel.class;
+	}
+
+}
