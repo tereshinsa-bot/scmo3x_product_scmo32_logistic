@@ -329,32 +329,48 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 	protected void afterFillModelList(Long appId, EntityManager em, List<? extends EntityBase> lstE, List<? extends LogisticsOrderModel> lstM) {
 		super.afterFillModelList(appId, em, lstE, lstM);
 		Map<Long, LogisticsOrderModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
+		Set<Long> ids = modelMap.keySet();
+		Map<Long, List<LogisticsOrderInvoiceEntity>> loiEs = em.createQuery("select e from LogisticsOrderInvoiceEntity where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+				.setParameter("ids", ids).getResultStream()
+				.collect(Collectors.groupingBy((o) -> o.getLogisticsOrder().getId()));
+		Map<Long, List<LogisticsOrderPackagesEntity>> lopEs = em.createQuery("select e from LogisticsOrderPackagesEntity where e.logisticsOrder.id in (:ids)", LogisticsOrderPackagesEntity.class)
+				.setParameter("ids", ids).getResultStream()
+				.collect(Collectors.groupingBy((o) -> o.getLogisticsOrder().getId()));
+		Map<Long, List<JobComponentEntity>> jlEs = em.createQuery("select e from JobComponentEntity where e.primarydemand.id in (:ids)", JobComponentEntity.class)
+				.setParameter("ids", ids).getResultStream()
+				.collect(Collectors.groupingBy((o) -> o.getPrimarydemand().getId()));
 
-		for(EntityBase ent:lstE){
+		for (EntityBase ent : lstE){
 			LogisticsOrderEntity lo = (LogisticsOrderEntity)ent;
-			List<LogisticsOrderInvoiceModel> lois = new ArrayList<>();
-			for (LogisticsOrderInvoiceEntity loi:lo.getLogOrderInvoiceList()){
-				LogisticsOrderInvoiceModel loiModel = dataSource.entity2Model(loi, LogisticsOrderInvoiceModel.class, null, null, em);
-				loiModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
-				lois.add(loiModel);
-			}
-			List<LogisticsOrderPackagesModel> lops = new ArrayList<>();
-			for (LogisticsOrderPackagesEntity lop:lo.getLogOrderPackageList()){
-				LogisticsOrderPackagesModel lopModel = dataSource.entity2Model(lop, LogisticsOrderPackagesModel.class, null, null, em);
-				lopModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
-				lops.add(lopModel);
-			}
-			List<JobLeverageModel> jls = new ArrayList<>();
-			for (JobComponentEntity jl:lo.getJc()){
-				JobLeverageModel jlModel = dataSource.entity2Model(jl, JobLeverageModel.class, null, null, em);
-				jlModel.setPrimarydemand_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
-				jls.add(jlModel);
-			}
 			LogisticsOrderModel loModel = modelMap.get(lo.getId());
-			if (loModel!=null){
-				loModel.setInvoices(lois);
-				loModel.setPackages(lops);
-				loModel.setOrder_routes(jls);
+			if (loModel != null) {
+				if (loiEs.get(lo.getId()) != null) {
+					List<LogisticsOrderInvoiceModel> lois = new ArrayList<>();
+					for (LogisticsOrderInvoiceEntity loi : loiEs.get(lo.getId())) {
+						LogisticsOrderInvoiceModel loiModel = dataSource.entity2Model(loi, LogisticsOrderInvoiceModel.class, null, null, em);
+						loiModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+						lois.add(loiModel);
+					}
+					loModel.setInvoices(lois);
+				}
+				if (lopEs.get(lo.getId()) != null) {
+					List<LogisticsOrderPackagesModel> lops = new ArrayList<>();
+					for (LogisticsOrderPackagesEntity lop : lopEs.get(lo.getId())) {
+						LogisticsOrderPackagesModel lopModel = dataSource.entity2Model(lop, LogisticsOrderPackagesModel.class, null, null, em);
+						lopModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+						lops.add(lopModel);
+					}
+					loModel.setPackages(lops);
+				}
+				if (jlEs.get(lo.getId()) != null) {
+					List<JobLeverageModel> jls = new ArrayList<>();
+					for (JobComponentEntity jl : jlEs.get(lo.getId())) {
+						JobLeverageModel jlModel = dataSource.entity2Model(jl, JobLeverageModel.class, null, null, em);
+						jlModel.setPrimarydemand_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+						jls.add(jlModel);
+					}
+					loModel.setOrder_routes(jls);
+				}
 			}
 		}
 
