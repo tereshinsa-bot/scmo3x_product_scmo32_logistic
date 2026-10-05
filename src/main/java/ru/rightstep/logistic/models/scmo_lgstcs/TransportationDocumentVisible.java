@@ -68,8 +68,8 @@ public class TransportationDocumentVisible extends TransportationDocument implem
         if (model.logisticsorder_packages_paid_weight != null) {
           paidWeight = paidWeight.add(model.logisticsorder_packages_paid_weight);
         }
-        if (model.logisticsorder_packages_volum != null) {
-          volume = volume.add(model.logisticsorder_packages_volum);
+        if (model.logisticsorder_packages_volume != null) {
+          volume = volume.add(model.logisticsorder_packages_volume);
         }
         if (calculateTotalAmount) {
           if (Objects.equals(currencyId, EMPTY_ID) || Objects.equals(currencyId, model.currency_id)) {
@@ -92,7 +92,7 @@ public class TransportationDocumentVisible extends TransportationDocument implem
     res.put("number_of_packages", numberOfPackages == 0 ? null : numberOfPackages);
     res.put("logisticsorder_packages_total_gross_weight", totalGrossWeight.compareTo(BigDecimal.ZERO) == 0 ? null : totalGrossWeight);
     res.put("logisticsorder_packages_paid_weight", paidWeight.compareTo(BigDecimal.ZERO) == 0 ? null : paidWeight);
-    res.put("logisticsorder_packages_volum", volume.compareTo(BigDecimal.ZERO) == 0 ? null : volume);
+    res.put("logisticsorder_packages_volume", volume.compareTo(BigDecimal.ZERO) == 0 ? null : volume);
     res.put("amount", sumAmount == null || sumAmount.compareTo(BigDecimal.ZERO) == 0 ? null : sumAmount);
     res.put("services_total_amount", sumServicesTotalAmount.compareTo(BigDecimal.ZERO) == 0 ? null : sumServicesTotalAmount);
     return res;

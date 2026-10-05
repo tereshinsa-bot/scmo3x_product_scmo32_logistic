@@ -74,17 +74,26 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 			Map<String, MetaEntityField> mefMap = mefs.stream().collect(Collectors.toMap(mef->mef.field_name, Function.identity()));
 			Map<String, PropertyDescriptor> pdMap = getModelPropertyDescriptorsMap();
 
-			setValIfAvail(mefMap.get("amount"), m, element, pdMap.get("amount"));
-			setValIfAvail(mefMap.get("amount_basic_currency"), m, element, pdMap.get("amount_basic_currency"));
-			setValIfAvail(mefMap.get("classifier_id"), m, element, pdMap.get("classifier_id"));
-			setValIfAvail(mefMap.get("currency_id"), m, element, pdMap.get("currency_id"));
-			setValIfAvail(mefMap.get("date_document"), m, element, pdMap.get("date_document"));
-			setValIfAvail(mefMap.get("document_number"), m, element, pdMap.get("document_number"));
-			setValIfAvail(mefMap.get("primarydemand_id"), m, element, pdMap.get("primarydemand_id"));
-			setValIfAvail(mefMap.get("number"), m, element, pdMap.get("number"));
-			setValIfAvail(mefMap.get("tax_id"), m, element, pdMap.get("tax_id"));
-			setValIfAvail(mefMap.get("total_amount"), m, element, pdMap.get("total_amount"));
-			setValIfAvail(mefMap.get("totalamount_basic_currency"), m, element, pdMap.get("totalamount_basic_currency"));
+			setValIfAvail(mefMap.get("index"), m, element, pdMap.get("index"));
+			setValIfAvail(mefMap.get("waybill"), m, element, pdMap.get("waybill"));
+			setValIfAvail(mefMap.get("shipperAddress_id"), m, element, pdMap.get("shipperAddress_id"));
+			setValIfAvail(mefMap.get("receiverAddress_id"), m, element, pdMap.get("receiverAddress_id"));
+			setValIfAvail(mefMap.get("transportationType_id"), m, element, pdMap.get("transportationType_id"));
+			setValIfAvail(mefMap.get("shipper_id"), m, element, pdMap.get("shipper_id"));
+			setValIfAvail(mefMap.get("receiver_id"), m, element, pdMap.get("receiver_id"));
+			setValIfAvail(mefMap.get("date_start"), m, element, pdMap.get("date_start"));
+			setValIfAvail(mefMap.get("date_due"), m, element, pdMap.get("date_due"));
+			setValIfAvail(mefMap.get("date_calc_start"), m, element, pdMap.get("date_calc_start"));
+			setValIfAvail(mefMap.get("date_calc_end"), m, element, pdMap.get("date_calc_end"));
+			setValIfAvail(mefMap.get("date_actual_start"), m, element, pdMap.get("date_actual_start"));
+			setValIfAvail(mefMap.get("date_actual_end"), m, element, pdMap.get("date_actual_end"));
+			setValIfAvail(mefMap.get("date_approval_start"), m, element, pdMap.get("date_approval_start"));
+			setValIfAvail(mefMap.get("production_time_edit"), m, element, pdMap.get("production_time_edit"));
+			setValIfAvail(mefMap.get("status_id"), m, element, pdMap.get("status_id"));
+			setValIfAvail(mefMap.get("totalServicesAmount"), m, element, pdMap.get("totalServicesAmount"));
+			setValIfAvail(mefMap.get("totalServicesAmountBasicCurrency"), m, element, pdMap.get("totalServicesAmountBasicCurrency"));
+			setValIfAvail(mefMap.get("serviceType_id"), m, element, pdMap.get("serviceType_id"));
+			setValIfAvail(mefMap.get("logisticsorder_id"), m, element, pdMap.get("logisticsorder_id"));
 
 			// UDF
 			setUDFValsIfAvail(mefMap, m, element, pdMap);

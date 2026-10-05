@@ -111,7 +111,7 @@ public class BundlePivot extends Bundle implements ITreeTable {
 
   @StormColumn(orderNum = 310, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
-  public BigDecimal logisticsorder_packages_volum = BigDecimal.ZERO;
+  public BigDecimal logisticsorder_packages_volume = BigDecimal.ZERO;
 
   @StormColumn(orderNum = 320, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Вес БРУТТО (кг)", en = "Gross weight (kg)")
@@ -280,7 +280,7 @@ public class BundlePivot extends Bundle implements ITreeTable {
 
       if (mapPackages.containsKey(m.id)) {
         List<LeverageDocumentPackageEntity> pcks = mapPackages.get(m.id);
-        m.logisticsorder_packages_volum = pcks.stream()
+        m.logisticsorder_packages_volume = pcks.stream()
           .map(pck -> pck.getVolume().setScale(3, RoundingMode.HALF_UP))
           .reduce(BigDecimal.ZERO, BigDecimal::add);
         m.logisticsorder_packages_paid_weight = pcks.stream()
