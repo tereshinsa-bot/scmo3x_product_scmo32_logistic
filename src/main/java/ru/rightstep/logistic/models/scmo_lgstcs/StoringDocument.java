@@ -392,7 +392,7 @@ public class StoringDocument extends LeverageDocument {
         mef.group_name = SHIPMENT_INFORMATION;
         mef.use_on_edit = false;
         break;
-      case "logisticsorder_packages_volum":
+      case "logisticsorder_packages_volume":
         mef.order_num = 770;
         mef.group_name = SHIPMENT_INFORMATION;
         mef.use_on_edit = false;
