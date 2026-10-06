@@ -17,6 +17,7 @@ package ru.rightstep.logistic.models.scmo_jm;
  */
 
 import ru.rightstep.core.domain.entity.EntityBase;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
@@ -69,7 +70,7 @@ public class JobLeverageStatus extends StormEntityJPA<TransportationLogViewEntit
   public BigDecimal productionTimeVisible;
 
   public BigDecimal getProductionTimeVisible() {
-    return this.productionTime != null ? this.productionTime.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
+    return this.productionTime != null ? this.productionTime.divide(TimeHelper.HOURS_IN_DAY, 8, RoundingMode.HALF_UP) : null;
   }
 
   @StormColumn(orderNum = 30, isPersisted = false)

@@ -28,6 +28,7 @@ import ru.rightstep.core.domain.entity.adm.permissions.SecurityACLs;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.meta.query.FieldExpression;
 import ru.rightstep.core.meta.query.QueryMeta;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticDocViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
@@ -244,7 +245,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
 
   public BigDecimal getProduction_time_edit() {
     if (this.production_time_edit == null) {
-      this.production_time_edit = this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
+      this.production_time_edit = this.production_time != null ? this.production_time.divide(TimeHelper.HOURS_IN_DAY, 8, RoundingMode.HALF_UP) : null;
     }
     return this.production_time_edit;
   }
@@ -515,7 +516,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
     return status != null && status.is_approving &&
       this.approvalTime != null && this.date_approval_start != null &&
       LocalDateTime.now()
-        .isAfter(this.date_approval_start.plusMinutes(this.approvalTime.multiply(BigDecimal.valueOf(60)).longValue()));
+        .isAfter(this.date_approval_start.plusMinutes(this.approvalTime.multiply(TimeHelper.MINUTES_IN_HOUR).longValue()));
   }
 
   public static String getColoredStatus(Long leverageId) {
@@ -549,7 +550,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
         model.receiverAddress_id = lo.getReceiverAddress() != null ? lo.getReceiverAddress().getId() : null;
         if (lo.getRequestedDate() != null && lo.getDateReadyToShip() != null) {
           model.production_time = BigDecimal.valueOf(
-            Math.ceil(ChronoUnit.MINUTES.between(lo.getDateReadyToShip(), lo.getRequestedDate()) / 60.0)
+            Math.ceil((double) ChronoUnit.MINUTES.between(lo.getDateReadyToShip(), lo.getRequestedDate()) / TimeHelper.MINUTES_IN_HOUR_LONG)
           );
         }
       }
@@ -876,7 +877,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
   @Override
   public StormResult save(UserBase usr, boolean isSilent, boolean disableSec, StormWidgetParamsMeta.Contexts contextWp) {
     if (this.production_time_edit != null) {
-      this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
+      this.production_time = this.production_time_edit.multiply(TimeHelper.HOURS_IN_DAY);
     }
     this.production_time = this.production_time != null ? this.production_time : BigDecimal.ZERO;
 

@@ -31,6 +31,7 @@ import ru.rightstep.core.scmo.base.StormEntityHelper;
 import ru.rightstep.core.utils.HttpRequestHelper;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.SyntheticId;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
@@ -123,7 +124,6 @@ import static ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntit
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.STORING;
 import static ru.rightstep.logistic.models.scmo_lgstcs.ServiceType.LEVERAGE_TYPE.TRANSPORT;
 import static ru.rightstep.logistic.models.scmo_mdm.LogisticDefaults.ERR_EMPTY_DEFAULTS;
-import static ru.rightstep.scmo.models.scmo_pln.service.IJobBomBuilder.SECONDS_IN_HOUR;
 import static ru.rightstep.scmo.storm.base.StormEntity.LINKED_DELIM;
 
 @Service(LogisticsOrderService.NAME)
@@ -509,7 +509,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
           Long calendarId = mlmNode.getJobCalendarIdRO();
           long tmpSec = jobCalendarService.toSec(arrivalDate, calendarId, null, mlmNode.id);
           tmpSec = tmpSec +
-            (childJobComponent.calcOffset(qty_required).multiply(SECONDS_IN_HOUR)).longValue();
+            (TimeHelper.hoursToSecondsLong(childJobComponent.calcOffset(qty_required)));
           childJobComponent.setDateDue(jobCalendarService.fromSecFwd(tmpSec, calendarId, null, mlmNode.id));
           if (childJobComponent.getDateDue() == null) {
             msg = String.format("Ошибка сохранения компонента %s Маршрут %s ошибка вычисления времени смещения компонента",
@@ -819,7 +819,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       long jobSec; // Счетчик рабочих секунд
       LocalDateTime tmpDate;
       boolean hasOffset = false;
-      jobSec = jobCalendarService.toSec(date_due, calendar_id, null, mlmNode.id) + (jobStep.calcOffset(jobStep.getQtyProduction()).multiply(SECONDS_IN_HOUR)).longValue();
+      jobSec = jobCalendarService.toSec(date_due, calendar_id, null, mlmNode.id) + (TimeHelper.hoursToSecondsLong(jobStep.calcOffset(jobStep.getQtyProduction())));
       if (jobSec <= 0L) {
         String strDate;
         if (date_due == null) {
@@ -860,7 +860,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
       if (jobStep.getBufferOut() != null &&
         jobStep.getBufferOut().compareTo(BigDecimal.ZERO) != 0 && !jobComponentPlanning.getFixDate()) {
-        jobSec -= jobStep.getBufferOut().multiply(SECONDS_IN_HOUR).longValue();
+        jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getBufferOut());
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
             , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
@@ -875,7 +875,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         jobStep.setDateMoved(tmpDate);
       }
       if (jobStep.getMoveTime() != null && jobStep.getMoveTime().compareTo(BigDecimal.ZERO) != 0) {
-        jobSec -= jobStep.getMoveTime().multiply(SECONDS_IN_HOUR).longValue();
+        jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getMoveTime());
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
             , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
@@ -891,7 +891,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
       if (jobStep.getFinishTime() != null && jobStep.getFinishTime().compareTo(BigDecimal.ZERO) != 0) {
         /* по календарю берем
-        jobSec -= jobStep.getFinishTime().multiply(SECONDS_IN_HOUR).longValue();
+        jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getFinishTime());
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
             , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
@@ -908,11 +908,9 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
               + " в заходе компонента " + jobComponentPlanning.getStormSingleString()
               + " время после будет считаться по раб календарю!!! "
             , usr, primarydemand_id);
-          jobSec -= jobStep.getFinishTime().multiply(SECONDS_IN_HOUR)
-            .setScale(0, RoundingMode.HALF_EVEN).longValue();
+          jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getFinishTime());
         } else {
-          long tmpL = jobStep.getFinishTime().multiply(SECONDS_IN_HOUR)
-            .setScale(0, RoundingMode.HALF_EVEN).longValue();
+          long tmpL = TimeHelper.hoursToSecondsLong(jobStep.getFinishTime());
           jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
           tmpDate = jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id);
         }
@@ -920,8 +918,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       if (jobStep.getDateManEnd() == null || !jobStep.getDateManEnd().equals(tmpDate)) {
         jobStep.setDateManEnd(tmpDate);
       }
-      BigDecimal calcProductionTime = jobStep.calcProductionTime(jobStep.getQtyProduction())
-          .multiply(SECONDS_IN_HOUR)
+      BigDecimal calcProductionTime = TimeHelper.hoursToSeconds(jobStep.calcProductionTime(jobStep.getQtyProduction()))
           ;
       jobSec -= calcProductionTime
         .divide(mlmNode.getCoefficientsProduct(), 0, RoundingMode.HALF_EVEN)
@@ -939,7 +936,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         jobStep.setDateProcessing(tmpDate);
       }
       if (jobStep.getQueueTime() != null && jobStep.getQueueTime().compareTo(BigDecimal.ZERO) != 0 && !jobComponentPlanning.getFixDate()) {
-        jobSec -= jobStep.getQueueTime().multiply(SECONDS_IN_HOUR).longValue();
+        jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getQueueTime());
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
             , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
@@ -956,7 +953,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
       if (jobStep.getSetupTime() != null && jobStep.getSetupTime().compareTo(BigDecimal.ZERO) != 0) {
       /* по календарю
-        jobSec -= jobStep.getSetupTime().multiply(SECONDS_IN_HOUR).longValue();
+        jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getSetupTime());
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
             , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()
@@ -967,8 +964,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
         }
 
        */
-        Long tmpL = jobStep.getSetupTime().multiply(SECONDS_IN_HOUR)
-          .setScale(0, RoundingMode.HALF_EVEN).longValue();
+        Long tmpL = TimeHelper.hoursToSecondsLong(jobStep.getSetupTime());
         jobSec = jobCalendarService.toSec(tmpDate.minusSeconds(tmpL), calendar_id, null, mlmNode.id);
         tmpDate = tmpDate.minusSeconds(tmpL);//jobCalendarService.fromSecBack(jobSec, calendar_id, null, mlmNode.id); // бэк тут потому что астрономическое время
       }
@@ -977,7 +973,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
       }
 
       if (jobStep.getBufferIn() != null && jobStep.getBufferIn().compareTo(BigDecimal.ZERO) != 0 && !jobComponentPlanning.getFixDate()) {
-        jobSec -= jobStep.getBufferIn().multiply(SECONDS_IN_HOUR).longValue();
+        jobSec -= TimeHelper.hoursToSecondsLong(jobStep.getBufferIn());
         if (jobSec <= 0L) {
           SCMOLog.queueLogRec(2, "planning", SCMOLog.OBJECT.JobStep
             , "Дата выходит за пределы календаря узла " + mlmNode.presentAsSingleString()

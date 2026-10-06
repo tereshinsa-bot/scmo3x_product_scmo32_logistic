@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.LogisticsOrderInvoiceService;
@@ -825,7 +826,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
     String res = String.valueOf(1);
     if (dateCalcStart != null && dateCalcEnd != null) {
       long minutes = Duration.between(dateCalcStart, dateCalcEnd).toMinutes();
-      double daysDouble = minutes / 1440.0;
+      double daysDouble = (double) minutes / TimeHelper.MINUTES_IN_DAY_LONG;
       long daysCeil = (long) abs(Math.ceil(daysDouble));
       res = daysCeil != 0L ? String.valueOf(daysCeil) : String.valueOf(1);
     }

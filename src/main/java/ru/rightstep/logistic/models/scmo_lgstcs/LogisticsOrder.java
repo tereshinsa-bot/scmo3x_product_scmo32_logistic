@@ -34,6 +34,7 @@ import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
@@ -934,7 +935,7 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
                 if(approvalTime != null && jc.getJobComponentLogistic().getDateApprovalStart() != null &&
                   LocalDateTime.now()
                     .isAfter(jc.getJobComponentLogistic().getDateApprovalStart()
-                      .plusMinutes(approvalTime.multiply(BigDecimal.valueOf(60)).longValue()))){
+                      .plusMinutes(approvalTime.multiply(TimeHelper.MINUTES_IN_HOUR).longValue()))){
                   return true;
                 }
               }

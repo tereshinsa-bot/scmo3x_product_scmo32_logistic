@@ -21,6 +21,7 @@ import ru.rightstep.core.components.security.Security;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.NumbersHelper;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.pdm.LogisticLeverageEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.ServiceType;
 import ru.rightstep.logistic.models.scmo_mdm.ItemLog;
@@ -153,7 +154,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
   public BigDecimal production_time_edit;
 
   public BigDecimal getProduction_time_edit() {
-    return this.production_time != null ? this.production_time.divide(BigDecimal.valueOf(24), 8, RoundingMode.HALF_UP) : null;
+    return this.production_time != null ? this.production_time.divide(TimeHelper.HOURS_IN_DAY, 8, RoundingMode.HALF_UP) : null;
   }
 
   @StormColumn(orderNum = 120, useOnCreate = true)
@@ -418,7 +419,7 @@ public class LogisticLeverage extends StormEntityJPA<LogisticLeverageEntity> {
     }
     this.number = this.number == null ? 1 : this.number;
     if (this.production_time_edit != null) {
-      this.production_time = this.production_time_edit.multiply(BigDecimal.valueOf(24));
+      this.production_time = this.production_time_edit.multiply(TimeHelper.HOURS_IN_DAY);
     }
     this.production_time = ScmoTools.coalesce(this.production_time, BigDecimal.ZERO);
 
