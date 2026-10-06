@@ -140,7 +140,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 				if (loi.getId() != null) {
 					LogisticsOrderInvoice mef = StormEntity.findByID(LogisticsOrderInvoice.class, loi.getId());
 					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
-						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другоого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
 				} else {
 					loi.setLogisticsOrder_id(m.getId());
 					Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loi, 0, appId, userId);
@@ -155,7 +155,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 				if (lop.getId() != null) {
 					LogisticsOrderPackages mef = StormEntity.findByID(LogisticsOrderPackages.class, lop.getId());
 					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
-						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другоого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
 				} else {
 					lop.setLogisticsOrder_id(m.getId());
 					Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
@@ -170,7 +170,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 				if (jl.getId() != null) {
 					JobLeverage mef = StormEntity.findByID(JobLeverage.class, jl.getId());
 					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
-						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другоого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
 				} else {
 					jl.setPrimarydemand_id(m.getId());
 					Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
