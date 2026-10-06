@@ -321,7 +321,7 @@ public class TransportationDocument extends LeverageDocument {
       case "logisticsorder_shipmentabroad":
       case "logisticsorder_routerevisions":
       case "logisticsorder_shipments":
-      case "logisticsorder_packages_volum":
+      case "logisticsorder_packages_volume":
       case "logisticsorder_packages_paid_weight":
       case "logisticsorder_packages_total_gross_weight":
       case "waybill":
@@ -905,13 +905,20 @@ public class TransportationDocument extends LeverageDocument {
             .collect(Collectors.toList());
     int num = 0;
     for (TransportationDocumentLine line : sortedLines) {
-      line.contractor_id = this.contractor_id;
-      line.contract_id = this.contract_id;
-      line.contractorContact_id = this.contractorContact_id;
-      line.number = ++num;
-      StormResult res = line.save(usr, false, true, context); //disableSec=TRUE, т.к. может выполняться из действий WF с ограниченными правами
-      if (!res.wasSuccessful()) {
-        throw new ApplicationException(res);
+      num++;
+      boolean lineChanged = !Objects.equals(line.number, num)
+        || !Objects.equals(line.contractor_id, this.contractor_id)
+        || !Objects.equals(line.contract_id, this.contract_id)
+        || !Objects.equals(line.contractorContact_id, this.contractorContact_id);
+      if (lineChanged) {
+        line.contractor_id = this.contractor_id;
+        line.contract_id = this.contract_id;
+        line.contractorContact_id = this.contractorContact_id;
+        line.number = num;
+        StormResult res = line.save(usr, false, true, context); //disableSec=TRUE, т.к. может выполняться из действий WF с ограниченными правами
+        if (!res.wasSuccessful()) {
+          throw new ApplicationException(res);
+        }
       }
     }
     if (!this.isJustCreated) {

@@ -104,6 +104,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
 
 
   @StormColumn(useOnTable = false, useOnEdit = false)
+  @StormLang(ru = "Логистическая заявка", en = "Logistics order")
   @StormJPA("primarydemand_id")
   public Long logisticsorder_id;  //для фильтров по logisticsorder_id
 
@@ -880,6 +881,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
     }
     this.production_time = this.production_time != null ? this.production_time : BigDecimal.ZERO;
 
+    JobLeverage dbLeverage = null;
     if (this.isJustCreated) {
       boolean isStoring = StormEntity.byIDRO(ServiceType.class, this.serviceType_id)
         .filter(st -> ServiceType.LEVERAGE_TYPE.STORING.name().equals(st.leverageType))
@@ -890,7 +892,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
     } else {
       // Нередактируемых поля, которые изменились в refreshOnDataChange, сюда придут с исходными(старыми) значениями.
       // Поэтому поменяем их и здесь, чтобы не ковыряться в LoadInfo.rawData.
-      JobLeverage dbLeverage = StormEntity.findByIDInNewTransRO(JobLeverage.class, this.id);
+      dbLeverage = StormEntity.findByIDInNewTransRO(JobLeverage.class, this.id);
       if (dbLeverage != null && !Objects.equals(this.shipper_id, dbLeverage.shipper_id)) {
         this.shipperContact_id = null;
         this.shipperEmails_ids = null;
@@ -917,11 +919,7 @@ public class JobLeverage extends StormEntityJPA<JobComponentEntity>implements IW
 
     try {
       if (ServiceType.LEVERAGE_TYPE.MULTIPURPOSE.name().equals(this.leverageType)) {
-        Long oldForemanId = null;
-        if (!this.isJustCreated) {
-          oldForemanId = StormEntity.byIDInNewTransRO(JobLeverage.class, this.id)
-            .map(l -> l.foreman_id).orElse(null);
-        }
+        Long oldForemanId = dbLeverage != null ? dbLeverage.foreman_id : null;
         if (!Objects.equals(oldForemanId, this.foreman_id)) {
           jobLeverageService.messageToForeman(this.id, oldForemanId, this.foreman_id, usr);
         }
