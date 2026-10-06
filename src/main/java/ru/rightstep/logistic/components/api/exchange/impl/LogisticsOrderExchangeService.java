@@ -330,13 +330,13 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		super.afterFillModelList(appId, em, lstE, lstM);
 		Map<Long, LogisticsOrderModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
 		Set<Long> ids = modelMap.keySet();
-		Map<Long, List<LogisticsOrderInvoiceEntity>> loiEs = em.createQuery("select e from LogisticsOrderInvoiceEntity where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+		Map<Long, List<LogisticsOrderInvoiceEntity>> loiEs = em.createQuery("select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
 				.setParameter("ids", ids).getResultStream()
 				.collect(Collectors.groupingBy((o) -> o.getLogisticsOrder().getId()));
-		Map<Long, List<LogisticsOrderPackagesEntity>> lopEs = em.createQuery("select e from LogisticsOrderPackagesEntity where e.logisticsOrder.id in (:ids)", LogisticsOrderPackagesEntity.class)
+		Map<Long, List<LogisticsOrderPackagesEntity>> lopEs = em.createQuery("select e from LogisticsOrderPackagesEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderPackagesEntity.class)
 				.setParameter("ids", ids).getResultStream()
 				.collect(Collectors.groupingBy((o) -> o.getLogisticsOrder().getId()));
-		Map<Long, List<JobComponentEntity>> jlEs = em.createQuery("select e from JobComponentEntity where e.primarydemand.id in (:ids)", JobComponentEntity.class)
+		Map<Long, List<JobComponentEntity>> jlEs = em.createQuery("select e from JobComponentEntity e where e.primarydemand.id in (:ids)", JobComponentEntity.class)
 				.setParameter("ids", ids).getResultStream()
 				.collect(Collectors.groupingBy((o) -> o.getPrimarydemand().getId()));
 
