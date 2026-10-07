@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderTypeEntity;
@@ -302,7 +303,7 @@ public class TransportationLog extends AbstractLeverageLog {
     Status status = StormEntity.findByIDRO(Status.class, this.status_id);
     if (status != null && Status.APPROVING.equals(status.str_code) && //TODO избавиться от хардкода статуса
       this.approvalTime != null && this.dateApprovalStart != null &&
-      LocalDateTime.now().isAfter(this.dateApprovalStart.plusMinutes(this.approvalTime.multiply(BigDecimal.valueOf(60)).longValue()))) {
+      LocalDateTime.now().isAfter(this.dateApprovalStart.plusMinutes(this.approvalTime.multiply(TimeHelper.MINUTES_IN_HOUR).longValue()))) {
       return ColorClass.base_red.getCode();
     }
     return super.getColoredStatus(this.status_id);

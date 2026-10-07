@@ -25,6 +25,7 @@ import ru.rightstep.core.components.services.impl.ServiceCommon;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JPAHelper;
+import ru.rightstep.core.utils.TimeHelper;
 import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.jm.TransportationLogViewEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
@@ -262,9 +263,9 @@ public class ServiceLeverageDocumentImpl extends ServiceCommon implements Servic
     LocalDateTime dateEnd = document.getDateDue();
     LocalDateTime dateCalcEnd = document.getDatePromisedEnd();
     if (dateCalcStart != null && dateCalcEnd != null) {
-      ret = (int) Math.ceil(ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / 60.0 / 24.0);
+      ret = (int) Math.ceil((double) ChronoUnit.MINUTES.between(dateCalcStart, dateCalcEnd) / TimeHelper.MINUTES_IN_DAY_LONG);
     } else if (dateStart != null && dateEnd != null) {
-      ret = (int) Math.ceil(ChronoUnit.MINUTES.between(dateStart, dateEnd) / 60.0 / 24.0);
+      ret = (int) Math.ceil((double) ChronoUnit.MINUTES.between(dateStart, dateEnd) / TimeHelper.MINUTES_IN_DAY_LONG);
     }
     return ret;
   }
