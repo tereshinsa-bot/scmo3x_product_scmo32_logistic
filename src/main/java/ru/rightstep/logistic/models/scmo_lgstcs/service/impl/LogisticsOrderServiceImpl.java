@@ -2061,6 +2061,34 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     return getWorkflowStepId(logisticsorderId, toStatusId, entityManager, true);
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public Long getVisitedWorkflowStepId(Long logisticsorderId, Long toStatusId) {
+    if (ScmoTools.isEmptyId(logisticsorderId) || ScmoTools.isEmptyId(toStatusId)) {
+      return null;
+    }
+    // От последнего перехода к первому: сначала шаг, на который пришли, затем с которого ушли; текущий шаг не берем
+    List<Long> res = entityManager
+      .createQuery("select case when ts.id = :status and t.id <> cs.id then t.id else f.id end " +
+        "from LogisticsOrderEntity o " +
+        "join o.workflowStep cs, " +
+        "WFStepRouteEntity e " +
+        "join e.stepLink l " +
+        "join l.toStep t " +
+        "left join t.changeStatusTo ts " +
+        "join l.fromStep f " +
+        "left join f.changeStatusTo fs " +
+        "where o.id = :id and e.objectId = o.id " +
+        "and (ts.id = :status and t.id <> cs.id " +
+        "  or fs.id = :status and f.id <> cs.id) " +
+        "order by e.id desc", Long.class)
+      .setParameter("id", logisticsorderId)
+      .setParameter("status", toStatusId)
+      .setMaxResults(1)
+      .getResultList();
+    return res.isEmpty() ? null : res.get(0);
+  }
+
   /**
    * Получение ID шага рабочего процесса по ID статуса, который будет установлен
    *
