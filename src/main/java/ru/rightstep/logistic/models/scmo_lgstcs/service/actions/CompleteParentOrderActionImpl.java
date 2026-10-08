@@ -109,9 +109,15 @@ public class CompleteParentOrderActionImpl extends ServiceCommon implements IWor
     if (parent.getStatus() != null && parent.getStatus().getIsCompleted()) {
       Locale locale = HttpRequestHelper.getCurrentLocale();
       Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-      Long newStepId = getWfStepId(parent.getId(), statusProcessingId, true);
+      Long newStepId = getRevertWfStepId(parent.getId(), statusProcessingId, true);
       workflowService.changeStep(LogisticsOrderEntity.class, parent.getId(), newStepId, null, null, false, locale);
     }
+  }
+
+  /** Шаг для отката: пройденный заявкой шаг из истории переходов, иначе - по настройке процесса. */
+  private Long getRevertWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = logisticsOrderService.getVisitedWorkflowStepId(logisticsOrderId, statusId);
+    return newStepId != null ? newStepId : getWfStepId(logisticsOrderId, statusId, getLast);
   }
 
   private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {

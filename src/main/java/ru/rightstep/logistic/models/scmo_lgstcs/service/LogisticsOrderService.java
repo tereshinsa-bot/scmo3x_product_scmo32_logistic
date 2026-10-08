@@ -136,6 +136,16 @@ public interface LogisticsOrderService {
   Long getLastWorkflowStepId(Long logisticsorderId, Long toStatusId);
 
   /**
+   * Получение ID пройденного заявкой шага рабочего процесса по ID статуса, который будет установлен.</br>
+   * Ищется по истории переходов: последний пройденный шаг, кроме текущего, чтобы откат шел тем же путем, что и вперед.
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param toStatusId       ID устаналиваемого статуса
+   * @return ID шага или <b>null</b>, если в истории переходов такого шага нет
+   */
+  Long getVisitedWorkflowStepId(Long logisticsorderId, Long toStatusId);
+
+  /**
    * Получение мапы плеч заявок, привязанных к документу исполнения
    *
    * @param leverageDocumentId ID документа исполнения
