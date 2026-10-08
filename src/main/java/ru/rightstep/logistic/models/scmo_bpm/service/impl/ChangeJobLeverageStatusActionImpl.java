@@ -327,7 +327,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           }
           if (!notComplete) {
             Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-            Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId, false);
+            Long newStepId = getRevertWfStepId(logisticsOrderId, statusProcessingId, false);
             workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
           }
         }
@@ -348,6 +348,12 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         throw new ApplicationException(res);
       }
     }
+  }
+
+  /** Шаг для отката: пройденный заявкой шаг из истории переходов, иначе - по настройке процесса. */
+  private Long getRevertWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = logisticsOrderService.getVisitedWorkflowStepId(logisticsOrderId, statusId);
+    return newStepId != null ? newStepId : getWfStepId(logisticsOrderId, statusId, getLast);
   }
 
   private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
