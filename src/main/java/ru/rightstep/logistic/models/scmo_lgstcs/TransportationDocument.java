@@ -1015,7 +1015,7 @@ public class TransportationDocument extends LeverageDocument {
         @Override
         protected ResponseEntity<?> execute(TransportationDocument model, UserBase usr) {
           try {
-            serviceDoc.allocateServicesAmountByPackage(null, model.id, usr);
+            serviceDoc.allocateServicesAmountByPackageAction(null, model.id, usr);
             return BaseController.ok();
           } catch (Exception ex) {
             log.error(ex.getLocalizedMessage(), ex);
