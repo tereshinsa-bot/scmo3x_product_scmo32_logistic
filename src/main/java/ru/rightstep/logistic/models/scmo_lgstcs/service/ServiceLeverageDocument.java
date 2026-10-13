@@ -126,4 +126,14 @@ public interface ServiceLeverageDocument {
    */
   void allocateServicesAmountByPackage(Long bundleId, Long documentId, UserBase usr);
 
+  /**
+   * Действие "Расчет стоимости услуг по тарным местам" Пакета или ДИ транспортировки.
+   * Специфика может переопределить, чтобы выполнить свои расчеты до распределения стоимости услуг.
+   *
+   * @param bundleId   пакет
+   * @param documentId документ исполнения
+   * @param usr        пользователь
+   */
+  void allocateServicesAmountByPackageAction(Long bundleId, Long documentId, UserBase usr);
+
 }
