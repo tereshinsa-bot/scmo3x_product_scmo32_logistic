@@ -271,4 +271,23 @@ public interface LogisticsOrderService {
    * @return TRUE - требуется проверка руководителем; FALSE - проверка не требуется
    */
   boolean needLeaderReview(Long logisticsorderId);
+
+  /**
+   * Попытка перевода логистической заявки в статус "Исполнена" или "Аннулирована"
+   * при выполнении всех её плеч, с учётом актуального состояния заявки и её плеч
+   *
+   * @param logisticsOrderId ID логистической заявки
+   * @return true - если действие завершено (успешный перевод, заявка уже закрыта или условия не выполнены);<br>
+   * false - если требуется повторная попытка
+   */
+  boolean tryCompleteOrObsoleteLogisticsOrder(Long logisticsOrderId);
+
+  /**
+   * Перевод логистической заявки в статус "Исполнена" или "Аннулирована" с повторными
+   * попытками при возникновении блокировки
+   *
+   * @param logisticsOrderId ID логистической заявки
+   */
+  void completeOrObsoleteLogisticsOrderWithRetry(Long logisticsOrderId);
+
 }
