@@ -20,7 +20,9 @@ import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
 
+import javax.persistence.EntityManager;
 import java.beans.PropertyDescriptor;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -161,6 +163,32 @@ public class BundleExchangeService extends AbstractObjectExchangeService<BundleR
           Long td_id = transportationDocumentExchangeService.createElement(td, 0, appId, userId);
           if (td_id != null && td_id > 0)
             exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, td_id, td.getExtKey(), td.getMapToKey());
+        }
+      }
+    }
+  }
+
+  @Override
+  protected void afterFillModelList(Long appId, EntityManager em, List<? extends EntityBase> lstE, List<? extends BundleModel> lstM) {
+    super.afterFillModelList(appId, em, lstE, lstM);
+    Map<Long, BundleModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
+    List<Long> ids = new ArrayList<>(modelMap.keySet());
+    Map<Long, List<TransportationDocumentEntity>> tdEs = em.createQuery("select e from TransportationDocumentEntity e where e.bundle.id in (:ids)", TransportationDocumentEntity.class)
+        .setParameter("ids", ids).getResultStream()
+        .collect(Collectors.groupingBy(o -> o.getBundle().getId()));
+
+    for (EntityBase ent : lstE) {
+      BundleEntity b = (BundleEntity) ent;
+      BundleModel bModel = modelMap.get(b.getId());
+      if (bModel != null) {
+        if (tdEs.get(b.getId()) != null) {
+          List<TransportationDocumentModel> tdMs = new ArrayList<>();
+          for (TransportationDocumentEntity tdE : tdEs.get(b.getId())) {
+            TransportationDocumentModel tdModel = dataSource.entity2Model(tdE, TransportationDocumentModel.class, null, null, em);
+            tdModel.setBundle_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+            tdMs.add(tdModel);
+          }
+          bModel.setDocuments(tdMs);
         }
       }
     }
