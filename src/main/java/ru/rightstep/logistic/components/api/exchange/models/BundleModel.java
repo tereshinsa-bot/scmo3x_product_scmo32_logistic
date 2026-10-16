@@ -196,7 +196,7 @@ public class BundleModel extends AbstractExchangeModel {
 	private List<ContractorContactPhoneModel> driverPhones; //Телефон водителя
 
 	@XmlElementWrapper
-	@XmlElement(name = "driverPhone")
+	@XmlElement(name = "document")
 	@ModelFieldDescription(stormColumn = "documents_ids")
 	private List<TransportationDocumentModel> documents; //Документы исполнения
 
