@@ -1,29 +1,50 @@
 package ru.rightstep.logistic.components.api.exchange.impl;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
+import ru.rightstep.logistic.components.api.exchange.IJobLeverageExchangeService;
+import ru.rightstep.logistic.components.api.exchange.ILogisticsOrderInvoiceExchangeService;
+import ru.rightstep.logistic.components.api.exchange.ILogisticsOrderPackagesExchangeService;
+import ru.rightstep.logistic.components.api.exchange.models.JobLeverageModel;
+import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderInvoiceModel;
 import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderModel;
+import ru.rightstep.logistic.components.api.exchange.models.LogisticsOrderPackagesModel;
 import ru.rightstep.logistic.components.api.exchange.models.root.LogisticsOrderRoot;
 import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderPackagesEntity;
+import ru.rightstep.logistic.models.scmo_jm.JobLeverage;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
+import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.scmo.components.api.exchange.impl.AbstractObjectExchangeService;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 
+import jakarta.persistence.EntityManager;
 import java.beans.PropertyDescriptor;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Сервис загрузки "Логистическая заявка" */
 @Service(LogisticsOrderRoot.NAME)
 public class LogisticsOrderExchangeService extends AbstractObjectExchangeService<LogisticsOrderRoot, LogisticsOrderModel> {
+
+	@Autowired
+	private ILogisticsOrderInvoiceExchangeService logisticsOrderInvoiceExchangeService;
+
+	@Autowired
+	private ILogisticsOrderPackagesExchangeService logisticsOrderPackagesExchangeService;
+
+	@Autowired
+	private IJobLeverageExchangeService jobLeverageExchangeService;
 
 	@Override
 	protected Long createElement(LogisticsOrderModel element, int index, Long appId, Long userId) throws Exception {
@@ -43,6 +64,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.shipper_address_id = element.getShipper_address_id();
 		m.date_ready_to_ship = element.getDate_ready_to_ship();
 		m.requested_date = element.getRequested_date();
+		m.funding_source_id = element.getFunding_source_id();
 		m.costcenter_id = element.getCostcenter_id();
 		m.analytical_object_id = element.getAnalytical_object_id();
 		m.cashflowbidgetitem_id = element.getCashflowbidgetitem_id();
@@ -60,10 +82,6 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.programClassification_id = element.getProgramClassification_id();
 		m.shipper_id = element.getShipper_id();
 		m.logisticsorder_type_id = element.getLogisticsorder_type_id();
-		//m.receiver_phone_ids = element.getReceiver_phone_ids();
-		//m.receiver_email_ids = element.getReceiver_email_ids();
-		//m.shipper_phone_ids = element.getShipper_phone_ids();
-		//m.shipper_email_ids = element.getShipper_email_ids();
 		m.insurance_id = element.getInsurance_id();
 		m.economist_id = element.getEconomist_id();
 		m.leader_id = element.getLeader_id();
@@ -106,11 +124,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.economist_phone = element.getEconomist_phone();
 		m.date_actual_start = element.getDate_actual_start();
 		m.date_actual_end = element.getDate_actual_end();
-		//m.colList_ids = element.getColList_ids();
-		//m.governmentContracts_ids = element.getGovernmentContracts_ids();
 		m.totalServicesAmount = element.getTotalServicesAmount();
-		//m.invoices = element.getInvoices();
-		//m.order_route = element.getOrder_routes();
 
 		// UDF
 		setUDFVals(element, m);
@@ -119,6 +133,51 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		StormResult res = m.save(usr, true, false, null);
 		if(!res.wasSuccessful()){
 			throw new ApplicationException(res.getLastMessage());
+		}
+
+		if (element.getInvoices()!=null){
+			for (LogisticsOrderInvoiceModel loi:element.getInvoices()){
+				if (loi.getId() != null) {
+					LogisticsOrderInvoice mef = StormEntity.findByID(LogisticsOrderInvoice.class, loi.getId());
+					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+				} else {
+					loi.setLogisticsOrder_id(m.getId());
+					Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loi, 0, appId, userId);
+					if (loi_id != null && loi_id > 0)
+						exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, loi_id, loi.getExtKey(), loi.getMapToKey());
+				}
+			}
+		}
+
+		if (element.getPackages()!=null){
+			for (LogisticsOrderPackagesModel lop:element.getPackages()){
+				if (lop.getId() != null) {
+					LogisticsOrderPackages mef = StormEntity.findByID(LogisticsOrderPackages.class, lop.getId());
+					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+				} else {
+					lop.setLogisticsOrder_id(m.getId());
+					Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
+					if (lop_id != null && lop_id > 0)
+						exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
+				}
+			}
+		}
+
+		if (element.getOrder_routes()!=null){
+			for (JobLeverageModel jl:element.getOrder_routes()){
+				if (jl.getId() != null) {
+					JobLeverage mef = StormEntity.findByID(JobLeverage.class, jl.getId());
+					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
+				} else {
+					jl.setPrimarydemand_id(m.getId());
+					Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
+					if (jl_id != null && jl_id > 0)
+						exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+				}
+			}
 		}
 
 		return m.id;
@@ -146,6 +205,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			setValIfAvail(mefMap.get("shipper_address_id"), m, element, pdMap.get("shipper_address_id"));
 			setValIfAvail(mefMap.get("date_ready_to_ship"), m, element, pdMap.get("date_ready_to_ship"));
 			setValIfAvail(mefMap.get("requested_date"), m, element, pdMap.get("requested_date"));
+			setValIfAvail(mefMap.get("funding_source_id"), m, element, pdMap.get("funding_source_id"));
 			setValIfAvail(mefMap.get("costcenter_id"), m, element, pdMap.get("costcenter_id"));
 			setValIfAvail(mefMap.get("analytical_object_id"), m, element, pdMap.get("analytical_object_id"));
 			setValIfAvail(mefMap.get("cashflowbidgetitem_id"), m, element, pdMap.get("cashflowbidgetitem_id"));
@@ -216,12 +276,121 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			if (!res.wasSuccessful()){
 				throw new ApplicationException(res.getLastMessage());
 			}
+
+			if (element.getInvoices()!=null){
+				for (LogisticsOrderInvoiceModel loi:element.getInvoices()){
+					if (loi.getId() != null)
+						logisticsOrderInvoiceExchangeService.updateElement(loi, loi.getId() , appId, userId);
+					else {
+						loi.setLogisticsOrder_id(m.getId());
+						Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loi, 0, appId, userId);
+						if (loi_id != null && loi_id > 0)
+							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, loi_id, loi.getExtKey(), loi.getMapToKey());
+					}
+				}
+			}
+
+			if (element.getPackages()!=null){
+				for (LogisticsOrderPackagesModel lop:element.getPackages()){
+					if (lop.getId() != null)
+						logisticsOrderPackagesExchangeService.updateElement(lop, lop.getId() , appId, userId);
+					else {
+						lop.setLogisticsOrder_id(m.getId());
+						Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
+						if (lop_id != null && lop_id > 0)
+							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
+					}
+				}
+			}
+
+			if (element.getOrder_routes()!=null){
+				for (JobLeverageModel jl:element.getOrder_routes()){
+					if (jl.getId() != null)
+						jobLeverageExchangeService.updateElement(jl, jl.getId() , appId, userId);
+					else {
+						jl.setPrimarydemand_id(m.getId());
+						Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
+						if (jl_id != null && jl_id > 0)
+							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+					}
+				}
+			}
 		}
 	}
 
 	private void checkElement(LogisticsOrderModel element, Locale locale) throws Exception {
 		if(StringUtils.isBlank(element.getCode())) {
 			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"code"}, locale));
+		}
+
+	}
+
+	@Override
+	protected void afterFillModelList(Long appId, EntityManager em, List<? extends EntityBase> lstE, List<? extends LogisticsOrderModel> lstM) {
+		super.afterFillModelList(appId, em, lstE, lstM);
+		Map<Long, LogisticsOrderModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
+		List<Long> ids = new ArrayList<>(modelMap.keySet());
+		Map<Long, List<LogisticsOrderInvoiceEntity>> loiEs = em.createQuery("select e from LogisticsOrderInvoiceEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderInvoiceEntity.class)
+				.setParameter("ids", ids).getResultStream()
+				.collect(Collectors.groupingBy((o) -> o.getLogisticsOrder().getId()));
+		Map<Long, List<LogisticsOrderPackagesEntity>> lopEs = em.createQuery("select e from LogisticsOrderPackagesEntity e where e.logisticsOrder.id in (:ids)", LogisticsOrderPackagesEntity.class)
+				.setParameter("ids", ids).getResultStream()
+				.collect(Collectors.groupingBy((o) -> o.getLogisticsOrder().getId()));
+		Map<Long, List<JobLeverage>> jls = JobLeverage.asStream(JobLeverage.class, null, null, new Search().in("logisticsorder_id", ids))
+				.collect(Collectors.groupingBy((o) -> o.logisticsorder_id));
+
+		for (EntityBase ent : lstE){
+			LogisticsOrderEntity lo = (LogisticsOrderEntity)ent;
+			LogisticsOrderModel loModel = modelMap.get(lo.getId());
+			if (loModel != null) {
+				if (loiEs.get(lo.getId()) != null) {
+					List<LogisticsOrderInvoiceModel> loiMs = new ArrayList<>();
+					for (LogisticsOrderInvoiceEntity loiE : loiEs.get(lo.getId())) {
+						LogisticsOrderInvoiceModel loiModel = dataSource.entity2Model(loiE, LogisticsOrderInvoiceModel.class, null, null, em);
+						loiModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+						loiMs.add(loiModel);
+					}
+					loModel.setInvoices(loiMs);
+				}
+				if (lopEs.get(lo.getId()) != null) {
+					List<LogisticsOrderPackagesModel> lopMs = new ArrayList<>();
+					for (LogisticsOrderPackagesEntity lopE : lopEs.get(lo.getId())) {
+						LogisticsOrderPackagesModel lopModel = dataSource.entity2Model(lopE, LogisticsOrderPackagesModel.class, null, null, em);
+						lopModel.setLogisticsOrder_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+						lopMs.add(lopModel);
+					}
+					loModel.setPackages(lopMs);
+				}
+				if (jls.get(lo.getId()) != null) {
+					List<JobLeverageModel> jlMs = new ArrayList<>();
+					for (JobLeverage jl : jls.get(lo.getId())) {
+						JobLeverageModel jlModel = new JobLeverageModel();
+						jlModel.setId(jl.id);
+						jlModel.setIndex(jl.index);
+						jlModel.setWaybill(jl.waybill);
+						jlModel.setShipperAddress_id(jl.shipperAddress_id);
+						jlModel.setReceiverAddress_id(jl.receiverAddress_id);
+						jlModel.setTransportationType_id(jl.transportationType_id);
+						jlModel.setShipper_id(jl.shipper_id);
+						jlModel.setReceiver_id(jl.receiver_id);
+						jlModel.setDate_start(jl.date_start);
+						jlModel.setDate_due(jl.date_due);
+						jlModel.setDate_calc_start(jl.date_calc_start);
+						jlModel.setDate_calc_end(jl.date_calc_end);
+						jlModel.setDate_actual_start(jl.date_actual_start);
+						jlModel.setDate_actual_end(jl.date_actual_end);
+						jlModel.setDate_approval_start(jl.date_approval_start);
+						jlModel.setProduction_time_edit(jl.production_time_edit);
+						jlModel.setStatus_id(jl.status_id);
+						jlModel.setTotalServicesAmount(jl.totalServicesAmount);
+						jlModel.setTotalServicesAmountBasicCurrency(jl.totalServicesAmountBasicCurrency);
+						jlModel.setServiceType_id(jl.serviceType_id);
+						jlModel.setPrimarydemand_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
+						jlMs.add(jlModel);
+					}
+					loModel.setOrder_routes(jlMs);
+				}
+			}
 		}
 
 	}

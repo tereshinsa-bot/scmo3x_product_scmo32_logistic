@@ -136,6 +136,16 @@ public interface LogisticsOrderService {
   Long getLastWorkflowStepId(Long logisticsorderId, Long toStatusId);
 
   /**
+   * Получение ID пройденного заявкой шага рабочего процесса по ID статуса, который будет установлен.</br>
+   * Ищется по истории переходов: последний пройденный шаг, кроме текущего, чтобы откат шел тем же путем, что и вперед.
+   *
+   * @param logisticsorderId ID логистической заявки
+   * @param toStatusId       ID устаналиваемого статуса
+   * @return ID шага или <b>null</b>, если в истории переходов такого шага нет
+   */
+  Long getVisitedWorkflowStepId(Long logisticsorderId, Long toStatusId);
+
+  /**
    * Получение мапы плеч заявок, привязанных к документу исполнения
    *
    * @param leverageDocumentId ID документа исполнения
@@ -261,4 +271,23 @@ public interface LogisticsOrderService {
    * @return TRUE - требуется проверка руководителем; FALSE - проверка не требуется
    */
   boolean needLeaderReview(Long logisticsorderId);
+
+  /**
+   * Попытка перевода логистической заявки в статус "Исполнена" или "Аннулирована"
+   * при выполнении всех её плеч, с учётом актуального состояния заявки и её плеч
+   *
+   * @param logisticsOrderId ID логистической заявки
+   * @return true - если действие завершено (успешный перевод, заявка уже закрыта или условия не выполнены);<br>
+   * false - если требуется повторная попытка
+   */
+  boolean tryCompleteOrObsoleteLogisticsOrder(Long logisticsOrderId);
+
+  /**
+   * Перевод логистической заявки в статус "Исполнена" или "Аннулирована" с повторными
+   * попытками при возникновении блокировки
+   *
+   * @param logisticsOrderId ID логистической заявки
+   */
+  void completeOrObsoleteLogisticsOrderWithRetry(Long logisticsOrderId);
+
 }

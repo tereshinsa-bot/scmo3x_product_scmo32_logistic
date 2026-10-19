@@ -2,6 +2,7 @@ package ru.rightstep.logistic.models.scmo_mdm;
 
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.mdm.DangerousGoodsEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses;
 import ru.rightstep.scmo.models.scmo_hrm.Employee;
 import ru.rightstep.scmo.models.scmo_mdm.Classifier;
 import ru.rightstep.scmo.models.scmo_mdm.Item;
@@ -10,6 +11,8 @@ import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
 
 import java.time.LocalDateTime;
+
+import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 
 @StormLang(en = "Dangerous goods", ru = "Опасные грузы")
 public class DangerousGoods extends StormEntityJPA<DangerousGoodsEntity> {
@@ -32,8 +35,10 @@ public class DangerousGoods extends StormEntityJPA<DangerousGoodsEntity> {
 
 	@StormColumn(orderNum = 30)
 	@StormLang(ru = "Класс опасности", en = "Hazard class")
-	@StormValidator(stdTypes = StormValidator.StdJS.scrvCode, required = true, screenRequired = true)
-	public String hazardClass;
+	@StormEntityRef(lazyLinkTo = DangerClasses.class, backFilterJS = DANGER_CLASSES_BACK_FILTER_JS)
+	@StormJPA("hazardClass_id")
+	@StormValidator(required = true, screenRequired = true)
+	public Long hazard_class_id;
 
 	@StormColumn(orderNum = 40)
 	@StormLang(ru = "Наименование", en = "Description")

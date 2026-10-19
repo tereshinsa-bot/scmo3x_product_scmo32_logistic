@@ -777,7 +777,7 @@ public class Bundle extends StormEntityJPA<BundleEntity> implements ITreeView, I
       @Override
       protected ResponseEntity<?> execute(Bundle model, UserBase usr) {
         try {
-          serviceDoc.allocateServicesAmountByPackage(model.id, null, usr);
+          serviceDoc.allocateServicesAmountByPackageAction(model.id, null, usr);
           return BaseController.ok();
         } catch (Exception ex) {
           log.error(ex.getLocalizedMessage(), ex);

@@ -248,7 +248,7 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
 
   @StormColumn(orderNum = 28, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Объем (м3)", en = "Volume (m3)")
-  public BigDecimal logisticsorder_packages_volum = BigDecimal.ZERO;
+  public BigDecimal logisticsorder_packages_volume = BigDecimal.ZERO;
 
   @StormColumn(orderNum = 29, useOnEdit = false, isPersisted = false)
   @StormLang(ru = "Платный вес (кг)", en = "Paid weight (kg)")
@@ -1174,12 +1174,12 @@ public class LeverageDocument extends StormEntityWorkflow<LeverageDocumentEntity
         m.topContractId = contractMap.get(m.contract_id);
       }
 
-      m.logisticsorder_packages_volum = BigDecimal.ZERO;
+      m.logisticsorder_packages_volume = BigDecimal.ZERO;
       m.logisticsorder_packages_paid_weight = BigDecimal.ZERO;
       m.logisticsorder_packages_total_gross_weight = BigDecimal.ZERO;
       if (mapPackages.containsKey(m.id)) {
         Object[] packageSum = mapPackages.get(m.id).get(0);
-        m.logisticsorder_packages_volum = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
+        m.logisticsorder_packages_volume = ((BigDecimal) packageSum[1]).setScale(3, RoundingMode.HALF_UP);
         m.logisticsorder_packages_paid_weight = ((BigDecimal) packageSum[2]).setScale(2, RoundingMode.HALF_UP);
         m.logisticsorder_packages_total_gross_weight = ((BigDecimal) packageSum[3]).setScale(2, RoundingMode.HALF_UP);
         m.storingArea = ((BigDecimal) packageSum[4]).setScale(2, RoundingMode.HALF_UP);

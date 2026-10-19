@@ -16,6 +16,7 @@ package ru.rightstep.logistic.models.scmo_bpm.service.impl;
  * #L%
  */
 
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -146,10 +147,11 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     Map<Long,List<Long>> mapJobLeverageIds = logisticsOrderService.getMapJobLeverageIdsByLeverageDocumentId(objectId);
     lockPds(mapJobLeverageIds.keySet());
 
+    StatusEntity statusTo = statusTransition.getStatusTo();
     for (JobStepEntity jsE : lineSteps) {
       JobStepLog js = StormEntity.findByID(JobStepLog.class, jsE.getId());
       assert js != null;
-      js.status_id = statusTransition.getStatusTo().getId();
+      js.status_id = statusTo.getId();
       StormResult res = js.save(usr, isSilent, false, null);
       if (!res.wasSuccessful()) {
         throw new ApplicationException(res.getLastMessage());
@@ -160,7 +162,7 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     // если следующее плечо в статусе Остановлен без ДИ (было переведено в этот статус не через ДИ, а через разделение),
     // то заявка автоматически переходит на следующий шаг в статусе Выполняется (шаг Дочерние заявки).
     Set<Long> splittedLoIds = new HashSet<>();
-    if (statusTransition.getStatusTo().getIsCompleted()) {
+    if (statusTo.getIsCompleted()) {
       splittedLoIds = document.getLeverages().stream()
         .map(JobComponentLogisticEntity::getNextJobComponentLogistic)
         .filter(jcl
@@ -180,8 +182,6 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
     // Закрывать логистические заявки
     if (cfg.complete_logisticsorder) {
       if (!mapJobLeverageIds.isEmpty()) {
-        Long statusCompletedId = StormCache.findIDByStr(Status.class, Status.COMPLETED); //statusService.getCompletedStatusId();
-        Long statusObsoleteId = StormCache.findIDByStr(Status.class, Status.OBSOLETE); //statusService.getObsoleteStatusId();
         for (Long logisticsOrderId : mapJobLeverageIds.keySet()) {
           if (splittedLoIds.contains(logisticsOrderId)) {
             continue; // Разделенные заявки уже обработаны выше
@@ -194,40 +194,31 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           if (!listJobLeverage.isEmpty()) {
             // Флаг, что есть незакрытые плечи
             boolean notComplete = listJobLeverage
-              .parallelStream()
+              .stream()
               // Проверяем только плечи заявки без документов или плечи, которые относятся к другим документам исполнения
               .filter((e)
-                -> e.getDocuments() == null || e.getDocuments().isEmpty()
+                -> CollectionUtils.isEmpty(e.getDocuments())
                 || e.getDocuments().stream().anyMatch(doc -> !Objects.equals(doc.getId(), objectId)))
               // Плечи не в статусе "Выполнен"
               .anyMatch((e) -> e.getStatus() == null || !e.getStatus().getIsCompleted());
-//                /**
-//                 * Если есть плечи без документов
-//                 * Или если есть плечи не в статусе "Выполнен", которые относятся к другим документам исполнения
-//                 * */
-//                .anyMatch((e)
-//                  -> e.getDocuments() == null || e.getDocuments().isEmpty()
-//                  || e.getDocuments().stream().anyMatch(doc -> !Objects.equals(doc.getId(), objectId) && !doc.getStatus().getIsCompleted()))
-//                ;
+
             if (!notComplete) {
               // Все плечи закрыты - закрываем заявку
-              Long newStepId = getWfStepId(logisticsOrderId, statusCompletedId, false);
               appContext.publishEvent(new TransactionAfterCommitEvent(() ->
-                workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale)));
+                logisticsOrderService.completeOrObsoleteLogisticsOrderWithRetry(logisticsOrderId)));
             } else {
               // Если все плечи закрыты или аннулированы - аннулируем заявку
-              List<StatusEntity> lvStatuses = listJobLeverage.parallelStream()
+              List<StatusEntity> lvStatuses = listJobLeverage.stream()
                 .map(JobComponentLogisticEntity::getJobcomponent)
                 .filter(jc -> jc.getJobSteps() != null && !jc.getJobSteps().isEmpty())
                 .map(jc -> jc.getJobSteps().get(0))
                 .map(JobStepEntity::getStatus).filter(Objects::nonNull)
                 .collect(Collectors.toList());
-              boolean obsoleteOrder = lvStatuses.parallelStream().allMatch(s -> s.getIsCompleted() || s.getIsObsolete());
-              obsoleteOrder = obsoleteOrder && lvStatuses.parallelStream().anyMatch(StatusEntity::getIsObsolete);
+              boolean obsoleteOrder = lvStatuses.stream().allMatch(s -> s.getIsCompleted() || s.getIsObsolete());
+              obsoleteOrder = obsoleteOrder && lvStatuses.stream().anyMatch(StatusEntity::getIsObsolete);
               if (obsoleteOrder) {
-                Long newStepId = getWfStepId(logisticsOrderId, statusObsoleteId, false);
                 appContext.publishEvent(new TransactionAfterCommitEvent(() ->
-                  workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale)));
+                  logisticsOrderService.completeOrObsoleteLogisticsOrderWithRetry(logisticsOrderId)));
               }
             }
           }
@@ -321,14 +312,14 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
           LogisticsOrderEntity lo = entityManager.find(LogisticsOrderEntity.class, logisticsOrderId);
           boolean notComplete = false; //флаг, что есть незакрытые плечи
           if (lo != null && lo.getJcLogViews() != null) {
-            Set<Long> leverageIds = document.getLeverages().parallelStream().map(EntityBase::getId).collect(Collectors.toSet());
+            Set<Long> leverageIds = document.getLeverages().stream().map(EntityBase::getId).collect(Collectors.toSet());
             notComplete = lo.getJcLogViews().stream()
               .filter(v -> !leverageIds.contains(v.getId())) //плечи из ДИ не учитываем, т.к. их статус уже изменен
               .anyMatch(v -> v.getStatus() == null || !v.getStatus().getIsCompleted());
           }
           if (!notComplete) {
             Long statusProcessingId = StormCache.findIDByStr(Status.class, Status.PROCESSING); //statusService.getProcessingStatusId();
-            Long newStepId = getWfStepId(logisticsOrderId, statusProcessingId, false);
+            Long newStepId = getRevertWfStepId(logisticsOrderId, statusProcessingId, false);
             workflowService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null /*usr*/, null /*rfid*/, false /*isSilent*/, locale);
           }
         }
@@ -349,6 +340,12 @@ public class ChangeJobLeverageStatusActionImpl extends ServiceCommon implements 
         throw new ApplicationException(res);
       }
     }
+  }
+
+  /** Шаг для отката: пройденный заявкой шаг из истории переходов, иначе - по настройке процесса. */
+  private Long getRevertWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = logisticsOrderService.getVisitedWorkflowStepId(logisticsOrderId, statusId);
+    return newStepId != null ? newStepId : getWfStepId(logisticsOrderId, statusId, getLast);
   }
 
   private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {

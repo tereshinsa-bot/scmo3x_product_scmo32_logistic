@@ -19,6 +19,8 @@ package ru.rightstep.logistic.models.scmo_lgstcs.service.impl;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,6 +76,7 @@ import ru.rightstep.scmo.domain.entity.pdm.StepTypeEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageEntity;
 import ru.rightstep.scmo.domain.entity.sys.ObjectMessageLinkEntity;
 import ru.rightstep.scmo.events.TransactionAfterCommitEvent;
+import ru.rightstep.scmo.events.TransactionAfterCompleteEvent;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
@@ -114,6 +117,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -2058,6 +2062,34 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     return getWorkflowStepId(logisticsorderId, toStatusId, entityManager, true);
   }
 
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRED, readOnly = true)
+  public Long getVisitedWorkflowStepId(Long logisticsorderId, Long toStatusId) {
+    if (ScmoTools.isEmptyId(logisticsorderId) || ScmoTools.isEmptyId(toStatusId)) {
+      return null;
+    }
+    // От последнего перехода к первому: сначала шаг, на который пришли, затем с которого ушли; текущий шаг не берем
+    List<Long> res = entityManager
+      .createQuery("select case when ts.id = :status and t.id <> cs.id then t.id else f.id end " +
+        "from LogisticsOrderEntity o " +
+        "join o.workflowStep cs, " +
+        "WFStepRouteEntity e " +
+        "join e.stepLink l " +
+        "join l.toStep t " +
+        "left join t.changeStatusTo ts " +
+        "join l.fromStep f " +
+        "left join f.changeStatusTo fs " +
+        "where o.id = :id and e.objectId = o.id " +
+        "and (ts.id = :status and t.id <> cs.id " +
+        "  or fs.id = :status and f.id <> cs.id) " +
+        "order by e.id desc", Long.class)
+      .setParameter("id", logisticsorderId)
+      .setParameter("status", toStatusId)
+      .setMaxResults(1)
+      .getResultList();
+    return res.isEmpty() ? null : res.get(0);
+  }
+
   /**
    * Получение ID шага рабочего процесса по ID статуса, который будет установлен
    *
@@ -2738,6 +2770,111 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
 
   private static <T extends EntityBase> Long getEntityId(T entity) {
     return entity != null ? entity.getId() : null;
+  }
+
+  private static final int COMPLETION_RETRY_MAX_ATTEMPTS = 30;
+  private static final long COMPLETION_RETRY_DELAY_MS = 2000L;
+
+  @Override
+  @Transactional(transactionManager = "transactionManager", propagation = Propagation.REQUIRES_NEW)
+  public boolean tryCompleteOrObsoleteLogisticsOrder(Long logisticsOrderId) {
+    LogisticsOrderEntity lo = JPAHelper.find(LogisticsOrderEntity.class, logisticsOrderId, entityManager);
+    if (lo == null) {
+      return true;
+    }
+    if (lo.getStatus() != null && (lo.getStatus().getIsCompleted() || lo.getStatus().getIsObsolete())) {
+      return true;
+    }
+
+    List<JobComponentLogisticEntity> listJobLeverage = entityManager
+        .createQuery("select e from JobComponentLogisticEntity e " +
+          "where e.jobcomponent.primarydemand.id = :pdId " +
+          "  and e.jobcomponent.bomLevel > 1 " +
+          "  and e.extensionType = :extType", JobComponentLogisticEntity.class)
+        .setParameter("pdId", logisticsOrderId)
+        .setParameter("extType", LEVERAGE)
+        .getResultList();
+    if (listJobLeverage.isEmpty()) {
+      return true;
+    }
+
+    List<StatusEntity> statuses = listJobLeverage.stream()
+        .map(JobComponentLogisticEntity::getStatus).filter(Objects::nonNull)
+        .collect(Collectors.toList());
+    if (statuses.size() != listJobLeverage.size()) {
+      return true;
+    }
+
+    Long targetStatusId = null;
+    boolean allCompleted = statuses.stream().allMatch(StatusEntity::getIsCompleted);
+    if (allCompleted) {
+      targetStatusId = StormCache.findIDByStr(Status.class, Status.COMPLETED);
+    } else {
+      boolean allCompletedOrObsolete = statuses.stream().allMatch(s -> s.getIsCompleted() || s.getIsObsolete());
+      boolean hasObsolete = allCompletedOrObsolete && statuses.stream().anyMatch(StatusEntity::getIsObsolete);
+      if (hasObsolete) {
+        targetStatusId = StormCache.findIDByStr(Status.class, Status.OBSOLETE);
+      }
+    }
+    if (targetStatusId == null) {
+      return true;
+    }
+
+    Long newStepId = self.getWorkflowStepId(logisticsOrderId, targetStatusId);
+    if (newStepId == null) {
+      StatusEntity enStatus = entityManager.find(StatusEntity.class, targetStatusId);
+      String msg = String.format("Не удалось определить шаг с изменением статуса на \"%s\".", enStatus != null ? enStatus.getName() : targetStatusId);
+      throw new ApplicationException(msg);
+    }
+
+    if (!primaryDemandService.lockPrimaryDemand(logisticsOrderId)) {
+      return false;
+    }
+    appContext.publishEvent(new TransactionAfterCompleteEvent(() -> primaryDemandService.unlockPrimaryDemand(logisticsOrderId)));
+
+    Locale locale = HttpRequestHelper.getCurrentLocale();
+    wfService.changeStep(LogisticsOrderEntity.class, logisticsOrderId, newStepId, null, null, false, locale);
+    return true;
+  }
+
+  @Override
+  public void completeOrObsoleteLogisticsOrderWithRetry(Long logisticsOrderId) {
+    if (logisticsOrderId == null) {
+      return;
+    }
+    boolean finished = self.tryCompleteOrObsoleteLogisticsOrder(logisticsOrderId);
+    if (finished) {
+      return;
+    }
+    log.debug("Логистическая заявка {} заблокирована при попытке автоматического завершения. Запуск фоновых повторных попыток...", logisticsOrderId);
+
+    SecurityContext securityContext = SecurityContextHolder.getContext();
+    CompletableFuture.runAsync(() -> {
+      if (securityContext != null) {
+        SecurityContextHolder.setContext(securityContext);
+      }
+      try {
+        for (int attempt = 1; attempt <= COMPLETION_RETRY_MAX_ATTEMPTS; attempt++) {
+          try {
+            Thread.sleep(COMPLETION_RETRY_DELAY_MS);
+          } catch (InterruptedException ie) {
+            log.warn("Повторные попытки завершения логистической заявки {} прерваны", logisticsOrderId);
+            return;
+          }
+          boolean done = self.tryCompleteOrObsoleteLogisticsOrder(logisticsOrderId);
+          if (done) {
+            log.debug("Логистическая заявка {} успешно обработана в фоновом режиме на попытке {}", logisticsOrderId, attempt);
+            return;
+          }
+          log.debug("Логистическая заявка {} заблокирована (попытка {}/{})...", logisticsOrderId, attempt, COMPLETION_RETRY_MAX_ATTEMPTS);
+        }
+        log.error("Не удалось завершить логистическую заявку {} после {} попыток из-за блокировки", logisticsOrderId, COMPLETION_RETRY_MAX_ATTEMPTS);
+      } catch (Exception ex) {
+        log.error(ex.getLocalizedMessage(), ex);
+      } finally {
+        SecurityContextHolder.clearContext();
+      }
+    });
   }
 
 }

@@ -159,11 +159,17 @@ public class CompleteStoringJobLeverageActionImpl extends ServiceCommon implemen
           if (!res.wasSuccessful()) {
             throw new ApplicationException(res);
           }
-          Long newStepId = getWfStepId(leverage.logisticsorder_id, loStatusProcessingId, false);
+          Long newStepId = getRevertWfStepId(leverage.logisticsorder_id, loStatusProcessingId, false);
           workflowService.changeStep(LogisticsOrderEntity.class, leverage.logisticsorder_id, newStepId, null, null, false, locale);
         }
       }
     }
+  }
+
+  /** Шаг для отката: пройденный заявкой шаг из истории переходов, иначе - по настройке процесса. */
+  private Long getRevertWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {
+    Long newStepId = logisticsOrderService.getVisitedWorkflowStepId(logisticsOrderId, statusId);
+    return newStepId != null ? newStepId : getWfStepId(logisticsOrderId, statusId, getLast);
   }
 
   private Long getWfStepId(Long logisticsOrderId, Long statusId, boolean getLast) {

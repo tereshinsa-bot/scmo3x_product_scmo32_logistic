@@ -47,6 +47,7 @@ import ru.rightstep.scmo.storm.base.StormEntityJPA;
 import ru.rightstep.scmo.storm.columnsearch.Search;
 import ru.rightstep.scmo.storm.columnsearch.SearchElement;
 import ru.rightstep.scmo.storm.columnsearch.operations.Eq;
+import ru.rightstep.scmo.storm.iface.ICanLoadFromExcel;
 import ru.rightstep.scmo.storm.iface.IHaveTableFooter;
 import ru.rightstep.scmo.storm.meta.StormEntityConfigMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
@@ -66,7 +67,7 @@ import static ru.rightstep.scmo.utils.ScmoTools.coalesce;
 
 @StormLang(ru = "Тарные места", en = "Packages")
 @StormEntityConfig(defaultOrder = {@StormDefaultOrder(column = "number")})
-public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackagesEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView {
+public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackagesEntity> implements IHaveTableFooter, IWorkflowObjectLine, ITreeView, ICanLoadFromExcel {
 
   public static final String CONTEXT_MODE = "mode";
   public static final String DISABLE_EDIT = "DisableEdit";

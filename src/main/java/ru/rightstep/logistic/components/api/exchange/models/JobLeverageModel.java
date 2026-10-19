@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.components.api.exchange.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
 import ru.rightstep.core.components.api.exchange.models.RefModel;
@@ -35,10 +36,10 @@ import java.time.LocalDateTime;
 @ModelDescription(stormClass = JobLeverage.class)
 public class JobLeverageModel extends AbstractExchangeModel {
 
-	@XmlAttribute() //
+	@XmlAttribute()
 	private Integer index; //№ п/п
 
-	@XmlAttribute() //
+	@XmlAttribute()
 	private String waybill; //№ ТН
 
 	@KeyMapping(entity = ContractorAddressEntity.class, internal = "shipperAddress_id", refObject = ContractorAddressRoot.NAME)
@@ -127,12 +128,14 @@ public class JobLeverageModel extends AbstractExchangeModel {
 	@XmlTransient
 	private Long serviceType_id; //Тип услуги
 
-	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "logisticsorder_id", refObject = LogisticsOrderRoot.NAME)
+	@XmlAttribute(name = "logisticsOrder")
+	@JsonProperty("logisticsOrder")
+	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "primarydemand_id", refObject = LogisticsOrderRoot.NAME)
 	@ModelFieldDescription(stormColumn = "logisticsorder_id")
-	private RefModel logisticsorder; //Логистическая заявка
+	private RefModel primarydemand; //Логистическая заявка
 	@JsonIgnore
 	@XmlTransient
-	private Long logisticsorder_id; //Логистическая заявка
+	private Long primarydemand_id; //Логистическая заявка
 
 	public Integer getIndex() {
 		return index;
@@ -342,19 +345,19 @@ public class JobLeverageModel extends AbstractExchangeModel {
 		this.serviceType_id = serviceType_id;
 	}
 
-	public RefModel getLogisticsorder() {
-		return logisticsorder;
+	public RefModel getPrimarydemand() {
+		return primarydemand;
 	}
 
-	public void setLogisticsorder(RefModel logisticsorder) {
-		this.logisticsorder = logisticsorder;
+	public void setPrimarydemand(RefModel primarydemand) {
+		this.primarydemand = primarydemand;
 	}
 
-	public Long getLogisticsorder_id() {
-		return logisticsorder_id;
+	public Long getPrimarydemand_id() {
+		return primarydemand_id;
 	}
 
-	public void setLogisticsorder_id(Long logisticsorder_id) {
-		this.logisticsorder_id = logisticsorder_id;
+	public void setPrimarydemand_id(Long primarydemand_id) {
+		this.primarydemand_id = primarydemand_id;
 	}
 }
