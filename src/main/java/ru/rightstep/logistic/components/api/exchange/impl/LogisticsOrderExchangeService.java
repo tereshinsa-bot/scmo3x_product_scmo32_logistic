@@ -1,6 +1,5 @@
 package ru.rightstep.logistic.components.api.exchange.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -48,10 +47,11 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 
 	@Override
 	protected Long createElement(LogisticsOrderModel element, int index, Long appId, Long userId) throws Exception {
+		User usr = StormEntity.findByIDRO(User.class, userId);
 		Locale locale = Locale.getDefault();
-		checkElement(element, locale);
 
 		LogisticsOrder m = new LogisticsOrder();
+		m.initRecord(null, usr, locale);
 		m.str_code = element.getCode();
 		m.supplier_id = element.getSupplier_id();
 		m.incoterm_id = element.getIncoterm_id();
@@ -70,18 +70,18 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.cashflowbidgetitem_id = element.getCashflowbidgetitem_id();
 		m.delivery_objective_id = element.getDelivery_objective_id();
 		m.projectClassification_id = element.getProjectClassification_id();
-		m.cost_reclaim = element.getCost_reclaim();
+		if (element.getCostReclaim() != null) {m.cost_reclaim = element.getCostReclaim();}
 		m.hazard_class_id = element.getHazard_class_id();
-		m.hazardous = element.getHazardous();
-		m.customer_contact_id = element.getCustomer_contact_id();
-		m.supplier_contract_id = element.getSupplier_contract_id();
+		if (element.getHazardous() != null) {m.hazardous = element.getHazardous();}
+		m.customer_contact_id = element.getCustomerContact_id();
+		m.supplier_contract_id = element.getSupplierContract_id();
 		m.planner_mlmnode_id = element.getPlanner_mlmnode_id();
 		m.planner_email = element.getPlanner_email();
 		m.planner_phone = element.getPlanner_phone();
 		m.planner_contact_id = element.getPlanner_contact_id();
 		m.programClassification_id = element.getProgramClassification_id();
 		m.shipper_id = element.getShipper_id();
-		m.logisticsorder_type_id = element.getLogisticsorder_type_id();
+		if (element.getLogisticsOrderType_id() != null) {m.logisticsorder_type_id = element.getLogisticsOrderType_id();}
 		m.insurance_id = element.getInsurance_id();
 		m.economist_id = element.getEconomist_id();
 		m.leader_id = element.getLeader_id();
@@ -90,10 +90,11 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.date_due = element.getDate_due();
 		m.completion_rate = element.getCompletion_rate();
 		m.status_id = element.getStatus_id();
-		m.customs = element.getCustoms();
-		m.shipment_RF = element.getShipment_RF();
-		m.shipment_abroad = element.getShipment_abroad();
-		m.is_changed = element.getIs_changed();
+		if (element.getCustoms() != null) {m.customs = element.getCustoms();}
+		if (element.getStoring() != null) {m.storing = element.getStoring();}
+		if (element.getShipment_RF() != null) {m.shipment_RF = element.getShipment_RF();}
+		if (element.getShipment_abroad() != null) {m.shipment_abroad = element.getShipment_abroad();}
+		if (element.getIsChanged() != null) {m.is_changed = element.getIsChanged();}
 		m.deliveryBySupplier = element.getDeliveryBySupplier();
 		m.shipmentBySupplier = element.getShipmentBySupplier();
 		m.shippingArea_id = element.getShippingArea_id();
@@ -101,15 +102,15 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.customer_mlmnode_id = element.getCustomer_mlmnode_id();
 		m.customer_email = element.getCustomer_email();
 		m.customer_phone = element.getCustomer_phone();
-		m.fragile = element.getFragile();
-		m.prone_to_broke = element.getProne_to_broke();
-		m.do_not_tilt = element.getDo_not_tilt();
-		m.stacking_control = element.getStacking_control();
-		m.number_stacking_tiers = element.getNumber_stacking_tiers();
-		m.temperature_control = element.getTemperature_control();
-		m.temperature_min = element.getTemperature_min();
-		m.temperature_max = element.getTemperature_max();
-		m.shipment_name_eng = element.getShipment_name_eng();
+		if (element.getFragile() != null) {m.fragile = element.getFragile();}
+		if (element.getProneToBroke() != null) {m.prone_to_broke = element.getProneToBroke();}
+		if (element.getDoNotTilt() != null) {m.do_not_tilt = element.getDoNotTilt();}
+		if (element.getStackingControl() != null) {m.stacking_control = element.getStackingControl();}
+		if (element.getNumberStackingTiers() != null) {m.number_stacking_tiers = element.getNumberStackingTiers();}
+		if (element.getTemperatureControl() != null) {m.temperature_control = element.getTemperatureControl();}
+		m.temperature_min = element.getTemperatureMin();
+		m.temperature_max = element.getTemperatureMax();
+		m.shipment_name_eng = element.getShipmentNameEng();
 		m.cost_of_goods = element.getCost_of_goods();
 		m.currency_id = element.getCurrency_id();
 		m.voucherlineTotalServicesAmount = element.getVoucherlineTotalServicesAmount();
@@ -129,7 +130,6 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		// UDF
 		setUDFVals(element, m);
 
-		User usr = StormEntity.findByIDRO(User.class, userId);
 		StormResult res = m.save(usr, true, false, null);
 		if(!res.wasSuccessful()){
 			throw new ApplicationException(res.getLastMessage());
@@ -214,15 +214,15 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			setValIfAvail(mefMap.get("cost_reclaim"), m, element, pdMap.get("cost_reclaim"));
 			setValIfAvail(mefMap.get("hazard_class_id"), m, element, pdMap.get("hazard_class_id"));
 			setValIfAvail(mefMap.get("hazardous"), m, element, pdMap.get("hazardous"));
-			setValIfAvail(mefMap.get("customer_contact_id"), m, element, pdMap.get("customer_contact_id"));
-			setValIfAvail(mefMap.get("supplier_contract_id"), m, element, pdMap.get("supplier_contract_id"));
+			setValIfAvail(mefMap.get("customer_contact_id"), m, element, pdMap.get("customerContact_id"));
+			setValIfAvail(mefMap.get("supplier_contract_id"), m, element, pdMap.get("supplierContract_id"));
 			setValIfAvail(mefMap.get("planner_mlmnode_id"), m, element, pdMap.get("planner_mlmnode_id"));
 			setValIfAvail(mefMap.get("planner_email"), m, element, pdMap.get("planner_email"));
 			setValIfAvail(mefMap.get("planner_phone"), m, element, pdMap.get("planner_phone"));
 			setValIfAvail(mefMap.get("planner_contact_id"), m, element, pdMap.get("planner_contact_id"));
 			setValIfAvail(mefMap.get("programClassification_id"), m, element, pdMap.get("programClassification_id"));
 			setValIfAvail(mefMap.get("shipper_id"), m, element, pdMap.get("shipper_id"));
-			setValIfAvail(mefMap.get("logisticsorder_type_id"), m, element, pdMap.get("logisticsorder_type_id"));
+			setValIfAvail(mefMap.get("logisticsorder_type_id"), m, element, pdMap.get("logisticsOrderType_id"));
 			setValIfAvail(mefMap.get("insurance_id"), m, element, pdMap.get("insurance_id"));
 			setValIfAvail(mefMap.get("economist_id"), m, element, pdMap.get("economist_id"));
 			setValIfAvail(mefMap.get("leader_id"), m, element, pdMap.get("leader_id"));
@@ -232,9 +232,10 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			setValIfAvail(mefMap.get("completion_rate"), m, element, pdMap.get("completion_rate"));
 			setValIfAvail(mefMap.get("status_id"), m, element, pdMap.get("status_id"));
 			setValIfAvail(mefMap.get("customs"), m, element, pdMap.get("customs"));
+			setValIfAvail(mefMap.get("storing"), m, element, pdMap.get("storing"));
 			setValIfAvail(mefMap.get("shipment_RF"), m, element, pdMap.get("shipment_RF"));
 			setValIfAvail(mefMap.get("shipment_abroad"), m, element, pdMap.get("shipment_abroad"));
-			setValIfAvail(mefMap.get("is_changed"), m, element, pdMap.get("is_changed"));
+			setValIfAvail(mefMap.get("is_changed"), m, element, pdMap.get("isChanged"));
 			setValIfAvail(mefMap.get("deliveryBySupplier"), m, element, pdMap.get("deliveryBySupplier"));
 			setValIfAvail(mefMap.get("shipmentBySupplier"), m, element, pdMap.get("shipmentBySupplier"));
 			setValIfAvail(mefMap.get("shippingArea_id"), m, element, pdMap.get("shippingArea_id"));
@@ -243,14 +244,14 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			setValIfAvail(mefMap.get("customer_email"), m, element, pdMap.get("customer_email"));
 			setValIfAvail(mefMap.get("customer_phone"), m, element, pdMap.get("customer_phone"));
 			setValIfAvail(mefMap.get("fragile"), m, element, pdMap.get("fragile"));
-			setValIfAvail(mefMap.get("prone_to_broke"), m, element, pdMap.get("prone_to_broke"));
-			setValIfAvail(mefMap.get("do_not_tilt"), m, element, pdMap.get("do_not_tilt"));
-			setValIfAvail(mefMap.get("stacking_control"), m, element, pdMap.get("stacking_control"));
-			setValIfAvail(mefMap.get("number_stacking_tiers"), m, element, pdMap.get("number_stacking_tiers"));
-			setValIfAvail(mefMap.get("temperature_control"), m, element, pdMap.get("temperature_control"));
-			setValIfAvail(mefMap.get("temperature_min"), m, element, pdMap.get("temperature_min"));
-			setValIfAvail(mefMap.get("temperature_max"), m, element, pdMap.get("temperature_max"));
-			setValIfAvail(mefMap.get("shipment_name_eng"), m, element, pdMap.get("shipment_name_eng"));
+			setValIfAvail(mefMap.get("prone_to_broke"), m, element, pdMap.get("proneToBroke"));
+			setValIfAvail(mefMap.get("do_not_tilt"), m, element, pdMap.get("doNotTilt"));
+			setValIfAvail(mefMap.get("stacking_control"), m, element, pdMap.get("stackingControl"));
+			setValIfAvail(mefMap.get("number_stacking_tiers"), m, element, pdMap.get("numberStackingTiers"));
+			setValIfAvail(mefMap.get("temperature_control"), m, element, pdMap.get("temperatureControl"));
+			setValIfAvail(mefMap.get("temperature_min"), m, element, pdMap.get("temperatureMin"));
+			setValIfAvail(mefMap.get("temperature_max"), m, element, pdMap.get("temperatureMax"));
+			setValIfAvail(mefMap.get("shipment_name_eng"), m, element, pdMap.get("shipmentNameEng"));
 			setValIfAvail(mefMap.get("cost_of_goods"), m, element, pdMap.get("cost_of_goods"));
 			setValIfAvail(mefMap.get("currency_id"), m, element, pdMap.get("currency_id"));
 			setValIfAvail(mefMap.get("voucherlineTotalServicesAmount"), m, element, pdMap.get("voucherlineTotalServicesAmount"));
@@ -316,13 +317,6 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 				}
 			}
 		}
-	}
-
-	private void checkElement(LogisticsOrderModel element, Locale locale) throws Exception {
-		if(StringUtils.isBlank(element.getCode())) {
-			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"code"}, locale));
-		}
-
 	}
 
 	@Override
