@@ -1,6 +1,5 @@
 package ru.rightstep.logistic.components.api.exchange.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
@@ -50,7 +49,6 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 	protected Long createElement(LogisticsOrderModel element, int index, Long appId, Long userId) throws Exception {
 		User usr = StormEntity.findByIDRO(User.class, userId);
 		Locale locale = Locale.getDefault();
-		checkElement(element, locale);
 
 		LogisticsOrder m = new LogisticsOrder();
 		m.initRecord(null, usr, locale);
@@ -319,13 +317,6 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 				}
 			}
 		}
-	}
-
-	private void checkElement(LogisticsOrderModel element, Locale locale) throws Exception {
-		if(StringUtils.isBlank(element.getCode())) {
-			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"code"}, locale));
-		}
-
 	}
 
 	@Override
