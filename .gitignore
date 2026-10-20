@@ -6,3 +6,4 @@
 .project
 /.m2
 *.iml
+.DS_Store
