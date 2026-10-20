@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.components.api.exchange.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
 import ru.rightstep.core.components.api.exchange.models.RefModel;
@@ -40,7 +41,8 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@ModelFieldDescription(stormColumn = "str_code")
 	private String code; //№ Документа транспорт
 
-	@XmlAttribute()
+	@XmlAttribute(name = "goodsAmount")
+	@JsonProperty("goodsAmount")
 	private BigDecimal amount; //Стоимость
 
 	@KeyMapping(entity = AreaEntity.class, internal = "arrivalArea_id", refObject = AreaRoot.NAME)
@@ -130,6 +132,8 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime created_at; //Дата ДИ
 
+	@XmlElement(name = "goodsCurrency")
+	@JsonProperty("goodsCurrency")
 	@KeyMapping(entity = CurrencyEntity.class, internal = "currency_id", refObject = CurrencyRoot.NAME)
 	@ModelFieldDescription(stormColumn = "currency_id")
 	private RefModel currency; //Валюта
