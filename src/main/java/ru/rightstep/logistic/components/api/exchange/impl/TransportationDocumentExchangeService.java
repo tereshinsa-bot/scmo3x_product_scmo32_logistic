@@ -239,6 +239,9 @@ public class TransportationDocumentExchangeService extends AbstractObjectExchang
           model.setTemperature_min(td.temperature_min);
           model.setLogisticsorder_shipments(td.logisticsorder_shipments);
           model.setForeman_mlmNode_site_contractor_id(td.foreman_mlmNode_site_contractor_id);
+          model.setNumber_of_packages(td.number_of_packages);
+          model.setCurrency_id(td.currency_id);
+          model.setAmount(td.amount);
           if (hEs.get(tdE.getId()) != null) {
             List<DangerClassesModel> hMs = new ArrayList<>();
             for (Object[] o : hEs.get(tdE.getId())) {
