@@ -24,8 +24,6 @@ import ru.rightstep.scmo.models.scmo_ppm.Voucher;
 import ru.rightstep.scmo.models.scmo_rpt.ScmoReport;
 import ru.rightstep.scmo.models.scmo_rpt.service.impl.MatchingStampReportService;
 import ru.rightstep.scmo.models.scmo_rpt.service.models.MatchingStampModel;
-import ru.rightstep.scmo.models.scmo_sys.SystemParams;
-import ru.rightstep.scmo.utils.FinanceHelper;
 
 @Service(MatchingStampLogisticReportService.RPT_CODE)
 @OverrideBean(MatchingStampReportService.RPT_CODE)
@@ -59,14 +57,7 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     List<MatchingStampLogisticModel> data = new ArrayList<>();
     ContractEntity contract = voucherEntity.getContract().getMainContract();
 
-    TaxEntity tax = contract != null ? contract.getTax() : null;
-    BigDecimal taxAmount = null;
     BigDecimal total_amount = voucher.totalAmount;
-    SystemParams systemParams = SystemParams.obtainRO();
-    CurrencyEntity currency = contract != null && contract.getCurrency() != null ? contract.getCurrency() : entityManager.find(CurrencyEntity.class, systemParams.currency_id);
-    if (tax != null && currency != null) {
-      taxAmount = FinanceHelper.calcTax(total_amount, true, tax.getTaxRate(), BigDecimal.ONE, currency.getPlacesStore());
-    }
 
     FundingSource fundingSource = helper.getFundingSource(voucher);
     GovernmentContract governmentContract = helper.getGovernmentContract(voucher);
@@ -107,7 +98,6 @@ public class MatchingStampLogisticReportService extends MatchingStampReportServi
     model.setContractor(voucherEntity.getContractor() != null ? voucherEntity.getContractor().getStormSingleString() : "");
     model.setContractorYak(contract != null && contract.getSite() != null && contract.getSite().getContractor() != null ? contract.getSite().getContractor().getStormSingleString() : "");
     model.setTotalAmount(total_amount != null ? decimalFormatter.format(total_amount) : decimalFormatter.format(BigDecimal.ZERO));
-    model.setTax(taxAmount != null ? decimalFormatter.format(taxAmount) : decimalFormatter.format(BigDecimal.ZERO));
     model.setForemanProcessor(voucherEntity.getProcessingForeman() != null ? voucherEntity.getProcessingForeman().getStormSingleString() : null);
     model.setCashflowBidgetItem(voucherEntity.getCashflowbidgetitem() != null ? voucherEntity.getCashflowbidgetitem().getCode() : null);
     model.setCostcenter(voucherEntity.getCostcenter() != null ? voucherEntity.getCostcenter().getCode() : null);
