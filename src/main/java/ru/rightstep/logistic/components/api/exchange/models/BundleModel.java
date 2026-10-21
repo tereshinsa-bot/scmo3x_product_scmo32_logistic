@@ -124,6 +124,13 @@ public class BundleModel extends AbstractExchangeModel {
 	@XmlTransient
 	private Long foremanmandate_id; //Доверенность ответственного
 
+	@KeyMapping(entity = ContractorEntity.class, internal = "foreman_mlmNode_view_site_contractor_id", refObject = ContractorRoot.NAME)
+	@ModelFieldDescription(stormColumn = "foreman_mlmNode_view_site_contractor_id")
+	private RefModel foreman_mlmNode_site_contractor;
+	@JsonIgnore
+	@XmlTransient
+	private Long foreman_mlmNode_view_site_contractor_id;
+
 	@KeyMapping(entity = ContractorContactEntity.class, internal = "foremansignatory_id", refObject = ContractorContactRoot.NAME)
 	@ModelFieldDescription(stormColumn = "foremansignatory_id")
 	private RefModel foremansignatory; //Подписант ответственного
@@ -414,6 +421,22 @@ public class BundleModel extends AbstractExchangeModel {
 
 	public void setForemanmandate_id(Long foremanmandate_id) {
 		this.foremanmandate_id = foremanmandate_id;
+	}
+
+	public RefModel getForeman_mlmNode_site_contractor() {
+		return foreman_mlmNode_site_contractor;
+	}
+
+	public void setForeman_mlmNode_site_contractor(RefModel foreman_mlmNode_site_contractor) {
+		this.foreman_mlmNode_site_contractor = foreman_mlmNode_site_contractor;
+	}
+
+	public Long getForeman_mlmNode_view_site_contractor_id() {
+		return foreman_mlmNode_view_site_contractor_id;
+	}
+
+	public void setForeman_mlmNode_view_site_contractor_id(Long foreman_mlmNode_view_site_contractor_id) {
+		this.foreman_mlmNode_view_site_contractor_id = foreman_mlmNode_view_site_contractor_id;
 	}
 
 	public RefModel getForemansignatory() {
