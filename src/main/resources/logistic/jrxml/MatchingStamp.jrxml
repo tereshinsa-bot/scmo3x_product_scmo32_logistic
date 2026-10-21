@@ -211,7 +211,7 @@
 					<font isBold="false"/>
 					<paragraph leftIndent="4"/>
 				</textElement>
-				<textFieldExpression><![CDATA["(НДС) в т.ч. " + $F{tax}]]></textFieldExpression>
+				<textFieldExpression><![CDATA["(НДС в т. ч.)"]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="120" width="200" height="30" uuid="53cca244-8096-4ff8-90b5-442d23ad75a3">
