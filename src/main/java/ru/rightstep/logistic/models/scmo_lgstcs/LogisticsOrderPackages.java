@@ -472,9 +472,11 @@ public class LogisticsOrderPackages extends StormEntityJPA<LogisticsOrderPackage
   public void afterSave(LogisticsOrderPackagesEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterSave(entity, httpRequest, context, em, appContext, usr);
 
-    LogisticsOrderEntity lo = this.logisticsorder_id != null ? em.find(LogisticsOrderEntity.class, this.logisticsorder_id) : null;
-    Long supplierId = lo != null && lo.getSupplier() != null ? lo.getSupplier().getId() : null;
-    Storm.getBean(ContractorPackageService.class).saveIfNotExists(supplierId, this.container_id, this.dim_length, this.dim_width, this.dim_height);
+    if (this.isJustCreated) {
+      LogisticsOrderEntity lo = this.logisticsorder_id != null ? em.find(LogisticsOrderEntity.class, this.logisticsorder_id) : null;
+      Long supplierId = lo != null && lo.getSupplier() != null ? lo.getSupplier().getId() : null;
+      Storm.getBean(ContractorPackageService.class).saveIfNotExists(supplierId, this.container_id, this.dim_length, this.dim_width, this.dim_height);
+    }
 
     StormResult res;
     // Добавить/обновить тарные места в ДИ
