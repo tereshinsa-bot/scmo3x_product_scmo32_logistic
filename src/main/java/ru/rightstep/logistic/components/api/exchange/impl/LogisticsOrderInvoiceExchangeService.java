@@ -32,16 +32,16 @@ public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchange
 
 		LogisticsOrderInvoice m = new LogisticsOrderInvoice();
 		m.amount = element.getAmount();
-		m.amount_basic_currency = element.getAmount_basic_currency();
+		m.amount_basic_currency = element.getAmountBasicCurrency();
 		m.classifier_id = element.getClassifier_id();
 		m.currency_id = element.getCurrency_id();
-		m.date_document = element.getDate_document();
-		m.document_number = element.getDocument_number();
+		m.date_document = element.getDateDocument();
+		m.document_number = element.getDocumentNumber();
 		m.logisticsorder_id = element.getLogisticsOrder_id();
 		m.number = element.getNumber();
 		m.tax_id = element.getTax_id();
-		m.total_amount = element.getTotal_amount();
-		m.totalamount_basic_currency = element.getTotalamount_basic_currency();
+		m.total_amount = element.getTotalAmount();
+		m.totalamount_basic_currency = element.getTotalAmountBasicCurrency();
 
 		// UDF
 		setUDFVals(element, m);
@@ -66,16 +66,16 @@ public class LogisticsOrderInvoiceExchangeService extends AbstractObjectExchange
 			Map<String, PropertyDescriptor> pdMap = getModelPropertyDescriptorsMap();
 
 			setValIfAvail(mefMap.get("amount"), m, element, pdMap.get("amount"));
-			setValIfAvail(mefMap.get("amount_basic_currency"), m, element, pdMap.get("amount_basic_currency"));
+			setValIfAvail(mefMap.get("amount_basic_currency"), m, element, pdMap.get("amountBasicCurrency"));
 			setValIfAvail(mefMap.get("classifier_id"), m, element, pdMap.get("classifier_id"));
 			setValIfAvail(mefMap.get("currency_id"), m, element, pdMap.get("currency_id"));
-			setValIfAvail(mefMap.get("date_document"), m, element, pdMap.get("date_document"));
-			setValIfAvail(mefMap.get("document_number"), m, element, pdMap.get("document_number"));
+			setValIfAvail(mefMap.get("date_document"), m, element, pdMap.get("dateDocument"));
+			setValIfAvail(mefMap.get("document_number"), m, element, pdMap.get("documentNumber"));
 			setValIfAvail(mefMap.get("logisticsorder_id"), m, element, pdMap.get("logisticsOrder_id"));
 			setValIfAvail(mefMap.get("number"), m, element, pdMap.get("number"));
 			setValIfAvail(mefMap.get("tax_id"), m, element, pdMap.get("tax_id"));
-			setValIfAvail(mefMap.get("total_amount"), m, element, pdMap.get("total_amount"));
-			setValIfAvail(mefMap.get("totalamount_basic_currency"), m, element, pdMap.get("totalamount_basic_currency"));
+			setValIfAvail(mefMap.get("total_amount"), m, element, pdMap.get("totalAmount"));
+			setValIfAvail(mefMap.get("totalamount_basic_currency"), m, element, pdMap.get("totalAmountBasicCurrency"));
 
 			// UDF
 			setUDFValsIfAvail(mefMap, m, element, pdMap);

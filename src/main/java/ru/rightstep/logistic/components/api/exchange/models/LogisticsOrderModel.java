@@ -92,14 +92,14 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	private Long receiver_contact_id; //Контакт грузополучателя
 
 	@XmlAttribute()
-	private String shipment_name; //Наименование груза
+	private String shipmentName; //Наименование груза
 
-	@KeyMapping(entity = GoodsOwnerEntity.class, internal = "goods_owner_id", refObject = GoodsOwnerRoot.NAME)
+	@KeyMapping(entity = GoodsOwnerEntity.class, internal = "goodsOwner_id", refObject = GoodsOwnerRoot.NAME)
 	@ModelFieldDescription(stormColumn = "goods_owner_id")
 	private RefModel goods_owner; //Собственник имущества
 	@JsonIgnore
 	@XmlTransient
-	private Long goods_owner_id; //Собственник имущества
+	private Long goodsOwner_id; //Собственник имущества
 
 	@KeyMapping(entity = ContractorAddressEntity.class, internal = "shipper_address_id", refObject = ContractorAddressRoot.NAME)
 	@ModelFieldDescription(stormColumn = "shipper_address_id")
@@ -116,12 +116,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime requested_date; //Требуемая дата доставки
 
-	@KeyMapping(entity = FundingSourceEntity.class, internal = "funding_source_id", refObject = FundingSourceRoot.NAME)
+	@KeyMapping(entity = FundingSourceEntity.class, internal = "fundingSource_id", refObject = FundingSourceRoot.NAME)
 	@ModelFieldDescription(stormColumn = "funding_source_id")
 	private RefModel funding_source; //Источник финансирования
 	@JsonIgnore
 	@XmlTransient
-	private Long funding_source_id; //Источник финансирования
+	private Long fundingSource_id; //Источник финансирования
 
 	@KeyMapping(entity = CostCenterEntity.class, internal = "costcenter_id", refObject = CostCenterRoot.NAME)
 	@ModelFieldDescription(stormColumn = "costcenter_id")
@@ -144,12 +144,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlTransient
 	private Long cashflowbidgetitem_id; //Статья БДДС
 
-	@KeyMapping(entity = DeliveryObjectiveEntity.class, internal = "delivery_objective_id", refObject = DeliveryObjectiveRoot.NAME)
+	@KeyMapping(entity = DeliveryObjectiveEntity.class, internal = "deliveryObjective_id", refObject = DeliveryObjectiveRoot.NAME)
 	@ModelFieldDescription(stormColumn = "delivery_objective_id")
 	private RefModel delivery_objective; //Тип потребности
 	@JsonIgnore
 	@XmlTransient
-	private Long delivery_objective_id; //Тип потребности
+	private Long deliveryObjective_id; //Тип потребности
 
 	@KeyMapping(entity = ClassifierEntity.class, internal = "projectClassification_id", refObject = ClassifierRoot.NAME)
 	@ModelFieldDescription(stormColumn = "projectClassification_id")
@@ -583,12 +583,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.receiver_contact_id = receiver_contact_id;
 	}
 
-	public String getShipment_name() {
-		return shipment_name;
+	public String getShipmentName() {
+		return shipmentName;
 	}
 
-	public void setShipment_name(String shipment_name) {
-		this.shipment_name = shipment_name;
+	public void setShipmentName(String shipmentName) {
+		this.shipmentName = shipmentName;
 	}
 
 	public RefModel getGoods_owner() {
@@ -599,12 +599,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.goods_owner = goods_owner;
 	}
 
-	public Long getGoods_owner_id() {
-		return goods_owner_id;
+	public Long getGoodsOwner_id() {
+		return goodsOwner_id;
 	}
 
-	public void setGoods_owner_id(Long goods_owner_id) {
-		this.goods_owner_id = goods_owner_id;
+	public void setGoodsOwner_id(Long goodsOwner_id) {
+		this.goodsOwner_id = goodsOwner_id;
 	}
 
 	public RefModel getShipper_address() {
@@ -647,12 +647,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.funding_source = funding_source;
 	}
 
-	public Long getFunding_source_id() {
-		return funding_source_id;
+	public Long getFundingSource_id() {
+		return fundingSource_id;
 	}
 
-	public void setFunding_source_id(Long funding_source_id) {
-		this.funding_source_id = funding_source_id;
+	public void setFundingSource_id(Long fundingSource_id) {
+		this.fundingSource_id = fundingSource_id;
 	}
 
 	public RefModel getCostcenter() {
@@ -711,12 +711,20 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.delivery_objective = delivery_objective;
 	}
 
-	public Long getDelivery_objective_id() {
-		return delivery_objective_id;
+	public Long getDeliveryObjective_id() {
+		return deliveryObjective_id;
 	}
 
-	public void setDelivery_objective_id(Long delivery_objective_id) {
-		this.delivery_objective_id = delivery_objective_id;
+	public void setDeliveryObjective_id(Long deliveryObjective_id) {
+		this.deliveryObjective_id = deliveryObjective_id;
+	}
+
+	public Boolean getChanged() {
+		return isChanged;
+	}
+
+	public void setChanged(Boolean changed) {
+		isChanged = changed;
 	}
 
 	public RefModel getProjectClassification() {

@@ -20,6 +20,7 @@ import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderInvoice;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrderPackages;
 import ru.rightstep.scmo.components.api.exchange.impl.AbstractObjectExchangeService;
+import ru.rightstep.scmo.domain.entity.jm.JobComponentEntity;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.storm.StormResult;
@@ -59,16 +60,16 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		m.receiver_id = element.getReceiver_id();
 		m.receiver_address_id = element.getReceiver_address_id();
 		m.receiver_contact_id = element.getReceiver_contact_id();
-		m.shipment_name = element.getShipment_name();
-		m.goods_owner_id = element.getGoods_owner_id();
+		m.shipment_name = element.getShipmentName();
+		m.goods_owner_id = element.getGoodsOwner_id();
 		m.shipper_address_id = element.getShipper_address_id();
 		m.date_ready_to_ship = element.getDate_ready_to_ship();
 		m.requested_date = element.getRequested_date();
-		m.funding_source_id = element.getFunding_source_id();
+		m.funding_source_id = element.getFundingSource_id();
 		m.costcenter_id = element.getCostcenter_id();
 		m.analytical_object_id = element.getAnalytical_object_id();
 		m.cashflowbidgetitem_id = element.getCashflowbidgetitem_id();
-		m.delivery_objective_id = element.getDelivery_objective_id();
+		m.delivery_objective_id = element.getDeliveryObjective_id();
 		m.projectClassification_id = element.getProjectClassification_id();
 		if (element.getCostReclaim() != null) {m.cost_reclaim = element.getCostReclaim();}
 		m.hazard_class_id = element.getHazard_class_id();
@@ -175,7 +176,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 					jl.setPrimarydemand_id(m.getId());
 					Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
 					if (jl_id != null && jl_id > 0)
-						exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+						exchangeService.mapKeys(appId, JobComponentEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
 				}
 			}
 		}
@@ -200,16 +201,16 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			setValIfAvail(mefMap.get("receiver_id"), m, element, pdMap.get("receiver_id"));
 			setValIfAvail(mefMap.get("receiver_address_id"), m, element, pdMap.get("receiver_address_id"));
 			setValIfAvail(mefMap.get("receiver_contact_id"), m, element, pdMap.get("receiver_contact_id"));
-			setValIfAvail(mefMap.get("shipment_name"), m, element, pdMap.get("shipment_name"));
-			setValIfAvail(mefMap.get("goods_owner_id"), m, element, pdMap.get("goods_owner_id"));
+			setValIfAvail(mefMap.get("shipment_name"), m, element, pdMap.get("shipmentName"));
+			setValIfAvail(mefMap.get("goods_owner_id"), m, element, pdMap.get("goodsOwner_id"));
 			setValIfAvail(mefMap.get("shipper_address_id"), m, element, pdMap.get("shipper_address_id"));
 			setValIfAvail(mefMap.get("date_ready_to_ship"), m, element, pdMap.get("date_ready_to_ship"));
 			setValIfAvail(mefMap.get("requested_date"), m, element, pdMap.get("requested_date"));
-			setValIfAvail(mefMap.get("funding_source_id"), m, element, pdMap.get("funding_source_id"));
+			setValIfAvail(mefMap.get("funding_source_id"), m, element, pdMap.get("fundingSource_id"));
 			setValIfAvail(mefMap.get("costcenter_id"), m, element, pdMap.get("costcenter_id"));
 			setValIfAvail(mefMap.get("analytical_object_id"), m, element, pdMap.get("analytical_object_id"));
 			setValIfAvail(mefMap.get("cashflowbidgetitem_id"), m, element, pdMap.get("cashflowbidgetitem_id"));
-			setValIfAvail(mefMap.get("delivery_objective_id"), m, element, pdMap.get("delivery_objective_id"));
+			setValIfAvail(mefMap.get("delivery_objective_id"), m, element, pdMap.get("deliveryObjective_id"));
 			setValIfAvail(mefMap.get("projectClassification_id"), m, element, pdMap.get("projectClassification_id"));
 			setValIfAvail(mefMap.get("cost_reclaim"), m, element, pdMap.get("cost_reclaim"));
 			setValIfAvail(mefMap.get("hazard_class_id"), m, element, pdMap.get("hazard_class_id"));
@@ -299,7 +300,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 						lop.setLogisticsOrder_id(m.getId());
 						Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
 						if (lop_id != null && lop_id > 0)
-							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
+							exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
 					}
 				}
 			}
@@ -312,7 +313,7 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 						jl.setPrimarydemand_id(m.getId());
 						Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
 						if (jl_id != null && jl_id > 0)
-							exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+							exchangeService.mapKeys(appId, JobComponentEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
 					}
 				}
 			}

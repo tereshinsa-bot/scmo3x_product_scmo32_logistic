@@ -48,22 +48,22 @@ public class LogisticsOrderPackagesModel extends AbstractExchangeModel {
 	private String containerIdentifier; //Идентификатор тарного места
 
 	@XmlAttribute()
-	private BigDecimal dim_height; //Высота (мм)
+	private BigDecimal dimHeight; //Высота (мм)
 
 	@XmlAttribute()
-	private BigDecimal dim_length; //Длина (мм)
+	private BigDecimal dimLength; //Длина (мм)
 
 	@XmlAttribute()
-	private BigDecimal dim_width; //Ширина (мм)
+	private BigDecimal dimWidth; //Ширина (мм)
 
 	@XmlAttribute()
-	private BigDecimal gross_weight; //Вес БРУТТО (кг)
+	private BigDecimal grossWeight; //Вес БРУТТО (кг)
 
 	@XmlAttribute()
-	private BigDecimal net_weight; //Вес НЕТТО (кг)
+	private BigDecimal netWeight; //Вес НЕТТО (кг)
 
 	@XmlAttribute()
-	private BigDecimal paid_weight; //Платный вес (кг)
+	private BigDecimal paidWeight; //Платный вес (кг)
 
 	@XmlAttribute()
 	private BigDecimal volume; //Объем (м³)
@@ -136,52 +136,52 @@ public class LogisticsOrderPackagesModel extends AbstractExchangeModel {
 		this.containerIdentifier = containerIdentifier;
 	}
 
-	public BigDecimal getDim_height() {
-		return dim_height;
+	public BigDecimal getDimHeight() {
+		return dimHeight;
 	}
 
-	public void setDim_height(BigDecimal dim_height) {
-		this.dim_height = dim_height;
+	public void setDimHeight(BigDecimal dimHeight) {
+		this.dimHeight = dimHeight;
 	}
 
-	public BigDecimal getDim_length() {
-		return dim_length;
+	public BigDecimal getDimLength() {
+		return dimLength;
 	}
 
-	public void setDim_length(BigDecimal dim_length) {
-		this.dim_length = dim_length;
+	public void setDimLength(BigDecimal dimLength) {
+		this.dimLength = dimLength;
 	}
 
-	public BigDecimal getDim_width() {
-		return dim_width;
+	public BigDecimal getDimWidth() {
+		return dimWidth;
 	}
 
-	public void setDim_width(BigDecimal dim_width) {
-		this.dim_width = dim_width;
+	public void setDimWidth(BigDecimal dimWidth) {
+		this.dimWidth = dimWidth;
 	}
 
-	public BigDecimal getGross_weight() {
-		return gross_weight;
+	public BigDecimal getGrossWeight() {
+		return grossWeight;
 	}
 
-	public void setGross_weight(BigDecimal gross_weight) {
-		this.gross_weight = gross_weight;
+	public void setGrossWeight(BigDecimal grossWeight) {
+		this.grossWeight = grossWeight;
 	}
 
-	public BigDecimal getNet_weight() {
-		return net_weight;
+	public BigDecimal getNetWeight() {
+		return netWeight;
 	}
 
-	public void setNet_weight(BigDecimal net_weight) {
-		this.net_weight = net_weight;
+	public void setNetWeight(BigDecimal netWeight) {
+		this.netWeight = netWeight;
 	}
 
-	public BigDecimal getPaid_weight() {
-		return paid_weight;
+	public BigDecimal getPaidWeight() {
+		return paidWeight;
 	}
 
-	public void setPaid_weight(BigDecimal paid_weight) {
-		this.paid_weight = paid_weight;
+	public void setPaidWeight(BigDecimal paidWeight) {
+		this.paidWeight = paidWeight;
 	}
 
 	public BigDecimal getVolume() {
