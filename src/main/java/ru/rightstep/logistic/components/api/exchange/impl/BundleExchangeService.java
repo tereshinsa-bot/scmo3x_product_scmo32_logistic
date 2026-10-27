@@ -172,6 +172,7 @@ public class BundleExchangeService extends AbstractObjectExchangeService<BundleR
     super.afterFillModelList(appId, em, lstE, lstM);
     Map<Long, BundleModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
     List<Long> ids = new ArrayList<>(modelMap.keySet());
+    if (ids.isEmpty()) {return;}
     Map<Long, List<TransportationDocumentEntity>> tdEs = em.createQuery("select e from TransportationDocumentEntity e where e.bundle.id in (:ids)", TransportationDocumentEntity.class)
         .setParameter("ids", ids).getResultStream()
         .collect(Collectors.groupingBy(o -> o.getBundle().getId()));
