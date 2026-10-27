@@ -556,7 +556,7 @@ public class InstructionsToForwarderReportService extends AbstractReportDataServ
       currencies.put(pair.getKey(), currency.getCodeEn());
     }
     String totalCurr;
-    if (currencies.entrySet().size() == 1) {
+    if (currencies.values().stream().distinct().count() == 1) {
       totalCurr = currencies.get(1);
     } else {
       totalCurr = basicCurrency.getCodeEn();
