@@ -35,7 +35,7 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 	private BigDecimal amount; //Сумма без НДС
 
 	@XmlAttribute()
-	private BigDecimal amount_basic_currency; //Сумма в рублях без НДС
+	private BigDecimal amountBasicCurrency; //Сумма в рублях без НДС
 
 	@KeyMapping(entity = ClassifierEntity.class, internal = "classifier_id", refObject = ClassifierRoot.NAME)
 	@ModelFieldDescription(stormColumn = "classifier_id")
@@ -53,10 +53,10 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 
 	@XmlAttribute()
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
-	private LocalDateTime date_document; //Дата документа
+	private LocalDateTime dateDocument; //Дата документа
 
 	@XmlAttribute()
-	private String document_number; //Номер документа
+	private String documentNumber; //Номер документа
 
 	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "logisticsOrder_id", refObject = LogisticsOrderRoot.NAME)
 	@ModelFieldDescription(stormColumn = "logisticsorder_id")
@@ -76,10 +76,10 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 	private Long tax_id; //НДС, %
 
 	@XmlAttribute()
-	private BigDecimal total_amount; //Сумма в рублях с НДС
+	private BigDecimal totalAmount; //Сумма в рублях с НДС
 
 	@XmlAttribute()
-	private BigDecimal totalamount_basic_currency; //Сумма в рублях с НДС
+	private BigDecimal totalAmountBasicCurrency; //Сумма в рублях с НДС
 
 	public BigDecimal getAmount() {
 		return amount;
@@ -89,12 +89,12 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 		this.amount = amount;
 	}
 
-	public BigDecimal getAmount_basic_currency() {
-		return amount_basic_currency;
+	public BigDecimal getAmountBasicCurrency() {
+		return amountBasicCurrency;
 	}
 
-	public void setAmount_basic_currency(BigDecimal amount_basic_currency) {
-		this.amount_basic_currency = amount_basic_currency;
+	public void setAmountBasicCurrency(BigDecimal amountBasicCurrency) {
+		this.amountBasicCurrency = amountBasicCurrency;
 	}
 
 	public RefModel getClassifier() {
@@ -129,20 +129,20 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 		this.currency_id = currency_id;
 	}
 
-	public LocalDateTime getDate_document() {
-		return date_document;
+	public LocalDateTime getDateDocument() {
+		return dateDocument;
 	}
 
-	public void setDate_document(LocalDateTime date_document) {
-		this.date_document = date_document;
+	public void setDateDocument(LocalDateTime dateDocument) {
+		this.dateDocument = dateDocument;
 	}
 
-	public String getDocument_number() {
-		return document_number;
+	public String getDocumentNumber() {
+		return documentNumber;
 	}
 
-	public void setDocument_number(String document_number) {
-		this.document_number = document_number;
+	public void setDocumentNumber(String documentNumber) {
+		this.documentNumber = documentNumber;
 	}
 
 	public RefModel getLogisticsOrder() {
@@ -185,19 +185,19 @@ public class LogisticsOrderInvoiceModel extends AbstractExchangeModel {
 		this.tax_id = tax_id;
 	}
 
-	public BigDecimal getTotal_amount() {
-		return total_amount;
+	public BigDecimal getTotalAmount() {
+		return totalAmount;
 	}
 
-	public void setTotal_amount(BigDecimal total_amount) {
-		this.total_amount = total_amount;
+	public void setTotalAmount(BigDecimal totalAmount) {
+		this.totalAmount = totalAmount;
 	}
 
-	public BigDecimal getTotalamount_basic_currency() {
-		return totalamount_basic_currency;
+	public BigDecimal getTotalAmountBasicCurrency() {
+		return totalAmountBasicCurrency;
 	}
 
-	public void setTotalamount_basic_currency(BigDecimal totalamount_basic_currency) {
-		this.totalamount_basic_currency = totalamount_basic_currency;
+	public void setTotalAmountBasicCurrency(BigDecimal totalAmountBasicCurrency) {
+		this.totalAmountBasicCurrency = totalAmountBasicCurrency;
 	}
 }
