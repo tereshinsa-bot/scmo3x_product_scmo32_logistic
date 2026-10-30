@@ -234,6 +234,7 @@ public class TransportationDocumentExchangeService extends AbstractObjectExchang
       if (model != null) {
         TransportationDocument td = tds.get(tdE.getId());
         if (td != null) {
+          model.setLogisticsorder_packages_volume(td.logisticsorder_packages_volume);
           model.setLogisticsorder_packages_total_gross_weight(td.logisticsorder_packages_total_gross_weight);
           model.setTemperature_max(td.temperature_max);
           model.setTemperature_min(td.temperature_min);
