@@ -26,7 +26,7 @@ class ExchangeModelJaxbTest {
 	void orderIsMarshalledByItsAnnotations() throws Exception {
 		var model = new LogisticsOrderModel();
 		model.setCode("LO-1");
-		model.setRequested_date(LocalDateTime.of(2026, 1, 2, 3, 4, 5));
+		model.setRequestedDate(LocalDateTime.of(2026, 1, 2, 3, 4, 5));
 		model.setSupplier_id(42L);
 
 		var xml = marshalNamed(model);

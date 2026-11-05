@@ -5,8 +5,10 @@ import org.springframework.stereotype.Service;
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.logistic.components.api.exchange.ITransportationDocumentExchangeService;
+import ru.rightstep.logistic.components.api.exchange.models.DangerClassesModel;
 import ru.rightstep.logistic.components.api.exchange.models.TransportationDocumentModel;
 import ru.rightstep.logistic.components.api.exchange.models.root.TransportationDocumentRoot;
+import ru.rightstep.logistic.domain.entity.lgstcs.DangerClassesEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.components.api.exchange.impl.AbstractObjectExchangeService;
@@ -14,8 +16,11 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 
+import jakarta.persistence.EntityManager;
 import java.beans.PropertyDescriptor;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -170,11 +175,7 @@ public class TransportationDocumentExchangeService extends AbstractObjectExchang
     setValIfAvail(mefMap.get("driverPassportSeries"), m, element, pdMap.get("driverPassportSeries"));
     setValIfAvail(mefMap.get("executionTime"), m, element, pdMap.get("executionTime"));
     setValIfAvail(mefMap.get("foreman_id"), m, element, pdMap.get("foreman_id"));
-//    setValIfAvail(mefMap.get("foremanEmail"), m, element, pdMap.get("foremanEmail"));
     setValIfAvail(mefMap.get("foremanmandate_id"), m, element, pdMap.get("foremanmandate_id"));
-//    setValIfAvail(mefMap.get("foreman_mlmNode_id"), m, element, pdMap.get("foreman_mlmNode_id"));
-//    setValIfAvail(mefMap.get("foreman_mlmNode_site_contractor_id"), m, element, pdMap.get("foreman_mlmNode_site_contractor_id"));
-//    setValIfAvail(mefMap.get("foremanPhone"), m, element, pdMap.get("foremanPhone"));
     setValIfAvail(mefMap.get("foremansignatory_id"), m, element, pdMap.get("foremansignatory_id"));
     setValIfAvail(mefMap.get("fragile"), m, element, pdMap.get("fragile"));
     setValIfAvail(mefMap.get("inHouseExecution"), m, element, pdMap.get("inHouseExecution"));
@@ -214,6 +215,44 @@ public class TransportationDocumentExchangeService extends AbstractObjectExchang
     StormResult res = m.save(usr, true, false, null);
     if (!res.wasSuccessful()){
       throw new ApplicationException(res);
+    }
+  }
+
+  @Override
+  public void afterFillModelList(Long appId, EntityManager em, List<? extends EntityBase> lstE, List<? extends TransportationDocumentModel> lstM) {
+    super.afterFillModelList(appId, em, lstE, lstM);
+    Map<Long, TransportationDocumentModel> modelMap = lstM.stream().collect(Collectors.toMap(m -> m.getId(), Function.identity()));
+    List<Long> ids = new ArrayList<>(modelMap.keySet());
+    Map<Long, TransportationDocument> tds = TransportationDocument.asStream(TransportationDocument.class, null, null, new Search().in("id", ids))
+        .collect(Collectors.toMap(m -> m.getId(), Function.identity()));
+    Map<Long, List<Object[]>> hEs = em.createQuery("select e.id, h from TransportationDocumentEntity e join e.lines l join l.jobComponentLogistic.jcLogView.logisticsorder.hazardClass h where e.id in (:ids)", Object[].class)
+        .setParameter("ids", ids).getResultStream()
+        .collect(Collectors.groupingBy((o) -> (Long) o[0]));
+    for (EntityBase ent : lstE) {
+      TransportationDocumentEntity tdE = (TransportationDocumentEntity) ent;
+      TransportationDocumentModel model = modelMap.get(tdE.getId());
+      if (model != null) {
+        TransportationDocument td = tds.get(tdE.getId());
+        if (td != null) {
+          model.setLogisticsorder_packages_volume(td.logisticsorder_packages_volume);
+          model.setLogisticsorder_packages_total_gross_weight(td.logisticsorder_packages_total_gross_weight);
+          model.setTemperature_max(td.temperature_max);
+          model.setTemperature_min(td.temperature_min);
+          model.setLogisticsorder_shipments(td.logisticsorder_shipments);
+          model.setForeman_mlmNode_view_site_contractor_id(td.foreman_mlmNode_site_contractor_id);
+          model.setNumber_of_packages(td.number_of_packages);
+          model.setCurrency_id(td.currency_id);
+          model.setAmount(td.amount);
+          if (hEs.get(tdE.getId()) != null) {
+            List<DangerClassesModel> hMs = new ArrayList<>();
+            for (Object[] o : hEs.get(tdE.getId())) {
+              DangerClassesModel hModel = dataSource.entity2Model((DangerClassesEntity) o[1], DangerClassesModel.class, null, null, em);
+              hMs.add(hModel);
+            }
+            model.setHazard_classes(hMs);
+          }
+        }
+      }
     }
   }
 

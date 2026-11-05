@@ -10,7 +10,6 @@ import ru.rightstep.logistic.components.api.exchange.models.BundleModel;
 import ru.rightstep.logistic.components.api.exchange.models.TransportationDocumentModel;
 import ru.rightstep.logistic.components.api.exchange.models.root.BundleRoot;
 import ru.rightstep.logistic.domain.entity.lgstcs.BundleEntity;
-import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderInvoiceEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.Bundle;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
@@ -30,7 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Сервис загрузки Транспорт
+ * Сервис загрузки Пакет
  */
 @Service(BundleRoot.NAME)
 public class BundleExchangeService extends AbstractObjectExchangeService<BundleRoot, BundleModel> {
@@ -162,7 +161,7 @@ public class BundleExchangeService extends AbstractObjectExchangeService<BundleR
           td.setBundle_id(m.getId());
           Long td_id = transportationDocumentExchangeService.createElement(td, 0, appId, userId);
           if (td_id != null && td_id > 0)
-            exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, td_id, td.getExtKey(), td.getMapToKey());
+            exchangeService.mapKeys(appId, TransportationDocumentEntity.class, td_id, td.getExtKey(), td.getMapToKey());
         }
       }
     }
@@ -173,6 +172,7 @@ public class BundleExchangeService extends AbstractObjectExchangeService<BundleR
     super.afterFillModelList(appId, em, lstE, lstM);
     Map<Long, BundleModel> modelMap = lstM.stream().collect(Collectors.toMap(m->m.getId(), Function.identity()));
     List<Long> ids = new ArrayList<>(modelMap.keySet());
+    if (ids.isEmpty()) {return;}
     Map<Long, List<TransportationDocumentEntity>> tdEs = em.createQuery("select e from TransportationDocumentEntity e where e.bundle.id in (:ids)", TransportationDocumentEntity.class)
         .setParameter("ids", ids).getResultStream()
         .collect(Collectors.groupingBy(o -> o.getBundle().getId()));
@@ -181,13 +181,15 @@ public class BundleExchangeService extends AbstractObjectExchangeService<BundleR
       BundleEntity b = (BundleEntity) ent;
       BundleModel bModel = modelMap.get(b.getId());
       if (bModel != null) {
-        if (tdEs.get(b.getId()) != null) {
+        List<TransportationDocumentEntity> tdEl = tdEs.get(b.getId());
+        if (tdEl != null) {
           List<TransportationDocumentModel> tdMs = new ArrayList<>();
-          for (TransportationDocumentEntity tdE : tdEs.get(b.getId())) {
+          for (TransportationDocumentEntity tdE : tdEl) {
             TransportationDocumentModel tdModel = dataSource.entity2Model(tdE, TransportationDocumentModel.class, null, null, em);
             tdModel.setBundle_id(null); //чтобы не выводилось лишнего - они и так будут в подчиненных элементах
             tdMs.add(tdModel);
           }
+          transportationDocumentExchangeService.afterFillModelList(appId, em, tdEl, tdMs);
           bModel.setDocuments(tdMs);
         }
       }

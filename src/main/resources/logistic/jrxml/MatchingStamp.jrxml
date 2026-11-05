@@ -169,7 +169,7 @@
 					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
 				<paragraph leftIndent="4"/>
-				<expression><![CDATA["(НДС) в т.ч. " + $F{tax}]]></expression>
+				<expression><![CDATA["(НДС в т. ч.)"]]></expression>
 			</element>
 			<element kind="staticText" uuid="53cca244-8096-4ff8-90b5-442d23ad75a3" x="0" y="120" width="200" height="30" bold="true" hTextAlign="Center" vTextAlign="Middle">
 				<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>

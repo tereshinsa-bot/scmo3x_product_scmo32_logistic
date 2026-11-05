@@ -19,7 +19,6 @@ package ru.rightstep.logistic.models.scmo_lgstcs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
-
 import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.exceptions.ApplicationException;
 import ru.rightstep.core.utils.JsonHelper;
@@ -27,7 +26,9 @@ import ru.rightstep.logistic.domain.entity.jm.JobComponentLogisticEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentLineEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.LeverageDocumentPackageEntity;
+import ru.rightstep.logistic.domain.entity.lgstcs.LogisticsOrderEntity;
 import ru.rightstep.logistic.domain.entity.lgstcs.ShipmentDocumentEntity;
+import ru.rightstep.logistic.models.scmo_lgstcs.service.ContractorPackageService;
 import ru.rightstep.logistic.models.scmo_lgstcs.service.ServiceLeverageDocument;
 import ru.rightstep.scmo.components.services.IDataSource;
 import ru.rightstep.scmo.interfaces.IWorkflowObjectLine;
@@ -36,6 +37,7 @@ import ru.rightstep.scmo.models.base.ITreeView;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.MetaEntityRef;
 import ru.rightstep.scmo.models.scmo_adm.UserBase;
+import ru.rightstep.scmo.models.scmo_mdm.ContractorLog;
 import ru.rightstep.scmo.models.scmo_mdm.Status;
 import ru.rightstep.scmo.storm.Storm;
 import ru.rightstep.scmo.storm.StormResult;
@@ -51,14 +53,13 @@ import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta;
 import ru.rightstep.scmo.storm.meta.StormWidgetParamsMeta.Contexts;
 import ru.rightstep.scmo.utils.ScmoTools;
 
+import jakarta.persistence.EntityManager;
+import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import jakarta.persistence.EntityManager;
-import jakarta.servlet.http.HttpServletRequest;
 
 import static java.math.BigDecimal.ZERO;
 
@@ -99,23 +100,24 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormColumn(orderNum = 30, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Тип тарного места", en = "Container")
   @StormEntityRef(lazyLinkTo = Container.class)
+  @StormValidator(required = true, screenRequired = true)
   public Long container_id;
 
   @StormColumn(orderNum = 40, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Длина (мм)", en = "Length (mm)")
-  @StormValidator(valGE = 0)
+  @StormValidator(valGE = 0, required = true, screenRequired = true)
   @StormJPA("dimLength")
   public BigDecimal dim_length;
 
   @StormColumn(orderNum = 50, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Ширина (мм)", en = "Width (mm)")
-  @StormValidator(valGE = 0)
+  @StormValidator(valGE = 0, required = true, screenRequired = true)
   @StormJPA("dimWidth")
   public BigDecimal dim_width;
 
   @StormColumn(orderNum = 60, useOnCreate = true, useOnCopy = true)
   @StormLang(ru = "Высота (мм)", en = "Height (mm)")
-  @StormValidator(valGE = 0)
+  @StormValidator(valGE = 0, required = true, screenRequired = true)
   @StormJPA("dimHeight")
   public BigDecimal dim_height;
 
@@ -159,9 +161,23 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   @StormLang(ru = "Идентификатор тарного места", en = "Container identifier")
   public String containerIdentifier;
 
-  @StormColumn(orderNum = 140, useOnEdit = false)
+  @StormColumn(orderNum = 140, useOnCreate = true, useOnCopy = true, useOnEdit = false, useOnTable = false, showOnTable = false, isPersisted = false, refreshFormOnChange = true)
+  @StormLang(ru = "Реестр тарных мест", en = "Package registry")
+  @StormEntityRef(
+    lazyLinkTo = ContractorPackage.class,
+    lookupShowColumns = {"container_id", "dim_length", "dim_width", "dim_height"},
+    backFilterJS = "bf().eqUnq('!contractor_id', O.contractor_id).endBf"
+  )
+  public Long package_registry;
+
+  @StormColumn(orderNum = 145, useOnEdit = false)
   @StormLang(ru = "Отметка", en = "Mark")
   public Boolean mark = true;
+
+  @StormColumn(orderNum = 150, useOnTable = false, showOnTable = false, showOnDetail = false, useOnCreate = true, useOnCopy = true, useOnEdit = false, isPersisted = false)
+  @StormLang(ru = "Поставщик", en = "Supplier")
+  @StormEntityRef(lazyLinkTo = ContractorLog.class)
+  public Long contractor_id;
 
   @StormColumn(orderNum = 300, isPersisted = false, useOnEdit = false)
   @StormLang(ru = "Объем (м³)", en = "Volume (m³)")
@@ -308,7 +324,37 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
           : doc.getLogisticsOrders().stream().map(EntityBase::getId).map(Objects::toString).collect(Collectors.joining(LINKED_DELIM));
       }, null);
     }
+    if (model.logisticsorder_id != null) {
+      LogisticsOrder lo = LogisticsOrder.findByIDRO(LogisticsOrder.class, model.logisticsorder_id);
+      if (lo != null) {
+        model.contractor_id = lo.supplier_id;
+      }
+    }
     return model;
+  }
+
+  @Override
+  public List<MetaEntityField> refreshOnDataChange(String fieldName, UserBase usr, Search search, Contexts contextWp) {
+    List<MetaEntityField> cols = super.refreshOnDataChange(fieldName, usr, search, contextWp);
+    switch (fieldName) {
+      case "logisticsorder_id":
+        LogisticsOrder lo = this.logisticsorder_id != null ? StormEntity.findByIDRO(LogisticsOrder.class, this.logisticsorder_id) : null;
+        this.contractor_id = lo != null ? lo.supplier_id : null;
+        this.package_registry = null;
+        break;
+      case "package_registry":
+        if (this.package_registry != null) {
+          ContractorPackage cp = StormEntity.findByIDRO(ContractorPackage.class, this.package_registry);
+          if (cp != null) {
+            this.container_id = cp.container_id;
+            this.dim_length = cp.dim_length;
+            this.dim_width = cp.dim_width;
+            this.dim_height = cp.dim_height;
+          }
+        }
+        break;
+    }
+    return cols;
   }
 
   @Override
@@ -475,6 +521,17 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
   }
 
   @Override
+  public void afterSave(LeverageDocumentPackageEntity entity, HttpServletRequest httpRequest, Contexts context, EntityManager em, ApplicationContext appContext, UserBase usr) throws Exception {
+    super.afterSave(entity, httpRequest, context, em, appContext, usr);
+
+    if (this.logisticsorder_id != null && this.isJustCreated) {
+      LogisticsOrderEntity lo = em.find(LogisticsOrderEntity.class, this.logisticsorder_id);
+      Long supplierId = lo != null && lo.getSupplier() != null ? lo.getSupplier().getId() : null;
+      Storm.getBean(ContractorPackageService.class).saveIfNotExists(supplierId, this.container_id, this.dim_length, this.dim_width, this.dim_height);
+    }
+  }
+
+  @Override
   public void afterDelete(HttpServletRequest request, Contexts context, EntityManager entityManager, ApplicationContext appContext, UserBase usr) throws Exception {
     super.afterDelete(request, context, entityManager, appContext, usr);
 
@@ -546,8 +603,13 @@ public class LeverageDocumentPackage extends StormEntityJPA<LeverageDocumentPack
       return;
     }
 
+    Map<Long, Long> contractorByPackId = entities.stream()
+      .filter(e -> e.getLogisticsOrder() != null && e.getLogisticsOrder().getSupplier() != null)
+      .collect(Collectors.toMap(EntityBase::getId, e -> e.getLogisticsOrder().getSupplier().getId()));
+
     for (StormEntity model : models) {
       LeverageDocumentPackage m = (LeverageDocumentPackage) model;
+      m.contractor_id = contractorByPackId.get(model.id);
       BigDecimal lengthMetre = m.dim_length != null ? m.dim_length : BigDecimal.ZERO;
       BigDecimal widthMetre = m.dim_width != null ? m.dim_width : BigDecimal.ZERO;
       BigDecimal heightMetre = m.dim_height != null ? m.dim_height : BigDecimal.ZERO;

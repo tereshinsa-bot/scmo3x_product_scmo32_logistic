@@ -1,6 +1,7 @@
 package ru.rightstep.logistic.components.api.exchange.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
 import ru.rightstep.core.components.api.exchange.models.RefModel;
@@ -15,9 +16,7 @@ import ru.rightstep.logistic.domain.entity.lgstcs.TransportationDocumentEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.TransportationDocument;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelDescription;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelFieldDescription;
-import ru.rightstep.scmo.components.api.exchange.models.ContractorContactEmailModel;
-import ru.rightstep.scmo.components.api.exchange.models.ContractorContactPhoneModel;
-import ru.rightstep.scmo.components.api.exchange.models.GovernmentContractModel;
+import ru.rightstep.scmo.components.api.exchange.models.*;
 import ru.rightstep.scmo.components.api.exchange.models.root.*;
 import ru.rightstep.scmo.domain.entity.hrm.EmployeeEntity;
 import ru.rightstep.scmo.domain.entity.mdm.*;
@@ -40,7 +39,8 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@ModelFieldDescription(stormColumn = "str_code")
 	private String code; //№ Документа транспорт
 
-	@XmlAttribute()
+	@XmlAttribute(name = "goodsAmount")
+	@JsonProperty("goodsAmount")
 	private BigDecimal amount; //Стоимость
 
 	@KeyMapping(entity = AreaEntity.class, internal = "arrivalArea_id", refObject = AreaRoot.NAME)
@@ -130,6 +130,8 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime created_at; //Дата ДИ
 
+	@XmlElement(name = "goodsCurrency")
+	@JsonProperty("goodsCurrency")
 	@KeyMapping(entity = CurrencyEntity.class, internal = "currency_id", refObject = CurrencyRoot.NAME)
 	@ModelFieldDescription(stormColumn = "currency_id")
 	private RefModel currency; //Валюта
@@ -238,12 +240,12 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@XmlTransient
 	private Long foreman_mlmNode_id; //Подразделение
 
-	@KeyMapping(entity = ContractorEntity.class, internal = "foreman_mlmNode_site_contractor_id", refObject = ContractorRoot.NAME)
-	@ModelFieldDescription(stormColumn = "foreman_mlmNode_site_contractor_id")
+	@KeyMapping(entity = ContractorEntity.class, internal = "foreman_mlmNode_view_site_contractor_id", refObject = ContractorRoot.NAME)
+	@ModelFieldDescription(stormColumn = "foreman_mlmNode_view_site_contractor_id")
 	private RefModel foreman_mlmNode_site_contractor; //Контрагент площадки подразделения ответственного
 	@JsonIgnore
 	@XmlTransient
-	private Long foreman_mlmNode_site_contractor_id; //Контрагент площадки подразделения ответственного
+	private Long foreman_mlmNode_view_site_contractor_id; //Контрагент площадки подразделения ответственного
 
 	@XmlAttribute()
 	private String foremanPhone; //Телефон
@@ -493,6 +495,24 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@XmlElement(name = "shipperPhone")
 	@ModelFieldDescription(stormColumn = "shipperPhones_ids")
 	private List<ContractorContactPhoneModel> shipperPhones; //Телефон грузоотправителя
+
+	@XmlElement
+	private ContractorModel receiverModel; //Грузополучатель
+
+	@XmlElement
+	private ContractorModel shipperModel; //Грузоотправитель
+
+	@XmlElement
+	private AddressModel receiverAddressModel; //Адрес доставки
+
+	@XmlElement
+	private AddressModel shipperAddressModel; //Адрес отгрузки
+
+	@XmlElement
+	private AddressModel receiverLegalAddressModel; //Юридический адрес доставки
+
+	@XmlElement
+	private AddressModel shipperLegalAddressModel; //Юридический адрес отгрузки
 
 	public String getCode() {
 		return code;
@@ -966,12 +986,12 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 		this.foreman_mlmNode_site_contractor = foreman_mlmNode_site_contractor;
 	}
 
-	public Long getForeman_mlmNode_site_contractor_id() {
-		return foreman_mlmNode_site_contractor_id;
+	public Long getForeman_mlmNode_view_site_contractor_id() {
+		return foreman_mlmNode_view_site_contractor_id;
 	}
 
-	public void setForeman_mlmNode_site_contractor_id(Long foreman_mlmNode_site_contractor_id) {
-		this.foreman_mlmNode_site_contractor_id = foreman_mlmNode_site_contractor_id;
+	public void setForeman_mlmNode_view_site_contractor_id(Long foreman_mlmNode_view_site_contractor_id) {
+		this.foreman_mlmNode_view_site_contractor_id = foreman_mlmNode_view_site_contractor_id;
 	}
 
 	public String getForemanPhone() {
@@ -1532,5 +1552,53 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 
 	public void setShipperPhones(List<ContractorContactPhoneModel> shipperPhones) {
 		this.shipperPhones = shipperPhones;
+	}
+
+	public ContractorModel getReceiverModel() {
+		return receiverModel;
+	}
+
+	public void setReceiverModel(ContractorModel receiverModel) {
+		this.receiverModel = receiverModel;
+	}
+
+	public ContractorModel getShipperModel() {
+		return shipperModel;
+	}
+
+	public void setShipperModel(ContractorModel shipperModel) {
+		this.shipperModel = shipperModel;
+	}
+
+	public AddressModel getReceiverAddressModel() {
+		return receiverAddressModel;
+	}
+
+	public void setReceiverAddressModel(AddressModel receiverAddressModel) {
+		this.receiverAddressModel = receiverAddressModel;
+	}
+
+	public AddressModel getShipperAddressModel() {
+		return shipperAddressModel;
+	}
+
+	public void setShipperAddressModel(AddressModel shipperAddressModel) {
+		this.shipperAddressModel = shipperAddressModel;
+	}
+
+	public AddressModel getReceiverLegalAddressModel() {
+		return receiverLegalAddressModel;
+	}
+
+	public void setReceiverLegalAddressModel(AddressModel receiverLegalAddressModel) {
+		this.receiverLegalAddressModel = receiverLegalAddressModel;
+	}
+
+	public AddressModel getShipperLegalAddressModel() {
+		return shipperLegalAddressModel;
+	}
+
+	public void setShipperLegalAddressModel(AddressModel shipperLegalAddressModel) {
+		this.shipperLegalAddressModel = shipperLegalAddressModel;
 	}
 }

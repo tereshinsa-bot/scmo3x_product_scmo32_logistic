@@ -17,6 +17,7 @@ package ru.rightstep.logistic.components.api.exchange.models;
  */
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.rightstep.core.components.api.exchange.annotation.KeyMapping;
 import ru.rightstep.core.components.api.exchange.models.AbstractExchangeModel;
 import ru.rightstep.core.components.api.exchange.models.RefModel;
@@ -24,10 +25,7 @@ import ru.rightstep.core.domain.entity.adm.PersonRoleEntity;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.core.interfaces.ICode;
 import ru.rightstep.core.utils.LocalDateTimeAdapter;
-import ru.rightstep.logistic.components.api.exchange.models.root.DangerClassesRoot;
-import ru.rightstep.logistic.components.api.exchange.models.root.DeliveryObjectiveRoot;
-import ru.rightstep.logistic.components.api.exchange.models.root.GoodsOwnerRoot;
-import ru.rightstep.logistic.components.api.exchange.models.root.InsuranceRoot;
+import ru.rightstep.logistic.components.api.exchange.models.root.*;
 import ru.rightstep.logistic.domain.entity.lgstcs.*;
 import ru.rightstep.logistic.models.scmo_lgstcs.LogisticsOrder;
 import ru.rightstep.scmo.components.api.exchange.annotation.ModelDescription;
@@ -66,13 +64,6 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlTransient
 	private Long incoterm_id; //Условия поставки
 
-	@KeyMapping(entity = ContractorContactEntity.class, internal = "shipper_contact_id", refObject = ContractorContactRoot.NAME)
-	@ModelFieldDescription(stormColumn = "shipper_contact_id")
-	private RefModel shipper_contact; //Контакт грузоотправителя
-	@JsonIgnore
-	@XmlTransient
-	private Long shipper_contact_id; //Контакт грузоотправителя
-
 	@KeyMapping(entity = ContractorEntity.class, internal = "receiver_id", refObject = ContractorRoot.NAME)
 	@ModelFieldDescription(stormColumn = "receiver_id")
 	private RefModel receiver; //Грузополучатель
@@ -80,51 +71,101 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlTransient
 	private Long receiver_id; //Грузополучатель
 
-	@KeyMapping(entity = ContractorAddressEntity.class, internal = "receiver_address_id", refObject = ContractorAddressRoot.NAME)
+	@KeyMapping(entity = ContractorAddressEntity.class, internal = "receiverAddress_id", refObject = ContractorAddressRoot.NAME)
 	@ModelFieldDescription(stormColumn = "receiver_address_id")
 	private RefModel receiver_address; //Адрес грузополучателя
 	@JsonIgnore
 	@XmlTransient
-	private Long receiver_address_id; //Адрес грузополучателя
+	private Long receiverAddress_id; //Адрес грузополучателя
 
-	@KeyMapping(entity = ContractorContactEntity.class, internal = "receiver_contact_id", refObject = ContractorContactRoot.NAME)
-	@ModelFieldDescription(stormColumn = "receiver_contact_id")
+	@KeyMapping(entity = ContractorContactEntity.class, internal = "receiverContact_id", refObject = ContractorContactRoot.NAME)
+	@ModelFieldDescription(stormColumn = "receiverContact_id")
 	private RefModel receiver_contact; //Контакт грузополучателя
 	@JsonIgnore
 	@XmlTransient
-	private Long receiver_contact_id; //Контакт грузополучателя
+	private Long receiverContact_id; //Контакт грузополучателя
+
+	@XmlElementWrapper
+	@XmlElement(name="receiver_phone")
+	@KeyMapping(entity = ContractorContactPhoneEntity.class, internal="receiverPhones_ids", refObject = ContractorContactPhoneRoot.NAME)
+	@ModelFieldDescription(stormColumn = "receiver_phone_ids")
+	private List<RefModel> receiver_phones; //Телефон грузополучателя
+	@JsonIgnore
+	@XmlTransient
+	private List<Long> receiverPhones_ids; //Телефон грузополучателя
+
+	@XmlElementWrapper
+	@XmlElement(name="receiver_email")
+	@KeyMapping(entity = ContractorContactEmailEntity.class, internal="receiverEmails_ids", refObject = ContractorContactEmailRoot.NAME)
+	@ModelFieldDescription(stormColumn = "shipper_email_ids")
+	private List<RefModel> receiver_emails; //E-mail грузополучателя
+	@JsonIgnore
+	@XmlTransient
+	private List<Long> receiverEmails_ids; //E-mail грузополучателя
 
 	@XmlAttribute()
-	private String shipment_name; //Наименование груза
+	private String shipmentName; //Наименование груза
 
-	@KeyMapping(entity = GoodsOwnerEntity.class, internal = "goods_owner_id", refObject = GoodsOwnerRoot.NAME)
+	@KeyMapping(entity = GoodsOwnerEntity.class, internal = "goodsOwner_id", refObject = GoodsOwnerRoot.NAME)
 	@ModelFieldDescription(stormColumn = "goods_owner_id")
 	private RefModel goods_owner; //Собственник имущества
 	@JsonIgnore
 	@XmlTransient
-	private Long goods_owner_id; //Собственник имущества
+	private Long goodsOwner_id; //Собственник имущества
 
-	@KeyMapping(entity = ContractorAddressEntity.class, internal = "shipper_address_id", refObject = ContractorAddressRoot.NAME)
+	@KeyMapping(entity = ContractorEntity.class, internal = "shipper_id", refObject = ContractorRoot.NAME)
+	@ModelFieldDescription(stormColumn = "shipper_id")
+	private RefModel shipper; //Грузоотправитель
+	@JsonIgnore
+	@XmlTransient
+	private Long shipper_id; //Грузоотправитель
+
+	@KeyMapping(entity = ContractorAddressEntity.class, internal = "shipperAddress_id", refObject = ContractorAddressRoot.NAME)
 	@ModelFieldDescription(stormColumn = "shipper_address_id")
 	private RefModel shipper_address; //Адрес грузоотправителя
 	@JsonIgnore
 	@XmlTransient
-	private Long shipper_address_id; //Адрес грузоотправителя
+	private Long shipperAddress_id; //Адрес грузоотправителя
+
+	@KeyMapping(entity = ContractorContactEntity.class, internal = "shipperContact_id", refObject = ContractorContactRoot.NAME)
+	@ModelFieldDescription(stormColumn = "shipper_contact_id")
+	private RefModel shipper_contact; //Контакт грузоотправителя
+	@JsonIgnore
+	@XmlTransient
+	private Long shipperContact_id; //Контакт грузоотправителя
+
+	@XmlElementWrapper
+	@XmlElement(name="shipper_phone")
+	@KeyMapping(entity = ContractorContactPhoneEntity.class, internal="shipperPhones_ids", refObject = ContractorContactPhoneRoot.NAME)
+	@ModelFieldDescription(stormColumn = "shipper_phone_ids")
+	private List<RefModel> shipper_phones; //Телефон грузополучателя
+	@JsonIgnore
+	@XmlTransient
+	private List<Long> shipperPhones_ids; //Телефон грузоотправителя
+
+	@XmlElementWrapper
+	@XmlElement(name="shipper_email")
+	@KeyMapping(entity = ContractorContactEmailEntity.class, internal="shipperEmails_ids", refObject = ContractorContactEmailRoot.NAME)
+	@ModelFieldDescription(stormColumn = "shipper_email_ids")
+	private List<RefModel> shipper_emails; //E-mail грузоотправителя
+	@JsonIgnore
+	@XmlTransient
+	private List<Long> shipperEmails_ids; //E-mail грузоотправителя
 
 	@XmlAttribute()
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
-	private LocalDateTime date_ready_to_ship; //Дата готовности груза
+	private LocalDateTime dateReadyToShip; //Дата готовности груза
 
 	@XmlAttribute()
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
-	private LocalDateTime requested_date; //Требуемая дата доставки
+	private LocalDateTime requestedDate; //Требуемая дата доставки
 
-	@KeyMapping(entity = FundingSourceEntity.class, internal = "funding_source_id", refObject = FundingSourceRoot.NAME)
+	@KeyMapping(entity = FundingSourceEntity.class, internal = "fundingSource_id", refObject = FundingSourceRoot.NAME)
 	@ModelFieldDescription(stormColumn = "funding_source_id")
 	private RefModel funding_source; //Источник финансирования
 	@JsonIgnore
 	@XmlTransient
-	private Long funding_source_id; //Источник финансирования
+	private Long fundingSource_id; //Источник финансирования
 
 	@KeyMapping(entity = CostCenterEntity.class, internal = "costcenter_id", refObject = CostCenterRoot.NAME)
 	@ModelFieldDescription(stormColumn = "costcenter_id")
@@ -147,12 +188,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlTransient
 	private Long cashflowbidgetitem_id; //Статья БДДС
 
-	@KeyMapping(entity = DeliveryObjectiveEntity.class, internal = "delivery_objective_id", refObject = DeliveryObjectiveRoot.NAME)
+	@KeyMapping(entity = DeliveryObjectiveEntity.class, internal = "deliveryObjective_id", refObject = DeliveryObjectiveRoot.NAME)
 	@ModelFieldDescription(stormColumn = "delivery_objective_id")
 	private RefModel delivery_objective; //Тип потребности
 	@JsonIgnore
 	@XmlTransient
-	private Long delivery_objective_id; //Тип потребности
+	private Long deliveryObjective_id; //Тип потребности
 
 	@KeyMapping(entity = ClassifierEntity.class, internal = "projectClassification_id", refObject = ClassifierRoot.NAME)
 	@ModelFieldDescription(stormColumn = "projectClassification_id")
@@ -162,31 +203,31 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	private Long projectClassification_id; //Проект
 
 	@XmlAttribute()
-	private Boolean cost_reclaim; //Перевыставить затраты
+	private Boolean costReclaim; //Перевыставить затраты
 
-	@KeyMapping(entity = DangerClassesEntity.class, internal = "hazard_class_id", refObject = DangerClassesRoot.NAME)
+	@KeyMapping(entity = DangerClassesEntity.class, internal = "hazardClass_id", refObject = DangerClassesRoot.NAME)
 	@ModelFieldDescription(stormColumn = "hazard_class_id")
 	private RefModel hazard_class; //Класс опасности
 	@JsonIgnore
 	@XmlTransient
-	private Long hazard_class_id; //Класс опасности
+	private Long hazardClass_id; //Класс опасности
 
 	@XmlAttribute()
 	private Boolean hazardous; //Опасный
 
-	@KeyMapping(entity = EmployeeEntity.class, internal = "customer_contact_id", refObject = EmployeeRoot.NAME)
+	@KeyMapping(entity = EmployeeEntity.class, internal = "customerContact_id", refObject = EmployeeRoot.NAME)
 	@ModelFieldDescription(stormColumn = "customer_contact_id")
-	private RefModel customer_contact; //Контакт заказчика
+	private RefModel customerContact; //Контакт заказчика
 	@JsonIgnore
 	@XmlTransient
-	private Long customer_contact_id; //Контакт заказчика
+	private Long customerContact_id; //Контакт заказчика
 
-	@KeyMapping(entity = ContractEntity.class, internal = "supplier_contract_id", refObject = ContractRoot.NAME)
+	@KeyMapping(entity = ContractEntity.class, internal = "supplierContract_id", refObject = ContractRoot.NAME)
 	@ModelFieldDescription(stormColumn = "supplier_contract_id")
-	private RefModel supplier_contract; //Договор поставщика
+	private RefModel supplierContract; //Договор поставщика
 	@JsonIgnore
 	@XmlTransient
-	private Long supplier_contract_id; //Договор поставщика
+	private Long supplierContract_id; //Договор поставщика
 
 	@KeyMapping(entity = MlmNodeEntity.class, internal = "planner_mlmnode_id", refObject = MlmNodeRoot.NAME)
 	@ModelFieldDescription(stormColumn = "planner_mlmnode_id")
@@ -215,55 +256,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlTransient
 	private Long programClassification_id; //Программа
 
-	@KeyMapping(entity = ContractorEntity.class, internal = "shipper_id", refObject = ContractorRoot.NAME)
-	@ModelFieldDescription(stormColumn = "shipper_id")
-	private RefModel shipper; //Грузоотправитель
-	@JsonIgnore
-	@XmlTransient
-	private Long shipper_id; //Грузоотправитель
-
-	@KeyMapping(entity = ItemTypeEntity.class, internal = "logisticsorder_type_id", refObject = ItemTypeRoot.NAME)
+	@KeyMapping(entity = LogisticsOrderTypeEntity.class, internal = "logisticsOrderType_id", refObject = LogisticsOrderTypeRoot.NAME)
 	@ModelFieldDescription(stormColumn = "logisticsorder_type_id")
-	private RefModel logisticsorder_type; //Вид заявки
+	private RefModel logisticsOrderType; //Вид заявки
 	@JsonIgnore
 	@XmlTransient
-	private Long logisticsorder_type_id; //Вид заявки
-
-	@XmlElementWrapper
-	@XmlElement(name="receiver_phone")
-	@KeyMapping(entity = ContractorContactPhoneEntity.class, internal="receiver_phone_ids", refObject = ContractorContactPhoneRoot.NAME)
-	@ModelFieldDescription(stormColumn = "receiver_phone_ids")
-	private List<RefModel> receiver_phones; //Телефон грузополучателя
-	@JsonIgnore
-	@XmlTransient
-	private List<Long> receiver_phone_ids; //Телефон грузополучателя
-
-	@XmlElementWrapper
-	@XmlElement(name="receiver_email")
-	@KeyMapping(entity = ContractorContactEmailEntity.class, internal="receiver_email_ids", refObject = ContractorContactEmailRoot.NAME)
-	@ModelFieldDescription(stormColumn = "shipper_email_ids")
-	private List<RefModel> receiver_emails; //E-mail грузополучателя
-	@JsonIgnore
-	@XmlTransient
-	private List<Long> receiver_email_ids; //E-mail грузополучателя
-
-	@XmlElementWrapper
-	@XmlElement(name="shipper_phone")
-	@KeyMapping(entity = ContractorContactPhoneEntity.class, internal="shipper_phone_ids", refObject = ContractorContactPhoneRoot.NAME)
-	@ModelFieldDescription(stormColumn = "shipper_phone_ids")
-	private List<RefModel> shipper_phones; //Телефон грузополучателя
-	@JsonIgnore
-	@XmlTransient
-	private List<Long> shipper_phone_ids; //Телефон грузоотправителя
-
-	@XmlElementWrapper
-	@XmlElement(name="shipper_email")
-	@KeyMapping(entity = ContractorContactEmailEntity.class, internal="shipper_email_ids", refObject = ContractorContactEmailRoot.NAME)
-	@ModelFieldDescription(stormColumn = "shipper_email_ids")
-	private List<RefModel> shipper_emails; //E-mail грузоотправителя
-	@JsonIgnore
-	@XmlTransient
-	private List<Long> shipper_email_ids; //E-mail грузоотправителя
+	private Long logisticsOrderType_id; //Вид заявки
 
 	@KeyMapping(entity = InsuranceEntity.class, internal = "insurance_id", refObject = InsuranceRoot.NAME)
 	@ModelFieldDescription(stormColumn = "insurance_id")
@@ -315,13 +313,16 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	private Boolean customs; //Таможенное оформление
 
 	@XmlAttribute()
+	private Boolean storing; //Хранение
+
+	@XmlAttribute()
 	private Boolean shipment_RF; //Транспортировка РФ
 
 	@XmlAttribute()
 	private Boolean shipment_abroad; //Транспортировка международная
 
 	@XmlAttribute()
-	private Boolean is_changed; //Заявка скорректирована
+	private Boolean isChanged; //Заявка скорректирована
 
 	@XmlAttribute()
 	private Boolean deliveryBySupplier; //Доставка силами поставщика
@@ -360,28 +361,28 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	private Boolean fragile; //Хрупкий
 
 	@XmlAttribute()
-	private Boolean prone_to_broke; //Подвержен бою
+	private Boolean proneToBroke; //Подвержен бою
 
 	@XmlAttribute()
-	private Boolean do_not_tilt; //Запрещено кантовать
+	private Boolean doNotTilt; //Запрещено кантовать
 
 	@XmlAttribute()
-	private Boolean stacking_control; //Контроль штабелирования
+	private Boolean stackingControl; //Контроль штабелирования
 
 	@XmlAttribute()
-	private Integer number_stacking_tiers; //Кол-во ярусов штабелирования
+	private Integer numberStackingTiers; //Кол-во ярусов штабелирования
 
 	@XmlAttribute()
-	private Boolean temperature_control; //Температурный контроль
+	private Boolean temperatureControl; //Температурный контроль
 
 	@XmlAttribute()
-	private BigDecimal temperature_min; //Минимальная температура, °C
+	private BigDecimal temperatureMin; //Минимальная температура, °C
 
 	@XmlAttribute()
-	private BigDecimal temperature_max; //Максимальная температура, °C
+	private BigDecimal temperatureMax; //Максимальная температура, °C
 
 	@XmlAttribute()
-	private String shipment_name_eng; //Наименование груза (eng)
+	private String shipmentNameEng; //Наименование груза (eng)
 
 	@XmlAttribute()
 	private BigDecimal cost_of_goods; //Стоимость груза с НДС
@@ -440,9 +441,10 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime date_actual_start; //Дата начала исполнения
 
-	@XmlAttribute()
+	@XmlAttribute(name = "date_actual_end")
+	@JsonProperty("date_actual_end")
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
-	private LocalDateTime date_actual_end; //Дата завершения исполнения
+	private LocalDateTime view_dateActualEnd; //Дата завершения исполнения
 
 	@XmlElementWrapper
 	@XmlElement(name="colList")
@@ -527,12 +529,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.shipper_contact = shipper_contact;
 	}
 
-	public Long getShipper_contact_id() {
-		return shipper_contact_id;
+	public Long getShipperContact_id() {
+		return shipperContact_id;
 	}
 
-	public void setShipper_contact_id(Long shipper_contact_id) {
-		this.shipper_contact_id = shipper_contact_id;
+	public void setShipperContact_id(Long shipperContact_id) {
+		this.shipperContact_id = shipperContact_id;
 	}
 
 	public RefModel getReceiver() {
@@ -559,12 +561,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.receiver_address = receiver_address;
 	}
 
-	public Long getReceiver_address_id() {
-		return receiver_address_id;
+	public Long getReceiverAddress_id() {
+		return receiverAddress_id;
 	}
 
-	public void setReceiver_address_id(Long receiver_address_id) {
-		this.receiver_address_id = receiver_address_id;
+	public void setReceiverAddress_id(Long receiverAddress_id) {
+		this.receiverAddress_id = receiverAddress_id;
 	}
 
 	public RefModel getReceiver_contact() {
@@ -575,20 +577,20 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.receiver_contact = receiver_contact;
 	}
 
-	public Long getReceiver_contact_id() {
-		return receiver_contact_id;
+	public Long getReceiverContact_id() {
+		return receiverContact_id;
 	}
 
-	public void setReceiver_contact_id(Long receiver_contact_id) {
-		this.receiver_contact_id = receiver_contact_id;
+	public void setReceiverContact_id(Long receiverContact_id) {
+		this.receiverContact_id = receiverContact_id;
 	}
 
-	public String getShipment_name() {
-		return shipment_name;
+	public String getShipmentName() {
+		return shipmentName;
 	}
 
-	public void setShipment_name(String shipment_name) {
-		this.shipment_name = shipment_name;
+	public void setShipmentName(String shipmentName) {
+		this.shipmentName = shipmentName;
 	}
 
 	public RefModel getGoods_owner() {
@@ -599,12 +601,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.goods_owner = goods_owner;
 	}
 
-	public Long getGoods_owner_id() {
-		return goods_owner_id;
+	public Long getGoodsOwner_id() {
+		return goodsOwner_id;
 	}
 
-	public void setGoods_owner_id(Long goods_owner_id) {
-		this.goods_owner_id = goods_owner_id;
+	public void setGoodsOwner_id(Long goodsOwner_id) {
+		this.goodsOwner_id = goodsOwner_id;
 	}
 
 	public RefModel getShipper_address() {
@@ -615,28 +617,28 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.shipper_address = shipper_address;
 	}
 
-	public Long getShipper_address_id() {
-		return shipper_address_id;
+	public Long getShipperAddress_id() {
+		return shipperAddress_id;
 	}
 
-	public void setShipper_address_id(Long shipper_address_id) {
-		this.shipper_address_id = shipper_address_id;
+	public void setShipperAddress_id(Long shipperAddress_id) {
+		this.shipperAddress_id = shipperAddress_id;
 	}
 
-	public LocalDateTime getDate_ready_to_ship() {
-		return date_ready_to_ship;
+	public LocalDateTime getDateReadyToShip() {
+		return dateReadyToShip;
 	}
 
-	public void setDate_ready_to_ship(LocalDateTime date_ready_to_ship) {
-		this.date_ready_to_ship = date_ready_to_ship;
+	public void setDateReadyToShip(LocalDateTime dateReadyToShip) {
+		this.dateReadyToShip = dateReadyToShip;
 	}
 
-	public LocalDateTime getRequested_date() {
-		return requested_date;
+	public LocalDateTime getRequestedDate() {
+		return requestedDate;
 	}
 
-	public void setRequested_date(LocalDateTime requested_date) {
-		this.requested_date = requested_date;
+	public void setRequestedDate(LocalDateTime requestedDate) {
+		this.requestedDate = requestedDate;
 	}
 
 	public RefModel getFunding_source() {
@@ -647,12 +649,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.funding_source = funding_source;
 	}
 
-	public Long getFunding_source_id() {
-		return funding_source_id;
+	public Long getFundingSource_id() {
+		return fundingSource_id;
 	}
 
-	public void setFunding_source_id(Long funding_source_id) {
-		this.funding_source_id = funding_source_id;
+	public void setFundingSource_id(Long fundingSource_id) {
+		this.fundingSource_id = fundingSource_id;
 	}
 
 	public RefModel getCostcenter() {
@@ -711,12 +713,20 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.delivery_objective = delivery_objective;
 	}
 
-	public Long getDelivery_objective_id() {
-		return delivery_objective_id;
+	public Long getDeliveryObjective_id() {
+		return deliveryObjective_id;
 	}
 
-	public void setDelivery_objective_id(Long delivery_objective_id) {
-		this.delivery_objective_id = delivery_objective_id;
+	public void setDeliveryObjective_id(Long deliveryObjective_id) {
+		this.deliveryObjective_id = deliveryObjective_id;
+	}
+
+	public Boolean getChanged() {
+		return isChanged;
+	}
+
+	public void setChanged(Boolean changed) {
+		isChanged = changed;
 	}
 
 	public RefModel getProjectClassification() {
@@ -735,12 +745,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.projectClassification_id = projectClassification_id;
 	}
 
-	public Boolean getCost_reclaim() {
-		return cost_reclaim;
+	public Boolean getCostReclaim() {
+		return costReclaim;
 	}
 
-	public void setCost_reclaim(Boolean cost_reclaim) {
-		this.cost_reclaim = cost_reclaim;
+	public void setCostReclaim(Boolean costReclaim) {
+		this.costReclaim = costReclaim;
 	}
 
 	public RefModel getHazard_class() {
@@ -751,12 +761,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.hazard_class = hazard_class;
 	}
 
-	public Long getHazard_class_id() {
-		return hazard_class_id;
+	public Long getHazardClass_id() {
+		return hazardClass_id;
 	}
 
-	public void setHazard_class_id(Long hazard_class_id) {
-		this.hazard_class_id = hazard_class_id;
+	public void setHazardClass_id(Long hazardClass_id) {
+		this.hazardClass_id = hazardClass_id;
 	}
 
 	public Boolean getHazardous() {
@@ -767,36 +777,36 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.hazardous = hazardous;
 	}
 
-	public RefModel getCustomer_contact() {
-		return customer_contact;
+	public RefModel getCustomerContact() {
+		return customerContact;
 	}
 
-	public void setCustomer_contact(RefModel customer_contact) {
-		this.customer_contact = customer_contact;
+	public void setCustomerContact(RefModel customerContact) {
+		this.customerContact = customerContact;
 	}
 
-	public Long getCustomer_contact_id() {
-		return customer_contact_id;
+	public Long getCustomerContact_id() {
+		return customerContact_id;
 	}
 
-	public void setCustomer_contact_id(Long customer_contact_id) {
-		this.customer_contact_id = customer_contact_id;
+	public void setCustomerContact_id(Long customerContact_id) {
+		this.customerContact_id = customerContact_id;
 	}
 
-	public RefModel getSupplier_contract() {
-		return supplier_contract;
+	public RefModel getSupplierContract() {
+		return supplierContract;
 	}
 
-	public void setSupplier_contract(RefModel supplier_contract) {
-		this.supplier_contract = supplier_contract;
+	public void setSupplierContract(RefModel supplierContract) {
+		this.supplierContract = supplierContract;
 	}
 
-	public Long getSupplier_contract_id() {
-		return supplier_contract_id;
+	public Long getSupplierContract_id() {
+		return supplierContract_id;
 	}
 
-	public void setSupplier_contract_id(Long supplier_contract_id) {
-		this.supplier_contract_id = supplier_contract_id;
+	public void setSupplierContract_id(Long supplierContract_id) {
+		this.supplierContract_id = supplierContract_id;
 	}
 
 	public RefModel getPlanner_mlmnode() {
@@ -879,20 +889,20 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.shipper_id = shipper_id;
 	}
 
-	public RefModel getLogisticsorder_type() {
-		return logisticsorder_type;
+	public RefModel getLogisticsOrderType() {
+		return logisticsOrderType;
 	}
 
-	public void setLogisticsorder_type(RefModel logisticsorder_type) {
-		this.logisticsorder_type = logisticsorder_type;
+	public void setLogisticsOrderType(RefModel logisticsOrderType) {
+		this.logisticsOrderType = logisticsOrderType;
 	}
 
-	public Long getLogisticsorder_type_id() {
-		return logisticsorder_type_id;
+	public Long getLogisticsOrderType_id() {
+		return logisticsOrderType_id;
 	}
 
-	public void setLogisticsorder_type_id(Long logisticsorder_type_id) {
-		this.logisticsorder_type_id = logisticsorder_type_id;
+	public void setLogisticsOrderType_id(Long logisticsOrderType_id) {
+		this.logisticsOrderType_id = logisticsOrderType_id;
 	}
 
 	public List<RefModel> getReceiver_phones() {
@@ -903,12 +913,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.receiver_phones = receiver_phones;
 	}
 
-	public List<Long> getReceiver_phone_ids() {
-		return receiver_phone_ids;
+	public List<Long> getReceiverPhones_ids() {
+		return receiverPhones_ids;
 	}
 
-	public void setReceiver_phone_ids(List<Long> receiver_phone_ids) {
-		this.receiver_phone_ids = receiver_phone_ids;
+	public void setReceiverPhones_ids(List<Long> receiverPhones_ids) {
+		this.receiverPhones_ids = receiverPhones_ids;
 	}
 
 	public List<RefModel> getReceiver_emails() {
@@ -919,12 +929,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.receiver_emails = receiver_emails;
 	}
 
-	public List<Long> getReceiver_email_ids() {
-		return receiver_email_ids;
+	public List<Long> getReceiverEmails_ids() {
+		return receiverEmails_ids;
 	}
 
-	public void setReceiver_email_ids(List<Long> receiver_email_ids) {
-		this.receiver_email_ids = receiver_email_ids;
+	public void setReceiverEmails_ids(List<Long> receiverEmails_ids) {
+		this.receiverEmails_ids = receiverEmails_ids;
 	}
 
 	public List<RefModel> getShipper_phones() {
@@ -935,12 +945,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.shipper_phones = shipper_phones;
 	}
 
-	public List<Long> getShipper_phone_ids() {
-		return shipper_phone_ids;
+	public List<Long> getShipperPhones_ids() {
+		return shipperPhones_ids;
 	}
 
-	public void setShipper_phone_ids(List<Long> shipper_phone_ids) {
-		this.shipper_phone_ids = shipper_phone_ids;
+	public void setShipperPhones_ids(List<Long> shipperPhones_ids) {
+		this.shipperPhones_ids = shipperPhones_ids;
 	}
 
 	public List<RefModel> getShipper_emails() {
@@ -951,12 +961,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.shipper_emails = shipper_emails;
 	}
 
-	public List<Long> getShipper_email_ids() {
-		return shipper_email_ids;
+	public List<Long> getShipperEmails_ids() {
+		return shipperEmails_ids;
 	}
 
-	public void setShipper_email_ids(List<Long> shipper_email_ids) {
-		this.shipper_email_ids = shipper_email_ids;
+	public void setShipperEmails_ids(List<Long> shipperEmails_ids) {
+		this.shipperEmails_ids = shipperEmails_ids;
 	}
 
 	public RefModel getInsurance() {
@@ -1071,6 +1081,14 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.customs = customs;
 	}
 
+	public Boolean getStoring() {
+		return storing;
+	}
+
+	public void setStoring(Boolean storing) {
+		this.storing = storing;
+	}
+
 	public Boolean getShipment_RF() {
 		return shipment_RF;
 	}
@@ -1087,12 +1105,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.shipment_abroad = shipment_abroad;
 	}
 
-	public Boolean getIs_changed() {
-		return is_changed;
+	public Boolean getIsChanged() {
+		return isChanged;
 	}
 
-	public void setIs_changed(Boolean is_changed) {
-		this.is_changed = is_changed;
+	public void setIsChanged(Boolean isChanged) {
+		this.isChanged = isChanged;
 	}
 
 	public Boolean getDeliveryBySupplier() {
@@ -1183,68 +1201,68 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.fragile = fragile;
 	}
 
-	public Boolean getProne_to_broke() {
-		return prone_to_broke;
+	public Boolean getProneToBroke() {
+		return proneToBroke;
 	}
 
-	public void setProne_to_broke(Boolean prone_to_broke) {
-		this.prone_to_broke = prone_to_broke;
+	public void setProneToBroke(Boolean proneToBroke) {
+		this.proneToBroke = proneToBroke;
 	}
 
-	public Boolean getDo_not_tilt() {
-		return do_not_tilt;
+	public Boolean getDoNotTilt() {
+		return doNotTilt;
 	}
 
-	public void setDo_not_tilt(Boolean do_not_tilt) {
-		this.do_not_tilt = do_not_tilt;
+	public void setDoNotTilt(Boolean doNotTilt) {
+		this.doNotTilt = doNotTilt;
 	}
 
-	public Boolean getStacking_control() {
-		return stacking_control;
+	public Boolean getStackingControl() {
+		return stackingControl;
 	}
 
-	public void setStacking_control(Boolean stacking_control) {
-		this.stacking_control = stacking_control;
+	public void setStackingControl(Boolean stackingControl) {
+		this.stackingControl = stackingControl;
 	}
 
-	public Integer getNumber_stacking_tiers() {
-		return number_stacking_tiers;
+	public Integer getNumberStackingTiers() {
+		return numberStackingTiers;
 	}
 
-	public void setNumber_stacking_tiers(Integer number_stacking_tiers) {
-		this.number_stacking_tiers = number_stacking_tiers;
+	public void setNumberStackingTiers(Integer numberStackingTiers) {
+		this.numberStackingTiers = numberStackingTiers;
 	}
 
-	public Boolean getTemperature_control() {
-		return temperature_control;
+	public Boolean getTemperatureControl() {
+		return temperatureControl;
 	}
 
-	public void setTemperature_control(Boolean temperature_control) {
-		this.temperature_control = temperature_control;
+	public void setTemperatureControl(Boolean temperatureControl) {
+		this.temperatureControl = temperatureControl;
 	}
 
-	public BigDecimal getTemperature_min() {
-		return temperature_min;
+	public BigDecimal getTemperatureMin() {
+		return temperatureMin;
 	}
 
-	public void setTemperature_min(BigDecimal temperature_min) {
-		this.temperature_min = temperature_min;
+	public void setTemperatureMin(BigDecimal temperatureMin) {
+		this.temperatureMin = temperatureMin;
 	}
 
-	public BigDecimal getTemperature_max() {
-		return temperature_max;
+	public BigDecimal getTemperatureMax() {
+		return temperatureMax;
 	}
 
-	public void setTemperature_max(BigDecimal temperature_max) {
-		this.temperature_max = temperature_max;
+	public void setTemperatureMax(BigDecimal temperatureMax) {
+		this.temperatureMax = temperatureMax;
 	}
 
-	public String getShipment_name_eng() {
-		return shipment_name_eng;
+	public String getShipmentNameEng() {
+		return shipmentNameEng;
 	}
 
-	public void setShipment_name_eng(String shipment_name_eng) {
-		this.shipment_name_eng = shipment_name_eng;
+	public void setShipmentNameEng(String shipmentNameEng) {
+		this.shipmentNameEng = shipmentNameEng;
 	}
 
 	public BigDecimal getCost_of_goods() {
@@ -1383,12 +1401,12 @@ public class LogisticsOrderModel extends AbstractExchangeModel implements ICode 
 		this.date_actual_start = date_actual_start;
 	}
 
-	public LocalDateTime getDate_actual_end() {
-		return date_actual_end;
+	public LocalDateTime getView_dateActualEnd() {
+		return view_dateActualEnd;
 	}
 
-	public void setDate_actual_end(LocalDateTime date_actual_end) {
-		this.date_actual_end = date_actual_end;
+	public void setView_dateActualEnd(LocalDateTime view_dateActualEnd) {
+		this.view_dateActualEnd = view_dateActualEnd;
 	}
 
 	public List<RefModel> getColLists() {

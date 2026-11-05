@@ -23,10 +23,7 @@ import ru.rightstep.scmo.domain.entity.mdm.ContractorEntity;
 import ru.rightstep.scmo.domain.entity.mdm.StatusEntity;
 import ru.rightstep.scmo.domain.entity.mdm.TransportationTypeEntity;
 
-import jakarta.xml.bind.annotation.XmlAccessType;
-import jakarta.xml.bind.annotation.XmlAccessorType;
-import jakarta.xml.bind.annotation.XmlAttribute;
-import jakarta.xml.bind.annotation.XmlTransient;
+import jakarta.xml.bind.annotation.*;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -128,7 +125,7 @@ public class JobLeverageModel extends AbstractExchangeModel {
 	@XmlTransient
 	private Long serviceType_id; //Тип услуги
 
-	@XmlAttribute(name = "logisticsOrder")
+	@XmlElement(name = "logisticsOrder")
 	@JsonProperty("logisticsOrder")
 	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "primarydemand_id", refObject = LogisticsOrderRoot.NAME)
 	@ModelFieldDescription(stormColumn = "logisticsorder_id")

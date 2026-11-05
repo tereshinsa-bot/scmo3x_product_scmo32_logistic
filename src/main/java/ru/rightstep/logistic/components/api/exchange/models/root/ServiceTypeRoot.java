@@ -30,7 +30,7 @@ import java.util.List;
 public class ServiceTypeRoot extends AbstractRootModel<ServiceTypeModel> {
 	public static final String NAME = "ServiceType";
 
-	@XmlElement(name="order")
+	@XmlElement(name="serviceType")
 	private List<ServiceTypeModel> data;
 
 	public List<ServiceTypeModel> getData() {
