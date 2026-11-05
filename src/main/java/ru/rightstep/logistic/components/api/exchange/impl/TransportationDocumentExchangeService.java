@@ -234,11 +234,12 @@ public class TransportationDocumentExchangeService extends AbstractObjectExchang
       if (model != null) {
         TransportationDocument td = tds.get(tdE.getId());
         if (td != null) {
+          model.setLogisticsorder_packages_volume(td.logisticsorder_packages_volume);
           model.setLogisticsorder_packages_total_gross_weight(td.logisticsorder_packages_total_gross_weight);
           model.setTemperature_max(td.temperature_max);
           model.setTemperature_min(td.temperature_min);
           model.setLogisticsorder_shipments(td.logisticsorder_shipments);
-          model.setForeman_mlmNode_site_contractor_id(td.foreman_mlmNode_site_contractor_id);
+          model.setForeman_mlmNode_view_site_contractor_id(td.foreman_mlmNode_site_contractor_id);
           model.setNumber_of_packages(td.number_of_packages);
           model.setCurrency_id(td.currency_id);
           model.setAmount(td.amount);
