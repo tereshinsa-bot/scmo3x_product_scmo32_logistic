@@ -1119,7 +1119,9 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
         if (this.supplier_contract_id != null && this.supplier_id != null ) {
           Contract contract = StormEntity.findByIDRO(Contract.class, this.supplier_contract_id);
           if (contract != null) {
-            this.governmentContracts_ids = contract.government_contract_id.getVal(contract).val.toString();
+            this.governmentContracts_ids = Optional.ofNullable(
+                contract.government_contract_id.getVal(contract).val
+            ).map(Object::toString).orElse(null);
           }
         }
         break;
