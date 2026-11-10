@@ -514,6 +514,9 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@XmlElement
 	private AddressModel shipperLegalAddressModel; //Юридический адрес отгрузки
 
+	@XmlElement
+	private TransportationTypeModel transportationTypeModel; //Вид транспорта
+
 	@XmlAttribute()
 	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
 	private LocalDateTime dateCalcEndManual; //Дата доставки (ожидаемая)
@@ -1611,6 +1614,14 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 
 	public void setShipperLegalAddressModel(AddressModel shipperLegalAddressModel) {
 		this.shipperLegalAddressModel = shipperLegalAddressModel;
+	}
+
+	public TransportationTypeModel getTransportationTypeModel() {
+		return transportationTypeModel;
+	}
+
+	public void setTransportationTypeModel(TransportationTypeModel transportationTypeModel) {
+		this.transportationTypeModel = transportationTypeModel;
 	}
 
 	public LocalDateTime getDateCalcEndManual() {
