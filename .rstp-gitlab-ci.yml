@@ -1,11 +1,33 @@
+# Проверка MR и сборка модуля - в Jenkins через мостик; шаблоны - в tools/devops (gitlab/scmo)
 include:
-  - project: "scmo3x/root"
-    ref: "$CI_COMMIT_BRANCH"
-    file: "src/ci/gitlab-jar-template.yml"
-    rules:
-    - if: $CI_COMMIT_REF_PROTECTED == "true"
-  - project: "scmo3x/root"
-    ref: "$CI_DEFAULT_BRANCH"
-    file: "src/ci/gitlab-jar-template.yml"
-    rules:
-    - if: $CI_COMMIT_REF_PROTECTED != "true"
+  - project: tools/devops
+    ref: master
+    file:
+      - gitlab/scmo/jenkins-bridge.yml
+      - gitlab/scmo/check-target.yml
+
+# MR - проверка задач и сборка результата слияния; push в rel/* (и ручной запуск на rel/*) - сборка с выкладкой в Nexus
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH =~ /^rel\// && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")
+
+stages: [check, build]
+
+check-target:
+  stage: check
+  extends: .check-target
+
+jenkins-verify:
+  stage: build
+  extends: .jenkins-bridge
+  needs: [check-target]
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+jenkins-deploy:
+  stage: build
+  extends: .jenkins-bridge
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
