@@ -13,6 +13,7 @@ import ru.rightstep.scmo.models.scmo_adm.MetaEntityField;
 import ru.rightstep.scmo.models.scmo_adm.User;
 import ru.rightstep.scmo.storm.StormResult;
 import ru.rightstep.scmo.storm.base.StormEntity;
+import ru.rightstep.scmo.utils.ScmoTools;
 
 import java.beans.PropertyDescriptor;
 import java.util.List;
@@ -39,7 +40,7 @@ public class DangerClassesExchangeService extends AbstractObjectExchangeService<
     rec.description = element.getDescription();
     rec.hazardClass = element.getHazardClass();
     rec.unNumber = element.getUnNumber();
-    rec.obsoleted = element.getObsoleted();
+    rec.obsoleted = ScmoTools.coalesce(element.getObsoleted(), false);
 
     // UDF
     setUDFVals(element, rec);
