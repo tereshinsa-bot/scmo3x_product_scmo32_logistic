@@ -50,7 +50,7 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 		m.totalServicesAmount = element.getTotalServicesAmount();
 		m.totalServicesAmountBasicCurrency = element.getTotalServicesAmountBasicCurrency();
 		m.serviceType_id = element.getServiceType_id();
-		m.logisticsorder_id = element.getPrimarydemand_id();
+		m.primarydemand_id = element.getPrimarydemand_id();
 
 		// UDF
 		setUDFVals(element, m);
@@ -93,7 +93,7 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 			setValIfAvail(mefMap.get("totalServicesAmount"), m, element, pdMap.get("totalServicesAmount"));
 			setValIfAvail(mefMap.get("totalServicesAmountBasicCurrency"), m, element, pdMap.get("totalServicesAmountBasicCurrency"));
 			setValIfAvail(mefMap.get("serviceType_id"), m, element, pdMap.get("serviceType_id"));
-			setValIfAvail(mefMap.get("logisticsorder_id"), m, element, pdMap.get("logisticsorder_id"));
+			setValIfAvail(mefMap.get("primarydemand_id"), m, element, pdMap.get("primarydemand_id"));
 
 			// UDF
 			setUDFValsIfAvail(mefMap, m, element, pdMap);
@@ -109,7 +109,7 @@ public class JobLeverageExchangeService extends AbstractObjectExchangeService<Jo
 
 	private void checkElement(JobLeverageModel element, Locale locale) throws Exception {
 		if(element.getPrimarydemand_id() == null) {
-			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"logisticsOrder"}, locale));
+			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"primarydemand"}, locale));
 		}
 		if(element.getIndex() == null) {
 			throw new ApplicationException(getLabel("error.fieldIsRequired1", new Object[]{"index"}, locale));

@@ -514,6 +514,20 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 	@XmlElement
 	private AddressModel shipperLegalAddressModel; //Юридический адрес отгрузки
 
+	@XmlElement
+	private TransportationTypeModel transportationTypeModel; //Вид транспорта
+
+	@XmlAttribute()
+	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
+	private LocalDateTime dateCalcEndManual; //Дата доставки (ожидаемая)
+
+	@XmlAttribute()
+	@XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
+	private LocalDateTime dateCalcStartManual; //Дата отгрузки (ожидаемая)
+
+	@XmlAttribute()
+	private Boolean longVehicle; //Длинномер
+
 	public String getCode() {
 		return code;
 	}
@@ -1600,5 +1614,37 @@ public class TransportationDocumentModel extends AbstractExchangeModel {
 
 	public void setShipperLegalAddressModel(AddressModel shipperLegalAddressModel) {
 		this.shipperLegalAddressModel = shipperLegalAddressModel;
+	}
+
+	public TransportationTypeModel getTransportationTypeModel() {
+		return transportationTypeModel;
+	}
+
+	public void setTransportationTypeModel(TransportationTypeModel transportationTypeModel) {
+		this.transportationTypeModel = transportationTypeModel;
+	}
+
+	public LocalDateTime getDateCalcEndManual() {
+		return dateCalcEndManual;
+	}
+
+	public void setDateCalcEndManual(LocalDateTime dateCalcEndManual) {
+		this.dateCalcEndManual = dateCalcEndManual;
+	}
+
+	public LocalDateTime getDateCalcStartManual() {
+		return dateCalcStartManual;
+	}
+
+	public void setDateCalcStartManual(LocalDateTime dateCalcStartManual) {
+		this.dateCalcStartManual = dateCalcStartManual;
+	}
+
+	public Boolean getLongVehicle() {
+		return longVehicle;
+	}
+
+	public void setLongVehicle(Boolean longVehicle) {
+		this.longVehicle = longVehicle;
 	}
 }

@@ -125,10 +125,10 @@ public class JobLeverageModel extends AbstractExchangeModel {
 	@XmlTransient
 	private Long serviceType_id; //Тип услуги
 
-	@XmlElement(name = "logisticsOrder")
-	@JsonProperty("logisticsOrder")
+	@XmlElement(name = "primarydemand")
+	@JsonProperty("primarydemand")
 	@KeyMapping(entity = LogisticsOrderEntity.class, internal = "primarydemand_id", refObject = LogisticsOrderRoot.NAME)
-	@ModelFieldDescription(stormColumn = "logisticsorder_id")
+	@ModelFieldDescription(label = "Заявка", stormColumn = "primarydemand_id")
 	private RefModel primarydemand; //Логистическая заявка
 	@JsonIgnore
 	@XmlTransient
