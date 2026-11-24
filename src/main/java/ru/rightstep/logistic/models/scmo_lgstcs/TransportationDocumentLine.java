@@ -350,6 +350,7 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
   @Override
   public void overrideEntityConfig(StormEntityConfigMeta entityConfigMeta, UserBase usr, Search colSearch, StormWidgetParamsMeta.Contexts contextWp) {
     super.overrideEntityConfig(entityConfigMeta, usr, colSearch, contextWp);
+    entityConfigMeta.setUsePrintDefault(true);
 
     boolean disableEdit = contextWp != null && DISABLE_EDIT.equals(contextWp.getString(CONTEXT_MODE));
     if (disableEdit) {
@@ -359,6 +360,19 @@ public class TransportationDocumentLine extends AbstractLeverageDocumentLine imp
       entityConfigMeta.setDisableDelete(true);
       entityConfigMeta.setDisableCopy(true);
     }
+  }
+
+  @Override
+  public StormAction<?> getPrintDefaultAction(UserBase usr) {
+    return new StormMultiLineAction<TransportationDocumentLine>(ACTION_PRINT_DEFAULT, new DefaultMessageSourceResolvable("print")) {
+
+      @Override
+      protected ResponseEntity<?> execute(List<TransportationDocumentLine> models, UserBase usr) {
+        List<Long> documentIds = models.stream().map(line -> line.document_id).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        List<TransportationDocument> documents = StormEntity.asList(TransportationDocument.class, usr, "", new Search().in("id", documentIds));
+        return Storm.getInstance().getPrintDefaultAction(TransportationDocument.class, usr).apply(documents, usr);
+      }
+    };
   }
 
   @Override
