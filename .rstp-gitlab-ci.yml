@@ -1,11 +1,5 @@
+# Проверка MR и сборка модуля - в Jenkins через мостик; весь pipeline - в tools/devops (gitlab/scmo/pipeline-back.yml)
 include:
-  - project: "scmo3x/root"
-    ref: "$CI_COMMIT_BRANCH"
-    file: "src/ci/gitlab-jar-template.yml"
-    rules:
-    - if: $CI_COMMIT_REF_PROTECTED == "true"
-  - project: "scmo3x/root"
-    ref: "$CI_DEFAULT_BRANCH"
-    file: "src/ci/gitlab-jar-template.yml"
-    rules:
-    - if: $CI_COMMIT_REF_PROTECTED != "true"
+  - project: tools/devops
+    ref: master
+    file: gitlab/scmo/pipeline-back.yml
