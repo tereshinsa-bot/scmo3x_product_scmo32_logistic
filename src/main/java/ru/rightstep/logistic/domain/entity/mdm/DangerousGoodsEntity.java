@@ -9,8 +9,9 @@ import ru.rightstep.scmo.domain.entity.mdm.ItemEntity;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Set;
 
-/** Справочник Опасные грузы */
+/** Справочник Паспорта безопасности */
 @Entity
 @Table(name="mdm_dangerous_goods", uniqueConstraints={
 		@UniqueConstraint(name="bk_mdm_dangerous_goods_str_code_idx", columnNames="str_code"),
@@ -33,8 +34,12 @@ public class DangerousGoodsEntity extends DictEntityBase {
 	@Column(name="date_end")
 	private LocalDateTime dateEnd; //Дата окончания действия
 
-	@ManyToOne(fetch=FetchType.LAZY)
-	private ItemEntity item;  //Изделие
+	@ManyToMany
+	@JoinTable(name = "mdm_dangerous_goods_item",
+			joinColumns = @JoinColumn(name = "dangerous_goods_id"),
+			inverseJoinColumns = @JoinColumn(name = "item_id")
+	)
+	private Set<ItemEntity> itemList; //ТМЦ множественный выбор
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	private ContractorEntity vendor; //Поставщик
@@ -88,12 +93,12 @@ public class DangerousGoodsEntity extends DictEntityBase {
 		this.dateEnd = dateEnd;
 	}
 
-	public ItemEntity getItem() {
-		return item;
+	public Set<ItemEntity> getItemList() {
+		return itemList;
 	}
 
-	public void setItem(ItemEntity item) {
-		this.item = item;
+	public void setItemList(Set<ItemEntity> itemList) {
+		this.itemList = itemList;
 	}
 
 	public ContractorEntity getVendor() {
