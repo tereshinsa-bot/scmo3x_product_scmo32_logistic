@@ -76,8 +76,9 @@ public class CheckDangerousGoodsActionImpl extends AbstractBPActionImpl<ActionAb
     }
 
     List<Object[]> itemHazardClasses = entityManager
-      .createQuery("select distinct e.item.id, e.hazardClass.id from DangerousGoodsEntity e " +
-        "where e.item.id in (:itemIds) " +
+      .createQuery("select distinct i.id, e.hazardClass.id from DangerousGoodsEntity e " +
+        "join e.itemList i " +
+        "where i.id in (:itemIds) " +
         "  and e.vendor.id = :vendorId " +
         "  and e.hazardClass is not null " +
         "  and e.obsoleted is false", Object[].class)

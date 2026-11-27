@@ -1317,7 +1317,8 @@ public class LogisticsOrder extends PrimaryDemand implements ICopyable, ITreeVie
     if (leader != null) {
       this.leader_mlmnode_id = getUserMlmNodeId(leader);
     }
-    this.hasCost = line.getLogOrderInvoiceList().stream()
+    // У ЛЗ, созданной в текущей транзакции, коллекция ещё не инициализирована (#25537)
+    this.hasCost = line.getLogOrderInvoiceList() != null && line.getLogOrderInvoiceList().stream()
       .anyMatch(f -> f.getAmount() != null && f.getAmount().compareTo(BigDecimal.ZERO) > 0);
   }
 

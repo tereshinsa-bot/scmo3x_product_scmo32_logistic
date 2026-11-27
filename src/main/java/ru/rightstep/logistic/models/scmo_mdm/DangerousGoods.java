@@ -1,5 +1,6 @@
 package ru.rightstep.logistic.models.scmo_mdm;
 
+import ru.rightstep.core.domain.entity.EntityBase;
 import ru.rightstep.core.domain.entity.mdm.ClassifierEntity;
 import ru.rightstep.logistic.domain.entity.mdm.DangerousGoodsEntity;
 import ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses;
@@ -9,15 +10,19 @@ import ru.rightstep.scmo.models.scmo_mdm.Item;
 import ru.rightstep.scmo.models.scmo_mdm.Vendor;
 import ru.rightstep.scmo.storm.annotation.*;
 import ru.rightstep.scmo.storm.base.StormEntityJPA;
+import ru.rightstep.scmo.storm.columnsearch.Search;
 
+import javax.persistence.EntityManager;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static ru.rightstep.logistic.models.scmo_lgstcs.DangerClasses.DANGER_CLASSES_BACK_FILTER_JS;
 
-@StormLang(en = "Dangerous goods", ru = "Опасные грузы")
+@StormLang(en = "Safety data sheets", ru = "Паспорта безопасности")
 public class DangerousGoods extends StormEntityJPA<DangerousGoodsEntity> {
 
-	@StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false)
+	@StormColumn(orderNum = 10, useOnLookup = true, useOnEdit = false, useInSingleString = true)
 	@StormLang(ru = "Номер", en = "#")
 	@StormValidator(stdTypes = StormValidator.StdJS.scrvCode, screenRequired = true)
 	@StormTBD()
@@ -63,11 +68,11 @@ public class DangerousGoods extends StormEntityJPA<DangerousGoodsEntity> {
 	@StormValidator(screenRequired = true)
 	public LocalDateTime dateEnd;
 
-	@StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true, useInSingleString = true)
-	@StormEntityRef(lazyLinkTo = Item.class)
+	@StormColumn(orderNum = 80, useOnCreate = true, useOnCopy = true, disableSort = true)
+	@StormEntityRef(lazyLinkTo = Item.class, isMultiple = true)
 	@StormValidator(screenRequired = true)
-	@StormLang(ru = "ТМЦ", en = "Item")
-	public Long item_id;
+	@StormLang(ru = "ТМЦ", en = "Items")
+	public String itemList_ids;
 
 	@StormColumn(orderNum = 90, useOnCreate = true, useOnCopy = true, useInSingleString = true)
 	@StormLang(ru = "Поставщик", en = "Vendor")
@@ -87,4 +92,18 @@ public class DangerousGoods extends StormEntityJPA<DangerousGoodsEntity> {
 	@StormColumn(orderNum = 120)
 	@StormLang(ru = "Комментарий", en = "Comment")
 	public String comment;
+
+	@Override
+	protected void afterEntityLoad(EntityManager em, List<? extends DangerousGoodsEntity> entities, Search search) {
+		super.afterEntityLoad(em, entities, search);
+		List<Long> ids = entities.stream().map(EntityBase::getId).collect(Collectors.toList());
+		if (ids.isEmpty()) {
+			return;
+		}
+		em.createQuery("select distinct e from DangerousGoodsEntity e " +
+				"left join fetch e.itemList " +
+				"where e.id in (:ids)", DangerousGoodsEntity.class)
+			.setParameter("ids", ids)
+			.getResultList();
+	}
 }
