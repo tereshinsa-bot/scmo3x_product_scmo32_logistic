@@ -334,6 +334,7 @@ public class LogisticsOrderServiceImpl extends ServiceCommon implements Logistic
     if (bomExists) {
       try {
         jobComponentService.deleteByPD(logisticsorderId); //удалить ПСИ
+        lo.setJobComponent(null);
         primaryDemandService.setQty(lo, lo.getQty(), false, false); //здесь создается компонент 1-го уровня
       } catch (Exception ex) {
         throw new ApplicationException(ex.getLocalizedMessage(), ex);

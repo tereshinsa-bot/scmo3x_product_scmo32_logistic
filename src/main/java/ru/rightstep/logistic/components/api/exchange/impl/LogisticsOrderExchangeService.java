@@ -142,17 +142,21 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 		}
 
 		if (element.getInvoices()!=null){
-			for (LogisticsOrderInvoiceModel loi:element.getInvoices()){
-				if (loi.getId() != null) {
-					LogisticsOrderInvoice mef = StormEntity.findByID(LogisticsOrderInvoice.class, loi.getId());
-					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
-						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
-				} else {
-					loi.setLogisticsOrder_id(m.getId());
-					Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loi, 0, appId, userId);
-					if (loi_id != null && loi_id > 0)
-						exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, loi_id, loi.getExtKey(), loi.getMapToKey());
+			for (LogisticsOrderInvoiceModel loim:element.getInvoices()){
+				if (loim.getId() != null) {
+					LogisticsOrderInvoice mef = StormEntity.findByID(LogisticsOrderInvoice.class, loim.getId());
+					if (mef != null && !mef.logisticsorder_id.equals(m.getId())) {
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}", m.getId(), mef.logisticsorder_id));
+					}
+					if (mef != null) {
+						logisticsOrderInvoiceExchangeService.updateElement(loim, loim.getId(), appId, userId);
+						continue;
+					}
 				}
+				loim.setLogisticsOrder_id(m.getId());
+				Long loi_id = logisticsOrderInvoiceExchangeService.createElement(loim, 0, appId, userId);
+				if (loi_id != null && loi_id > 0)
+					exchangeService.mapKeys(appId, LogisticsOrderInvoiceEntity.class, loi_id, loim.getExtKey(), loim.getMapToKey());
 			}
 		}
 
@@ -160,14 +164,18 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			for (LogisticsOrderPackagesModel lop:element.getPackages()){
 				if (lop.getId() != null) {
 					LogisticsOrderPackages mef = StormEntity.findByID(LogisticsOrderPackages.class, lop.getId());
-					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
-						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
-				} else {
-					lop.setLogisticsOrder_id(m.getId());
-					Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
-					if (lop_id != null && lop_id > 0)
-						exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
+					if (mef != null && !mef.logisticsorder_id.equals(m.getId())) {
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}", m.getId(), mef.logisticsorder_id));
+					}
+					if (mef != null) {
+						logisticsOrderPackagesExchangeService.updateElement(lop, lop.getId(), appId, userId);
+						continue;
+					}
 				}
+				lop.setLogisticsOrder_id(m.getId());
+				Long lop_id = logisticsOrderPackagesExchangeService.createElement(lop, 0, appId, userId);
+				if (lop_id != null && lop_id > 0)
+					exchangeService.mapKeys(appId, LogisticsOrderPackagesEntity.class, lop_id, lop.getExtKey(), lop.getMapToKey());
 			}
 		}
 
@@ -175,14 +183,18 @@ public class LogisticsOrderExchangeService extends AbstractObjectExchangeService
 			for (JobLeverageModel jl:element.getOrder_routes()){
 				if (jl.getId() != null) {
 					JobLeverage mef = StormEntity.findByID(JobLeverage.class, jl.getId());
-					if(mef!=null && !mef.logisticsorder_id.equals(m.getId()))
-						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}",m.getId(), mef.logisticsorder_id));
-				} else {
-					jl.setPrimarydemand_id(m.getId());
-					Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
-					if (jl_id != null && jl_id > 0)
-						exchangeService.mapKeys(appId, JobComponentEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
+					if (mef != null && !mef.logisticsorder_id.equals(m.getId())) {
+						throw new ApplicationException(String.format("Невозможно привязать к новому заказу {id=%d} строку заказа от другого заказу {id=%d}", m.getId(), mef.logisticsorder_id));
+					}
+					if (mef != null) {
+						jobLeverageExchangeService.updateElement(jl, jl.getId(), appId, userId);
+						continue;
+					}
 				}
+				jl.setPrimarydemand_id(m.getId());
+				Long jl_id = jobLeverageExchangeService.createElement(jl, 0, appId, userId);
+				if (jl_id != null && jl_id > 0)
+					exchangeService.mapKeys(appId, JobComponentEntity.class, jl_id, jl.getExtKey(), jl.getMapToKey());
 			}
 		}
 
